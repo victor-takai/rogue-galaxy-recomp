@@ -59,6 +59,30 @@ To update later, double-click `Update.bat`.
 The full guide, with the undub, the European texts, updating, saves from
 PCSX2 and uninstalling, is in [docs/INSTALL.md](docs/INSTALL.md).
 
+## Install (Linux and Steam Deck)
+
+Experimental. You need about 20 GB free, an internet connection, your own
+disc image (as above) and, for a plain Linux PC, a GPU with Vulkan. The
+Steam Deck needs nothing else: SteamOS has no compiler, so the installer
+builds in a container (distrobox) it sets up itself.
+
+1. Get the source (`git clone --recurse-submodules <this repo>`, or the
+   source archive of a release) into a folder of your home.
+2. Run `./install.sh` and give it your disc image (`--iso FILE`). It takes
+   10 to 30 minutes.
+3. Play with `./rogue-galaxy.sh`, or from the application menu.
+
+Started without a terminal (a launcher's Play button, such as
+QuiverLauncher's, or a file manager), `install.sh` opens one to build in,
+asks for the disc image in a window, then starts the game; once the game is
+built, it just starts it.
+
+On a Steam Deck, play in game mode: in desktop mode add
+`rogue-galaxy.sh` to Steam as a non-Steam game (Games > Add a Non-Steam
+Game), then switch to game mode. Back + Start opens the game's menu (F1).
+The log is `build/last-run.log`. More in
+[`docs/BUILDING.md`](docs/BUILDING.md#linux-and-steam-deck).
+
 ## Controls
 
 A gamepad, or the keyboard and mouse: the sword on the left click, the
@@ -121,9 +145,18 @@ committed.
   the SDL3 GPU GS backend and the in-game menu in `thirdparty/dq8-gfx`.
 - [Dear ImGui](https://github.com/ocornut/imgui) by Omar Cornut (MIT), which
   the menu is drawn with, and its Roboto Medium font (Apache 2.0).
+- [AMD FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR)
+  (MIT), whose EASU and RCAS passes the FSR 1 scaling filter ports
+  (`present_fsr.frag` in `thirdparty/dq8-gfx`).
 - [Lucide](https://lucide.dev) (ISC; its check from Feather, MIT), whose
   gamepad-2, keyboard, rotate-ccw and check icons the menu's controller,
   keyboard, undo and check follow (`thirdparty/dq8-gfx/LICENSE-lucide.txt`).
+- [Andika](https://software.sil.org/andika/) by SIL International (SIL Open
+  Font License 1.1), the typeface the Typeface letters option draws the
+  game's letters from, inside the executable (`thirdparty/fonts/andika`).
+  The dialogue's and the names' own typefaces, Rogue Letters and Rogue
+  Letters Names, are made from it, under the same licence
+  (`thirdparty/fonts/rogue-letters`).
 - [RGDecomp](https://github.com/Dorgengoa/RGDecomp) (CC0), the function maps
   and names for this build (`config/SCUS_974.90/functions_*.csv` derive from
   it).

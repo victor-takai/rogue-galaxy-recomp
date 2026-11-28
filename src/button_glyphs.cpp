@@ -16,6 +16,7 @@
 #include "return_hook.h"
 #include "runtime/ps2_memory.h"
 #include "scene_timing.h"
+#include "typeface_letters.h"
 
 namespace rg::buttons
 {
@@ -86,6 +87,10 @@ uint32_t g_applied = 0u;
 bool g_loaded = false;
 // The buttons' corner as loaded, unswizzled.
 std::vector<uint8_t> g_original;
+// The picture's palette as loaded (rg::typeface::paletteHash256): the
+// colours apply() writes change it, and Typeface letters is told it is
+// still this picture's (its registered mark).
+uint64_t g_loadedPalette = 0u;
 // The Key glyphs' labels the presenting thread wants and its count of their
 // changes; the count the picture has (the game's thread).
 std::mutex g_labelsMutex;
@@ -616,6 +621,7 @@ void apply(uint8_t *rdram, uint32_t packed)
             pic.pixels[swizzled(x, y)] = region.at[y][x];
         }
     }
+    rg::typeface::notePaletteAlias(rg::typeface::paletteHash256(pic.clut), g_loadedPalette);
     g_applied = packed;
     // RG_GAIJI_DUMP's FILE.applied: the picture as drawn.
     if (g_dumpPath)
@@ -656,6 +662,7 @@ void afterLoad(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t)
     }
     g_loaded = true;
     g_applied = 0u;
+    g_loadedPalette = rg::typeface::paletteHash256(pic.clut);
     if (const uint32_t wanted = g_wanted.load(std::memory_order_relaxed); wanted != 0u)
     {
         apply(rdram, wanted);
@@ -772,7 +779,10 @@ void drawLoadingCross(uint8_t *rdram, uint32_t archive)
         }
     };
     // Its 256 colours are all in use, the cross's blues by the cross alone:
-    // emptied, one of them takes the letter's colour.
+    // emptied, one of them takes the letter's colour. The palette so changed,
+    // Typeface letters is told it is still this picture's (the "Press"
+    // beside the button keeps its colours).
+    const uint64_t originalPalette = rg::typeface::paletteHash256(pic.clut);
     put();
     if (glyph == Glyph::Key)
     {
@@ -825,6 +835,7 @@ void drawLoadingCross(uint8_t *rdram, uint32_t archive)
               nearest(pic, art::kLetterEdge));
     }
     put();
+    rg::typeface::notePaletteAlias(rg::typeface::paletteHash256(pic.clut), originalPalette);
 }
 
 void nameTableRegisterImArchive(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)

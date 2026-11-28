@@ -2,17 +2,47 @@
 
 ## Unreleased
 
+### New
+
+- Linux and the Steam Deck (untested): `install.sh` builds the game for
+  Linux from your disc image, and `rogue-galaxy.sh` starts it. In a
+  launcher such as QuiverLauncher, Play builds the game the first time, in
+  a terminal window of its own.
+- An FSR 1 scaling filter (AMD's upscaler) in F1 > Settings > Display,
+  with a sharpness slider.
+- Typeface letters in F1 > Settings > Game: above 1x, the game's letters
+  drawn sharp from free typefaces made to look like them, instead of
+  enlarged blocks. F8 turns them on or off.
+
 ### Changed
 
-- `Install.bat` works in a folder with a long path, spaces or accented
-  letters, instead of offering a copy at `C:\RogueGalaxy`.
+- `Install.bat` works in a folder with a long path, spaces or letters of
+  any language (accents, Cyrillic, Japanese), instead of offering a copy at
+  `C:\RogueGalaxy`.
+- The options are kept for a Windows user whose name has accents.
 - In a launcher such as QuiverLauncher, Play installs the game the first
   time, in a window of its own.
 - `Rogue Galaxy.exe` offers to run `Install.bat` while the game is not
   built, so an install that stopped halfway goes on from it.
+- After an update in a launcher such as QuiverLauncher, Play offers to
+  build the new version, and `Install.bat` removes the files it no longer
+  has. From 0.3.0, run `Install.bat` once after that first update.
 - A first install compiles the game in about a fifth less time.
+- A first install compiles the game about a minute faster again.
 - A first install configures the game in about a minute and a half less.
+- A first install configures about a minute faster again.
 - Frames reach the screen at an even pace.
+- The "Player" and "Party" labels of the Revelation menu no longer have
+  pink dots at their corners.
+- European texts in the Insectron: the battle's Yes and No, levels and a
+  few labels are in the chosen language, the title along the top of the Vs.
+  menus makes room for longer words, the help list is wider in Spanish and
+  French, where a long topic no longer ends in stray characters, and the
+  statistics after a Vs. battle no longer run into each other
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- With 60 frames per second on, the Factory's machines, menus and cursor
+  no longer move at twice the speed: the Factory plays at the console's
+  30 frames per second.
 
 ## 0.3.0 (pre-release)
 

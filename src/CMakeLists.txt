@@ -68,6 +68,7 @@ endforeach()
 add_executable(roguegalaxy
     main.cpp
     graphics.cpp
+    art_fixes.cpp
     battle_rates.cpp
     button_art.cpp
     button_glyphs.cpp
@@ -103,6 +104,7 @@ add_executable(roguegalaxy
     step_fixes.cpp
     stick_response.cpp
     texture_pack.cpp
+    typeface_letters.cpp
     vif1_thread.cpp
     vu1_native.cpp
     draw_state_mirror.cpp
@@ -130,6 +132,23 @@ add_executable(roguegalaxy
     debug/selftest.cpp
     debug/vu1_replay.cpp
 )
+# The typefaces the Latin letters are redrawn from above 1x (typeface_letters.cpp),
+# inside the executable: SIL Open Font License, thirdparty/fonts/andika/OFL.txt
+# and thirdparty/fonts/rogue-letters/OFL.txt (the message font's and the names',
+# made from Andika).
+include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/embed_file.cmake")
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/andika/Andika-Regular.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_regular.cpp" rg_typeface_andika_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/andika/Andika-Bold.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_bold.cpp" rg_typeface_andika_bold)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp" rg_typeface_rogue_letters_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp" rg_typeface_rogue_letters_names_regular)
+target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_bold.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp")
 target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # GNU ld reads each archive once, in order: the function table defined in
@@ -143,6 +162,31 @@ endif()
 if(WIN32)
     # update_check.cpp asks GitHub through WinHTTP.
     target_link_libraries(roguegalaxy PRIVATE winhttp)
+    # Its manifest makes UTF-8 its code page (roguegalaxy.manifest says why),
+    # in a .res file that launcher/make_resources.py writes, as the
+    # launcher's below. Python is required: without the manifest the game
+    # stops at boot in a folder named in letters the system's code page
+    # lacks, which Install.bat no longer turns away.
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    # It needs only the files it names. Otherwise a custom command waits for
+    # every library its target links, the runtime with its compiled VU code
+    # among them, and every object of a target waits for its custom
+    # commands: all of src/ compiled after the last VU shard, at the end of
+    # a first build (the shaders did the same before,
+    # thirdparty/dq8-gfx/cmake/Dq8Shaders.cmake). CMake 3.27 and later.
+    set(rg_depends_explicit_only)
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.27)
+        set(rg_depends_explicit_only DEPENDS_EXPLICIT_ONLY)
+    endif()
+    set(rg_game_resources "${CMAKE_CURRENT_BINARY_DIR}/roguegalaxy_resources.res")
+    add_custom_command(OUTPUT "${rg_game_resources}"
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/launcher/make_resources.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/roguegalaxy.manifest" "${rg_game_resources}"
+        DEPENDS launcher/make_resources.py roguegalaxy.manifest
+        ${rg_depends_explicit_only}
+        VERBATIM)
+    set_source_files_properties("${rg_game_resources}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    target_sources(roguegalaxy PRIVATE "${rg_game_resources}")
 endif()
 target_compile_definitions(roguegalaxy PRIVATE RG_APP_VERSION="${PROJECT_VERSION}")
 
@@ -225,22 +269,17 @@ endif()
 # debug\ launchers and for runs from a terminal. Plain C linked statically, so it
 # needs no DLL beside it. Its icon and manifest are a .res file that
 # launcher/make_resources.py writes and the linker takes as it is (it says
-# why not windres); without Python the launcher is built without them.
+# why not windres), with the Python found for the game's above.
 if(WIN32)
-    set(rg_launcher_sources launcher/launcher.c)
-    find_package(Python3 COMPONENTS Interpreter)
-    if(Python3_Interpreter_FOUND)
-        set(rg_launcher_resources "${CMAKE_CURRENT_BINARY_DIR}/launcher_resources.res")
-        add_custom_command(OUTPUT "${rg_launcher_resources}"
-            COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/launcher/make_resources.py"
-                    "${CMAKE_CURRENT_SOURCE_DIR}/launcher/rogue-galaxy.ico"
-                    "${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher.manifest" "${rg_launcher_resources}"
-            DEPENDS launcher/make_resources.py launcher/rogue-galaxy.ico launcher/launcher.manifest
-            VERBATIM)
-        set_source_files_properties("${rg_launcher_resources}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
-        list(APPEND rg_launcher_sources "${rg_launcher_resources}")
-    endif()
-    add_executable(rg_launcher WIN32 ${rg_launcher_sources})
+    set(rg_launcher_resources "${CMAKE_CURRENT_BINARY_DIR}/launcher_resources.res")
+    add_custom_command(OUTPUT "${rg_launcher_resources}"
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/launcher/make_resources.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/launcher/rogue-galaxy.ico"
+                "${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher.manifest" "${rg_launcher_resources}"
+        DEPENDS launcher/make_resources.py launcher/rogue-galaxy.ico launcher/launcher.manifest
+        VERBATIM)
+    set_source_files_properties("${rg_launcher_resources}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    add_executable(rg_launcher WIN32 launcher/launcher.c "${rg_launcher_resources}")
     set_target_properties(rg_launcher PROPERTIES
         OUTPUT_NAME "Rogue Galaxy"
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}")

@@ -40,8 +40,9 @@ is not `remembered` stays out of the file and shows what
 `setGameNumberValue` and `setSides` take a change made outside the menu
 (the game's own Settings screen) and keep it as the menu's own. A `restart` switch changed
 since the run started says in red that it waits for the next start. The
-game's own keys (`HostServices::gameShortcuts`: F6, the free camera, shown
-in the Shortcuts window; F7, F9 and F10, the diagnostics keys, not) cannot
+game's own keys (`HostServices::gameShortcuts`: F6, the free camera, and
+F8, the typeface letters, shown in the Shortcuts window; F7, F9 and F10,
+the diagnostics keys, not) cannot
 be bound to a pad input, as the menu's own keys cannot, the binding prompt
 names them all, and `Overlay::capturingBinding` tells the host when the
 menu is waiting for a key to bind. An icon beside text is centred on that
@@ -57,7 +58,15 @@ brightness (halved by bilinear blits to 256 texels wide, then nine taps in
 `present_sides.frag`), or an
 image the host loads (`SdlGpuBackend::setSideImageLoader`), each scaled to
 cover the window and drawn before the picture, which then loads instead
-of clearing; the script's `sides black|blurred|image` sets it.
+of clearing; the script's `sides black|blurred|image` sets it. Display >
+Scaling filter has FSR 1 (`SdlGpuFilter::Fsr`, `filter = fsr`): AMD's
+EASU up to the window's size, then RCAS at the sharpness of the slider
+below it (`fsr_sharpness =`, 70 by default; at 0 EASU draws into the window
+alone), in `present_fsr.frag` (AMD's MIT notice in it) through
+`SdlGpuDevice::drawFsr`. It acts only on a picture enlarged on both sides
+and with SPIR-V shaders, Smooth drawing otherwise; `SdlGpuBackend::fsrState`
+tells the menu, which greys the sharpness out with the reason. The script's
+`filter fsr` picks it.
 
 ## Changes for Rogue Galaxy
 
@@ -390,7 +399,11 @@ Five more fix results:
   one before it, the same margin), so copies a pixel apart join as the
   GS's blocks do. The host is told each region's place in its texture,
   and a region a texel past its texture's edge (the texel a sprite's UVs
-  span past its pixels) is cut to it. The stats line counts `larger
+  span past its pixels) is cut to it. Under CLAMP a sprite's region is cut
+  at the edge however far it runs past (Rogue Galaxy's "Defense Status",
+  24 texels past a 256-wide texture), and the host picture's last column
+  or row, which the clamp repeats across the overrun, is cleared when the
+  console's shown one is clear (`GsTextureCache::replacement`). The stats line counts `larger
   regions`, `borders` and `shadows`. First written for
   a pack of upscaled pictures (the `texture-pack` branch), from which
   the frame-target test and the clamp come.
@@ -514,4 +527,7 @@ toolchain, which `Dq8Sdl3Preseed.cmake` loads when the SDL release and its
 patches, the compiler and its target, CMake, the flags and the headers match
 (2.5 s, the same `SDL_build_config.h`). In a fresh build folder
 `-DDQ8_SDL3_PRESEED=OFF` leaves them out, and `tools/install/sdl3_preseed.py`
-regenerates the file.
+regenerates the file. glslang, fetched when no GLSL compiler is installed,
+comes as the 15.4.0 tag's archive (4.2 MB, the clone's files, with
+`TLS_VERIFY`) instead of a shallow clone: a first configure took 59-60 s
+with the clone, 48-50 s with the archive, the 16 shader headers the same.

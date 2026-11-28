@@ -39,6 +39,7 @@
 #include "settings_pages.h"
 #include "shop_prices.h"
 #include "texture_pack.h"
+#include "typeface_letters.h"
 #include "vif1_thread.h"
 #include "hud_size.h"
 #include "inventory.h"
@@ -80,6 +81,27 @@ std::string env(const char *name, const char *fallback)
 {
     const char *value = std::getenv(name);
     return (value && *value) ? value : fallback;
+}
+
+// A Steam Deck: Steam sets SteamDeck=1 in Game Mode (natively and under
+// Proton); desktop mode does not, but the machine says what it is.
+bool onSteamDeck()
+{
+    if (env("SteamDeck", "0") == "1")
+    {
+        return true;
+    }
+#if defined(__linux__)
+    std::FILE *file = std::fopen("/sys/class/dmi/id/product_name", "r");
+    if (file)
+    {
+        char name[64] = {};
+        std::fgets(name, sizeof name, file);
+        std::fclose(file);
+        return std::strncmp(name, "Jupiter", 7) == 0 || std::strncmp(name, "Galileo", 7) == 0;
+    }
+#endif
+    return false;
 }
 
 #if defined(RG_HAS_SDLGPU)
@@ -389,6 +411,8 @@ void applyGameOption(const std::string &key, bool on)
         rg::loading::setInstantRecap(on);
     else if (key == "instant_text")
         rg::instanttext::setEnabled(on);
+    else if (key == "typeface_letters")
+        rg::typeface::setEnabled(on);
     else if (key.rfind("texture_pack_", 0) == 0)
         rg::texturePack::setPackEnabled(key.substr(13), on);
     else if (key == "japanese_voices")
@@ -542,6 +566,8 @@ std::atomic<unsigned> g_f10Presses{0u};
 std::atomic<unsigned> g_f7Presses{0u};
 // F6 turns the free camera on or off.
 std::atomic<unsigned> g_f6Presses{0u};
+// F8 turns the typeface letters on or off.
+std::atomic<unsigned> g_f8Presses{0u};
 // The longest gap between two pump() calls since the stats line last printed
 // it. The presenter loop calls pump several times a frame, so this is not the
 // frame time (the backend's "longest frame" is) but the longest the main
@@ -578,8 +604,65 @@ bool SDLCALL countMarkKeys(void *, SDL_Event *event)
             // (ui_overlay.cpp's reservedKey).
             g_f6Presses.fetch_add(1u, std::memory_order_relaxed);
         }
+        else if (event->key.scancode == SDL_SCANCODE_F8 && !(g_menu && g_menu->capturingBinding()))
+        {
+            g_f8Presses.fetch_add(1u, std::memory_order_relaxed);
+        }
     }
     return true;
+}
+
+// A key bound to the pad before it became a shortcut (Controls took F6 and
+// F8 until then, and a saved binding stays) is left the player's: the
+// shortcut does nothing, rather than both acting at each press.
+bool boundToPad(const dq8::gfx::PadConfig &config, SDL_Scancode key)
+{
+    if (!config.keyboardEnabled)
+    {
+        return false;
+    }
+    for (const dq8::gfx::PadBindingSlots &slots : config.keyboard)
+    {
+        for (const dq8::gfx::PadBinding &binding : slots)
+        {
+            if (binding.kind == dq8::gfx::PadBinding::Kind::Key && binding.code == key)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// F8: the menu's Typeface letters switch flipped, so F1 shows the same and
+// it is saved. At 1x, where the switch is greyed out, a toast says why and
+// it stays as it is.
+void toggleTypefaceLetters()
+{
+    if (!g_menu)
+    {
+        rg::typeface::setEnabled(!rg::typeface::enabled());
+        return;
+    }
+    if (g_menu->shownResolutionScale() <= 1u)
+    {
+        g_menu->notify("Typeface letters show above 1\xC3\x97: raise Display > Internal resolution for them",
+                       dq8::ui::Icon::Info);
+        return;
+    }
+    if (rg::typeface::forced())
+    {
+        g_menu->notify(rg::typeface::enabled() ? "Typeface letters are held on by RG_TYPEFACE_LETTERS"
+                                               : "Typeface letters are held off by RG_TYPEFACE_LETTERS",
+                       dq8::ui::Icon::Info);
+        return;
+    }
+    // Off by default, as its switch (createMenu).
+    const auto &options = g_menu->settings().gameOptions;
+    const auto found = options.find("typeface_letters");
+    const bool on = !(found != options.end() && found->second);
+    g_menu->setGameOptionValue("typeface_letters", on);
+    g_menu->notify(on ? "Typeface letters on" : "Typeface letters off", dq8::ui::Icon::Interface);
 }
 
 // "Walk (hold)" (Controls): the left stick at 70% of its push each way, after
@@ -733,6 +816,13 @@ bool pump(void *userData)
         rg::widescreen::setAspect(static_cast<float>(dq8::gfx::sdlGpuDisplayAspect(
             backend->displayOptions(), 512u, 448u, static_cast<uint32_t>(windowWidth),
             static_cast<uint32_t>(windowHeight), 1)));
+        // The shape shown now, wide or not, for the letters' "+": a frame
+        // pixel's, its 2D stretched with the picture.
+        rg::typeface::setPixelShape(dq8::gfx::sdlGpuDisplayAspect(backend->displayOptions(), 512u, 448u,
+                                                                  static_cast<uint32_t>(windowWidth),
+                                                                  static_cast<uint32_t>(windowHeight),
+                                                                  rg::widescreen::wide() ? 1 : 0) *
+                                    448.0 / 512.0);
     }
     // The menu has F11 and Alt+Enter; without it, F11 still toggles.
     static bool f11WasDown = false;
@@ -768,9 +858,14 @@ bool pump(void *userData)
         std::fprintf(stderr, "[mark] F10: stall report requested\n");
         debug::requestStallReport();
     }
-    if (g_f6Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u)
+    const dq8::gfx::PadConfig &padConfig = backend->padInput().config();
+    if (g_f6Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F6))
     {
         rg::freecamera::setEnabled(!rg::freecamera::enabled());
+    }
+    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F8))
+    {
+        toggleTypefaceLetters();
     }
     // Changes made on the game's Settings screen (its pages are there with
     // the menu alone), kept as the menu's own.
@@ -913,12 +1008,12 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     dq8::ui::HostServices host;
     host.version = RG_APP_VERSION;
     host.revision = RG_REVISION;
-    // Steam sets SteamDeck=1 on the Deck, natively and under Proton.
-    host.steamDeck = env("SteamDeck", "0") == "1";
-    // The game's own keys (countMarkKeys), kept out of Controls: F6 listed
-    // beside the menu's in the Shortcuts window; the diagnostics keys, which
-    // act in every run, not.
+    host.steamDeck = onSteamDeck();
+    // The game's own keys (countMarkKeys), kept out of Controls: F6 and F8
+    // listed beside the menu's in the Shortcuts window; the diagnostics keys,
+    // which act in every run, not.
     host.gameShortcuts = {{SDL_SCANCODE_F6, "Free camera"},
+                          {SDL_SCANCODE_F8, "Typeface letters"},
                           {SDL_SCANCODE_F7, "Frame capture and state report", false},
                           {SDL_SCANCODE_F9, "A mark in the log", false},
                           {SDL_SCANCODE_F10, "Stall report", false}};
@@ -996,8 +1091,8 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     constexpr const char *kTimes = dq8::ui::kMultiplierFormat;
     host.gameOptions = {
         {"sixty_fps", "60 frames per second",
-         "The game runs at 60 frames a second instead of its own 30, its logic still at the PS2's pace; movies "
-         "and the loading screen keep 30. Takes effect the next time the game starts.",
+         "The game runs at 60 frames a second instead of its own 30, its logic still at the PS2's pace; movies, "
+         "the loading screen and the Factory keep 30. Takes effect the next time the game starts.",
          true, 0, 0, 0, "", 1, true, true},
         {"widescreen", "Widescreen",
          "The game draws a wider view, and the HUD over the scene and the movies fit it; with Display > Aspect "
@@ -1047,6 +1142,15 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "RB, LT and RT, or the keys and mouse buttons, as each button is bound in Controls. Off, or with a "
          "PlayStation or Nintendo controller, the game's PlayStation buttons.",
          true},
+        {"typeface_letters", "Typeface letters (F8)",
+         "Above 1x, the game's Latin letters are drawn from typefaces made to look like them (Rogue Letters for "
+         "the English dialogue, Rogue Letters Names for the English names, Andika for the rest; SIL Open Font "
+         "License) at the internal resolution, in their own places and widths, instead of enlarged as blocks: "
+         "the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers "
+         "and the words of their pictures. With the text in French, German, Spanish or Italian too, accents "
+         "included, except the words of the menus' pictures. Each new letter shows in a frame or two. F8 turns "
+         "them on or off, as this switch does.",
+         false},
         {"skip_opening", "Skip the opening",
          "At boot, the Sony and Level-5 logos and the opening movie give way to the title screen at once.", false},
         {"instant_loading_recap", "Quick loading recap",
@@ -1190,6 +1294,8 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         const uint32_t scale = g_menu ? g_menu->shownResolutionScale() : backend.activeResolutionScale();
         if (flatPacks.count(key) != 0u && scale <= 1u)
             return "Its 2D art shows above 1\xC3\x97: raise Display > Internal resolution for this.";
+        if (key == "typeface_letters" && scale <= 1u)
+            return "It shows above 1\xC3\x97: raise Display > Internal resolution for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);
     };
     host.gameChoiceBlocked = &gameChoiceBlocked;
@@ -1252,15 +1358,27 @@ Setup::Setup(PS2Runtime &runtime)
         {
             std::fprintf(stderr, "[rg] could not read %s; using default settings\n", settingsPath.c_str());
         }
-        // A Steam Deck (Steam sets SteamDeck=1, natively and under Proton)
-        // starts in fullscreen: its Game Mode shows a window letterboxed.
-        if (settings.windowWidth < 320 && env("SteamDeck", "0") == "1")
+        // A Steam Deck starts in fullscreen (its Game Mode shows a window
+        // letterboxed, and a window of another shape turns the widescreen
+        // off), whatever an earlier run saved; RG_WINDOWED=1 keeps the
+        // saved window. Its first run also starts at the native scale: the
+        // 1280x800 screen shows nothing of a 2x one, and the APU is the
+        // limit in battle.
+        if (onSteamDeck())
         {
-            settings.fullscreen = true;
+            std::error_code none;
+            if (!std::filesystem::exists(settingsPath, none))
+            {
+                settings.resolutionScale = 1u;
+            }
+            if (env("RG_WINDOWED", "0") != "1")
+            {
+                settings.fullscreen = true;
+            }
         }
         // Steam keeps the Deck's Steam button: View + Menu is the only way to
         // the game's menu there, so it cannot be left off.
-        if (env("SteamDeck", "0") == "1")
+        if (onSteamDeck())
         {
             settings.backStartOpensMenu = true;
         }
@@ -1293,6 +1411,7 @@ Setup::Setup(PS2Runtime &runtime)
         // Aspect ratio Auto follows the Widescreen option.
         sdl->setGameWidescreenQuery([] { return rg::widescreen::wide() ? 1 : 0; });
         rg::texturePack::install(*sdl);
+        rg::typeface::installRenderer(*sdl);
         sdl->setSideImageLoader(&loadBorderImage);
         if (noWindow)
         {
