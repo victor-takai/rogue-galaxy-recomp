@@ -32,6 +32,8 @@
 - A first install configures the game in about a minute and a half less.
 - A first install configures about a minute faster again.
 - Frames reach the screen at an even pace.
+- In busy spots, such as on the Steam Deck at 2x, the screen shows the
+  frames the game makes instead of every other one.
 - The "Player" and "Party" labels of the Revelation menu no longer have
   pink dots at their corners.
 - European texts in the Insectron: the battle's Yes and No, levels and a
