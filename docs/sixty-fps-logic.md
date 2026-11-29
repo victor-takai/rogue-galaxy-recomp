@@ -246,6 +246,25 @@ The "double step" mode (+0x5E00) is never enabled in the main ELF. Our
   frame, and the layer jumps by half its size and back (the Monography
   Shot's platform, 2026-10-21). A sine over 2 frames is as still at whole
   steps (sin 0, sin pi).
+- Screen fades: the Step Fade task (`SceneScreenFadeStep_2f6e90`, task
+  table 0x44F234) -> `ScreenFadeStep_1cf6e0` -> `j ScreenFadeBlockStep_177f90`
+  on scene+0x5980, once a frame: the wait (+0x1C, frames, from
+  `ScreenFadeSetDelay`) -1 a call, then the zoom of a captured frame shown
+  over the scene (+0x3C, while above 1 with +0x30 set) +0.002 a call, and
+  the level (+0xC, 0 clear to 128 black) by the rate (+0x18 = 128/n, 255
+  for n <= 0) a call, +0x14 set at the end. The field's fades are of 15
+  frames (`FieldExploreModeUpdate`, `GameStartModeUpdate`), the battle's
+  dissolve of a captured frame 15 (`BattleModeUpdate`), the scripts' as
+  they say (`EvCmdScreenFadeOut/In`, which go on and wait by their own
+  count; the transporter trip's script fades out and in by 10) -> **2x**:
+  measured 2026-11-29 on the fade-in after loading File 01, 0.50 s at 30
+  and 0.27 s at 60 (the same 15 steps), and on the transporter trip's fade
+  to black, 0.33 s against 0.17 s. `GameSessionInit_1f5d80` steps it 15
+  times inside one frame (+0xA68, with the scene's other tasks);
+  `MoviePlayModal` steps `ScreenFadeStep` itself (movies at 30). The task
+  table runs Step Event (entry 30) before Step Fade (84): a fade a script
+  starts moves on that frame. The step by the logic frames' advance
+  (`fade`, 2026-11-29).
 - `MoviePlayModal`: subtitle cues are counted in movie frames
   (`EventCueStep`: `+0x49C++` per call, entries matched by frame number),
   so FMV subtitles are independent of the scale; the 30-frame stall timer at
@@ -347,6 +366,7 @@ turns them off, a comma list picks some; `src/scene_timing.h`):
 | `texture` | texture animations take the frame's share; layers held still stay still | `src/step_fixes.cpp` |
 | `camera` | the camera's turn by the stick, and the free camera, by the frame's share | `src/camera_view.cpp`, `src/free_camera.cpp` |
 | `factory` | the Factory (game mode 16) as a whole: the flip waits two vblanks there, as for the movies, and the scene takes whole steps | `src/scene_timing.cpp` |
+| `fade` | the screen's fades to and from black and the battle's dissolve: the fade's wait, level and zoom move by as much of a call's amount as the logic frames advanced on the frame (the frame's share, more when a button press runs one at once), in pace with the scripts that wait them out; a fade of one frame or less stays a cut | `src/step_fixes.cpp`, `src/scene_timing.cpp` |
 
 Not under a name: while the loading screen is up the flip waits two
 vblanks, as for the movies (`src/loading_screen.cpp`).
@@ -369,6 +389,7 @@ vblanks, as for the movies (`src/loading_screen.cpp`).
 | texture animations (scrolling layers, flip-books) | `TexAnimSeqUpdate_163dd0` takes a constant 1.0 a draw from most callers; a still axis (period 1) read 0.5 every other frame at half steps | **broken** until 2026-10-21 (2x, and the Monography Shot's platform drawn as tiles instead of circles) | `texture` in `src/step_fixes.cpp`: a 1.0 becomes the frame's share (the scene's per-frame scale), and after a part step the still layers are put back where whole steps leave them |
 | loading screen's story so far at 2x (lines and Press X) | the screen's own thread (`LoadingScreenThread_343510`: `LoadingScreenFrame`, then GfxEndFrame's flip) fades each line by a constant a frame (0x3445B4..0x344628) and its timer by 1/30 a frame | **broken** until 2026-10-20 night (every flip waited one vblank) | `src/loading_screen.cpp`: between `LoadingScreenStart_343240` and `LoadingScreenStop_3431e0` the flip waits two vblanks, as for the movies |
 | the Factory's machines, menus and cursor at 2x | `FactoryModeUpdate_27db40` (mode 16) never turns the overlay mode on, so the scene took our half steps, while every task the mode runs counts frames: `TaskStepFactory_367960` (FACTORY.BIN `FactoryStep_5069e0`: a working machine's pulse by a count of calls, `FactoryPartObjStateWork_4fd2f0`, its sparks one chance in 60 a call, a part's drop 15 calls), `TaskStepMenuFactory_204880` (the menus) and `CameraModeFactoryUpdate_3679c0` (FACTORY.BIN `FactoryCameraUpdate_5050c0`: the floor cursor moved by the stick a call, the camera eased toward it by a fixed fraction a call, its shake) | **broken** until 2026-11-27 (the user's save) | `factory` in `src/scene_timing.cpp`: in mode 16 the flip waits two vblanks, as for the movies, and the scene takes whole steps; fixing each task at 60 would still run the floor, the cursor and the camera at 30 Hz, the camera's ease and the cursor's move being one state |
+| screen fades at 2x (map changes, loading, the transporter, the battle's dissolve, the scripts') | the Step Fade task steps `ScreenFadeBlockStep_177f90` once a frame by a fixed amount (section 3.3): the same 15 steps took 0.27 s instead of 0.50 | **broken** until 2026-11-29 (found reading the code in the Factory's review, measured with `RG_TRACE` on the task) | `fade` in `src/step_fixes.cpp`: `SceneScreenFadeStep` does the block's step natively by the logic frames' advance on the frame (`rg::timing::logicAdvance`: the scene's per-frame scale, more when a button press runs a logic frame at once) while the scale is ours: the wait, the zoom's growth and the level's move, in pace with the scripts that count their waits on the logic frames (review round 1: at the frame's share alone, button presses ended a script's wait before its fade); a rate of 128 or more (a cut) moves whole; `GameSessionInit`'s in-frame calls (ra 0x1F67F0) and the game's own 60 Hz overlays run the game's step |
 
 Two consistent ways to treat the interval field:
 
