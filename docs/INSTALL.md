@@ -30,7 +30,8 @@ Then:
 4. Wait about 20 minutes on a fast PC, up to an hour on a slower one. It
    downloads the build tools (about 300 MB) into the folder, extracts the
    disc and builds the game. Nothing is installed in Windows.
-5. Play with `Rogue Galaxy.exe`.
+5. Play with `Rogue Galaxy.exe`. The install offers to start the game at
+   the end; its window then closes when the game does.
 
 If it stops, `install.log` says why; run `Install.bat` again to continue
 where it stopped (`Rogue Galaxy.exe` offers it too). If an antivirus
