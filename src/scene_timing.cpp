@@ -131,6 +131,9 @@ uint32_t g_updateCount = 0u;
 float g_logicAccumulator = 0.0f;
 uint32_t g_logicDecided = ~0u;
 bool g_logicDue = false;
+// How far the logic frames moved on the frame decided last: the whole logic
+// frames run plus the accumulator's change.
+float g_logicAdvance = 1.0f;
 uint32_t g_logicRuns = 0u, g_logicSkips = 0u, g_logicEarly = 0u;
 
 template <typename T>
@@ -463,7 +466,8 @@ unsigned parseStepFixes(const char *value)
                                  {"ai", StepFix::Ai},
                                  {"texture", StepFix::Texture},
                                  {"camera", StepFix::Camera},
-                                 {"factory", StepFix::Factory}};
+                                 {"factory", StepFix::Factory},
+                                 {"fade", StepFix::Fade}};
     unsigned fixes = 0u;
     const char *p = value;
     while (*p)
@@ -482,7 +486,7 @@ unsigned parseStepFixes(const char *value)
         if (!known && length > 0u)
         {
             std::fprintf(stderr,
-                         "[rg] RG_STEP_FIXES: unknown name \"%.*s\" (clock, movie, npc, judge, gravity, event, menu, ai, texture, camera, factory)\n",
+                         "[rg] RG_STEP_FIXES: unknown name \"%.*s\" (clock, movie, npc, judge, gravity, event, menu, ai, texture, camera, factory, fade)\n",
                          static_cast<int>(length), p);
         }
         p = end ? end + 1 : p + length;
@@ -534,6 +538,7 @@ LogicFrame logicFrame(const uint8_t *rdram, const R5900Context *)
     if (g_logicDecided != g_updateCount)
     {
         g_logicDecided = g_updateCount;
+        const float before = g_logicAccumulator;
         // Capped: a run of slow frames must not turn into a burst later.
         g_logicAccumulator = std::min(g_logicAccumulator + g_lastScale, 2.0f);
         g_logicDue = g_logicAccumulator >= 1.0f;
@@ -555,8 +560,14 @@ LogicFrame logicFrame(const uint8_t *rdram, const R5900Context *)
         {
             ++g_logicSkips;
         }
+        g_logicAdvance = (g_logicDue ? 1.0f : 0.0f) + g_logicAccumulator - before;
     }
     return g_logicDue ? LogicFrame::WholeStep : LogicFrame::Skip;
+}
+
+float logicAdvance(const uint8_t *rdram, const R5900Context *ctx)
+{
+    return logicFrame(rdram, ctx) == LogicFrame::AsIs ? 1.0f : g_logicAdvance;
 }
 
 void beforeFlip(uint8_t *rdram, R5900Context *ctx)
@@ -656,14 +667,15 @@ void install(PS2Runtime &runtime)
         {
             std::fprintf(stderr, "[rg] 60 fps: the game's own menus may take half steps\n");
         }
-        std::printf("[rg] 60 fps: the flip waits one vblank and the scene takes %s; step fixes:%s%s%s%s%s%s%s%s%s%s%s%s\n",
+        std::printf("[rg] 60 fps: the flip waits one vblank and the scene takes %s; step fixes:%s%s%s%s%s%s%s%s%s%s%s%s%s\n",
                     g_adaptive ? "steps sized by the frame time, half at full rate" : "half steps",
                     g_stepFixes == 0u ? " none" : "", stepFix(StepFix::Clock) ? " clock" : "",
                     stepFix(StepFix::Movie) ? " movie" : "", stepFix(StepFix::Npc) ? " npc" : "",
                     stepFix(StepFix::Judge) ? " judge" : "", stepFix(StepFix::Gravity) ? " gravity" : "",
                     stepFix(StepFix::Event) ? " event" : "", stepFix(StepFix::Menu) ? " menu" : "",
                     stepFix(StepFix::Ai) ? " ai" : "", stepFix(StepFix::Texture) ? " texture" : "",
-                    stepFix(StepFix::Camera) ? " camera" : "", stepFix(StepFix::Factory) ? " factory" : "");
+                    stepFix(StepFix::Camera) ? " camera" : "", stepFix(StepFix::Factory) ? " factory" : "",
+                    stepFix(StepFix::Fade) ? " fade" : "");
     }
 }
 

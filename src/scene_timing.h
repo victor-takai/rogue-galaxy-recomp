@@ -81,6 +81,7 @@ enum class StepFix : unsigned
     Texture = 1u << 8,  // "texture": texture animations (scrolling layers, flip-books) at the console's rate
     Camera = 1u << 9,   // "camera": the camera's turn by the stick, and the free camera, at the console's rate (camera_view.cpp)
     Factory = 1u << 10, // "factory": the Factory at the console's 30 frames a second
+    Fade = 1u << 11,    // "fade": the screen's fades to and from black at the console's rate
 };
 bool stepFix(StepFix which);
 // Any of them.
@@ -108,6 +109,12 @@ enum class LogicFrame
     WholeStep,
 };
 LogicFrame logicFrame(const uint8_t *rdram, const R5900Context *ctx);
+// How far those logic frames moved on this frame, in whole ones: the frame's
+// share of a step, or more when a button press ran one at once; 1 where
+// logicFrame is AsIs. Decides the frame as logicFrame does. For a system
+// that moves a little every frame but must keep pace with the frame-counted
+// ones (a fade a script waits out by its own count).
+float logicAdvance(const uint8_t *rdram, const R5900Context *ctx);
 
 // Puts `replacement` in the function table at `address` and the entry it
 // replaced in `original`; false, with a message, when there is no entry.

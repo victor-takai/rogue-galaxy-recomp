@@ -50,6 +50,8 @@
   30 frames per second.
 - The game no longer freezes after a while, as it did on the title screen
   on the Steam Deck.
+- With 60 frames per second on, the screen's fades to and from black, such
+  as on a load or a transporter trip, no longer take half the time.
 
 ## 0.3.0 (pre-release)
 
