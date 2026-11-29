@@ -128,6 +128,11 @@ Over a folder of 0.3.0 or earlier, `Rogue Galaxy.exe` stays as it was (the
 zip has none) and starts the old game without asking: run `Install.bat` or
 `Update.bat` once after extracting.
 
+QuiverLauncher backs up your saves after you play and before an update,
+but it does not know where this game keeps them. On the game's Saves tab,
+press Choose folder and pick `disc\mc0` in the game's folder; otherwise
+its backups may hold other files instead of your saves.
+
 ### From 0.1.0
 
 Version 0.1.0 has no `Update.bat`, so the first update from it is by hand:
