@@ -13,6 +13,23 @@
 # generated code, the build). --play starts the game when it is built.
 # Started without a terminal (a launcher's Play, Steam, a file manager), it
 # opens one to build in, then starts the game; once built, it starts the game.
+
+# Steam starts what it runs with its overlay in LD_PRELOAD, the 32-bit and
+# the 64-bit one, and each 64-bit program then says it cannot load the
+# first: "ERROR: ld.so: object ... wrong ELF class: ELFCLASS32): ignored".
+# Started from Steam, the build would fill its window with them (in the
+# container too: distrobox gives it the whole environment). Whatever
+# LD_PRELOAD holds is kept from the build, set aside in RG_LD_PRELOAD for
+# the game, which rogue-galaxy.sh gives it back to. This shell has the
+# overlay loaded already, which speaks up as each of its subshells ends
+# ("pid ... skipping destruction (fork without exec?)"): it starts again
+# without. The same is in rogue-galaxy.sh.
+if [ -n "$LD_PRELOAD" ]; then
+    RG_LD_PRELOAD=$LD_PRELOAD
+    export RG_LD_PRELOAD
+    unset LD_PRELOAD
+    exec sh "$0" "$@"
+fi
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 here=$(pwd)
 
@@ -82,6 +99,29 @@ busy() {
     done
     return 1
 }
+# A newer release archive unpacked beside this folder instead of over it:
+# Ark's Extract here, given a RogueGalaxy that is there already, makes
+# "RogueGalaxy (1)" and puts the archive's RogueGalaxy/ in it (another tool
+# may put the files themselves). Newer: its FILES, dated when its archive was
+# made (an unpack keeps the date, and no install touches FILES), is later
+# than this folder's; an older one left there after an update is not news.
+# Prints the newest one's path. The same test is in rogue-galaxy.sh.
+unpacked_beside() {
+    [ -f REVISION ] && [ -f FILES ] || return 1
+    newest=
+    for dir in "../${PWD##*/} ("[0-9]*")" "../${PWD##*/} ("[0-9]*")/${PWD##*/}"; do
+        [ -f "$dir/REVISION" ] && [ -f "$dir/FILES" ] && [ "$dir/FILES" -nt FILES ] || continue
+        [ "$(cat "$dir/REVISION")" != "$(cat REVISION)" ] || continue
+        [ -z "$newest" ] || [ "$dir/FILES" -nt "$newest/FILES" ] || continue
+        newest=$dir
+    done
+    [ -n "$newest" ] && printf '%s\n' "${PWD%/*}/${newest#../}"
+}
+# Said at the start and again at the end, past the build's output.
+note_beside() {
+    beside=$(unpacked_beside) || return 0
+    say "Note: a newer version of the game, $(cat "$beside/REVISION"), is unpacked beside this folder, in $beside: the archive tool made a new folder instead of replacing the files here. To update, copy everything in that folder over $here, replacing the files, and run this again. This run builds $(cat REVISION)."
+}
 
 # Started by a launcher rather than from a terminal (QuiverLauncher's Play
 # runs the first script it finds, this one, with no terminal and no
@@ -98,8 +138,9 @@ if [ -z "$RG_OWN_WINDOW" ] && [ -z "$others" ] && ! [ -t 0 ] && ! [ -t 1 ] \
     # The build in a terminal window. RG_OWN_WINDOW tells it which process
     # waits for it; most terminals return when it ends. Through sh, as the
     # scripts call each other: an archive unpacked without its modes leaves
-    # them not runnable.
-    set -- env RG_OWN_WINDOW=$$ sh "$here/install.sh" "$@"
+    # them not runnable. RG_LD_PRELOAD goes the same way, for the game the
+    # window starts when this script does not wait for it.
+    set -- env RG_OWN_WINDOW=$$ ${RG_LD_PRELOAD:+"RG_LD_PRELOAD=$RG_LD_PRELOAD"} sh "$here/install.sh" "$@"
     # The window it opens leaves its mark, build/own-window.<this PID>. A
     # terminal that could not start (an old gnome-terminal without --wait, no
     # display for it) says so only by its status: the next one found is
@@ -171,6 +212,9 @@ if command -v flock >/dev/null 2>&1; then
         die "A build is still running in this folder, in the build container. Let it end, then run this again."
     fi
 fi
+
+# The version unpacked beside would not be the one built here.
+note_beside
 
 # In a window this script opened (a launcher started it), the questions come
 # as dialogs where there is a dialog program: a file picker for the disc
@@ -344,6 +388,7 @@ Categories=Game;
 EOF
 
 say "Done"
+note_beside
 if [ -n "$RG_OWN_WINDOW" ]; then
     # The script that opened this window starts the game once it closes; a
     # terminal that did not wait for this one left the start to it.

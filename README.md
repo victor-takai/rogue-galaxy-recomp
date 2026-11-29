@@ -72,6 +72,13 @@ builds in a container (distrobox) it sets up itself.
    10 to 30 minutes.
 3. Play with `./rogue-galaxy.sh`, or from the application menu.
 
+To update, unpack a newer release's archive over the folder, replacing its
+files (`unzip -o RogueGalaxy-<version>.zip` in the folder that holds
+`RogueGalaxy`), then start the game: it builds the new version first and
+keeps the disc and the saves. Ark's Extract here does not replace them: it
+unpacks into `RogueGalaxy (1)/RogueGalaxy`, and the game says so when it
+starts; copy what is in that folder over `RogueGalaxy`.
+
 Started without a terminal (a launcher's Play button, such as
 QuiverLauncher's, or a file manager), `install.sh` opens one to build in,
 asks for the disc image in a window, then starts the game; once the game is

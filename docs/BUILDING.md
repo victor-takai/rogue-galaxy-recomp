@@ -164,6 +164,14 @@ A release archive carries `REVISION`; `install.sh` copies it to
 `build/installed-revision` once the build is done, and a newer archive
 unpacked over the folder (how QuiverLauncher updates) is built again on the
 next start, as is a build made by hand with `setup.py` in a release folder.
+Ark's Extract here does not unpack over a folder that is there: beside
+`RogueGalaxy` it makes `RogueGalaxy (1)` and puts the archive's
+`RogueGalaxy/` in it. While a folder named so beside the game holds a newer
+release (another `REVISION`, and a `FILES` dated later: an unpack keeps the
+archive's date, and no install touches `FILES`), `rogue-galaxy.sh` says so
+in a dialog before the game starts, and `install.sh` in a note, with the
+step: copy its files over the game's folder, replacing them (or `unzip -o`
+the archive in the folder that holds `RogueGalaxy`).
 Once for each archive unpacked, `install.sh` first removes from the code
 folders what the archive's `FILES` does not list, as `Update.bat` does (a
 dropped patch would otherwise still be applied), and gives every file
@@ -187,7 +195,10 @@ By hand, the steps above work as they are, with these needs:
 - FFmpeg is built from source inside the game (a minimal static build with
   the MPEG-2 decoder and swscale: `PS2X_FFMPEG_BUNDLE`, ON by default on
   Linux, patch 0022), so no FFmpeg package is needed. `-DPS2X_FFMPEG_BUNDLE=OFF`
-  uses the system's through pkg-config instead.
+  uses the system's through pkg-config instead. Its configure, make and
+  install write to log files, not to the build's window (patch 0043):
+  `build/game/ThirdParty/ffmpeg-prefix/src/ffmpeg_external-stamp/ffmpeg_external-*.log`,
+  printed whole when a step fails.
 - The GNU linker reads each archive once; the game links the generated
   libraries as a rescanned group (`src/CMakeLists.txt`).
 - Some diagnosis tools are Windows only: the profiler (`RG_PROFILE`), the
@@ -201,6 +212,23 @@ follows the window's shape. In desktop mode the CPU can drop to 400 MHz
 during battles (amd-pstate, governor `powersave`); `echo performance | sudo
 tee /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference`
 avoids it until the next reboot.
+
+Steam starts what it runs with its overlay in `LD_PRELOAD`, the 32-bit and
+the 64-bit library, and every 64-bit program then prints `ERROR: ld.so:
+object ... wrong ELF class: ELFCLASS32): ignored`. Both scripts set it
+aside in `RG_LD_PRELOAD` first and start again without it (a shell with the
+overlay loaded prints `skipping destruction (fork without exec?)` as each
+of its subshells ends), so the build (in the container too) runs without
+it, and `rogue-galaxy.sh` gives it back to the game without its 32-bit
+files: the overlay still loads in the game, and neither the game nor what
+it runs prints the line.
+The overlay opens only over an X11 window, and SDL puts the game's on
+Wayland when there is one (KDE in the Deck's desktop mode). With the
+overlay loaded and an X display there (Xwayland), outside game mode
+(gamescope), `rogue-galaxy.sh` sets `SDL_VIDEO_DRIVER=x11,wayland`: X11
+first, Wayland if X11 does not start. A driver set already stays, so
+`SDL_VIDEO_DRIVER=wayland %command%` in the game's launch options in Steam
+keeps Wayland, without the overlay.
 
 ## Steam Deck through Proton (untested)
 
