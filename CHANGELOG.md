@@ -29,6 +29,7 @@
   has. From 0.3.0, run `Install.bat` once after that first update.
 - When `Install.bat` starts the game at the end, its window closes when
   the game does.
+- F1 > Rogue Galaxy > About shows the new version after `Update.bat`.
 - A first install compiles the game in about a fifth less time.
 - A first install compiles the game about a minute faster again.
 - A first install configures the game in about a minute and a half less.
