@@ -1,0 +1,623 @@
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index 43c6252..f9f6c07 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -573,6 +573,10 @@ private:
+     std::atomic<bool> m_stopRequested{false};
+     std::atomic<bool> m_checkpointPending{false};
+     uint32_t m_debugPublishCountdown = 0u;
++    // The time slice's end. m_sliceEndCycle is when checkpointDue next calls
++    // sliceEnded: this, or every safe point while a di holds something back
++    // (Rogue Galaxy: added).
++    uint64_t m_sliceDueCycle = kDefaultTimeSliceCycles;
+     // The thread whose C++ stack the executor is standing in, or 0 outside a
+     // guest dispatch. A yield back onto this thread can skip the unwind.
+     int m_dispatchedThreadId = 0;
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 869fd54..08a65fd 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -141,6 +141,58 @@ namespace
+         } while (candidate != first);
+         return 0;
+     }
++
++    // Status.EIE, the bit the guest's di clears and ei sets.
++    constexpr uint32_t kStatusEie = 0x00010000u;
++    // Invocations nest onto the running thread, so a callback storm stacks
++    // them faster than they retire -- DQ8's movie streaming reached depth 13
++    // and exhausted the stack pool. Past this the rest simply stay queued.
++    constexpr size_t kMaxInvocationDepth = 4u;
++
++    // INTC and DMAC handlers, kernel alarms and the GS vsync callback run, on
++    // the EE, in the kernel's interrupt context: interrupts stay masked until
++    // the handler returns, and a thread it wakes takes over only then. RPC
++    // callbacks are not counted: an end callback is one, but the same kind
++    // carries an RPC server called inside its caller's call and libmpeg's
++    // stream callbacks, both thread context.
++    bool inInterruptContext(const GuestThread &thread)
++    {
++        for (const GuestInvocation &invocation : thread.invocations)
++        {
++            if (invocation.kind == GuestInvocationKind::Interrupt || invocation.kind == GuestInvocationKind::Alarm ||
++                invocation.kind == GuestInvocationKind::GsCallback)
++            {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    // No queued invocation (an interrupt, an alarm, a callback) may start on
++    // `thread`, and no preemption or time slice take the EE from it: it is
++    // inside a handler, or between the guest's di and ei. A syscall between
++    // di and ei still switches threads, as on the EE; a handler's own
++    // iRotateThreadReadyQueue, iSuspendThread of itself or blocking wait
++    // still switches at once (Rogue Galaxy calls neither of the first two
++    // anywhere). Without this
++    // a checkpoint inside the game's timer interrupt handler
++    // (TimerAlarmIntcHandler, which walks the alarm list) let the next timer
++    // interrupt run the handler again on top of it, or on the thread its
++    // iSignalSema had woken; the second run freed an alarm the first still
++    // held, which then followed a freed record to a callback of 0 and spun
++    // with the vsync stopped (Rogue Galaxy: added; the title screen hung
++    // after 1 to 12 minutes on the Steam Deck).
++    bool interruptsMasked(const GuestThread &thread)
++    {
++        return inInterruptContext(thread) || (thread.activeContext().cop0_status & kStatusEie) == 0u;
++    }
++
++    // Masked by a di of its own code, not by a handler: only the guest's ei
++    // ends it, and nothing tells the scheduler, so sliceEnded looks for it.
++    bool maskedByDi(const GuestThread &thread)
++    {
++        return !inInterruptContext(thread) && (thread.activeContext().cop0_status & kStatusEie) == 0u;
++    }
+ }
+ 
+ EeScheduler::EeScheduler(PS2Runtime &runtime)
+@@ -197,6 +249,7 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+     m_pendingEeTimerInterrupts = 0u;
+     m_eeCycle = 0u;
+     m_sliceEndCycle = kDefaultTimeSliceCycles;
++    m_sliceDueCycle = kDefaultTimeSliceCycles;
+     m_stopRequested.store(false, std::memory_order_release);
+     m_checkpointPending.store(false, std::memory_order_release);
+     m_debugPublishCountdown = 0u;
+@@ -294,6 +347,14 @@ void EeScheduler::run()
+         GuestThread *running = currentThread();
+         assert(running != nullptr);
+ 
++        // A di holding something back (an invocation, a switch): sliceEnded
++        // looks for its ei at every safe point, also when the thread goes on
++        // in a suspended call (Rogue Galaxy: added).
++        if ((!m_pendingInvocations.empty() || m_rescheduleRequested) && maskedByDi(*running))
++        {
++            m_sliceEndCycle = m_eeCycle;
++        }
++
+         // Suspended part way through a guest call: its stack is still live, so
+         // resume it rather than dispatching the saved pc, which points into the
+         // middle of a function the fiber is already executing.
+@@ -389,11 +450,11 @@ void EeScheduler::run()
+             continue;
+         }
+ 
+-        // Invocations nest onto the running thread, so a callback storm stacks
+-        // them faster than they retire -- DQ8's movie streaming reached depth 13
+-        // and exhausted the stack pool. Past this the rest simply stay queued.
+-        constexpr size_t kMaxInvocationDepth = 4u;
+-        if (!m_pendingInvocations.empty() &&
++        // Invocations nest onto the running thread, up to kMaxInvocationDepth.
++        // Not onto a handler or a di: they wait for its return or its ei
++        // (interruptsMasked).
++        const bool masked = !m_pendingInvocations.empty() && interruptsMasked(*running);
++        if (!m_pendingInvocations.empty() && !masked &&
+             running->invocations.size() < kMaxInvocationDepth)
+         {
+             GuestInvocation invocation = std::move(m_pendingInvocations.front());
+@@ -671,15 +732,36 @@ const uint64_t EeScheduler::s_eeCycleScale = [] {
+ bool EeScheduler::sliceEnded() noexcept
+ {
+     const GuestThread *running = currentThread();
+-    if (running != nullptr && hasReadyAtOrAbovePriority(running->currentPriority))
++    // The slice itself has ended: a thread ready at the running one's
++    // priority or above takes the EE after it. A switch already asked for
++    // (a thread above it woken by a handler or under a di, held back below)
++    // stays a preemption, the preempted thread keeping the queue's front
++    // (Rogue Galaxy: changed; m_sliceEndCycle also serves the di's look
++    // below, m_sliceDueCycle is the slice).
++    if (m_eeCycle >= m_sliceDueCycle)
++    {
++        if (!m_rescheduleRequested)
++        {
++            m_timeSliceExpired = running != nullptr && hasReadyAtOrAbovePriority(running->currentPriority);
++            m_rescheduleRequested = m_timeSliceExpired;
++        }
++        m_sliceDueCycle = m_eeCycle + kDefaultTimeSliceCycles;
++    }
++    // No switch inside a handler or between di and ei (interruptsMasked):
++    // the switch and the invocations held back wait for the handler's
++    // return, which run() sees, or for the ei, which is looked for at every
++    // safe point while a di holds something back (Rogue Galaxy: added).
++    if (running != nullptr && interruptsMasked(*running))
+     {
+-        m_rescheduleRequested = true;
+-        m_timeSliceExpired = true;
+-        return true;
++        const bool look = maskedByDi(*running) && (!m_pendingInvocations.empty() || m_rescheduleRequested);
++        m_sliceEndCycle = look ? m_eeCycle : m_sliceDueCycle;
++        return false;
+     }
+-
+-    renewTimeSlice();
+-    return false;
++    // Back to the scheduler for the switch, or for what a handler or a di
++    // held back; what it cannot take yet (the invocation depth limit) waits
++    // for the next slice's end, not the next safe point.
++    m_sliceEndCycle = m_sliceDueCycle;
++    return running != nullptr && (m_rescheduleRequested || !m_pendingInvocations.empty());
+ }
+ 
+ void EeScheduler::noteGuestUnwind() noexcept
+@@ -1143,6 +1225,14 @@ void EeScheduler::transferIfRequested(bool interruptSafe)
+     {
+         return;
+     }
++    // A syscall inside a handler switches nothing before the handler returns,
++    // whatever invocation is innermost (Rogue Galaxy: added; see
++    // interruptsMasked). Between di and ei a syscall still switches, as the
++    // EE kernel does.
++    if (const GuestThread *self = currentThread(); self != nullptr && inInterruptContext(*self))
++    {
++        return;
++    }
+     if (m_currentThreadId != 0)
+     {
+         GuestThread *self = currentThread();
+@@ -1912,7 +2002,7 @@ void EeScheduler::publishSnapshotNow()
+     EeKernelSnapshot next{};
+     next.sequence = ++m_snapshotSequence;
+     next.eeCycle = m_eeCycle;
+-    next.sliceEndCycle = m_sliceEndCycle;
++    next.sliceEndCycle = m_sliceDueCycle;
+     next.nextEventCycle = m_nextDeadlineCycle.load(std::memory_order_acquire);
+     next.runningThreadId = m_currentThreadId;
+     next.threads.reserve(m_threads.size());
+@@ -2322,6 +2412,12 @@ void EeScheduler::applyPendingPreemption()
+     }
+     GuestThread *self = currentThread();
+     assert(self != nullptr);
++    // Kept for the handler's return or the ei (interruptsMasked; run()
++    // has sliceEnded look for the ei. Rogue Galaxy: added).
++    if (interruptsMasked(*self))
++    {
++        return;
++    }
+     enqueueReady(*self, !m_timeSliceExpired);
+     m_currentThreadId = 0;
+     m_rescheduleRequested = false;
+@@ -2379,8 +2475,17 @@ void EeScheduler::processPendingEvents()
+     // question.
+     const uint64_t nextEventCycle = m_nextDeadlineCycle.load(std::memory_order_acquire);
+     const bool cycleEventDue = nextEventCycle != 0u && m_eeCycle >= nextEventCycle;
++    // An invocation the running thread can take now (the handler or the di
++    // that held it back has ended) also brings the guest back at its next
++    // safe point: a thread that goes on in a suspended call resumes before
++    // run() nests anything. Only when it can take one, as run() nests before
++    // its own checkpoint test, so this never holds the loop (Rogue Galaxy:
++    // added).
++    const GuestThread *current = currentThread();
++    const bool deliverable = !m_pendingInvocations.empty() && current != nullptr &&
++                             current->invocations.size() < kMaxInvocationDepth && !interruptsMasked(*current);
+     const bool pendingWork = m_pendingEventCount.load(std::memory_order_acquire) != 0u ||
+-                             cycleEventDue ||
++                             cycleEventDue || deliverable ||
+                              m_stopRequested.load(std::memory_order_acquire);
+     m_checkpointPending.store(pendingWork, std::memory_order_release);
+     applyPendingPreemption();
+@@ -2727,7 +2832,8 @@ bool EeScheduler::hasReadyAtOrAbovePriority(int priority) const
+ 
+ void EeScheduler::renewTimeSlice()
+ {
+-    m_sliceEndCycle = m_eeCycle + kDefaultTimeSliceCycles;
++    m_sliceDueCycle = m_eeCycle + kDefaultTimeSliceCycles;
++    m_sliceEndCycle = m_sliceDueCycle;
+     m_timeSliceExpired = false;
+ }
+ 
+diff --git a/ps2xTest/src/ps2_runtime_interrupt_tests.cpp b/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
+index dcbb51f..7869f26 100644
+--- a/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
+@@ -63,6 +63,31 @@ namespace
+     constexpr uint32_t kTimer2WaitPc = 0x00160500u;
+     constexpr uint32_t kTimer2ResumePc = 0x00160510u;
+     constexpr uint32_t kTimer2HandlerPc = 0x00160520u;
++    constexpr uint32_t kMaskWaitPc = 0x00160600u;
++    constexpr uint32_t kMaskResumePc = 0x00160610u;
++    constexpr uint32_t kMaskDriverPc = 0x00160620u;
++    constexpr uint32_t kMaskDriverTailPc = 0x00160630u;
++    constexpr uint32_t kMaskHandlerPc = 0x00160640u;
++    constexpr uint32_t kMaskHandlerTailPc = 0x00160650u;
++    constexpr uint32_t kDiStartPc = 0x00160700u;
++    constexpr uint32_t kDiMiddlePc = 0x00160710u;
++    constexpr uint32_t kDiAfterPc = 0x00160720u;
++    constexpr uint32_t kDiHandlerPc = 0x00160730u;
++    constexpr uint32_t kSliceWaitPc = 0x00160800u;
++    constexpr uint32_t kSliceResumePc = 0x00160810u;
++    constexpr uint32_t kSliceDriverPc = 0x00160820u;
++    constexpr uint32_t kSliceDriverTailPc = 0x00160830u;
++    constexpr uint32_t kSliceRivalPc = 0x00160840u;
++    constexpr uint32_t kSliceHandlerPc = 0x00160850u;
++    constexpr uint32_t kSliceHandlerTailPc = 0x00160860u;
++    constexpr uint32_t kEiWaitPc = 0x00160900u;
++    constexpr uint32_t kEiResumePc = 0x00160910u;
++    constexpr uint32_t kEiDriverPc = 0x00160920u;
++    constexpr uint32_t kEiDriverMidPc = 0x00160930u;
++    constexpr uint32_t kEiDriverTailPc = 0x00160940u;
++    constexpr uint32_t kEiPeerPc = 0x00160950u;
++    constexpr uint32_t kEiHandlerPc = 0x00160960u;
++    constexpr uint32_t kStatusEie = 0x00010000u;
+ 
+     constexpr uint32_t kTimer2Count = 0x10001000u;
+     constexpr uint32_t kTimer2Mode = 0x10001010u;
+@@ -309,6 +334,259 @@ namespace
+         ctx->pc = 0u;
+         runtime->requestStop();
+     }
++
++    // The first half of a handler that a checkpoint unwinds: it wakes the
++    // higher-priority waiter, then hands the scheduler its continuation, as
++    // an unwind leaves pc at the next function to run.
++    void schedulerMaskHandler(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(3);
++        runtime->eeScheduler().signalSemaphore(g_testSemaphoreId, true);
++        ctx->pc = kMaskHandlerTailPc;
++    }
++
++    void schedulerMaskHandlerTail(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(4);
++        ctx->pc = 0u;
++    }
++
++    // Two interrupts at once: the second is pending while the first runs.
++    void schedulerMaskDriver(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(2);
++        runtime->eeScheduler().dispatchIrq(false, 4u);
++        runtime->eeScheduler().dispatchIrq(false, 4u);
++        ctx->pc = kMaskDriverTailPc;
++    }
++
++    void schedulerMaskDriverTail(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(6);
++        ctx->pc = 0u;
++    }
++
++    void schedulerMaskWait(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(1);
++        EeScheduler &scheduler = runtime->eeScheduler();
++        g_testSemaphoreId = scheduler.createSemaphore(0, 1, 0u, 0u);
++        scheduler.addIrqHandler(false, 4u, kMaskHandlerPc, true, 0u, 0u, 0u);
++
++        EeThreadCreateParams driver{};
++        driver.entry = kMaskDriverPc;
++        driver.stack = 0x1E000u;
++        driver.stackSize = 0x1000u;
++        driver.priority = 30;
++        const int driverId = scheduler.createThread(driver);
++        scheduler.startThread(driverId, 0u, *ctx, false);
++
++        ctx->pc = kMaskResumePc;
++        scheduler.waitSemaphore(g_testSemaphoreId);
++    }
++
++    void schedulerMaskResume(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(5);
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
++
++    // An interrupt raised between the guest's di and ei.
++    void schedulerDiStart(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(1);
++        EeScheduler &scheduler = runtime->eeScheduler();
++        scheduler.addIrqHandler(false, 4u, kDiHandlerPc, true, 0u, 0u, 0u);
++        ctx->cop0_status &= ~kStatusEie;
++        scheduler.dispatchIrq(false, 4u);
++        ctx->pc = kDiMiddlePc;
++    }
++
++    void schedulerDiMiddle(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(2);
++        ctx->cop0_status |= kStatusEie;
++        ctx->pc = kDiAfterPc;
++    }
++
++    void schedulerDiHandler(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(3);
++        ctx->pc = 0u;
++    }
++
++    void schedulerDiAfter(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(4);
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
++
++    // A handler long enough to outlast the time slice, passing the generated
++    // code's safe point as a loop's back edge does; a checkpoint that comes
++    // due unwinds it (9).
++    void schedulerSliceHandler(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(3);
++        for (int i = 0; i < 8192; ++i)
++        {
++            if (runtime->eeCheckpointDue())
++            {
++                g_dispatchTrace.push_back(9);
++                ctx->pc = kSliceHandlerTailPc;
++                return;
++            }
++        }
++        g_dispatchTrace.push_back(4);
++        ctx->pc = 0u;
++    }
++
++    void schedulerSliceHandlerTail(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(4);
++        ctx->pc = 0u;
++    }
++
++    void schedulerSliceDriver(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(2);
++        runtime->eeScheduler().dispatchIrq(false, 4u);
++        ctx->pc = kSliceDriverTailPc;
++    }
++
++    void schedulerSliceDriverTail(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(6);
++        ctx->pc = 0u;
++    }
++
++    // The thread at the driver's priority that the slice's end is for.
++    void schedulerSliceRival(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(7);
++        ctx->pc = 0u;
++        runtime->eeScheduler().signalSemaphore(g_testSemaphoreId, false);
++        runtime->eeScheduler().transferIfRequested(false);
++    }
++
++    void schedulerSliceWait(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(1);
++        EeScheduler &scheduler = runtime->eeScheduler();
++        g_testSemaphoreId = scheduler.createSemaphore(0, 1, 0u, 0u);
++        scheduler.addIrqHandler(false, 4u, kSliceHandlerPc, true, 0u, 0u, 0u);
++
++        EeThreadCreateParams driver{};
++        driver.entry = kSliceDriverPc;
++        driver.stack = 0x1E000u;
++        driver.stackSize = 0x1000u;
++        driver.priority = 30;
++        scheduler.startThread(scheduler.createThread(driver), 0u, *ctx, false);
++        EeThreadCreateParams rival = driver;
++        rival.entry = kSliceRivalPc;
++        rival.stack = 0x1F000u;
++        scheduler.startThread(scheduler.createThread(rival), 0u, *ctx, false);
++
++        ctx->pc = kSliceResumePc;
++        scheduler.waitSemaphore(g_testSemaphoreId);
++    }
++
++    void schedulerSliceResume(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(5);
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
++
++    // di, an interrupt raised, and code passing the generated safe point
++    // until a checkpoint unwinds it to the next part.
++    void schedulerEiDriver(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(2);
++        ctx->cop0_status &= ~kStatusEie;
++        runtime->eeScheduler().dispatchIrq(false, 4u);
++        ctx->pc = kEiDriverMidPc;
++        for (int i = 0; i < 1000; ++i)
++        {
++            if (runtime->eeCheckpointDue())
++            {
++                return;
++            }
++        }
++        g_dispatchTrace.push_back(99);
++    }
++
++    // Still under the di, then its ei in the middle of the function: the
++    // first safe point after it must unwind (8), none before it (9).
++    void schedulerEiDriverMid(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(6);
++        ctx->pc = kEiDriverTailPc;
++        for (int i = 0; i < 1000; ++i)
++        {
++            if (i == 100)
++            {
++                ctx->cop0_status |= kStatusEie;
++            }
++            if (runtime->eeCheckpointDue())
++            {
++                g_dispatchTrace.push_back(i >= 100 ? 8 : 9);
++                return;
++            }
++        }
++        g_dispatchTrace.push_back(99);
++    }
++
++    void schedulerEiDriverTail(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(4);
++        ctx->pc = 0u;
++        runtime->eeScheduler().signalSemaphore(g_testSemaphoreId, false);
++        runtime->eeScheduler().transferIfRequested(false);
++    }
++
++    void schedulerEiHandler(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(3);
++        ctx->pc = 0u;
++    }
++
++    // Ready at the driver's priority all along; its slice is far from over.
++    void schedulerEiPeer(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(7);
++        ctx->pc = 0u;
++    }
++
++    void schedulerEiWait(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(1);
++        EeScheduler &scheduler = runtime->eeScheduler();
++        g_testSemaphoreId = scheduler.createSemaphore(0, 1, 0u, 0u);
++        scheduler.addIrqHandler(false, 4u, kEiHandlerPc, true, 0u, 0u, 0u);
++
++        EeThreadCreateParams driver{};
++        driver.entry = kEiDriverPc;
++        driver.stack = 0x1E000u;
++        driver.stackSize = 0x1000u;
++        driver.priority = 30;
++        scheduler.startThread(scheduler.createThread(driver), 0u, *ctx, false);
++        EeThreadCreateParams peer = driver;
++        peer.entry = kEiPeerPc;
++        peer.stack = 0x1F000u;
++        scheduler.startThread(scheduler.createThread(peer), 0u, *ctx, false);
++
++        ctx->pc = kEiResumePc;
++        scheduler.waitSemaphore(g_testSemaphoreId);
++    }
++
++    void schedulerEiResume(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(5);
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
+ }
+ 
+ void register_ps2_runtime_interrupt_tests()
+@@ -605,6 +883,98 @@ void register_ps2_runtime_interrupt_tests()
+                      "the Timer2 handler should hand the semaphore directly to the waiter");
+         });
+ 
++        tc.Run("a handler unwound by a checkpoint runs to its return before another IRQ or a woken thread", [](TestCase &t)
++        {
++            TestEnv env;
++            env.runtime.registerFunction(kMaskWaitPc, schedulerMaskWait);
++            env.runtime.registerFunction(kMaskResumePc, schedulerMaskResume);
++            env.runtime.registerFunction(kMaskDriverPc, schedulerMaskDriver);
++            env.runtime.registerFunction(kMaskDriverTailPc, schedulerMaskDriverTail);
++            env.runtime.registerFunction(kMaskHandlerPc, schedulerMaskHandler);
++            env.runtime.registerFunction(kMaskHandlerTailPc, schedulerMaskHandlerTail);
++
++            g_dispatchTrace.clear();
++            R5900Context mainContext{};
++            mainContext.pc = kMaskWaitPc;
++            env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
++            env.runtime.eeScheduler().run();
++
++            // The first IRQ finishes on the driver (3, 4) before the second
++            // starts or the woken waiter takes the EE; then the waiter, with
++            // the second IRQ first (3, 4), resumes (5).
++            const std::vector<int> expected{1, 2, 3, 4, 3, 4, 5};
++            t.IsTrue(g_dispatchTrace == expected,
++                     "an unwound handler must keep the EE until it returns: no second IRQ on top, no thread switch");
++        });
++
++        tc.Run("a time slice ending inside a handler switches at its return, to the thread waiting at that priority", [](TestCase &t)
++        {
++            TestEnv env;
++            env.runtime.registerFunction(kSliceWaitPc, schedulerSliceWait);
++            env.runtime.registerFunction(kSliceResumePc, schedulerSliceResume);
++            env.runtime.registerFunction(kSliceDriverPc, schedulerSliceDriver);
++            env.runtime.registerFunction(kSliceDriverTailPc, schedulerSliceDriverTail);
++            env.runtime.registerFunction(kSliceRivalPc, schedulerSliceRival);
++            env.runtime.registerFunction(kSliceHandlerPc, schedulerSliceHandler);
++            env.runtime.registerFunction(kSliceHandlerTailPc, schedulerSliceHandlerTail);
++
++            g_dispatchTrace.clear();
++            R5900Context mainContext{};
++            mainContext.pc = kSliceWaitPc;
++            env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
++            env.runtime.eeScheduler().run();
++
++            // The handler runs whole on the driver (3, 4, no 9); then the
++            // other thread of its priority (7), whose signal wakes main (5).
++            const std::vector<int> expected{1, 2, 3, 4, 7, 5};
++            t.IsTrue(g_dispatchTrace == expected,
++                     "the slice's end must wait for the handler's return, then go to the waiting thread");
++        });
++
++        tc.Run("an IRQ raised after di waits for ei", [](TestCase &t)
++        {
++            TestEnv env;
++            env.runtime.registerFunction(kDiStartPc, schedulerDiStart);
++            env.runtime.registerFunction(kDiMiddlePc, schedulerDiMiddle);
++            env.runtime.registerFunction(kDiAfterPc, schedulerDiAfter);
++            env.runtime.registerFunction(kDiHandlerPc, schedulerDiHandler);
++
++            g_dispatchTrace.clear();
++            R5900Context mainContext{};
++            mainContext.pc = kDiStartPc;
++            env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
++            env.runtime.eeScheduler().run();
++
++            const std::vector<int> expected{1, 2, 3, 4};
++            t.IsTrue(g_dispatchTrace == expected,
++                     "the handler must run after the code between di and ei, before the code after ei");
++        });
++
++        tc.Run("an IRQ held by di runs at the first safe point after ei, with no early switch", [](TestCase &t)
++        {
++            TestEnv env;
++            env.runtime.registerFunction(kEiWaitPc, schedulerEiWait);
++            env.runtime.registerFunction(kEiResumePc, schedulerEiResume);
++            env.runtime.registerFunction(kEiDriverPc, schedulerEiDriver);
++            env.runtime.registerFunction(kEiDriverMidPc, schedulerEiDriverMid);
++            env.runtime.registerFunction(kEiDriverTailPc, schedulerEiDriverTail);
++            env.runtime.registerFunction(kEiPeerPc, schedulerEiPeer);
++            env.runtime.registerFunction(kEiHandlerPc, schedulerEiHandler);
++
++            g_dispatchTrace.clear();
++            R5900Context mainContext{};
++            mainContext.pc = kEiWaitPc;
++            env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
++            env.runtime.eeScheduler().run();
++
++            // The driver goes on under the di (6), is unwound right after its
++            // ei (8), takes the handler (3) and ends (4), waking main (5); the
++            // thread at its priority never runs before.
++            const std::vector<int> expected{1, 2, 6, 8, 3, 4, 5};
++            t.IsTrue(g_dispatchTrace == expected,
++                     "after ei the held IRQ must run at the next safe point, with no switch to a same-priority thread");
++        });
++
+         tc.Run("scheduler stop wakes an idle VSync wait without a timeout", [](TestCase &t)
+         {
+             TestEnv env;

@@ -1928,6 +1928,74 @@ list of ours, "-" or "+" in the row names' font, white (their grey left
 the "-" hard to see), centred by widget flag 0x1000; the game's page gets
 its words and no texts back.
 
+**The title screen's hang on the Steam Deck: two runs of the alarm
+handler at once (2026-11-28).** Left on the title screen with its movie
+looping, the game stopped twice on the user's Deck (after 12 min on
+11-27, after about 1 min on 11-28): a JALR to 0 at 0x121634 in
+`TimerAlarmIntcHandler`, a guest thread spinning inside a callback, the
+vsync counter stopped and the main thread in `WaitVsyncCount`. The
+handler belongs to the game's libkernl timer alarms (Timer2's interrupt):
+it walks the sorted list of alarms (head at 0x4478C0) and, for each one
+due, unlinks it, calls its callback (record +0x28; `AlarmHandlerDispatch`
+for the alarms behind `SetAlarm`, whose `DelayThreadAlarmHandler` signals
+the delayed thread's semaphore) and, on -1, puts the record back on the
+free list. The log's dispatch trace gave the order: run A of the handler
+was unwound by a scheduler checkpoint at its `jal Timer2SetMode` (a second
+Timer2 interrupt had just been queued, which sets the checkpoint), the
+scheduler stacked run B on the same thread (`0x121510 -> 0x121510`), B
+handled and freed the alarm and returned, and A went on at 0x1215bc with
+the freed record: it called the callback again, freed the record again
+(the free list then loops on itself) and followed its next pointer, by
+then the free list's, to a record of zeros, callback 0. The stall report
+had two threads "inside a callback" at once, the other way in: the
+handler's iSignalSema woke a thread of higher priority, and the scheduler
+switched to it in the middle of the handler, where the next interrupt then
+ran. The EE does neither: a handler runs with interrupts masked, and the
+thread it wakes takes over at its return. The scheduler also ignored the
+guest's `di` (the recompiled `di` and `ei` clear and set Status.EIE in the
+thread's context), so an interrupt could run inside `SetTimerAlarm`'s
+critical section, under every `DelayThread`. Patch 0044
+(`interruptsMasked` in `EeScheduler.cpp`): nothing asynchronous starts on
+a thread inside an INTC or DMAC handler, a kernel alarm or the GS vsync
+callback, nor between its `di` and `ei`, and no switch takes the EE from
+it before then (`applyPendingPreemption`, `sliceEnded`; inside a handler
+also `transferIfRequested`, while a syscall between `di` and `ei` still
+switches, as on the EE); what a `di` holds back goes at the first safe
+point after its `ei`, where `sliceEnded` looks while it waits (the slice's
+own end kept apart, `m_sliceDueCycle`, so that look does not end a slice
+early). RPC callbacks are not counted: the
+same kind carries an RPC server called inside its caller's call and
+libmpeg's stream callbacks. On Windows, four games on the title screen for
+20 minutes, from a temporary build that counts the holds and has the old
+behaviour behind a switch: both old ones gave the Deck's JALR to 0 (the
+same free record, 0x48b2c0), one then hung as the Deck did; both fixed
+ones held 30 fps to the end. In those 20 minutes the old code stacked an
+interrupt on a running handler about 70,000 times and switched threads in
+the middle of one as often; the hang needs it to land on the alarm being
+handled. Four tests in `ps2_runtime_interrupt_tests.cpp` (a handler
+unwound with a second interrupt pending and a waiter woken; a time slice
+ending inside a handler, with a thread waiting at its priority; an
+interrupt raised after `di`; one held by `di` and an `ei` in the middle
+of a function, with a thread ready at its priority) pass with the fix and
+fail without it; of PS2Recomp's 506 tests, three fail either way (a VU0
+enum table and two EE timer flag tests). The 30 fps walk's frame is byte-identical with and
+without, at 1x and 3x. On the Deck, a copy of this code left on the title
+for 40 minutes (game mode, the user's settings, window hidden) gave no
+JALR and held 30 fps to the end; its three stall-watch reports of the main
+thread ready at priority 20 beside the movie's threads came as they do
+with the old code there, before its JALR. Left as they were, from the review: a handler's
+own `iRotateThreadReadyQueue` or `iSuspendThread` of its thread still
+switches at once (the game calls neither); the RPC end callbacks (libmc's,
+a tail call to `iSignalSema`) are not counted as interrupt context; one
+cause raised again while its handler waits is queued again, not merged as
+INTC_STAT merges it (the runtime's VIF does not stall on its `i` bit as
+the console's does, so merging would drop VIF interrupts); only EIE is
+read, not IE, EXL or ERL; when one cause has several handlers, a thread
+the first one wakes runs before the others (on the EE, after all of
+them); and a time slice ended between `di` and `ei` and taken by a
+syscall before the `ei` puts the thread back at the front of its queue,
+not the back. The runs: `build/research/title-runs/`.
+
 **A launcher without the terminal (2026-10-23).** The user asked for
 RogueGalaxy.bat not to open a terminal. A batch file always opens one, and
 this one stays the whole game, waiting to keep the log and show an error.

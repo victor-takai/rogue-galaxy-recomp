@@ -45,6 +45,8 @@
 - With 60 frames per second on, the Factory's machines, menus and cursor
   no longer move at twice the speed: the Factory plays at the console's
   30 frames per second.
+- The game no longer freezes after a while, as it did on the title screen
+  on the Steam Deck.
 
 ## 0.3.0 (pre-release)
 
