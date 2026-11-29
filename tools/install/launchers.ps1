@@ -48,6 +48,8 @@ function Invoke-InstallFirst([string]$Root, [string]$Bat, [string]$What) {
     Write-Host ""
     # This window is the install's: it has no arguments, but needs no other.
     $env:RG_OWN_WINDOW = "1"
+    # Said again when the install is done (install.ps1).
+    $env:RG_INSTALL_THEN = "For $What, run $Bat again."
     & (Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe") -NoProfile -ExecutionPolicy Bypass `
         -File (Join-Path $PSScriptRoot "install.ps1")
     exit $LASTEXITCODE

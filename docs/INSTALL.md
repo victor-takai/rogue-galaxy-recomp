@@ -30,7 +30,8 @@ Then:
 4. Wait about 20 minutes on a fast PC, up to an hour on a slower one. It
    downloads the build tools (about 300 MB) into the folder, extracts the
    disc and builds the game. Nothing is installed in Windows.
-5. Play with `Rogue Galaxy.exe`.
+5. Play with `Rogue Galaxy.exe`. The install offers to start the game at
+   the end; its window then closes when the game does.
 
 If it stops, `install.log` says why; run `Install.bat` again to continue
 where it stopped (`Rogue Galaxy.exe` offers it too). If an antivirus
@@ -126,6 +127,11 @@ way, with `Install.bat`.
 Over a folder of 0.3.0 or earlier, `Rogue Galaxy.exe` stays as it was (the
 zip has none) and starts the old game without asking: run `Install.bat` or
 `Update.bat` once after extracting.
+
+QuiverLauncher backs up your saves after you play and before an update,
+but it does not know where this game keeps them. On the game's Saves tab,
+press Choose folder and pick `disc\mc0` in the game's folder; otherwise
+its backups may hold other files instead of your saves.
 
 ### From 0.1.0
 

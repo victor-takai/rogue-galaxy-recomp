@@ -216,20 +216,25 @@ add_executable(rg_vu0_check EXCLUDE_FROM_ALL
     "${CMAKE_CURRENT_SOURCE_DIR}/native_renderer.cpp")
 target_include_directories(rg_vu0_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(rg_vu0_check PRIVATE ps2_runtime)
-# The commit this build is from, for the menu's About window (as of the last
-# configure): the REVISION file of a release's source archive, which is no
-# git checkout (tools/release/source_zip.py), or else git. Changed files make
-# it "-dirty", but not the framework's checkout, which configure always
+# The commit this build is from, for the menu's About window, in
+# rg_revision.h: the REVISION file of a release's source archive, which is
+# no git checkout (tools/release/source_zip.py), or else git as of the last
+# configure. Every build reads REVISION again (cmake/revision_header.cmake),
+# as Update.bat writes only the files that changed, which may leave the
+# CMake files as they were: the About window then showed the version before
+# (2026-11-28). The header changes only with the revision, and only
+# graphics.cpp, which shows it, is compiled again. Changed files make git's
+# name "-dirty", but not the framework's checkout, which configure always
 # changes with patches/ps2recomp (`git describe --dirty` counts that too).
-if(EXISTS "${CMAKE_SOURCE_DIR}/REVISION")
-    file(STRINGS "${CMAKE_SOURCE_DIR}/REVISION" RG_REVISION LIMIT_COUNT 1)
-    set(RG_REVISION_RESULT 0)
-else()
+set(RG_REVISION "")
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/REVISION")
     execute_process(COMMAND "${GIT_EXECUTABLE}" describe --tags --always
                     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
                     OUTPUT_VARIABLE RG_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE
-                    ERROR_QUIET RESULT_VARIABLE RG_REVISION_RESULT)
-    if(RG_REVISION_RESULT EQUAL 0 AND NOT RG_REVISION STREQUAL "")
+                    ERROR_QUIET RESULT_VARIABLE rg_revision_result)
+    if(NOT rg_revision_result EQUAL 0)
+        set(RG_REVISION "")
+    elseif(NOT RG_REVISION STREQUAL "")
         execute_process(COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no --ignore-submodules=dirty
                         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
                         OUTPUT_VARIABLE rg_changed OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
@@ -238,10 +243,15 @@ else()
         endif()
     endif()
 endif()
-if(NOT RG_REVISION_RESULT EQUAL 0 OR RG_REVISION STREQUAL "")
-    set(RG_REVISION "unknown")
-endif()
-target_compile_definitions(roguegalaxy PRIVATE RG_REVISION="${RG_REVISION}")
+set(rg_revision_header "${CMAKE_CURRENT_BINARY_DIR}/rg_revision/rg_revision.h")
+add_custom_target(rg_revision
+    COMMAND "${CMAKE_COMMAND}" "-DREVISION_FILE=${CMAKE_SOURCE_DIR}/REVISION" "-DFALLBACK=${RG_REVISION}"
+            "-DHEADER=${rg_revision_header}" -P "${CMAKE_SOURCE_DIR}/cmake/revision_header.cmake"
+    BYPRODUCTS "${rg_revision_header}"
+    COMMENT "The revision for the About window"
+    VERBATIM)
+add_dependencies(roguegalaxy rg_revision)
+set_property(SOURCE graphics.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/rg_revision")
 if(RG_GS_SDLGPU)
     target_link_libraries(roguegalaxy PRIVATE dq8_gfx_sdlgpu dq8_ui)
     target_compile_definitions(roguegalaxy PRIVATE RG_HAS_SDLGPU=1)

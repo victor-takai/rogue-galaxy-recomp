@@ -35,6 +35,8 @@
 #include "loading_screen.h"
 #include "opening.h"
 #include "quick_scenes.h"
+// RG_REVISION, written by the build (src/CMakeLists.txt).
+#include "rg_revision.h"
 #include "scene_timing.h"
 #include "settings_pages.h"
 #include "shop_prices.h"
