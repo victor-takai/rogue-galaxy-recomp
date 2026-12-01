@@ -1144,7 +1144,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          true},
         {"typeface_letters", "Typeface letters (F8)",
          "Above 1x, the game's Latin letters are drawn from typefaces made to look like them (Rogue Letters for "
-         "the English dialogue, Rogue Letters Names for the English names, Andika for the rest; SIL Open Font "
+         "the English dialogue and menus, Rogue Letters Names for the English names, Rogue Letters Title for the "
+         "title screen, Rogue Letters Digits for the numbers, TeX Gyre Heros and fonts made from it and from TeX "
+         "Gyre Termes for words of the menus' pictures, Andika for the rest; SIL Open Font License and GUST Font "
          "License) at the internal resolution, in their own places and widths, instead of enlarged as blocks: "
          "the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers "
          "and the words of their pictures. With the text in French, German, Spanish or Italian too, accents "

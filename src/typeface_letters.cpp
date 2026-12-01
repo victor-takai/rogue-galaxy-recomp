@@ -53,6 +53,22 @@ extern const unsigned char rg_typeface_rogue_letters_regular[];
 extern const size_t rg_typeface_rogue_letters_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_names_regular[];
 extern const size_t rg_typeface_rogue_letters_names_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_title_regular[];
+extern const size_t rg_typeface_rogue_letters_title_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_factory_regular[];
+extern const size_t rg_typeface_rogue_letters_factory_regular_size;
+extern const unsigned char rg_typeface_tex_gyre_heros_bold[];
+extern const size_t rg_typeface_tex_gyre_heros_bold_size;
+extern const unsigned char rg_typeface_tex_gyre_heros_regular[];
+extern const size_t rg_typeface_tex_gyre_heros_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_digits_regular[];
+extern const size_t rg_typeface_rogue_letters_digits_regular_size;
+extern const unsigned char rg_typeface_tex_gyre_heros_cn_bold[];
+extern const size_t rg_typeface_tex_gyre_heros_cn_bold_size;
+extern const unsigned char rg_typeface_rogue_letters_story_regular[];
+extern const size_t rg_typeface_rogue_letters_story_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_level_regular[];
+extern const size_t rg_typeface_rogue_letters_level_regular_size;
 
 namespace rg::typeface
 {
@@ -119,6 +135,11 @@ struct TypefaceFont
     // width table's characters: a European page, whose codes past 95 hold
     // other symbols and the accents (107-170).
     bool byCode = false;
+    // The steps of growth a bold draw adds (kBolderSteps), where the table
+    // names another: Rogue Letters' message font keeps its dialogue's weight
+    // and is a step thinner in the menus' lists, which the game draws bold
+    // (tools/typeface/make_table.py, BOLDER).
+    int bolder = 1;
 };
 // A digit of the menus' pictures, or a letter of the menus' own font
 // (tools/typeface/pieces.py): the game draws a menu's numbers a digit at a
@@ -256,7 +277,8 @@ struct Typeface
     const unsigned char *data;
     const size_t *size;
     // Drawn after the console's own glyphs (Rogue Letters): see
-    // drawnAfterConsole.
+    // drawnAfterConsole. It holds for single glyphs; the title's and the
+    // Factory's faces draw only words, each letter where the console's is.
     bool afterConsole = false;
     stbtt_fontinfo info{};
     bool tried = false, ready = false;
@@ -267,6 +289,29 @@ Typeface g_typefaces[] = {
     {"RogueLetters-Regular.ttf", rg_typeface_rogue_letters_regular, &rg_typeface_rogue_letters_regular_size, true},
     {"RogueLettersNames-Regular.ttf", rg_typeface_rogue_letters_names_regular,
      &rg_typeface_rogue_letters_names_regular_size, true},
+    // The words of the title screen and the Factory's title (their own
+    // designs, tools/typeface/strokes): only words, each letter placed
+    // where the console's is.
+    {"RogueLettersTitle-Regular.ttf", rg_typeface_rogue_letters_title_regular,
+     &rg_typeface_rogue_letters_title_regular_size, true},
+    {"RogueLettersFactory-Regular.ttf", rg_typeface_rogue_letters_factory_regular,
+     &rg_typeface_rogue_letters_factory_regular_size, true},
+    // Words the console drew with another family (pieces.py's type=): the
+    // framed Player (Helvetica Bold), the briefing's Press (Helvetica
+    // Condensed Bold) and Story (Times, slanted: Rogue Letters Story, TeX Gyre
+    // Termes with the S, r and y as the console drew them small).
+    {"texgyreheros-bold.otf", rg_typeface_tex_gyre_heros_bold, &rg_typeface_tex_gyre_heros_bold_size},
+    {"texgyreheroscn-bold.otf", rg_typeface_tex_gyre_heros_cn_bold, &rg_typeface_tex_gyre_heros_cn_bold_size},
+    // The battle's end "Player Bonus!": a Helvetica of regular weight.
+    {"texgyreheros-regular.otf", rg_typeface_tex_gyre_heros_regular, &rg_typeface_tex_gyre_heros_regular_size},
+    // The digits of HP, AP and Exp, the clock, the levels (menus, battle,
+    // the battle's end): Michroma's, changed to the console's
+    // (tools/typeface/strokes/digits_font.py).
+    {"RogueLettersDigits-Regular.ttf", rg_typeface_rogue_letters_digits_regular, &rg_typeface_rogue_letters_digits_regular_size},
+    {"RogueLettersStory-Regular.otf", rg_typeface_rogue_letters_story_regular, &rg_typeface_rogue_letters_story_regular_size},
+    // The battle's end "LEVEL UP !": TeX Gyre Heros Regular with the console's
+    // straight exclamation mark (tools/typeface/strokes/level_font.py).
+    {"RogueLettersLevel-Regular.otf", rg_typeface_rogue_letters_level_regular, &rg_typeface_rogue_letters_level_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus
@@ -278,6 +323,7 @@ Typeface g_typefaces[] = {
 // (with the measure of tools/typeface: 0.24 against 0.25 at two steps, 0.28
 // at none).
 constexpr int kBolderSteps = 1;
+static_assert(TypefaceFont{}.bolder == kBolderSteps, "the fonts' default bold step");
 
 // Render pixels a cell pixel: growth in sixteenths of a pixel or finer, then
 // averaged down to the target's scale.
@@ -340,7 +386,7 @@ std::atomic<int> g_shapeStep{37};
 constexpr int kShapeSettleFrames = 10;
 
 // A typeface drawn after the console's own glyphs (Rogue Letters, the English
-// message font's, and Rogue Letters Names, the English names';
+// message, system and menu fonts', and Rogue Letters Names, the English names';
 // Typeface::afterConsole): each glyph is already as wide as the console's
 // ink, so it keeps its width and the table's place, and the gaps are the
 // console's less the font's stroke growth, as the user saw and kept them in
@@ -1378,7 +1424,7 @@ Picture draw(const Job &job)
     const int r = kRender;
     // The pen, in render pixels across and down: the fit's steps of growth
     // (and the bold draw's), each penX and penY eighths of a cell pixel.
-    const int steps = font.grow + (job.bold ? kBolderSteps : 0);
+    const int steps = font.grow + (job.bold ? font.bolder : 0);
     const int growX = int(std::lround(steps * font.penX * r / 8.0f));
     const int growY = int(std::lround(steps * font.penY * r / 8.0f));
     const float scaleX = stbtt_ScaleForMappingEmToPixels(&face->info, font.emX * float(r));
@@ -2751,7 +2797,16 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             // texel left of the box to the nearest right of it (the fill
             // shades across; a texel of the word's edge just outside the box
             // is passed over), within three texels, or the one next to it.
+            // The lightest of those fill texels: one beside the word's edge
+            // is a blend with it, still blue enough to pass for fill, and
+            // left a dark streak across the row (2026-11-29, the user: a
+            // smudge behind the e and the r of the Helvetica Player, whose
+            // letters no longer cover it). The texels passed over on the
+            // way to it are the console word's edge outside the box, and take
+            // the fill's colour too (a dark dot stayed right of the r).
             auto fillAt = [&](uint32_t y, uint32_t from, int step) {
+                const uint8_t *best = nullptr;
+                int bestLight = -1, bestAt = 0;
                 for (int n = 0; n < 3; ++n)
                 {
                     const int x = int(from) + n * step;
@@ -2760,12 +2815,19 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                         break;
                     }
                     const uint8_t *t = &request.full[(size_t(y) * request.width + uint32_t(x)) * 4u];
-                    if (buttonTexel(t) == ButtonTexel::Fill)
+                    const int light = 3 * t[0] + 6 * t[1] + t[2];
+                    if (buttonTexel(t) == ButtonTexel::Fill && light > bestLight)
                     {
-                        return t;
+                        best = t;
+                        bestLight = light;
+                        bestAt = n;
                     }
                 }
-                return &request.full[(size_t(y) * request.width + from) * 4u];
+                for (int n = 0; best && n < bestAt; ++n)
+                {
+                    std::memcpy(&job.console[(size_t(y) * request.width + uint32_t(int(from) + n * step)) * 4u], best, 4u);
+                }
+                return best ? best : &request.full[(size_t(y) * request.width + from) * 4u];
             };
             for (uint32_t y = oy; y < oy + word.height; ++y)
             {
@@ -2930,6 +2992,30 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
     }
     PieceColours colours;
     const bool coloured = known && pieceColours(request.full, request.width, request.height, colours);
+    if (coloured && kPieceFonts[piece->set] == &kRegisteredFont)
+    {
+        // The registered sign is one flat colour: its strokes are a texel
+        // wide, so a row's lightest texel is a blend with the edge wherever
+        // the ring crosses the row aslant, and the row by row colours came
+        // out as grey bands (2026-11-29, the user: the R's top darkened).
+        // Every row takes the lightest row's.
+        const auto light = [](const uint8_t *t) { return 3 * t[0] + 6 * t[1] + t[2]; };
+        uint32_t lightest = 0u;
+        for (uint32_t y = 1; y < std::min<uint32_t>(request.height, kPieceRows); ++y)
+        {
+            if (light(colours.rows[y]) > light(colours.rows[lightest]))
+            {
+                lightest = y;
+            }
+        }
+        for (uint32_t y = 0; y < kPieceRows; ++y)
+        {
+            if (y != lightest)
+            {
+                std::memcpy(colours.rows[y], colours.rows[lightest], 3u);
+            }
+        }
+    }
     if (g_trace)
     {
         static std::mutex loggedMutex;

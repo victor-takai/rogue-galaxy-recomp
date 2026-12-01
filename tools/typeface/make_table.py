@@ -5,38 +5,25 @@ glyphs, and per character the glyph drawn (the default one, one of the
 typeface's alternates, or a curly quote) with its place. The same for the
 menus' digits (pieces.py), with the hashes the game knows each one by.
 
-usage (from the repository's root, with the disc extracted):
-  python -I tools/typeface/make_table.py \\
-      normal=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \\
-      system=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      name=thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf \\
-      normal_eur=thirdparty/fonts/andika/Andika-Regular.ttf+alt \\
-      system_eur=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      name_eur=thirdparty/fonts/andika/Andika-Regular.ttf+alt \\
-      menu=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      menu_eur=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      clock=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      status=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      statussmall=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      level=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      file=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      money=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      battle=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      battlesmall=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      damage=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      result=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      resultgold=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      registered=thirdparty/fonts/andika/Andika-Bold.ttf+alt \\
-      words=thirdparty/fonts/andika/Andika-Bold.ttf+alt
+usage (from the repository's root, with the disc extracted; the whole
+command the table is made with, each game font and words face with its
+typeface, is in tools/typeface/README.md):
+  python -I tools/typeface/make_table.py GAME_FONT=TYPEFACE_FILE[+alt] ... \\
+      words_menu=FILE[+alt] words=FILE[+alt] words_FACE=FILE ...
   [--disc disc] [--out src/typeface_table.inc] [--work build/typeface]
 
 `words=` fits each word of the menus' pictures (pieces.WORDS) whole, with
-the menu font's glyph choices when `menu=` comes before it.
+the menu font's glyph choices when `menu=` comes before it (or those of
+`words_menu=`, the menu font fitted with the words' typeface, where `menu=`
+is another than theirs). A word whose
+style names a face (`face=title`) is drawn with the typeface given as
+`words_FACE=` (`words_title=` above), its letters at the size they were
+drawn at (strokes/profiles.py's design_em) and each where the console's is.
 
-`+alt` lets each character take one of the typeface's alternates where it
-is closer to the console's. Needs Pillow and fontTools (pip install pillow
-fonttools). The console glyphs are read from the disc into memory; only
-numbers, hashes and glyph indices are written.
+`+alt` (not on a words face) lets each character take one of the
+typeface's alternates where it is closer to the console's. Needs Pillow and
+fontTools (pip install pillow fonttools). The console glyphs are read from
+the disc into memory; only numbers, hashes and glyph indices are written.
 """
 import argparse
 import site
@@ -45,14 +32,16 @@ from pathlib import Path
 
 site.addsitedir(site.getusersitepackages())  # a pip --user install, which -I hides
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent / "strokes"))  # profiles: a face's design size
 
 from fontTools.ttLib import TTFont  # noqa: E402
-from PIL import ImageChops, ImageFilter, ImageStat  # noqa: E402
+from PIL import Image, ImageChops, ImageFilter, ImageStat  # noqa: E402
 
 import alternates  # noqa: E402
 import fit  # noqa: E402
 import pages  # noqa: E402
 import pieces  # noqa: E402
+import profiles  # noqa: E402
 
 # The error per glyph: L1 after a small blur, which forgives a fraction of a
 # pixel of place and anti-aliasing, so the shape counts more.
@@ -76,11 +65,39 @@ NOT_A_DRAWING = ("uniFF", ".sc", "smcp", "c2sc", ".sups", "sinf", ".subs", "numr
 # Drawings a word's letter never takes: the tailed i (it read as a j upside
 # down in Allies; the pictures' i is straight, and no font took it).
 NOT_FOR_WORDS = (".TailI",)
-# Steps of growth over a font's fit: the message font drawn bolder than it
-# fits at 1x. Enlarged, the console's glyph shows its soft edge texels as
-# whole blocks and reads fuller; +2 matched it in the dialogue (picked by eye
-# against the console, 2026-11-23).
+# Steps of growth over a font's fit, picked by eye against the console (a
+# step is about a tenth of a cell pixel a side, so one or two do not show).
+# The message fonts are drawn bolder than they fit at 1x: enlarged, the
+# console's glyph shows its soft edge texels as whole blocks and reads
+# fuller; +2 matched it in the dialogue (2026-11-23, and again for Rogue
+# Letters on 2026-12-01: thinner, the dialogue read lighter than the
+# console's). Rogue Letters' system font is drawn 2 steps thinner than it
+# fits: fuller than the console's in the Settings, its hyphen touching the
+# next letter (the user, 2026-12-01).
 EXTRA_GROW = {"normal": 2, "normal_eur": 2}
+# The tunings below were picked for Rogue Letters and hold for its file
+# alone: another typeface given for the same game font gets its plain fit.
+ROGUE = "RogueLetters-Regular.ttf"
+ROGUE_GROW = {"system": -2}
+# The steps a bold draw adds (the game draws its menus' lists past 0x80
+# alpha; src/typeface_letters.cpp's kBolderSteps, 1) where a font takes
+# another: Rogue Letters' message font, made wider (EXTRA_WIDE), read fuller
+# than the console's in the Ranking at the dialogue's weight; a step under
+# it is the middle the user took there (2026-12-01).
+BOLDER = {"normal": -1}
+# A font drawn wider than it fits: Rogue Letters' letters are narrower than
+# the console's, and the game puts each on the console glyph's ink centre, so
+# gaps opened inside the words (the user, 2026-11-30: the Ranking's names,
+# the items' descriptions). The em across times this; picked by eye against
+# the console (the console's letters measure 5-18% wider in the message
+# font, about 20% in the system font).
+EXTRA_WIDE = {"normal": 1.08, "system": 1.18}
+# A font's fit held: the em across and down, the baseline and the growth as
+# given, its glyphs placed with them. Rogue Letters' menu font keeps the fit
+# the user saw and took in the command menu (2026-12-01); fitted again after
+# its m, u and r were redrawn, it came out smaller and a step heavier,
+# farther from the console's.
+HELD = {"menu": (13.1838, 19.1843, 17.0, 2)}
 
 
 def blurred_error(img, o) -> float:
@@ -134,7 +151,9 @@ def choose_variants(inst, target, p, table, chars, tags):
 
 def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
     """A font's (or a set of pieces') fit and rows. `placed`: its signs that
-    are only placed, without weighing in the fit (a set's added signs)."""
+    are only placed, without weighing in the fit (a set's added signs).
+    Rogue Letters' own tunings (HELD, EXTRA_WIDE, ROGUE_GROW, BOLDER) are
+    applied here, so its glyphs are placed as they are drawn."""
     use_alt = spec.endswith("+alt")
     path = Path(spec[:-4] if use_alt else spec)
     target = target or fit.Target(font, glyphs)
@@ -152,6 +171,15 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
     _, p = fit.fit(inst, target, fitted)
     if p is None:
         raise SystemExit(f"{path} has no H")
+    size = int(round(target.cap * fit.R * 1.4))
+    rogue = path.name == ROGUE
+    if p.grow in fit.GROW_LIMITS and target.grow is None:
+        print(f"{font}: the fit ends at the growth's limit ({p.grow}): its weight may want more than the limit gives")
+    if rogue and font in HELD:
+        em_x, em_y, baseline, grow = HELD[font]
+        p = fit.Params(em_y * fit.R / size, em_x / em_y, baseline, grow, p.slant)
+    # The fit's own scale across: the stroke growth's step and the lean keep it.
+    fit_k = p.k
     tt = TTFont(str(path))
     cmap = tt.getBestCmap()
     table, render_inst = {}, inst
@@ -175,6 +203,9 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
         g = fit.grown(hr[c], p.grow)
         glyph = names[chosen[c]] if c in chosen else cmap.get(ord(c))
         if g.missing or glyph is None:
+            # The game keeps its own glyph for it: said, so a font given in
+            # another's place does not lose a character unseen.
+            print(f"{font}: {path.name} has no {c!r} (U+{ord(c):04X}): left as the game draws it")
             continue
         oc = (o.ink[0] + o.ink[2] + 1) / 2
         best = None
@@ -198,15 +229,42 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
                 if best is None or e < best[0]:
                     best = (e, s, lift)
         rows.append((c, tt.getGlyphID(glyph), glyph, best[1], best[2], best[0], gap))
-    em_y = int(round(target.cap * fit.R * 1.4)) * p.sigma / fit.R
+    if rogue and font in EXTRA_WIDE:
+        # Wider than it fits, after its glyphs are placed. Placed at the
+        # drawn width instead (each glyph's least error there), the gaps of
+        # the Settings' words came out less even than the console's (Messages:
+        # 0.75 to 2.25 console pixels against 1.25 to 1.75 this way, the
+        # console's 2 to 3; the user saw the e stand off the m, 2026-12-01).
+        p = fit.Params(p.sigma, p.k * EXTRA_WIDE[font], p.bl, p.grow, p.slant)
+    em_y = size * p.sigma / fit.R
     return {"font": font, "spec": spec, "cw": cw, "ch": ch, "file": path.name, "em_x": em_y * p.k,
-            "em_y": em_y, "baseline": p.bl, "grow": p.grow,
+            "em_y": em_y, "baseline": p.bl,
+            "grow": p.grow + EXTRA_GROW.get(font, 0) + (ROGUE_GROW.get(font, 0) if rogue else 0),
+            # The steps a bold draw adds, where not the game's one (BOLDER).
+            "bolder": BOLDER.get(font) if rogue else None,
             # A step of the fit's growth is a pixel of the evenly scaled render:
             # sigma eighths of a cell pixel down, sigma * k across.
-            "pen_x": p.sigma * p.k, "pen_y": p.sigma,
+            "pen_x": p.sigma * fit_k, "pen_y": p.sigma,
             # The lean in cell pixels across per cell pixel up (fit.Params).
-            "slant": p.slant * p.k, "rows": rows, "tags": tags, "target": target,
+            "slant": p.slant * fit_k, "rows": rows, "tags": tags, "target": target,
             "chosen": chosen, "names": names, "render_inst": render_inst, "tt": tt, "table": table}
+
+
+def composed(font, glyphs, to_cell, grow):
+    """A word drawn a glyph at a time, each at its pen (cell pixels from
+    the word's start; glyphs: [(gid, pen, char)]), on one baseline, as the
+    game draws a word: a fit.HrGlyph of the whole."""
+    hr = [(fit.grown(fit.render_glyph(font, c, 4 * fit.R, None), grow), pen / to_cell) for _, pen, c in glyphs]
+    left = min(round(at) - g.ax for g, at in hr)
+    top = max(g.ay for g, _ in hr)
+    width = max(round(at) - g.ax + g.img.width for g, at in hr) - left
+    height = top + max(g.img.height - g.ay for g, _ in hr)
+    img = Image.new("L", (width, height), 0)
+    for g, at in hr:
+        one = Image.new("L", img.size, 0)
+        one.paste(g.img, (round(at) - g.ax - left, top - g.ay))
+        img = ImageChops.lighter(img, one)
+    return fit.HrGlyph(img, -left, top, img.getbbox() or (0, 0, 0, 0), False)
 
 
 def word_table(word, path: Path, menu):
@@ -215,10 +273,17 @@ def word_table(word, path: Path, menu):
     the word, drawn with the menus' font's choice of glyphs (`menu`, its
     table_for result, or None), closest to the console word's core (fitted
     again when a letter then takes another drawing); its place, and each
-    glyph with its pen position from the word's start."""
+    glyph with its pen position from the word's start. A word with a face
+    of its own (pieces.Word.face: its typeface's glyphs, menu None) keeps
+    the size and weight its letters were drawn at, each placed on the
+    console letter."""
     o = word.glyph
+    # A face's letters keep the weight they were drawn at too (no growth,
+    # unless the list names one): left free, the growth trades off against
+    # the size the face branch then sets, the Factory's fit taking -1.
+    grow = word.grow if word.grow is not None else (0 if word.face else None)
     target = fit.Target(word.text, [o], cell=word.box[2:], ref=word.text, quant=fit.SMOOTH, italic=word.italic,
-                        grow=word.grow, descends=True, k=word.k, hold_size=word.spaced)
+                        grow=grow, descends=True, k=word.k, hold_size=word.spaced)
     o.blur = o.cell.filter(BLUR)
     o.blur_sum = ImageStat.Stat(o.blur).sum[0]
     chosen = dict(menu["chosen"]) if menu else {}
@@ -277,7 +342,11 @@ def word_table(word, path: Path, menu):
         rows = [y for y in range(o.cell.height) if any(o.cell.getpixel((x, y)) >= 64 for x in range(inked[0], end + 1))]
         g0 = fit.render_set(render_inst, target, [drawn[0]])[drawn[0]]
         sigma = (rows[-1] + 1 - rows[0]) * fit.R / max(1, g0.ink[3] - g0.ink[1])
-        p = fit.Params(sigma, p.k, float(rows[-1] + 1), p.grow, p.slant)
+        # Its width the console's too: the word's own fit, its letters drawn
+        # side by side, stretches them across the gaps (the MAX's came out
+        # 13% wide, its letters touching).
+        k = (end + 1 - inked[0]) * fit.R / (sigma * max(1, g0.ink[2] - g0.ink[0])) if word.k is None else p.k
+        p = fit.Params(sigma, k, float(rows[-1] + 1), p.grow, p.slant)
 
     def placed(text):
         """(error, shift) of the word drawn as `text` at its best place."""
@@ -325,7 +394,41 @@ def word_table(word, path: Path, menu):
         if name is None:
             raise SystemExit(f"{word.text!r}: no glyph for {c!r}")
         glyphs.append((tt.getGlyphID(name), font.getlength(drawn[:i]) * to_cell, c))
-    if word.spaced and len(glyphs) > 1:
+    if word.face:
+        # Its letters at the size they were drawn at, the same in every word
+        # of the face (a word's own fit stretched them toward its console
+        # word's spacing, which their places below already follow), each
+        # where the console's is: alone on the console letter (its columns,
+        # a run of the word's core), at its closest; the pens from the first
+        # letter's. The baseline and the word's place weighed on the word
+        # drawn so; the letters placed again on that baseline.
+        em_x, em_y = profiles.design_em(word.face)
+        p = fit.Params(em_y * fit.R / size, em_x / em_y, p.bl, p.grow, p.slant)
+        to_cell = p.sigma * p.k / fit.R
+        hr = {c: fit.grown(fit.render_glyph(font, c, 4 * fit.R, None), p.grow) for c in set(word.text) if c != " "}
+        mids = [((hr[c].ink[0] + hr[c].ink[2]) / 2 - hr[c].ax) * to_cell for _, _, c in glyphs]
+        runs = pieces.letter_runs(word)
+        centres = [(x0 + x1 + 1) / 2 for _, x0, x1 in runs]
+        for _ in range(2):
+            pens = [(gid, centres[n] - centres[0] - (mids[n] - mids[0]), c) for n, (gid, _, c) in enumerate(glyphs)]
+            whole = composed(font, pens, to_cell, p.grow)
+            best = min((blurred_error(fit.cell_image(whole, fit.Params(p.sigma, p.k, bl, p.grow, p.slant),
+                                                     target.cw, target.ch, oc + s, target.quant), o), s, bl)
+                       for s in SHIFTS for bl in [p.bl + d / 8 for d in range(-8, 9)])
+            p = fit.Params(p.sigma, p.k, best[2], p.grow, p.slant)
+            for n, (_, x0, x1) in enumerate(runs):
+                # The letter's columns and one each side, both blurred.
+                box = (max(0, x0 - 1), 0, min(target.cw, x1 + 2), target.ch)
+                theirs = o.blur.crop(box)
+                c = glyphs[n][2]
+                centres[n] = min((ImageStat.Stat(ImageChops.difference(
+                    fit.cell_image(hr[c], p, target.cw, target.ch, (x0 + x1 + 1) / 2 + s, target.quant)
+                    .filter(BLUR).crop(box), theirs)).sum[0], (x0 + x1 + 1) / 2 + s) for s in SHIFTS)[1]
+        glyphs = [(gid, centres[n] - centres[0] - (mids[n] - mids[0]), c) for n, (gid, _, c) in enumerate(glyphs)]
+        whole = composed(font, glyphs, to_cell, p.grow)
+        best = min((blurred_error(fit.cell_image(whole, p, target.cw, target.ch, oc + s, target.quant), o), s)
+                   for s in SHIFTS)
+    elif word.spaced and len(glyphs) > 1:
         # Letters standing far apart (the framed Player): the pens spread
         # evenly until the word is as wide as the console's, centred on it.
         g = fit.render_set(render_inst, target, [word.text], {word.text: drawn})[word.text]
@@ -334,10 +437,20 @@ def word_table(word, path: Path, menu):
         glyphs = [(gid, pen + n * step, c) for n, (gid, pen, c) in enumerate(glyphs)]
         best = (best[0], 0.0)
     em_y = size * p.sigma / fit.R
-    return {"word": word, "em_x": em_y * p.k, "em_y": em_y, "baseline": p.bl, "grow": p.grow,
-            "pen_x": p.sigma * p.k, "pen_y": p.sigma, "slant": p.slant * p.k, "shift": best[1],
-            "error": best[0], "glyphs": glyphs, "file": path.name,
-            "drawings": sorted({names[chosen[c]] for c in word.text if c in chosen})}
+    w = {"word": word, "em_x": em_y * p.k, "em_y": em_y, "baseline": p.bl, "grow": p.grow - word.thin,
+         "pen_x": p.sigma * p.k, "pen_y": p.sigma, "slant": p.slant * p.k, "shift": best[1],
+         "error": best[0], "glyphs": glyphs, "file": path.name,
+         "drawings": sorted({names[chosen[c]] for c in word.text if c in chosen})}
+    if word.place:
+        # The fit held (pieces.Word.place): the sizes, the baseline, the
+        # slant and the shift as given, the pens and the pen's widths scaled
+        # with them. The error stays the fit's own.
+        em_x, em_y_held, baseline, slant, shift = word.place
+        across, down = em_x / w["em_x"], em_y_held / w["em_y"]
+        w.update(em_x=em_x, em_y=em_y_held, baseline=baseline, slant=slant, shift=shift,
+                 pen_x=w["pen_x"] * across, pen_y=w["pen_y"] * down,
+                 glyphs=[(gid, pen * across, c) for gid, pen, c in glyphs])
+    return w
 
 
 def c_char(c):
@@ -381,11 +494,27 @@ def main():
              "// ink centre and how far below the baseline it sits (a sign put where the",
              "// console's is)."]
     piece_fonts, piece_rows = [], []
-    menu, words_spec = None, None
+    menu, words_menu, words_spec, faces = None, None, None, {}
     for arg in a.fonts:
         font, spec = arg.split("=", 1)
         if font == "words":
             words_spec = spec
+            continue
+        if font == "words_menu":
+            # The menu font fitted with the words' typeface, for its choice of
+            # glyphs alone (nothing of it is written): the menu font is drawn
+            # with another typeface than the words still are.
+            ps = sets.get("menu") or pieces.load_pieces(Path(a.disc), ["menu"])["menu"]
+            target = fit.Target("menu", ps.glyphs, cell=(ps.spec.cw, ps.spec.ch), ref=ps.spec.ref, quant=fit.SMOOTH,
+                                italic=ps.spec.italic)
+            words_menu = table_for("menu", spec, ps.glyphs, Path(a.work), target, placed=ps.spec.signs)
+            continue
+        if font.startswith("words_"):
+            # A face of the words that name it (pieces.Word.face): its own
+            # letters, each where the console's is, so no alternates.
+            if spec.endswith("+alt"):
+                raise SystemExit(f"{font}={spec}: a words face takes no +alt")
+            faces[font[len("words_"):]] = Path(spec)
             continue
         ps = sets.get(font)
         if ps:
@@ -402,7 +531,6 @@ def main():
         else:
             raise SystemExit(f"{font}: not a game font ({', '.join([*pages.FONTS, *pages.EUR_FONTS])}) nor a set "
                              f"of digits ({', '.join(pieces.SETS)})")
-        t["grow"] += EXTRA_GROW.get(font, 0)
         # A European font's glyphs are found by their code (its page's map,
         # not the US width table's characters): every row holds it.
         by_code = font in pages.EUR_FONTS
@@ -417,10 +545,14 @@ def main():
                 extra += f", {t['target'].by_char[c].code}"
             lines.append(f"    {{{c_char(c)}, {gid}, {shift:.3f}f, {lift:.2f}f{extra}}}, // {glyph}, {err:.2f}")
         lines.append("};")
+        # The last fields, where they are not the default: found by code, and
+        # the bold draws' steps (which needs the one before it written).
+        last = (f", {str(by_code).lower()}, {t['bolder']}" if t["bolder"] is not None
+                else ", true" if by_code else "")
         lines.append(f"constexpr TypefaceFont k{name}Font{{\"{font}\", {t['cw']}, {t['ch']}, \"{t['file']}\", "
                      f"{t['em_x']:.4f}f, {t['em_y']:.4f}f, {t['baseline']:.4f}f, {t['grow']}, "
                      f"{t['pen_x']:.4f}f, {t['pen_y']:.4f}f, {t['slant']:.4f}f, k{name}Glyphs, "
-                     f"std::size(k{name}Glyphs){', true' if by_code else ''}}};")
+                     f"std::size(k{name}Glyphs){last}}};")
         print(f"{font}: {t['file']}, {len(t['rows'])} glyphs, em {t['em_x']:.3f} x {t['em_y']:.3f}, "
               f"baseline {t['baseline']}, grow {t['grow']}, slant {t['slant']:.3f}{tags}")
         if font == "menu":
@@ -450,12 +582,16 @@ def main():
     words = []
     if words_spec:
         path = Path(words_spec[:-4] if words_spec.endswith("+alt") else words_spec)
+        menu = words_menu or menu
         if menu and path.name != menu["file"]:
             # The words take the menu font's glyph choices and indices.
             raise SystemExit(f"words={path.name}: the words are drawn with the menu font's typeface "
                              f"({menu['file']})")
         for n, word in enumerate(pieces.load_words(Path(a.disc))):
-            w = word_table(word, path, menu)
+            own = word.face or word.type
+            if own and own not in faces:
+                raise SystemExit(f"{word.text!r} is drawn with the face {own!r}: give words_{own}=")
+            w = word_table(word, faces[own], None) if own else word_table(word, path, menu)
             words.append(w)
             lines += ["", f"// word {word.text!r} ({word.picture}, error {w['error']:.2f})",
                       f"constexpr WordGlyph kWord{n}Glyphs[] = {{"

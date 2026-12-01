@@ -25,7 +25,11 @@ pixels, go to build/typeface/strokes/glyphs.
 
 --font name does the same for the names' font (Rogue Letters Names, its
 16x18 cell): skeletons_name.py, strokes_name.json, andika_fit_name.json,
-and build/typeface/strokes/name (PROFILES).
+and build/typeface/strokes/name (PROFILES). --font title draws the title
+screen's capitals, letters cut out of the menus' picture words
+(word_letters.py), in Andika Bold's places. The Factory's title is a
+typeface's letters (adapt_font.py), not strokes: --font factory only makes
+its base fit (--base), the cell and em they are measured in.
 """
 import argparse
 import importlib
@@ -50,7 +54,7 @@ from fontTools.ttLib.tables import ttProgram
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import raster as fg  # noqa: E402
-from profiles import PROFILES  # noqa: E402
+from profiles import PROFILES, STROKE_FONTS  # noqa: E402
 from skeletons import GLYPH_FOR, LIMIT_FOR, PULL_FOR, SKELETONS, parse  # noqa: E402
 
 TABLE = HERE / "strokes.json"
@@ -82,10 +86,15 @@ COMMA = [((0.0, -1.0), "s"), ((0.707, -0.707), "s"), ((1.0, 0.0), "s"), ((0.93, 
 def use(font):
     """The tools pointed at a game font's skeletons, table and files
     (profiles.PROFILES)."""
-    global FONT, SKELETONS, LIMIT_FOR, PULL_FOR, GLYPH_FOR, MIRROR, TABLE, BASE, OUT
+    global FONT, SKELETONS, LIMIT_FOR, PULL_FOR, GLYPH_FOR, MIRROR, TABLE, BASE, OUT, ANDIKA
     prof = PROFILES[font]
-    sk = importlib.import_module(prof.skeletons)
-    FONT, SKELETONS, LIMIT_FOR, PULL_FOR, GLYPH_FOR = font, sk.SKELETONS, sk.LIMIT_FOR, sk.PULL_FOR, sk.GLYPH_FOR
+    ANDIKA = fg.ROOT / "thirdparty/fonts/andika" / prof.andika
+    # A font from a typeface (profiles' source) has no skeletons: only its
+    # base fit is made here.
+    sk = importlib.import_module(prof.skeletons) if prof.skeletons else None
+    FONT = font
+    SKELETONS, LIMIT_FOR, PULL_FOR, GLYPH_FOR = ((sk.SKELETONS, sk.LIMIT_FOR, sk.PULL_FOR, sk.GLYPH_FOR) if sk
+                                                 else ({}, {}, {}, {}))
     MIRROR = getattr(sk, "MIRROR", {})
     TABLE, BASE = HERE / prof.table, HERE / prof.base
     OUT = fg.OUT / prof.folder if prof.folder else fg.OUT
@@ -100,7 +109,8 @@ _ANDIKA = {}
 
 
 def andika_font():
-    """Andika Regular and the table's scale for it (cell pixels per unit)."""
+    """The font's Andika (Regular, or the profile's) and the table's scale
+    for it (cell pixels per unit)."""
     if "tt" not in _ANDIKA:
         _ANDIKA["tt"] = TTFont(str(ANDIKA))
         p = json.loads(BASE.read_text(encoding="utf-8"))
@@ -496,10 +506,10 @@ def breaches(strokes, Ps, P0):
 SMOOTH_SAMPLES = 8
 
 
-def table_growth(font):
-    """The stroke growth the game draws a game font with, from
-    src/typeface_table.inc, when the table draws it from the font the stroke
-    tools make for it; None otherwise (no table, or another typeface)."""
+def table_fields(font):
+    """A game font's line of src/typeface_table.inc, its fields, when the
+    table draws it from the font the stroke tools make for it; None
+    otherwise (no table, or another typeface)."""
     path = fg.ROOT / "src" / "typeface_table.inc"
     if not path.exists():
         return None
@@ -507,8 +517,24 @@ def table_growth(font):
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("constexpr TypefaceFont ") and f'{{"{font}", ' in line:
             fields = [f.strip() for f in line.split("{", 1)[1].split(",")]
-            return int(fields[7]) if fields[3].strip('"') == prof.ps_name + ".ttf" else None
+            return fields if fields[3].strip('"') == prof.ps_name + ".ttf" else None
     return None
+
+
+def table_growth(font):
+    """The stroke growth the game draws a game font with (table_fields), in
+    the dialogue's draws (a bold draw, the menus' lists', adds the font's
+    own step); None without the table's line."""
+    fields = table_fields(font)
+    return int(fields[7]) if fields else None
+
+
+def table_em_x(font):
+    """The em across the game draws a game font with (table_fields; wider
+    than the fit's where make_table.py's EXTRA_WIDE says so); None without
+    the table's line."""
+    fields = table_fields(font)
+    return float(fields[4].rstrip("f")) if fields else None
 
 
 def piece_curvature(p0, c1, c2, p3):
@@ -688,7 +714,12 @@ def outline_glyph(strokes, Ps, pen, to_font, limit):
             E, u, ext = lv
             ex, ey = float(E[0]), float(E[1])
             half = H / max(abs(float(u[1])), 0.2) + 0.2
-            y0, y1 = (ey - 3, ey) if float(u[1]) > 0 else (ey, ey + 3)
+            # Above or below the end, as deep as the stroke runs on past it
+            # (its run-on piece and the corner of its square end), no deeper:
+            # a deeper box cut into the stroke's other end where it comes back
+            # near (the title's C).
+            depth = 2 * H * abs(float(u[0])) + 0.2
+            y0, y1 = (ey - depth, ey) if float(u[1]) > 0 else (ey, ey + depth)
             box = pathops.Path()
             box.moveTo(ex - half, y0); box.lineTo(ex + half, y0); box.lineTo(ex + half, y1)
             box.lineTo(ex - half, y1); box.close()
@@ -728,8 +759,7 @@ class Setup:
         self.src = ANDIKA
         self.andika = TTFont(str(self.src))
         upm = self.andika["head"].unitsPerEm
-        fonts = fg.pages.load_fonts(fg.ROOT / "disc")
-        self.console = {g.char: g for g in fonts[FONT] if g.char}
+        self.console = {g.char: g for g in fg.console_glyphs(FONT)}
         p = self.params
         self.oras = fg.Raster(p["cw"], p["ch"], p["em_x"], p["em_y"], p["baseline"], upm)
         self.ras = StrokeRaster(p["cw"], p["ch"], limit)
@@ -980,14 +1010,24 @@ def assemble_step(setup, limit):
 
 
 def base_step():
-    """andika_fit.json: make_table.py's fit of Andika Regular (with its
-    alternates) to the message font: the em the strokes are drawn in, and
-    the glyph each character took, whose place in the font it takes."""
+    """The profile's base fit (andika_fit.json for the message font):
+    make_table.py's fit of its Andika (profiles.py's andika, with its
+    alternates) to its game font, or to the letters cut out of a picture's
+    words: the em the strokes are drawn in, and the glyph each character
+    took, whose place in the font it takes."""
     import make_table  # tools/typeface
+    import fit
+    import word_letters
     work = OUT / "work"
     work.mkdir(parents=True, exist_ok=True)
-    fonts = fg.pages.load_fonts(fg.ROOT / "disc")
-    t = make_table.table_for(FONT, str(ANDIKA) + "+alt", fonts[FONT], work)
+    glyphs = fg.console_glyphs(FONT)
+    target = None
+    if FONT in word_letters.SOURCES:
+        # Letters of a picture's words: their cell, their height's letter,
+        # their alpha not quantized (the cores are smooth).
+        src = word_letters.SOURCES[FONT]
+        target = fit.Target(FONT, glyphs, cell=src.cell, ref=src.ref, quant=fit.SMOOTH)
+    t = make_table.table_for(FONT, str(ANDIKA) + "+alt", glyphs, work, target)
     out = {k: t[k] for k in ("font", "cw", "ch", "file", "em_x", "em_y", "baseline", "grow", "pen_x", "pen_y",
                              "slant")}
     out["extra_grow"] = make_table.EXTRA_GROW.get(FONT, 0)
@@ -1022,8 +1062,12 @@ def main():
     ap.add_argument("--limit", type=float, default=2.0, help="miter limit (skia's); LIMIT_FOR overrides")
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--font", default="normal", choices=sorted(PROFILES),
-                    help="the game font drawn: the message font's (normal) or the names' (name)")
+                    help="the game font drawn: the message font's (normal), the names' (name) or the title "
+                         "screen's capitals (title); the Factory's title (factory) only with --base, its "
+                         "letters being a typeface's (adapt_font.py)")
     args = ap.parse_args()
+    if args.font not in STROKE_FONTS and not args.base:
+        raise SystemExit(f"--font {args.font}: its letters are a typeface's (adapt_font.py); here only --base")
     use(args.font)
     for term in ("fair", "smooth", "join"):
         if getattr(args, term) is None:

@@ -156,73 +156,113 @@ class PieceSet:
 # and right of it,
 # "scale=X" its letters' horizontal scale held at X (a word whose letters
 # stand far apart would be stretched to them), "spaced" its size held at the
-# console letters' height and its letters spread to the console word's width.
+# console letters' height and its letters spread to the console word's width,
+# "face=NAME" drawn with a typeface of its own design (make_table.py's
+# words_NAME=: the title screen's capitals, the Factory's title), each letter
+# where the console's is (letter_runs),
+# "type=NAME" fitted as any word, with another typeface (make_table.py's
+# words_NAME=: the console's word is of another family than the menu font's),
+# "place=EM_X,EM_Y,BASELINE,SLANT,SHIFT" its fit held whole (Word.place),
+# "thin=N" its strokes N steps thinner than fitted (Word.thin).
 WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
-        ("Items", 0, 45, 40, 18), ("Allies", 0, 65, 41, 18), ("Strategy", 0, 84, 60, 20),
-        ("Revelation", 0, 105, 73, 18), ("Battle Recorder", 86, 45, 86, 18), ("Frog Log", 86, 64, 62, 20),
+        ("Items", 0, 45, 40, 18, "type=heroscn"), ("Allies", 0, 65, 41, 18, "type=heros"), ("Strategy", 0, 84, 60, 20, "type=heroscn"),
+        ("Revelation", 0, 105, 73, 18), ("Battle Recorder", 86, 45, 86, 18), ("Frog Log", 86, 64, 62, 20, "type=heros"),
         ("Factory", 86, 84, 53, 20), ("System", 86, 104, 51, 20), ("Settings", 172, 84, 59, 20),
-        ("Help", 172, 104, 33, 20), ("Sold-out", 204, 64, 48, 16), ("?", 172, 64, 20, 20), ("AP", 205, 2, 18, 13),
-        ("EXP", 232, 0, 24, 13), ("HP", 238, 14, 18, 13), ("Lv", 204, 16, 19, 16), ("AP", 238, 28, 18, 13),
-        ("Lv", 238, 42, 15, 13)]),
+        ("Help", 172, 104, 33, 20), ("Sold-out", 204, 64, 48, 16), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
+        ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue"), ("AP", 238, 28, 18, 13, "type=heros"),
+        ("Lv", 238, 42, 15, 13, "type=rogue")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
-        ("Save", 0, 14, 86, 20), ("Teleport", 0, 34, 86, 20), ("Exchange Points", 86, 14, 86, 20),
-        ("Load", 172, 14, 84, 20), ("Item Storage", 86, 34, 86, 20), ("Lv", 120, 0, 18, 14)]),
+        ("Save", 0, 14, 86, 20), ("Teleport", 0, 34, 86, 20, "type=heros"), ("Exchange Points", 86, 14, 86, 20),
+        ("Load", 172, 14, 84, 20), ("Item Storage", 86, 34, 86, 20, "type=heros"), ("Lv", 120, 0, 18, 14)]),
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18), ("On", 87, 38, 25, 18), ("High", 12, 56, 36, 19), ("Low", 75, 56, 31, 18),
-        ("Normal", 4, 74, 52, 18), ("Reversed", 60, 74, 60, 18), ("Stereo", 4, 92, 52, 18),
-        ("Mono", 68, 92, 43, 18), ("Active", 5, 110, 50, 18), ("Off", 76, 110, 28, 18)]),
+        ("Settings", 72, 0, 56, 18), ("On", 87, 38, 25, 18), ("High", 12, 56, 36, 19), ("Low", 75, 56, 31, 18, "type=rogue"),
+        ("Normal", 4, 74, 52, 18), ("Reversed", 60, 74, 60, 18, "type=rogue"), ("Stereo", 4, 92, 52, 18),
+        ("Mono", 68, 92, 43, 18, "type=rogue"), ("Active", 5, 110, 50, 18, "type=rogue"), ("Off", 76, 110, 28, 18)]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
-        ("FILE", 140, 0, 41, 19), ("Slot 1", 0, 40, 56, 16), ("Slot 2", 56, 40, 56, 16)]),
+        ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16), ("Slot 2", 56, 40, 56, 16)]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
-        ("Player", 2, 0, 44, 16), ("Party", 5, 17, 39, 15),
+        ("Player", 2, 0, 44, 16, "type=heroscn"), ("Party", 5, 17, 39, 15, "type=heroscn"),
         # The framed button with Player printed on its fill (Allies, Strategy):
         # the box is the word and its edge, the fill left and right of it. Its
-        # letters stand far apart: the plain Player's proportions, strokes,
-        # double-storey a and tailed y held (scale 1.20 and grow 2, its fit
-        # since the magenta at its corners is cleared, ART_FIXES), the size its
-        # P's, the pens spread to its width (the fit alone stretched the
-        # letters 1.67 times as wide, or shrank and thinned them).
-        ("Player", 19, 70, 58, 12, "button scale=1.20 spaced grow=2 a=a y=y")]),
+        # letters are a wide Helvetica Bold's (the P 11 pixels across and 10
+        # tall): fitted whole with TeX Gyre Heros Bold, which the fit
+        # stretches across.
+        ("Player", 19, 70, 58, 12, "button type=heros")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
         ("Jaster", 0, 0, 64, 18, "i sc J=J.BarTop"), ("Lilika", 76, 0, 56, 18, "i sc"),
         ("Deego", 0, 18, 60, 18, "i sc"), ("Jupis", 76, 18, 53, 18, "i sc J=J.BarTop"), ("Simon", 0, 36, 58, 18, "i sc"), ("Zegram", 76, 36, 73, 18, "i sc"),
         ("Kisala", 0, 54, 60, 18, "i sc"), ("Hooded Man", 76, 53, 75, 19, "i sc"),
         ("Steve", 0, 72, 57, 18, "i sc"), ("Hooded Man", 76, 71, 76, 19, "i sc"),
-        ("'s Weapons", 0, 90, 81, 18, "i"),
-        ("Equipment", 152, 0, 92, 18), ("Base", 152, 18, 92, 18), ("Defense Status", 152, 36, 104, 18),
-        ("Ability List", 152, 53, 80, 18), ("Equipped", 152, 72, 92, 18)]),
+        ("'s Weapons", 0, 90, 81, 18, "i type=heros"),
+        ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),
+        ("Ability List", 152, 53, 80, 18, "type=heros"), ("Equipped", 152, 72, 92, 18, "type=heroscn")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
         ("Suggestion Settings", 0, 60, 128, 17)]),
     # The Revelation Flow's title, printed on the wood of its frame.
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
-        ("Revelation Flow", 20, 16, 156, 18, "art")]),
+        ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
-        ("Hunter", 164, 0, 49, 16), ("Name", 164, 16, 41, 15), ("Points", 164, 32, 46, 15),
-        ("Monster", 164, 48, 57, 16), ("Target", 164, 64, 48, 16), ("List", 164, 80, 29, 16),
-        ("Total", 164, 96, 39, 16), ("Rank", 164, 112, 37, 15), ("Hunted", 164, 128, 51, 16),
-        ("Quarries", 13, 129, 64, 19), ("Hunting Record", 2, 149, 86, 19), ("Ranking", 15, 169, 60, 19),
+        ("Hunter", 164, 0, 49, 16, "type=heroscn"), ("Name", 164, 16, 41, 15), ("Points", 164, 32, 46, 15, "type=heros"),
+        ("Monster", 164, 48, 57, 16, "type=heroscn"), ("Target", 164, 64, 48, 16), ("List", 164, 80, 29, 16, "type=heroscn"),
+        ("Total", 164, 96, 39, 16, "type=heroscn"), ("Rank", 164, 112, 37, 15), ("Hunted", 164, 128, 51, 16),
+        ("Quarries", 13, 129, 64, 19), ("Hunting Record", 2, 149, 86, 19, "type=heros"), ("Ranking", 15, 169, 60, 19),
         ("Hunter Points", 162, 184, 94, 19)]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
-        ("Power", 0, 0, 47, 16), ("Skills", 0, 16, 40, 16), ("S", 40, 16, 12, 16), ("P", 52, 16, 12, 16)]),
+        ("Power", 0, 0, 47, 16, "type=rogue"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "type=heros"), ("P", 52, 16, 12, 16, "type=heros")]),
     # A weapon's Skills when they are all learned (MAX, its letters apart on
     # a blue band) and when mastered.
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
-        ("MAX", 0, 48, 54, 16, "bar spaced"), ("MASTERED", 55, 48, 55, 16)]),
+        ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscn")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
-        ("Rare Items", 160, 70, 75, 16, "shadow"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow"),
-        ("Power of the Heart", 1, 104, 132, 16, "shadow")]),
-    # The story screen's title is a serif italic: drawn in Andika, slanted.
+        ("Rare Items", 160, 70, 75, 16, "shadow"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow type=heros"),
+        ("Power of the Heart", 1, 104, 132, 16, "shadow type=heros")]),
+    # The story screen's title is a serif italic (a Times): drawn with Rogue
+    # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
-        ("Story", 26, 0, 102, 27, "i y=y"), ("Press", 25, 41, 54, 22)]),
+        ("Story", 26, 0, 102, 27, "i type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.5"), ("Press", 25, 41, 54, 22, "type=heroscn")]),
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
-        ("Skills", 169, 0, 45, 22, "shadow"), ("Exp", 217, 0, 34, 24, "shadow"),
-        ("Acquired Items", 0, 64, 112, 23, "shadow grow=2"),
-        ("Player Bonus!", 56, 108, 107, 20), ("MASTERED", 160, 22, 70, 20, "i"), ("Lv", 139, 22, 21, 20, "i"),
-        ("LEVEL UP !", 97, 42, 106, 22), ("Lv UP!", 0, 42, 40, 15)]),
+        ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
+        ("Acquired Items", 0, 64, 112, 23, "shadow grow=2 type=heros"),
+        ("Player Bonus!", 56, 108, 107, 20, "type=herosreg"), ("MASTERED", 160, 22, 70, 20, "i type=heros"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
+        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
+    # The pause screen's lines are drawn with the colon before them (its
+    # piece holds both, a texel apart): the colon is the word's, listed
+    # before the word alone.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
-        ("Continue", 127, 76, 61, 17), ("Go back to title", 127, 96, 107, 17), ("AP", 215, 197, 20, 13),
-        ("HP", 237, 197, 18, 13), ("SKIP:", 216, 209, 40, 16)]),
+        (":Continue", 122, 76, 66, 17), (":Go back to title", 122, 96, 112, 17), ("PAUSE", 188, 236, 68, 20, "type=heroscn"),
+        ("Continue", 127, 76, 61, 17), ("Go back to title", 127, 96, 107, 17), ("AP", 215, 197, 20, 13, "type=heros"),
+        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16)]),
+    # The pause screen's "START button": two words of the battle's picture.
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
+        ("button", 144, 142, 42, 16), ("START", 144, 158, 38, 17, "type=heros")]),
+    # The title screen's choices (the same picture in the TGS demo's pack),
+    # in capitals of their own design (Rogue Letters Title, strokes/).
+    ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NEW GAME", 20, 0, 104, 15, "face=title"), ("CONTINUE", 19, 16, 105, 15, "face=title"),
+        ("OPTIONS", 26, 32, 91, 15, "face=title"), ("INSECTRON", 13, 48, 116, 15, "face=title"),
+        ("Press the START button", 140, 0, 187, 17)]),
+    # The Factory's commands and its materials' kinds. The game draws each
+    # command from an 86x20 piece: Run's R starts two columns before its
+    # piece (its dark edge, under User's Manual's button bracket), so User's
+    # Manual's box takes those two columns and Run's starts after them. Its
+    # apostrophe straight, as the console's (the fit took the curly one).
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("Blueprints", 0, 0, 80, 20, "thin=2"), ("Place", 84, 0, 42, 20, "thin=2"), ("Move", 170, 0, 42, 20, "thin=2"),
+        ("Remove", 254, 0, 58, 20, "thin=2"), ("Set Material", 0, 20, 85, 19, "type=heroscn thin=2"),
+        ("User's Manual", 86, 20, 86, 19, "'=quotesingle thin=2"),
+        ("Run", 172, 20, 30, 19, "thin=2"), ("Go Back", 254, 20, 61, 19, "thin=2"), ("Metal", 0, 213, 43, 21, "type=heros thin=2"),
+        ("Mecha", 51, 213, 46, 21, "thin=2"), ("Circuit", 103, 213, 47, 21, "thin=2"), ("Gem", 155, 213, 36, 21, "thin=2"),
+        ("Alchemy", 206, 213, 54, 21, "type=heros thin=2")]),
+    # The Factory's title, printed on its frame's metal, in letters of their
+    # own design (Rogue Letters Factory, strokes/), as heavy as they were
+    # fitted (the word's fit took a step thinner, lighter than the console's).
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 5, [
+        ("Factory", 50, 16, 106, 22, "art face=factory grow=0")]),
+    # The battle's end: a weapon's Skills all learned (MAX on its blue band,
+    # as the items screen's).
+    ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
+        ("MAX", 84, 85, 64, 16, "bar spaced type=heroscn")]),
 ]
 
 
@@ -246,6 +286,21 @@ class Word:
     spaced: bool = False  # its letters stand far apart: size held, pens spread to the console word's width
     bar: bool = False  # printed on a flat band of colour (its box is the word's and the band's)
     art: bool = False  # printed on art (its box is its own texels', the art's in between)
+    # Drawn with a typeface of its own (make_table.py's words_FACE=), its
+    # letters each where the console's is (letter_runs); None: the menu font's.
+    face: str | None = None
+    # Fitted as any word, with another typeface (make_table.py's
+    # words_TYPE=); None: the menu font's.
+    type: str | None = None
+    # The fit held whole: (em across, em down, baseline, slant, shift), as
+    # the table has them. For a word whose letters were then moved by hand
+    # against the game's own picture (story_font.py's AFTER): fitted again,
+    # the word lands elsewhere and those moves no longer meet the console's
+    # pixels. None: fitted.
+    place: tuple | None = None
+    # Steps taken off the fitted stroke growth: the Factory's words came out
+    # fuller than the console's (the user, 2026-12-01), two steps less by eye.
+    thin: int = 0
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -651,5 +706,28 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             {c: g for c, g in named.items() if len(c) == 1}, shadow,
                             int(named["grow"]) if "grow" in named else None, "button" in flags,
                             float(named["scale"]) if "scale" in named else None, "spaced" in flags,
-                            "bar" in flags, "art" in flags))
+                            "bar" in flags, "art" in flags, named.get("face"), named.get("type"),
+                            tuple(float(v) for v in named["place"].split(",")) if "place" in named else None,
+                            int(named.get("thin", 0))))
     return out
+
+
+def letter_runs(word: Word, core: int = 64):
+    """[(char, x0, x1)]: each letter of a word and its core's columns
+    (inclusive, at `core` alpha or more), from the runs of inked columns; a
+    word whose runs are not its letters (letters touching) stops the tools."""
+    cell = word.glyph.cell
+    cols = [any(cell.getpixel((x, y)) >= core for y in range(cell.height)) for x in range(cell.width)]
+    runs, x = [], 0
+    while x < len(cols):
+        if cols[x]:
+            s = x
+            while x < len(cols) and cols[x]:
+                x += 1
+            runs.append((s, x - 1))
+        else:
+            x += 1
+    letters = word.text.replace(" ", "")
+    if len(runs) != len(letters):
+        raise SystemExit(f"{word.text!r} ({word.picture}): {len(runs)} runs of ink for {len(letters)} letters")
+    return [(c, x0, x1) for c, (x0, x1) in zip(letters, runs)]

@@ -1,0 +1,24 @@
+# Rogue Letters
+
+The typefaces the Typeface letters option draws the game's letters from,
+made for this project after the console's (`tools/typeface/strokes`):
+
+- `RogueLetters-Regular.ttf` (the dialogue, the menus' lists and the menus'
+  own font), `RogueLettersNames-Regular.ttf` (the names) and
+  `RogueLettersTitle-Regular.ttf` (the title screen's choices): pen strokes,
+  in a copy of Andika; SIL Open Font License, `OFL.txt`.
+- `RogueLettersDigits-Regular.ttf` (the menus' and the battle's digits):
+  Michroma Regular's printable ASCII, its 1 without the foot, its P a
+  small capital and its upright strokes wider (`digits_font.py`); SIL Open Font License, the
+  original and its licence in `../michroma`.
+- `RogueLettersFactory-Regular.ttf` (the Factory's title): TeX Gyre Heros
+  Bold's letters, moved a little toward the console's.
+- `RogueLettersStory-Regular.otf` (the briefing screen's "Story"): TeX Gyre
+  Termes Regular with its S, r and y redrawn as the console drew them small
+  (`story_font.py`).
+- `RogueLettersLevel-Regular.otf` (the battle's "LEVEL UP !"): TeX Gyre
+  Heros Regular's printable ASCII with the exclamation mark redrawn as the
+  console's, a straight bar over its dot (`level_font.py`).
+
+The last three are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+renamed as it asks; the originals are in `../tex-gyre`.
