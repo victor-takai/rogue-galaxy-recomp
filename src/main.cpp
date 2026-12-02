@@ -19,6 +19,7 @@
 #include "debug/hw_watch.h"
 #include "debug/input_script.h"
 #include "debug/pos_trace.h"
+#include "debug/challenge.h"
 #include "debug/encounter.h"
 #include "debug/force_return.h"
 #include "debug/jump_trace.h"
@@ -213,6 +214,7 @@ int run(int argc, char **argv)
     rg::debug::installPosTrace(runtime);
     rg::debug::installJumpTrace(runtime);
     rg::debug::installForcedEncounter(runtime);
+    rg::debug::installForcedChallenge(runtime);
     rg::debug::startInputScript();
     rg::debug::startSampler();
     rg::debug::startStallWatch(runtime);
