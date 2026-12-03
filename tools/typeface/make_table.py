@@ -26,6 +26,7 @@ fontTools (pip install pillow fonttools). The console glyphs are read from
 the disc into memory; only numbers, hashes and glyph indices are written.
 """
 import argparse
+import os
 import site
 import sys
 from pathlib import Path
@@ -77,7 +78,8 @@ NOT_FOR_WORDS = (".TailI",)
 EXTRA_GROW = {"normal": 2, "normal_eur": 2}
 # The tunings below were picked for Rogue Letters and hold for its file
 # alone: another typeface given for the same game font gets its plain fit.
-ROGUE = "RogueLetters-Regular.ttf"
+# (Rogue Letters Menu is Rogue Letters with the menus' t and l: the same.)
+ROGUE = ("RogueLetters-Regular.ttf", "RogueLettersMenu-Regular.ttf")
 ROGUE_GROW = {"system": -2}
 # The steps a bold draw adds (the game draws its menus' lists past 0x80
 # alpha; src/typeface_letters.cpp's kBolderSteps, 1) where a font takes
@@ -172,7 +174,7 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
     if p is None:
         raise SystemExit(f"{path} has no H")
     size = int(round(target.cap * fit.R * 1.4))
-    rogue = path.name == ROGUE
+    rogue = path.name in ROGUE
     if p.grow in fit.GROW_LIMITS and target.grow is None:
         print(f"{font}: the fit ends at the growth's limit ({p.grow}): its weight may want more than the limit gives")
     if rogue and font in HELD:
@@ -250,6 +252,14 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
             "chosen": chosen, "names": names, "render_inst": render_inst, "tt": tt, "table": table}
 
 
+# The least gap between two neighbours' outlines in a word with its size held
+# (pieces.Word.held), in cell pixels: room for the dark edge between them (0.6 still read as
+# touching: the T, the I and the L of the names; 0.7 still close, "as letras
+# nao estão muito proximas?", the user, 2026-12-02; the names' letters were
+# made narrower with it, set=15.4, so a name stays as wide as the console's).
+HELD_CLEAR = 1.1
+
+
 def composed(font, glyphs, to_cell, grow):
     """A word drawn a glyph at a time, each at its pen (cell pixels from
     the word's start; glyphs: [(gid, pen, char)]), on one baseline, as the
@@ -291,12 +301,20 @@ def word_table(word, path: Path, menu):
     render_inst = menu["render_inst"] if menu else fit.Instance(str(path))
     tt = menu["tt"] if menu else TTFont(str(path))
     cmap = tt.getBestCmap()
+    table = menu["table"] if menu else {}
+    if not menu and (word.small_caps or word.alternates):
+        # A word of another typeface than the menu font's that takes small
+        # capitals or a named drawing: that typeface's own alternates copy.
+        copy = Path("build/typeface") / f"{path.stem}-alternates{path.suffix}"
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        table = alternates.drawable_copy(path, copy)
+        render_inst = fit.Instance(str(copy))
+        names = {chr(cp): glyph for alts in table.values() for cp, glyph, _ in alts}
     if word.small_caps:
         # A small-capital word's lower-case letters as the typeface's small
         # capitals: each letter's alternate that is one (the alternates copy
         # holds them at private code points; Andika's single-storey a has
         # a.SngStory.sc).
-        table = menu["table"] if menu else {}
         for c in set(word.text):
             if not c.islower():
                 continue
@@ -311,7 +329,7 @@ def word_table(word, path: Path, menu):
         if glyph_name == cmap.get(ord(c)):
             chosen.pop(c, None)
             continue
-        named = [cp for cp, glyph, _ in (menu["table"] if menu else {}).get(c, []) if glyph == glyph_name]
+        named = [cp for cp, glyph, _ in table.get(c, []) if glyph == glyph_name]
         if not named:
             raise SystemExit(f"{word.text!r}: no alternate {glyph_name} for {c!r}")
         chosen[c] = chr(named[0])
@@ -394,6 +412,110 @@ def word_table(word, path: Path, menu):
         if name is None:
             raise SystemExit(f"{word.text!r}: no glyph for {c!r}")
         glyphs.append((tt.getGlyphID(name), font.getlength(drawn[:i]) * to_cell, c))
+    if word.held:
+        # The size and the lean as given (pieces.Word.held), each letter put
+        # on the console's: the console word leant back upright about its
+        # baseline, cut into its letters at the lightest column near where
+        # ours end (heavy letters touch, so no clear column tells them
+        # apart), and each of ours centred on its letter's ink. The baseline
+        # and the place weighed on the word drawn so.
+        em_x, em_y, slant = word.held
+        k = em_x / em_y
+        p = fit.Params(em_y * fit.R / size, k, p.bl, p.grow, slant / k)
+        to_cell = p.sigma * p.k / fit.R
+        letters = [(i, c) for i, c in enumerate(word.text) if c != " "]
+        hr = [fit.grown(fit.render_glyph(font, drawn[i], 4 * fit.R, None), p.grow) for i, _ in letters]
+        # Each of ours: its ink's left and right from its pen, in cell pixels.
+        inks = [((g.ink[0] - g.ax) * to_cell, (g.ink[2] - g.ax) * to_cell) for g in hr]
+        pens = [font.getlength(drawn[:i]) * to_cell for i, _ in letters]
+        z = 8
+        base = o.ink[3] + 1
+        big = o.cell.resize((o.cell.width * z, o.cell.height * z), Image.BILINEAR)
+        pad = int(abs(slant) * big.height) + z
+        wide = Image.new("L", (big.width + 2 * pad, big.height), 0)
+        wide.paste(big, (pad, 0))
+        up = wide.transform(wide.size, Image.AFFINE, (1, -slant, slant * base * z, 0, 1, 0), Image.BILINEAR)
+        prof = [v / 255 for v in up.resize((up.width, 1), Image.BOX).getdata()]
+        inked = [x for x, v in enumerate(prof) if v > 0.04]
+        left, right = (inked[0] - pad) / z, (inked[-1] + 1 - pad) / z
+        # Ours laid side by side from the console's left edge, stretched to
+        # its width: where each boundary is looked for.
+        ours_l, ours_r = pens[0] + inks[0][0], pens[-1] + inks[-1][1]
+        scale = (right - left) / max(1e-6, ours_r - ours_l)
+        # The guesses: ours' boundaries on that stretch. The cuts: all at
+        # once, the lightest columns that leave each letter about as wide as
+        # guessed (one at a time, near its guess, a cut fell inside a
+        # neighbour's thin leg: Lilika's last A stood off its K).
+        bounds = [0.0] + [((pens[n - 1] + inks[n - 1][1] + pens[n] + inks[n][0]) / 2 - ours_l) * scale
+                          for n in range(1, len(pens))] + [right - left]
+        want = [max(1.0, bounds[n + 1] - bounds[n]) * z for n in range(len(pens))]
+        x0, x1 = inked[0], inked[-1] + 1
+        span = x1 - x0
+        INF = float("inf")
+        # cost[n][x]: the first n letters end at column x0 + x.
+        cost = [[INF] * (span + 1) for _ in range(len(pens) + 1)]
+        back = [[0] * (span + 1) for _ in range(len(pens) + 1)]
+        cost[0][0] = 0.0
+        for n in range(1, len(pens) + 1):
+            lo, hi = int(want[n - 1] * 0.5), int(want[n - 1] * 1.6) + 1
+            for x in range(1, span + 1):
+                if n == len(pens) and x != span:
+                    continue
+                here = prof[x0 + x] if x < span else 0.0
+                best_c, best_w = INF, 0
+                for w_ in range(lo, min(hi, x) + 1):
+                    c = cost[n - 1][x - w_]
+                    if c == INF:
+                        continue
+                    c += 0.5 * ((w_ - want[n - 1]) / want[n - 1]) ** 2
+                    if c < best_c:
+                        best_c, best_w = c, w_
+                if best_c < INF:
+                    cost[n][x], back[n][x] = best_c + here, best_w
+        ends, x = [], span
+        for n in range(len(pens), 0, -1):
+            ends.append(x)
+            x -= back[n][x]
+        ends.reverse()
+        cuts = [left] + [(x0 + e - pad) / z for e in ends[:-1]]
+        if os.environ.get("RG_WORD_CUTS"):
+            print(word.text, "cuts", [round(c, 1) for c in cuts], flush=True)
+        cuts.append(right)
+        centres = []
+        for n in range(len(pens)):
+            cols = [x for x in range(int(cuts[n] * z) + pad, int(cuts[n + 1] * z) + pad) if prof[x] > 0.04]
+            centres.append(((cols[0] + cols[-1] + 1) / 2 - pad) / z if cols else (cuts[n] + cuts[n + 1]) / 2)
+        mids = [(a0 + a1) / 2 for a0, a1 in inks]
+        pens = [centres[n] - centres[0] - (mids[n] - mids[0]) for n in range(len(pens))]
+        # Two neighbours stay HELD_CLEAR apart where their outlines come
+        # closest, row by row (not their boxes: an A's foot stands under a
+        # J's bar): the console's heavy letters touch, with a dark texel
+        # between them; ours drawn so ran into one shape (the user,
+        # 2026-12-02: Kisala's L on its A, Jaster's S on its A).
+        def sides(g):
+            px, out = g.img.load(), {}
+            for y in range(g.img.height):
+                xs = [x for x in range(g.img.width) if px[x, y] >= 128]
+                if xs:
+                    out[y - g.ay] = ((xs[0] - g.ax) * to_cell, (xs[-1] + 1 - g.ax) * to_cell)
+            return out
+        edges = [sides(g) for g in hr]
+        for n in range(1, len(pens)):
+            rows = set(edges[n - 1]) & set(edges[n])
+            if not rows:
+                continue
+            clear = min(pens[n] + edges[n][r][0] - (pens[n - 1] + edges[n - 1][r][1]) for r in rows)
+            if clear < HELD_CLEAR:
+                pens[n:] = [pen + HELD_CLEAR - clear for pen in pens[n:]]
+        glyphs = [(gid, pen, c) for (gid, _, c), pen in zip(glyphs, pens)]
+        whole = composed(font, [(0, pen, drawn[i]) for pen, (i, _) in zip(pens, letters)], to_cell, p.grow)
+        # (Its place looked for farther than a fitted word's: the letters
+        # kept apart can make it a little wider than the console's.)
+        best = min((blurred_error(fit.cell_image(whole, fit.Params(p.sigma, p.k, bl, p.grow, p.slant),
+                                                 target.cw, target.ch, oc + s, target.quant), o), s, bl)
+                   for s in [d / 8 for d in range(-16, 17)] for bl in [p.bl + d / 8 for d in range(-8, 9)])
+        p = fit.Params(p.sigma, p.k, best[2], p.grow, p.slant)
+        held_view = fit.cell_image(whole, p, target.cw, target.ch, oc + best[1], target.quant)
     if word.face:
         # Its letters at the size they were drawn at, the same in every word
         # of the face (a word's own fit stretched them toward its console
@@ -441,6 +563,10 @@ def word_table(word, path: Path, menu):
          "pen_x": p.sigma * p.k, "pen_y": p.sigma, "slant": p.slant * p.k, "shift": best[1],
          "error": best[0], "glyphs": glyphs, "file": path.name,
          "drawings": sorted({names[chosen[c]] for c in word.text if c in chosen})}
+    if word.held:
+        # The word as placed, at the console's size (for a look at a word no
+        # save shows: tools' previews).
+        w["view"] = held_view
     if word.place:
         # The fit held (pieces.Word.place): the sizes, the baseline, the
         # slant and the shift as given, the pens and the pen's widths scaled
@@ -657,9 +783,9 @@ def main():
         if word.shadow:
             dx, dy, sigma, strength = word.shadow
             shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f"
-        if word.button or word.bar or word.art:
+        if word.button or word.bar or word.art or word.plate:
             # On a button, a band or art: no shadow, and its backing (PieceWord).
-            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 3" if word.art else ", 2" if word.bar else ", 1")
+            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 4" if word.plate else ", 3" if word.art else ", 2" if word.bar else ", 1")
         lines.append(f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
                      f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
                      f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")

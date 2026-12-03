@@ -7,6 +7,15 @@ made for this project after the console's (`tools/typeface/strokes`):
   own font), `RogueLettersNames-Regular.ttf` (the names) and
   `RogueLettersTitle-Regular.ttf` (the title screen's choices): pen strokes,
   in a copy of Andika; SIL Open Font License, `OFL.txt`.
+- `RogueLettersMenu-Regular.ttf` (the words drawn in the menus' pictures):
+  pen strokes, in a copy of Andika (`strokes_menu.json`), with a plain I
+  beside its own (`I.Bar`, the feature `cv01`; `bar_i.py`); SIL Open Font
+  License, `OFL.txt`.
+- `RogueLettersParty-Regular.ttf` (the members' names in the menus): Archivo
+  Black's capitals with lighter level strokes and heavier upright ones, its
+  small capitals the same letters smaller, and four letters from Andika
+  (`party_font.py`); SIL Open Font License, the original and its licence in
+  `../archivo-black`.
 - `RogueLettersDigits-Regular.ttf` (the menus' and the battle's digits):
   Michroma Regular's printable ASCII, its 1 without the foot, its P a
   small capital and its upright strokes wider (`digits_font.py`); SIL Open Font License, the

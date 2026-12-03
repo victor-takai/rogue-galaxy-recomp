@@ -39,6 +39,18 @@ PROFILES = {
                       # the first build's, 2026-11-25 01:27:29
                       3878414849, "after the message font of the PlayStation 2 game",
                       "The letters of Rogue Galaxy Recompiled's message font, drawn as pen strokes"),
+    # The menus' own font (menu_font_EN.img: item commands, Allies, shops, and
+    # the pause screen's lines) is the message font's design with another t
+    # and l: the t's foot short and level where the message font's hooks up,
+    # the l straight on a small foot where the message font's has a tail (the
+    # user, 2026-12-01, from the pause screen: "o t, o l"). The message
+    # font's table with those two drawn so.
+    "menu": Profile("skeletons", "strokes_menu.json", "andika_fit.json", "menu", "Rogue Letters Menu",
+                    "RogueLettersMenu-Regular",
+                    # 2026-12-01 12:00:00
+                    3878971200, "after the menus' font of the PlayStation 2 game",
+                    "The letters of Rogue Galaxy Recompiled's menu font: Rogue Letters with the t and the l "
+                    "of the menus"),
     "name": Profile("skeletons_name", "strokes_name.json", "andika_fit_name.json", "name", "Rogue Letters Names",
                     "RogueLettersNames-Regular",
                     # 2026-11-26 12:00:00

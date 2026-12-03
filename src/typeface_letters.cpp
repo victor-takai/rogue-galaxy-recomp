@@ -51,7 +51,11 @@ extern const unsigned char rg_typeface_andika_bold[];
 extern const size_t rg_typeface_andika_bold_size;
 extern const unsigned char rg_typeface_rogue_letters_regular[];
 extern const size_t rg_typeface_rogue_letters_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_menu_regular[];
+extern const size_t rg_typeface_rogue_letters_menu_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_names_regular[];
+extern const unsigned char rg_typeface_rogue_letters_party_regular[];
+extern const size_t rg_typeface_rogue_letters_party_regular_size;
 extern const size_t rg_typeface_rogue_letters_names_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_title_regular[];
 extern const size_t rg_typeface_rogue_letters_title_regular_size;
@@ -193,7 +197,9 @@ struct PieceWord
     // to the art right of it.
     uint8_t backing = 0u;
 };
-constexpr uint8_t kOnButton = 1u, kOnBar = 2u, kOnArt = 3u;
+// kOnPlate: as kOnButton, on a plate of the word's own colour (the Factory's
+// Complete, gold on a gold oval), its texels told by their lightness.
+constexpr uint8_t kOnButton = 1u, kOnBar = 2u, kOnArt = 3u, kOnPlate = 4u;
 
 // A texel of a word on a button (buttonWord): the word's grey core, its dark
 // edge, or the button's blue fill. tools/typeface/pieces.py button_kind is
@@ -236,6 +242,16 @@ bool artWord(const uint8_t *t)
     return t[3] >= 0x40u && int(t[2]) + 4 >= int(t[0]);
 }
 
+// A texel of a word printed on a plate of its own colour (the Factory's
+// Complete on its gold oval): the word's light gold core (131 and over; the
+// oval inside its rim is 70 to 129), its dark edge (under 50), or the plate.
+// tools/typeface/pieces.py plate_kind is the same.
+ButtonTexel plateTexel(const uint8_t *t)
+{
+    const float light = (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
+    return light < 50.0f ? ButtonTexel::Edge : light >= 131.0f ? ButtonTexel::Core : ButtonTexel::Fill;
+}
+
 // A row of a word's box (its texels, `width` of them) that is a band's:
 // opaque at both ends.
 bool bandRow(const uint8_t *row, uint32_t width)
@@ -250,6 +266,7 @@ bool backingAt(uint8_t backing, const uint8_t *row, uint32_t width, uint32_t x)
     const uint8_t *t = row + size_t(x) * 4u;
     return backing == kOnBar   ? bandRow(row, width) && barTexel(t) != ButtonTexel::Core
            : backing == kOnArt ? !artWord(t)
+           : backing == kOnPlate ? plateTexel(t) == ButtonTexel::Fill
                                : buttonTexel(t) == ButtonTexel::Fill;
 }
 
@@ -257,6 +274,10 @@ bool backingAt(uint8_t backing, const uint8_t *row, uint32_t width, uint32_t x)
 // texel of the word is its edge).
 ButtonTexel backingKind(uint8_t backing, const uint8_t *t)
 {
+    if (backing == kOnPlate)
+    {
+        return plateTexel(t);
+    }
     if (backing == kOnArt)
     {
         const float light = (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
@@ -287,6 +308,10 @@ Typeface g_typefaces[] = {
     {"Andika-Regular.ttf", rg_typeface_andika_regular, &rg_typeface_andika_regular_size},
     {"Andika-Bold.ttf", rg_typeface_andika_bold, &rg_typeface_andika_bold_size},
     {"RogueLetters-Regular.ttf", rg_typeface_rogue_letters_regular, &rg_typeface_rogue_letters_regular_size, true},
+    // The menus' own font and the pause screen's lines: Rogue Letters with
+    // the menus' t and l (a short level foot, no hook nor tail).
+    {"RogueLettersMenu-Regular.ttf", rg_typeface_rogue_letters_menu_regular, &rg_typeface_rogue_letters_menu_regular_size,
+     true},
     {"RogueLettersNames-Regular.ttf", rg_typeface_rogue_letters_names_regular,
      &rg_typeface_rogue_letters_names_regular_size, true},
     // The words of the title screen and the Factory's title (their own
@@ -309,6 +334,9 @@ Typeface g_typefaces[] = {
     // (tools/typeface/strokes/digits_font.py).
     {"RogueLettersDigits-Regular.ttf", rg_typeface_rogue_letters_digits_regular, &rg_typeface_rogue_letters_digits_regular_size},
     {"RogueLettersStory-Regular.otf", rg_typeface_rogue_letters_story_regular, &rg_typeface_rogue_letters_story_regular_size},
+    // The members' names in the menus: Andika Bold's small capitals with the
+    // console's J, A and I (tools/typeface/strokes/party_font.py).
+    {"RogueLettersParty-Regular.ttf", rg_typeface_rogue_letters_party_regular, &rg_typeface_rogue_letters_party_regular_size},
     // The battle's end "LEVEL UP !": TeX Gyre Heros Regular with the console's
     // straight exclamation mark (tools/typeface/strokes/level_font.py).
     {"RogueLettersLevel-Regular.otf", rg_typeface_rogue_letters_level_regular, &rg_typeface_rogue_letters_level_regular_size},
@@ -2627,7 +2655,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
     {
         if (!word.style || word.palette != clut || word.x < request.x || word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
-            (request.height > kWordRows && word.backing != kOnArt))
+            (request.height > kWordRows && word.backing != kOnArt && word.backing != kOnPlate))
         {
             continue;
         }
@@ -2665,9 +2693,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         // back under the word from the texels left and right of the box. On
         // a band, the band put back from its own texels in the box; on art,
         // the art from beside each run of the word's texels.
-        const bool onButton = word.backing == kOnButton && ox >= 1u && ox + word.width < request.width;
+        const bool buttonLike = word.backing == kOnButton || word.backing == kOnPlate;
+        const bool onButton = buttonLike && ox >= 1u && ox + word.width < request.width;
         const bool backed = onButton || word.backing == kOnBar || word.backing == kOnArt;
-        if (word.backing == kOnButton && !onButton)
+        if (buttonLike && !onButton)
         {
             // No fill beside the box to put back under it: left the game's
             // (redrawn plainly, the fill would be read as its colours and the
@@ -2816,7 +2845,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     }
                     const uint8_t *t = &request.full[(size_t(y) * request.width + uint32_t(x)) * 4u];
                     const int light = 3 * t[0] + 6 * t[1] + t[2];
-                    if (buttonTexel(t) == ButtonTexel::Fill && light > bestLight)
+                    if (backingKind(word.backing, t) == ButtonTexel::Fill && light > bestLight)
                     {
                         best = t;
                         bestLight = light;
@@ -2829,7 +2858,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 }
                 return best ? best : &request.full[(size_t(y) * request.width + from) * 4u];
             };
-            for (uint32_t y = oy; y < oy + word.height; ++y)
+            for (uint32_t y = oy; y < oy + word.height && word.backing == kOnButton; ++y)
             {
                 const uint8_t *left = fillAt(y, ox - 1u, -1);
                 const uint8_t *right = fillAt(y, ox + word.width, 1);
@@ -2840,6 +2869,125 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     for (int c = 0; c < 4; ++c)
                     {
                         to[c] = static_cast<uint8_t>(float(left[c]) + (float(right[c]) - float(left[c])) * t + 0.5f);
+                    }
+                }
+            }
+            // On a plate: the plate put back from its own shading. The piece
+            // is the plate (an oval lit from its middle, a rim round it), so a
+            // texel's colour follows its distance from the piece's middle, as
+            // an ellipse the piece's size measures it: the colour at each
+            // distance is read from the plate's clean texels (nothing but
+            // plate two texels round them: one beside the console word's edge
+            // is a blend with it), and given to the box and to a margin round
+            // it (the console's edge and shadow outside the box), short of
+            // the rim. (Each row put back from the plate at its two ends, as
+            // a button's fill, left bands across the oval and a lighter patch
+            // under the word: "ainda tem, melhore", the user, 2026-12-02.)
+            if (word.backing == kOnPlate)
+            {
+                constexpr int kBins = 32;
+                const float cx = float(request.width - 1u) / 2.0f, cy = float(request.height - 1u) / 2.0f;
+                const auto radiusAt = [&](int x, int y) {
+                    const float dx = (float(x) - cx) / (float(request.width) / 2.0f);
+                    const float dy = (float(y) - cy) / (float(request.height) / 2.0f);
+                    return std::sqrt(dx * dx + dy * dy);
+                };
+                const auto texel = [&](int x, int y) {
+                    return &request.full[(size_t(y) * request.width + uint32_t(x)) * 4u];
+                };
+                const auto plateAt = [&](int x, int y) {
+                    return x >= 0 && y >= 0 && x < int(request.width) && y < int(request.height) &&
+                           texel(x, y)[3] >= 0x40u && plateTexel(texel(x, y)) == ButtonTexel::Fill;
+                };
+                float sums[kBins][4] = {};
+                uint32_t counts[kBins] = {};
+                // The margin put back with the box: the console's edge and
+                // shadow reach outside it.
+                const auto inMargin = [&](int x, int y) {
+                    return x >= int(ox) - 4 && x < int(ox + word.width) + 4 && y >= int(oy) - 1 &&
+                           y < int(oy + word.height) + 2;
+                };
+                // The rim: the nearest light texel outside the box and its
+                // margin (the console word's own reach a texel out of the box).
+                float rim = 1.0f;
+                for (int y = 0; y < int(request.height); ++y)
+                {
+                    for (int x = 0; x < int(request.width); ++x)
+                    {
+                        const uint8_t *t = texel(x, y);
+                        if (t[3] >= 0x40u && !inMargin(x, y) && plateTexel(t) == ButtonTexel::Core)
+                        {
+                            rim = std::min(rim, radiusAt(x, y));
+                        }
+                        bool clean = true;
+                        for (int dy = -2; dy <= 2 && clean; ++dy)
+                        {
+                            for (int dx = -2; dx <= 2 && clean; ++dx)
+                            {
+                                clean = plateAt(x + dx, y + dy);
+                            }
+                        }
+                        if (clean)
+                        {
+                            const int bin = std::min(kBins - 1, int(radiusAt(x, y) * float(kBins)));
+                            for (int c = 0; c < 4; ++c)
+                            {
+                                sums[bin][c] += float(t[c]);
+                            }
+                            ++counts[bin];
+                        }
+                    }
+                }
+                // A distance with no clean texel (the middle, under the word)
+                // takes its colour from the nearest ones either side.
+                float model[kBins][4] = {};
+                bool any = false;
+                for (int bin = 0; bin < kBins; ++bin)
+                {
+                    int lo = bin, hi = bin;
+                    while (lo >= 0 && !counts[lo])
+                    {
+                        --lo;
+                    }
+                    while (hi < kBins && !counts[hi])
+                    {
+                        ++hi;
+                    }
+                    if (lo < 0 && hi >= kBins)
+                    {
+                        break;
+                    }
+                    any = true;
+                    lo = lo < 0 ? hi : lo;
+                    hi = hi >= kBins ? lo : hi;
+                    const float t = hi > lo ? float(bin - lo) / float(hi - lo) : 0.0f;
+                    for (int c = 0; c < 4; ++c)
+                    {
+                        const float from = sums[lo][c] / float(counts[lo]), towards = sums[hi][c] / float(counts[hi]);
+                        model[bin][c] = from + (towards - from) * t;
+                    }
+                }
+                for (int y = 0; any && y < int(request.height); ++y)
+                {
+                    for (int x = 0; x < int(request.width); ++x)
+                    {
+                        if (!inMargin(x, y))
+                        {
+                            continue;
+                        }
+                        const float r = radiusAt(x, y);
+                        if (r >= rim - 0.04f || texel(x, y)[3] < 0x40u)
+                        {
+                            continue;
+                        }
+                        const float at = r * float(kBins) - 0.5f;
+                        const int bin = std::max(0, std::min(kBins - 2, int(at)));
+                        const float t = std::max(0.0f, std::min(1.0f, at - float(bin)));
+                        uint8_t *to = &job.console[(size_t(y) * request.width + uint32_t(x)) * 4u];
+                        for (int c = 0; c < 4; ++c)
+                        {
+                            to[c] = static_cast<uint8_t>(model[bin][c] + (model[bin + 1][c] - model[bin][c]) * t + 0.5f);
+                        }
                     }
                 }
             }

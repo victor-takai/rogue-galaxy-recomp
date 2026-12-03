@@ -2,7 +2,8 @@
 HP, AP and Exp, made from Michroma Regular (SIL Open Font License,
 thirdparty/fonts/michroma), a square, wide design as the console's digits
 are. Three changes, all to what the console draws:
-- the 1 has no foot (Michroma's stands on a bar);
+- the 1 has no foot (Michroma's stands on a bar) and a short level flag
+  (Michroma's slopes down);
 - the P is a small capital (SMALL_P): the only letter the game draws from
   these digits' rows at their weight is the P after the Battle Recorder's
   points, 9 pixels tall beside digits of 11 and 6 wide beside their 8;
@@ -29,8 +30,10 @@ SOURCE = ROOT / "thirdparty/fonts/michroma/Michroma-Regular.ttf"
 OUT = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf"
 FAMILY = "Rogue Letters Digits"
 MODIFIED = 3878884800  # 2026-11-30 12:00:00, seconds since 1904: the same source builds the same file
-# Michroma's 1 without the bar it stands on: the stem down to the baseline.
-ONE = [(1002, 0), (1002, 1374), (429, 1183), (368, 1331), (988, 1536), (1194, 1536), (1194, 0)]
+# The 1 as the console's: the stem down to the baseline (Michroma's stands
+# on a bar) under a short level flag to the left (Michroma's slopes down;
+# the user, 2026-12-01, of the levels' 11).
+ONE = [(1002, 0), (1002, 1276), (662, 1276), (662, 1536), (1194, 1536), (1194, 0)]
 # The P as a small capital: Michroma's scaled across and down, then its
 # strokes grown part of the way back (its uprights to three quarters of the
 # digits' widened ones: the console's P has a stem of a pixel and a half

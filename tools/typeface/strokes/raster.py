@@ -172,6 +172,9 @@ def console_glyphs(font):
     import word_letters
     if font in word_letters.SOURCES:
         return word_letters.load(font, ROOT / "disc")
+    # The menu font's table is the message font's with two letters changed:
+    # in its cell, beside its page's glyphs.
+    font = {"menu": "normal"}.get(font, font)
     return [g for g in pages.load_fonts(ROOT / "disc")[font] if g.char]
 
 
