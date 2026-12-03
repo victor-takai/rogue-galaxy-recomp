@@ -25,7 +25,11 @@ the same license:
   the framed "Player", the bars' HP and AP...).
 - `texgyreheroscn-bold.otf`, TeX Gyre Heros Condensed Bold: a Helvetica
   Condensed Bold (Items, Strategy, FILE, PAUSE, MAX, the briefing screen's
-  "Press"...), and the battle's damage digits.
+  "Press"...), and the battle's damage digits. Rogue Letters Recorder
+  (`../rogue-letters/RogueLettersRecorder-Regular.otf`, the Battle
+  Recorder's "Quarries", "Hunting Record" and "Ranking") is made from it:
+  the Q, the R and the r redrawn after the console's
+  (`tools/typeface/strokes/recorder_font.py`).
 - `texgyreheros-regular.otf`, TeX Gyre Heros Regular: the battle's end
   "Player Bonus!". Rogue Letters Level
   (`../rogue-letters/RogueLettersLevel-Regular.otf`, the battle's end "LEVEL

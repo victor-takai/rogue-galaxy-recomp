@@ -15,7 +15,7 @@ class SdlGpuBackend;
 // screen's words, drawn after the console's own glyphs, Rogue Letters Digits
 // for the numbers, made from Michroma, and Andika for the rest, SIL Open
 // Font License; TeX Gyre Heros for words of the menus' pictures, and Rogue
-// Letters Factory, Level and Story, made from it and from TeX Gyre Termes,
+// Letters Factory, Level, Recorder and Story, made from it and from TeX Gyre Termes,
 // GUST Font License), at the internal
 // resolution, in the glyph's own cell, so the game's layout, widths and
 // borders stay. An Andika glyph is drawn as wide as the console's ink less

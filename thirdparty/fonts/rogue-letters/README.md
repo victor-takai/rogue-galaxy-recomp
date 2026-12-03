@@ -30,6 +30,12 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersLevel-Regular.otf` (the battle's "LEVEL UP !"): TeX Gyre
   Heros Regular's printable ASCII with the exclamation mark redrawn as the
   console's, a straight bar over its dot (`level_font.py`).
+- `RogueLettersRecorder-Regular.otf` (the Battle Recorder's "Quarries",
+  "Hunting Record" and "Ranking"): TeX Gyre Heros Condensed Bold's
+  printable ASCII with the Q, the R and the r redrawn after the console's:
+  the Q narrow, its short tail under its oval, the R narrow with a straight
+  leg, the r's arm shorter
+  (`recorder_font.py`).
 
-The last three are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last four are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

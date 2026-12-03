@@ -73,6 +73,8 @@ extern const unsigned char rg_typeface_rogue_letters_story_regular[];
 extern const size_t rg_typeface_rogue_letters_story_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_level_regular[];
 extern const size_t rg_typeface_rogue_letters_level_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_recorder_regular[];
+extern const size_t rg_typeface_rogue_letters_recorder_regular_size;
 
 namespace rg::typeface
 {
@@ -341,6 +343,10 @@ Typeface g_typefaces[] = {
     // The battle's end "LEVEL UP !": TeX Gyre Heros Regular with the console's
     // straight exclamation mark (tools/typeface/strokes/level_font.py).
     {"RogueLettersLevel-Regular.otf", rg_typeface_rogue_letters_level_regular, &rg_typeface_rogue_letters_level_regular_size},
+    // The Battle Recorder's "Quarries", "Hunting Record" and "Ranking": TeX
+    // Gyre Heros Condensed Bold with the console's Q, R and r
+    // (tools/typeface/strokes/recorder_font.py).
+    {"RogueLettersRecorder-Regular.otf", rg_typeface_rogue_letters_recorder_regular, &rg_typeface_rogue_letters_recorder_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus

@@ -21,13 +21,13 @@ python -I tools/typeface/make_table.py \
     statussmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     level=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     file=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
-    money=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
+    money=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
     battle=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     battlesmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     damage=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
     result=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     resultgold=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
-    registered=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
+    registered=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
     words_menu=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
     words=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
     words_title=thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf \
@@ -39,7 +39,8 @@ python -I tools/typeface/make_table.py \
     words_heros=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
     words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
-    words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf
+    words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
+    words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf
 ```
 
 It needs the disc extracted (`disc/`), the European text built
@@ -364,9 +365,9 @@ A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
 letters.
 
-### Fonts made from another's letters: Digits, Story, Level, Party
+### Fonts made from another's letters: Digits, Story, Level, Recorder, Party
 
-Four small fonts are another typeface with a few glyphs changed to what
+Five small fonts are another typeface with a few glyphs changed to what
 the console draws, each by a script that builds the same file from the same
 source and renames it:
 
@@ -380,6 +381,11 @@ source and renames it:
   small (`letters_story.json`).
 - `level_font.py`: Rogue Letters Level, from TeX Gyre Heros Regular: the
   exclamation mark of "LEVEL UP !", a straight bar over its dot.
+- `recorder_font.py`: Rogue Letters Recorder, from TeX Gyre Heros Condensed
+  Bold: the Q, the R and the r of the Battle Recorder's "Quarries",
+  "Hunting Record" and "Ranking", their measures the ones nearest to the
+  console's pixels: the Q narrow, its short tail under its oval, the R
+  narrow with a straight leg, the r's arm shorter (needs skia-pathops).
 - `party_font.py`: Rogue Letters Party, the members' names in the menus,
   from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
   lighter level strokes and heavier upright ones, the small capitals the

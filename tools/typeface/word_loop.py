@@ -43,12 +43,14 @@ FACES = {
     "heroscn": "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf",
     "herosreg": "thirdparty/fonts/tex-gyre/texgyreheros-regular.otf",
     "heroslevel": "thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf",
+    "herosrecorder": "thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf",
     "rogue": "thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf",
     "party": "thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf",
     "roguemenu": "thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf",
     "story": "thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf",
 }
 FONTS = {"story": "tools/typeface/strokes/story_font.py", "heroslevel": "tools/typeface/strokes/level_font.py",
+         "herosrecorder": "tools/typeface/strokes/recorder_font.py",
          "party": "tools/typeface/strokes/party_font.py"}
 TABLE = ROOT / "src/typeface_table.inc"
 

@@ -179,16 +179,16 @@ WORDS = [
         ("Items", 0, 45, 40, 18, "type=heroscn thin=1"), ("Allies", 0, 65, 41, 18, "type=heroscn thin=1"), ("Strategy", 0, 84, 60, 20, "type=heroscn thin=1"),
         ("Revelation", 0, 105, 73, 18, "type=heroscn thin=1"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscn thin=1"), ("Frog Log", 86, 64, 62, 20, "type=heroscn thin=1"),
         ("Factory", 86, 84, 53, 20, "type=heroscn thin=1"), ("System", 86, 104, 51, 20, "type=heroscn thin=1"), ("Settings", 172, 84, 59, 20, "type=heroscn thin=1"),
-        ("Help", 172, 104, 33, 20, "type=heroscn thin=1"), ("Sold-out", 204, 64, 48, 16), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
+        ("Help", 172, 104, 33, 20, "type=heroscn thin=1"), ("Sold-out", 204, 64, 48, 16, "type=heroscn"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
         ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue"), ("AP", 238, 28, 18, 13, "type=heros"),
         ("Lv", 238, 42, 15, 13, "type=rogue")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
         ("Save", 0, 14, 86, 20, "type=heroscn thin=1"), ("Teleport", 0, 34, 86, 20, "type=heroscn thin=1"), ("Exchange Points", 86, 14, 86, 20, "type=heroscn thin=1"),
-        ("Load", 172, 14, 84, 20, "type=heroscn thin=1"), ("Item Storage", 86, 34, 86, 20, "type=heroscn thin=1"), ("Lv", 120, 0, 18, 14)]),
+        ("Load", 172, 14, 84, 20, "type=heroscn thin=1"), ("Item Storage", 86, 34, 86, 20, "type=heroscn thin=1"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2")]),
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18), ("On", 87, 38, 25, 18), ("High", 12, 56, 36, 19), ("Low", 75, 56, 31, 18, "type=rogue"),
-        ("Normal", 4, 74, 52, 18), ("Reversed", 60, 74, 60, 18, "type=rogue"), ("Stereo", 4, 92, 52, 18),
-        ("Mono", 68, 92, 43, 18, "type=rogue"), ("Active", 5, 110, 50, 18, "type=rogue"), ("Off", 76, 110, 28, 18)]),
+        ("Settings", 72, 0, 56, 18, "type=heros thin=2"), ("On", 87, 38, 25, 18, "type=rogue thin=2"), ("High", 12, 56, 36, 19, "type=rogue thin=2"), ("Low", 75, 56, 31, 18, "type=rogue thin=2"),
+        ("Normal", 4, 74, 52, 18, "type=rogue thin=2"), ("Reversed", 60, 74, 60, 18, "type=rogue thin=2"), ("Stereo", 4, 92, 52, 18, "type=rogue thin=2"),
+        ("Mono", 68, 92, 43, 18, "type=rogue thin=2"), ("Active", 5, 110, 50, 18, "type=rogue thin=2"), ("Off", 76, 110, 28, 18, "type=rogue thin=2")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
         ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscn thin=1"), ("Slot 2", 56, 40, 56, 16, "type=heroscn thin=1")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
@@ -208,16 +208,16 @@ WORDS = [
         ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),
         ("Ability List", 152, 53, 80, 18, "type=heros thin=2"), ("Equipped", 152, 72, 92, 18, "type=heroscn")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
-        ("Suggestion Settings", 0, 60, 128, 17)]),
+        ("Suggestion Settings", 0, 60, 128, 17, "type=heros thin=2")]),
     # The Revelation Flow's title, printed on the wood of its frame.
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
         ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
-        ("Hunter", 164, 0, 49, 16, "type=heroscn"), ("Name", 164, 16, 41, 15), ("Points", 164, 32, 46, 15, "type=heros"),
-        ("Monster", 164, 48, 57, 16, "type=heroscn"), ("Target", 164, 64, 48, 16), ("List", 164, 80, 29, 16, "type=heroscn"),
-        ("Total", 164, 96, 39, 16, "type=heroscn"), ("Rank", 164, 112, 37, 15), ("Hunted", 164, 128, 51, 16),
-        ("Quarries", 13, 129, 64, 19), ("Hunting Record", 2, 149, 86, 19, "type=heros"), ("Ranking", 15, 169, 60, 19),
-        ("Hunter Points", 162, 184, 94, 19)]),
+        ("Hunter", 164, 0, 49, 16, "type=heroscn thin=2"), ("Name", 164, 16, 41, 15, "type=heros thin=2"), ("Points", 164, 32, 46, 15, "type=heros thin=2"),
+        ("Monster", 164, 48, 57, 16, "type=heroscn thin=2"), ("Target", 164, 64, 48, 16, "type=heroscn thin=2"), ("List", 164, 80, 29, 16, "type=heroscn thin=2"),
+        ("Total", 164, 96, 39, 16, "type=heroscn thin=2"), ("Rank", 164, 112, 37, 15, "type=heros thin=2"), ("Hunted", 164, 128, 51, 16, "type=heros thin=2"),
+        ("Quarries", 13, 129, 64, 19, "type=herosrecorder thin=2"), ("Hunting Record", 2, 149, 86, 19, "type=herosrecorder thin=4"), ("Ranking", 15, 169, 60, 19, "type=herosrecorder thin=2"),
+        ("Hunter Points", 162, 184, 94, 19, "type=heroscn thin=2")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
         ("Power", 0, 0, 47, 16, "type=rogue"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "type=heros"), ("P", 52, 16, 12, 16, "type=heros")]),
     # A weapon's Skills when they are all learned (MAX, its letters apart on
@@ -225,7 +225,7 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
         ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscn")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
-        ("Rare Items", 160, 70, 75, 16, "shadow"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow type=heros"),
+        ("Rare Items", 160, 70, 75, 16, "shadow type=heros"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow type=heros"),
         ("Power of the Heart", 1, 104, 132, 16, "shadow type=heros")]),
     # The story screen's title is a serif italic (a Times): drawn with Rogue
     # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
@@ -257,7 +257,7 @@ WORDS = [
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
         ("NEW GAME", 20, 0, 104, 15, "face=title"), ("CONTINUE", 19, 16, 105, 15, "face=title"),
         ("OPTIONS", 26, 32, 91, 15, "face=title"), ("INSECTRON", 13, 48, 116, 15, "face=title"),
-        ("Press the START button", 140, 0, 187, 17)]),
+        ("Press the START button", 140, 0, 187, 17, "type=herosreg")]),
     # The Factory's commands and its materials' kinds. The game draws each
     # command from an 86x20 piece: Run's R starts two columns before its
     # piece (its dark edge, under User's Manual's button bracket), so User's
