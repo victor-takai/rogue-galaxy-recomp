@@ -14,7 +14,7 @@ python -I tools/typeface/make_table.py \
     normal_eur=thirdparty/fonts/andika/Andika-Regular.ttf+alt \
     system_eur=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
     name_eur=thirdparty/fonts/andika/Andika-Regular.ttf+alt \
-    menu=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    menu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
     menu_eur=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
     clock=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     status=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
@@ -34,6 +34,8 @@ python -I tools/typeface/make_table.py \
     words_factory=thirdparty/fonts/rogue-letters/RogueLettersFactory-Regular.ttf \
     words_story=thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf \
     words_rogue=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    words_party=thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf \
+    words_roguemenu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
     words_heros=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
     words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
@@ -164,7 +166,12 @@ numbers, hashes and glyph indices.
   red or more, the wood's red well above blue), and the art is put back
   under the new word, each run of the word's texels in a row filled from
   the art left of it to the art right of it (the wood's grain runs along
-  the rows). A word of a design of its own (the title screen's NEW GAME,
+  the rows). A word printed on a shaded plate (the Factory's "Complete" on
+  its oval, marked "plate") is told from the plate by lightness, and the
+  plate is put back from its own shading: the colour at each distance from
+  the piece's middle, read from the plate's clean texels, given to the
+  word's box and a margin round it, short of the rim. A word of a design of
+  its own (the title screen's NEW GAME,
   CONTINUE, OPTIONS and INSECTRON; the Factory's title), marked
   `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
   for it with `strokes/`, below), at the size its letters were drawn at,
@@ -357,9 +364,9 @@ A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
 letters.
 
-### Fonts made from another's letters: Digits, Story, Level
+### Fonts made from another's letters: Digits, Story, Level, Party
 
-Three small fonts are another typeface with a few glyphs changed to what
+Four small fonts are another typeface with a few glyphs changed to what
 the console draws, each by a script that builds the same file from the same
 source and renames it:
 
@@ -373,6 +380,17 @@ source and renames it:
   small (`letters_story.json`).
 - `level_font.py`: Rogue Letters Level, from TeX Gyre Heros Regular: the
   exclamation mark of "LEVEL UP !", a straight bar over its dot.
+- `party_font.py`: Rogue Letters Party, the members' names in the menus,
+  from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
+  lighter level strokes and heavier upright ones, the small capitals the
+  same letters smaller, the J under a bar, three letters from Andika and
+  two drawn after the console's. The
+  table slants it and holds its size (`set=` in `pieces.WORDS`).
+
+`bar_i.py` gives the menu font (`build_font.py --font menu`) a plain I
+beside its own, `I.Bar` under the feature `cv01`, for a word whose I the
+console drew without serifs (the Factory's "Incomplete": `I=I.Bar` in
+`pieces.WORDS`).
 
 Make the table again after building one.
 

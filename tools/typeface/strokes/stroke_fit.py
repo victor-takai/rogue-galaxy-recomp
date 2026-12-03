@@ -514,6 +514,11 @@ def table_fields(font):
     if not path.exists():
         return None
     prof = PROFILES[font]
+    # The menu profile's letters are drawn in the message font's cell
+    # (raster.py), beside its page's glyphs: that font's line, whose file is
+    # then another's, so none (the table's own "menu" line is the menus'
+    # narrower cell's).
+    font = {"menu": "normal"}.get(font, font)
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("constexpr TypefaceFont ") and f'{{"{font}", ' in line:
             fields = [f.strip() for f in line.split("{", 1)[1].split(",")]

@@ -197,8 +197,9 @@ struct PieceWord
     // to the art right of it.
     uint8_t backing = 0u;
 };
-// kOnPlate: as kOnButton, on a plate of the word's own colour (the Factory's
-// Complete, gold on a gold oval), its texels told by their lightness.
+// kOnPlate: on a plate of the word's own colour (the Factory's Complete, gold
+// on a gold oval), its texels told by their lightness and the plate put back
+// from its own shading.
 constexpr uint8_t kOnButton = 1u, kOnBar = 2u, kOnArt = 3u, kOnPlate = 4u;
 
 // A texel of a word on a button (buttonWord): the word's grey core, its dark
@@ -334,8 +335,8 @@ Typeface g_typefaces[] = {
     // (tools/typeface/strokes/digits_font.py).
     {"RogueLettersDigits-Regular.ttf", rg_typeface_rogue_letters_digits_regular, &rg_typeface_rogue_letters_digits_regular_size},
     {"RogueLettersStory-Regular.otf", rg_typeface_rogue_letters_story_regular, &rg_typeface_rogue_letters_story_regular_size},
-    // The members' names in the menus: Andika Bold's small capitals with the
-    // console's J, A and I (tools/typeface/strokes/party_font.py).
+    // The members' names in the menus: Archivo Black's capitals changed to the
+    // console's, with letters of Andika (tools/typeface/strokes/party_font.py).
     {"RogueLettersParty-Regular.ttf", rg_typeface_rogue_letters_party_regular, &rg_typeface_rogue_letters_party_regular_size},
     // The battle's end "LEVEL UP !": TeX Gyre Heros Regular with the console's
     // straight exclamation mark (tools/typeface/strokes/level_font.py).
@@ -414,7 +415,8 @@ std::atomic<int> g_shapeStep{37};
 constexpr int kShapeSettleFrames = 10;
 
 // A typeface drawn after the console's own glyphs (Rogue Letters, the English
-// message, system and menu fonts', and Rogue Letters Names, the English names';
+// message and system fonts', Rogue Letters Menu, the menu font's, and Rogue
+// Letters Names, the English names';
 // Typeface::afterConsole): each glyph is already as wide as the console's
 // ink, so it keeps its width and the table's place, and the gaps are the
 // console's less the font's stroke growth, as the user saw and kept them in

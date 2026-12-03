@@ -6,12 +6,13 @@ slanted, a large capital and small capitals after it, its J under a bar.
 The font is Archivo Black (the SIL Open Font License,
 thirdparty/fonts/archivo-black), a free grotesque of that weight: the
 names' letters taken from the console's drawing and stood upright
-(party_trace.py) overlap its capitals as they do Arial Black's or Franklin
+overlap its capitals as they do Arial Black's or Franklin
 Gothic Heavy's (0.78 of 1; Andika Bold's and TeX Gyre Heros Bold's, lighter
 by two weights, 0.69 and 0.70: ten rounds of letters redrawn by hand over
 Andika Bold never met the console's, the user, 2026-12-02). Its capitals
 with lighter level strokes and heavier upright ones, as the console's
-(THIN, WIDE); four letters kept from the font before it (KEPT); the small
+(THIN, WIDE); five letters kept from the font before it (K, and the small
+k, r, a and m: Andika Bold's K, k and r, the a and m drawn here); the small
 capitals (the lower-case letters' places: a name is
 written "Jaster") its capitals at 12/14 of their size, as the console's
 are; the J with a bar over its stem (BAR). Only the letters kept, renamed.
@@ -22,7 +23,6 @@ The table slants it (pieces.WORDS' "i").
 Needs fontTools and skia-pathops.
 """
 import argparse
-import os
 import site
 from pathlib import Path
 
@@ -70,7 +70,7 @@ T_LONGER = 0.035
 # capitals' height up and down and S_NARROW sideways, then made as large as
 # it was. One even move of the edge, so its curves stay curves (the level
 # and upright moves made apart, as the other letters', left facets and
-# corners on it). PARTY_S=THIN,NARROW tries others without keeping them.
+# corners on it).
 S_SHAPE = (0.052, 0.045)
 # Four letters the user kept as they were before Archivo Black ("o A / o K /
 # o M / o R anterior era melhor", 2026-12-02): Andika Bold's K, small K and
@@ -324,8 +324,7 @@ def main():
     for path in plain.values():
         path.simplify(fix_winding=True, keep_starting_points=False)
     low = cap * SMALL
-    s_shape = [float(v) for v in os.environ["PARTY_S"].split(",")] if "PARTY_S" in os.environ else S_SHAPE
-    capitals = {c: shaped(c, s_shaped(path, cap, *s_shape) if c == "S" else
+    capitals = {c: shaped(c, s_shaped(path, cap, *S_SHAPE) if c == "S" else
                           contrasted(path, cap, THIN * cap, 0.0 if c in PLAIN_STEM else WIDE * cap), cap, cap) for c, path in plain.items()}
     # The small capitals: the capitals smaller, each the same letter at two
     # sizes ("porque o S do Jaster é diferente do S do Simon e Steve? é pra
@@ -357,7 +356,7 @@ def main():
             glyf[name] = drawn(path)
             glyf[name].recalcBounds(glyf)
             hmtx[name] = (round(wide), glyf[name].xMin)
-    # The four letters kept: put at this font's sizes.
+    # The five letters kept: put at this font's sizes.
     andika = TTFont(str(ANDIKA))
     theirs = andika.getGlyphSet()
     big, small = cap / ANDIKA_CAP, cap * SMALL / ANDIKA_SMALL
@@ -379,8 +378,9 @@ def main():
         if table in font:
             del font[table]
     what = ("The members' names of Rogue Galaxy Recompiled's menus: Archivo Black's capitals, its small capitals "
-            "those capitals smaller, its J under a bar, after the PlayStation 2 game's. The original: Archivo "
-            "Black, github.com/Omnibus-Type/ArchivoBlack")
+            "those capitals smaller, its J under a bar, after the PlayStation 2 game's; its K and its small K and R "
+            "are Andika Bold's, Copyright (c) 2004-2022 SIL International, under the same licence. The original: "
+            "Archivo Black, github.com/Omnibus-Type/ArchivoBlack")
     text = {1: FAMILY, 2: "Regular", 3: PS_NAME, 4: FAMILY, 6: PS_NAME, 16: FAMILY, 17: "Regular"}
     for record in font["name"].names:
         if record.nameID == 0:

@@ -12182,7 +12182,7 @@ constexpr Piece kPieces[] = {
 // console word's ink in the box, its shift from the console's ink centre, its fit
 // (above) and its glyphs; a shadowed word its shadow's offset (cell pixels across
 // and down), blur (sigma, cell pixels) and strength; a word on a button 1 last, on
-// a band 2, on art 3.
+// a band 2, on art 3, on a plate 4.
 constexpr PieceWord kWords[] = {
     {0x829BF24AC2EBA6CCull, 0xF19E0A782490BB09ull, 1, 46, 38, 16, 1, 37, 15, 0.500f, &kWord0Font, kWord0Glyphs, std::size(kWord0Glyphs)}, // Items
     {0x829BF24AC2EBA6CCull, 0x230D55665A81CE87ull, 1, 66, 39, 16, 1, 38, 15, 0.000f, &kWord1Font, kWord1Glyphs, std::size(kWord1Glyphs)}, // Allies

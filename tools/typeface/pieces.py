@@ -155,9 +155,8 @@ class PieceSet:
 # new word, each run of the word's texels in a row filled from the art left
 # and right of it, "plate" printed on a plate of the word's own colour (the
 # Factory's Complete, gold on a gold oval): the word's texels told from the
-# plate's by their lightness (plate_kind), and the plate put back as a
-# button's fill is, each row from the plate left of the box to the plate
-# right of it,
+# plate's by their lightness (plate_kind), and the plate put back from its
+# own shading, the colour at each distance from the piece's middle,
 # "scale=X" its letters' horizontal scale held at X (a word whose letters
 # stand far apart would be stretched to them), "spaced" its size held at the
 # console letters' height and its letters spread to the console word's width,

@@ -134,8 +134,9 @@ add_executable(roguegalaxy
 )
 # The typefaces the Latin letters are redrawn from above 1x (typeface_letters.cpp),
 # inside the executable: SIL Open Font License, thirdparty/fonts/andika/OFL.txt
-# and thirdparty/fonts/rogue-letters/OFL.txt (the message font's, the names' and
-# the title screen's, made from Andika; the digits', made from Michroma); the
+# and thirdparty/fonts/rogue-letters/OFL.txt (the message font's, the menus',
+# the names' and the title screen's, made from Andika; the digits', made from
+# Michroma; the members' names', made from Archivo Black); the
 # Factory title's and "LEVEL UP !", made from TeX Gyre Heros, and "Story", made
 # from TeX Gyre Termes: GUST Font License,
 # thirdparty/fonts/rogue-letters/GUST-FONT-LICENSE.txt; TeX Gyre Heros itself

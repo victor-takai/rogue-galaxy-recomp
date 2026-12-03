@@ -154,9 +154,14 @@ committed.
 - [Andika](https://software.sil.org/andika/) by SIL International (SIL Open
   Font License 1.1), the typeface the Typeface letters option draws the
   game's letters from, inside the executable (`thirdparty/fonts/andika`).
-  The dialogue's and menus', the names' and the title screen's own
-  typefaces, Rogue Letters, Rogue Letters Names and Rogue Letters Title, are
-  made from it, under the same licence (`thirdparty/fonts/rogue-letters`).
+  The dialogue's, the menus', the names' and the title screen's own
+  typefaces, Rogue Letters, Rogue Letters Menu, Rogue Letters Names and
+  Rogue Letters Title, are made from it, under the same licence
+  (`thirdparty/fonts/rogue-letters`).
+- [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack) by
+  Omnibus-Type (SIL Open Font License 1.1): the members' names in the
+  menus, Rogue Letters Party, are made from it
+  (`thirdparty/fonts/archivo-black`, `thirdparty/fonts/rogue-letters`).
 - [TeX Gyre Heros and Termes](https://www.gust.org.pl/projects/e-foundry/tex-gyre)
   by B. Jackowski and J. M. Nowacki (GUST Font License), a free Helvetica
   and a free Times: words of the menus' pictures are drawn from Heros, and

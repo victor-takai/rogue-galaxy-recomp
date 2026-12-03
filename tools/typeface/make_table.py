@@ -26,7 +26,6 @@ fontTools (pip install pillow fonttools). The console glyphs are read from
 the disc into memory; only numbers, hashes and glyph indices are written.
 """
 import argparse
-import os
 import site
 import sys
 from pathlib import Path
@@ -308,7 +307,9 @@ def word_table(word, path: Path, menu):
         copy = Path("build/typeface") / f"{path.stem}-alternates{path.suffix}"
         copy.parent.mkdir(parents=True, exist_ok=True)
         table = alternates.drawable_copy(path, copy)
-        render_inst = fit.Instance(str(copy))
+        if table:
+            # (No copy is written for a typeface without alternates.)
+            render_inst = fit.Instance(str(copy))
         names = {chr(cp): glyph for alts in table.values() for cp, glyph, _ in alts}
     if word.small_caps:
         # A small-capital word's lower-case letters as the typeface's small
@@ -472,14 +473,14 @@ def word_table(word, path: Path, menu):
                         best_c, best_w = c, w_
                 if best_c < INF:
                     cost[n][x], back[n][x] = best_c + here, best_w
+        if cost[len(pens)][span] == INF:
+            raise RuntimeError(f"{word.text!r}: its letters at this size do not span the console word's ink")
         ends, x = [], span
         for n in range(len(pens), 0, -1):
             ends.append(x)
             x -= back[n][x]
         ends.reverse()
         cuts = [left] + [(x0 + e - pad) / z for e in ends[:-1]]
-        if os.environ.get("RG_WORD_CUTS"):
-            print(word.text, "cuts", [round(c, 1) for c in cuts], flush=True)
         cuts.append(right)
         centres = []
         for n in range(len(pens)):
@@ -774,7 +775,7 @@ def main():
               "// console word's ink in the box, its shift from the console's ink centre, its fit",
               "// (above) and its glyphs; a shadowed word its shadow's offset (cell pixels across",
               "// and down), blur (sigma, cell pixels) and strength; a word on a button 1 last, on",
-              "// a band 2, on art 3.",
+              "// a band 2, on art 3, on a plate 4.",
               "constexpr PieceWord kWords[] = {"]
     for n, w in enumerate(words):
         word = w["word"]

@@ -48,7 +48,8 @@ FACES = {
     "roguemenu": "thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf",
     "story": "thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf",
 }
-FONTS = {"story": "tools/typeface/strokes/story_font.py", "heroslevel": "tools/typeface/strokes/level_font.py"}
+FONTS = {"story": "tools/typeface/strokes/story_font.py", "heroslevel": "tools/typeface/strokes/level_font.py",
+         "party": "tools/typeface/strokes/party_font.py"}
 TABLE = ROOT / "src/typeface_table.inc"
 
 
