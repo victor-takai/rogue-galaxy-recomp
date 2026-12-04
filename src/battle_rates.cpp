@@ -9,6 +9,7 @@
 #include <smmintrin.h>
 
 #include "ps2_runtime.h"
+#include "return_hook.h"
 #include "scene_timing.h"
 
 namespace rg::battlerates
@@ -29,6 +30,27 @@ constexpr uint32_t kActionGaugeRegen = 0x003B6490u;
 // chance in percent.
 constexpr uint32_t kRandFloat = 0x0013C010u;
 constexpr uint32_t kItemDropReturn = 0x003A2990u;
+// CharaSysEncounterSetupMaybe (0x3A4440), setting up a random battle, keeps
+// its Challenge chance in percent in f20: one of the floats 8 bytes apart
+// from 0x465C98 (0, 1, 10, 50, 100), picked by the low 4 bits of +0x14 of
+// the area's encounter record (s3); kind 5 takes the fifth when the party's
+// health in percent (s5) is at most 0x465CC0's (20), the second above it,
+// and a kind past 5 the third. The chance goes to 0 when the party's average
+// level (s1) is above the record's (+0x15, 7 bits), then when story flag
+// 0x3E9 is clear (StateFlagTest, the call returning to 0x3A4E64), and a
+// Challenge comes when 100 times a RandFloat (the call returning to
+// 0x3A4E78) is under it.
+constexpr uint32_t kStateFlagTest = 0x003CCD70u;
+constexpr uint32_t kChallengeFlagReturn = 0x003A4E64u;
+constexpr uint32_t kChallengeRollReturn = 0x003A4E78u;
+constexpr uint32_t kChallengeChances = 0x00465C98u;
+constexpr uint32_t kChallengeLowHealth = 0x00465CC0u;
+constexpr uint32_t kEncounterChallengeKind = 0x14u;
+// CageRecRollCatchesMaybe (0x3E8510), as a trap is set, decides who comes to
+// it: an insect is caught when 100 times a RandFloat (the call returning to
+// 0x3E89F4), made a whole number, is at most its chance for that trap, less
+// 30 for a bait it does not like; above it, the insect gets away.
+constexpr uint32_t kTrapCatchReturn = 0x003E89F4u;
 // The party (PartyHasMember, 0x3C1E70): its pointer, and in it the number
 // of members fighting and their ids, which a character keeps at +0xC.
 constexpr uint32_t kParty = 0x00483820u;
@@ -52,6 +74,7 @@ PS2Runtime::RecompiledFunction g_battleCalcResults = nullptr;
 PS2Runtime::RecompiledFunction g_partyAddMoney = nullptr;
 PS2Runtime::RecompiledFunction g_actionGaugeRegen = nullptr;
 PS2Runtime::RecompiledFunction g_randFloat = nullptr;
+PS2Runtime::RecompiledFunction g_stateFlagTest = nullptr;
 PS2Runtime::RecompiledFunction g_weaponAddGrowth = nullptr;
 PS2Runtime::RecompiledFunction g_weaponAddAttr = nullptr;
 std::atomic<int> g_encounterRate{100};
@@ -60,6 +83,9 @@ std::atomic<int> g_money{100};
 std::atomic<int> g_actionGauge{100};
 std::atomic<int> g_itemDrops{100};
 std::atomic<int> g_weaponGrowth{100};
+std::atomic<int> g_challengeChance{100};
+std::atomic<bool> g_challengesAnyLevel{false};
+std::atomic<bool> g_insectsNeverEscape{false};
 // BattleCalcResults's argument while it runs, and whether its experience
 // has been scaled yet (the game thread's alone).
 uint32_t g_results = 0u;
@@ -129,17 +155,89 @@ void partyAddMoney(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_partyAddMoney(rdram, ctx, runtime);
 }
 
-// A draw in [0, 1) (f0); the item drop's divided by the percentage, which
-// multiplies the item's chance, 1 for none at 0%.
+// A draw the game compares with a chance, divided by the percentage, which
+// multiplies the chance: 1, for never, at 0%.
+float scaledDraw(float draw, const std::atomic<int> &option)
+{
+    const int percent = option.load(std::memory_order_relaxed);
+    if (percent == 100)
+    {
+        return draw;
+    }
+    return percent > 0 ? draw * 100.0f / static_cast<float>(percent) : 1.0f;
+}
+
+// Once RandFloat has returned to `from`, its draw in [0, 1) (f0): the item
+// drop's and the Challenge's scaled, the trap's 0, a catch, when insects
+// never get away.
+void afterRandFloat(uint8_t *, R5900Context *ctx, PS2Runtime *, uint32_t from)
+{
+    if (from == kItemDropReturn)
+    {
+        ctx->f[0] = scaledDraw(ctx->f[0], g_itemDrops);
+    }
+    else if (from == kChallengeRollReturn)
+    {
+        ctx->f[0] = scaledDraw(ctx->f[0], g_challengeChance);
+    }
+    else if (from == kTrapCatchReturn && g_insectsNeverEscape.load(std::memory_order_relaxed))
+    {
+        ctx->f[0] = 0.0f;
+    }
+}
+
 void randFloat(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     const uint32_t returnPc = getRegU32(ctx, 31);
-    g_randFloat(rdram, ctx, runtime);
-    const int percent = g_itemDrops.load(std::memory_order_relaxed);
-    if (returnPc == kItemDropReturn && percent != 100)
+    if (returnPc == kItemDropReturn || returnPc == kChallengeRollReturn || returnPc == kTrapCatchReturn)
     {
-        ctx->f[0] = percent > 0 ? ctx->f[0] * 100.0f / static_cast<float>(percent) : 1.0f;
+        rg::hooks::callThen(g_randFloat, rdram, ctx, runtime, &afterRandFloat, returnPc);
+        return;
     }
+    g_randFloat(rdram, ctx, runtime);
+}
+
+// The Challenge chance the game picks for encounter record `record`, the
+// party's health at `health` percent, before its level test.
+bool challengeChance(const uint8_t *rdram, uint32_t record, int32_t health, float &chance)
+{
+    uint8_t kind = 0;
+    if (!readGuest(rdram, record + kEncounterChallengeKind, kind))
+    {
+        return false;
+    }
+    kind &= 0xFu;
+    uint32_t slot = 2u; // a kind past 5
+    if (kind <= 4u)
+    {
+        slot = kind;
+    }
+    else if (kind == 5u)
+    {
+        int32_t low = 0;
+        if (!readGuest(rdram, kChallengeLowHealth, low))
+        {
+            return false;
+        }
+        slot = health <= low ? 4u : 1u;
+    }
+    return readGuest(rdram, kChallengeChances + 8u * slot, chance);
+}
+
+// As the story flag that lets Challenges come is tested, the area's chance
+// put back where the party's level took it to 0: the caller finds it in f20
+// once the test returns (the test leaves it alone), and takes it to 0 again
+// itself when the flag is clear.
+void stateFlagTest(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t returnPc = getRegU32(ctx, 31);
+    float chance = 0.0f;
+    if (returnPc == kChallengeFlagReturn && g_challengesAnyLevel.load(std::memory_order_relaxed) &&
+        challengeChance(rdram, getRegU32(ctx, 19), static_cast<int32_t>(getRegU32(ctx, 21)), chance))
+    {
+        ctx->f[20] = chance;
+    }
+    g_stateFlagTest(rdram, ctx, runtime);
 }
 
 // A weapon's growth from a won battle (the call returning to `from`), its
@@ -205,6 +303,17 @@ void setFrom(const char *name, void (*set)(int))
     }
 }
 
+// A switch: 1 turns it on, 0 off, whatever the menu says; empty, the
+// menu's stands.
+void switchFrom(const char *name, void (*set)(bool))
+{
+    const char *value = std::getenv(name);
+    if (value && *value)
+    {
+        set(*value != '0');
+    }
+}
+
 } // namespace
 
 void install(PS2Runtime &runtime)
@@ -215,14 +324,18 @@ void install(PS2Runtime &runtime)
     setFrom("RG_ACTION_GAUGE", &setActionGauge);
     setFrom("RG_ITEM_DROPS", &setItemDrops);
     setFrom("RG_WEAPON_GROWTH", &setWeaponGrowth);
-    const bool complete =
-        rg::timing::hookFunction(runtime, kEncounterDistTick, &encounterDistTick, g_encounterDistTick) &&
-        rg::timing::hookFunction(runtime, kBattleCalcResults, &battleCalcResults, g_battleCalcResults) &&
-        rg::timing::hookFunction(runtime, kPartyAddMoney, &partyAddMoney, g_partyAddMoney) &&
-        rg::timing::hookFunction(runtime, kActionGaugeRegen, &actionGaugeRegen, g_actionGaugeRegen) &&
-        rg::timing::hookFunction(runtime, kRandFloat, &randFloat, g_randFloat) &&
-        rg::timing::hookFunction(runtime, kWeaponAddGrowth, &weaponAddGrowth, g_weaponAddGrowth) &&
-        rg::timing::hookFunction(runtime, kWeaponAddAttr, &weaponAddAttr, g_weaponAddAttr);
+    setFrom("RG_CHALLENGE_CHANCE", &setChallengeChance);
+    switchFrom("RG_CHALLENGES_ANY_LEVEL", &setChallengesAnyLevel);
+    switchFrom("RG_INSECTS_NEVER_ESCAPE", &setInsectsNeverEscape);
+    // Each on its own: one that fails leaves the others' options working.
+    bool complete = rg::timing::hookFunction(runtime, kEncounterDistTick, &encounterDistTick, g_encounterDistTick);
+    complete &= rg::timing::hookFunction(runtime, kBattleCalcResults, &battleCalcResults, g_battleCalcResults);
+    complete &= rg::timing::hookFunction(runtime, kPartyAddMoney, &partyAddMoney, g_partyAddMoney);
+    complete &= rg::timing::hookFunction(runtime, kActionGaugeRegen, &actionGaugeRegen, g_actionGaugeRegen);
+    complete &= rg::timing::hookFunction(runtime, kRandFloat, &randFloat, g_randFloat);
+    complete &= rg::timing::hookFunction(runtime, kWeaponAddGrowth, &weaponAddGrowth, g_weaponAddGrowth);
+    complete &= rg::timing::hookFunction(runtime, kWeaponAddAttr, &weaponAddAttr, g_weaponAddAttr);
+    complete &= rg::timing::hookFunction(runtime, kStateFlagTest, &stateFlagTest, g_stateFlagTest);
     if (!complete)
     {
         std::fprintf(stderr, "[rg] battle rates: some hooks are missing, see above\n");
@@ -257,6 +370,21 @@ void setItemDrops(int percent)
 void setWeaponGrowth(int percent)
 {
     g_weaponGrowth.store(std::max(percent, 0), std::memory_order_relaxed);
+}
+
+void setChallengeChance(int percent)
+{
+    g_challengeChance.store(std::max(percent, 0), std::memory_order_relaxed);
+}
+
+void setChallengesAnyLevel(bool on)
+{
+    g_challengesAnyLevel.store(on, std::memory_order_relaxed);
+}
+
+void setInsectsNeverEscape(bool on)
+{
+    g_insectsNeverEscape.store(on, std::memory_order_relaxed);
 }
 
 } // namespace rg::battlerates

@@ -94,6 +94,14 @@ The fields, in order:
 | `remembered` | `false` for a switch that is off at every start and that something besides the menu flips (the free camera, F6): the menu shows what `host.gameOptionState` says |
 | `restart` | `true` when it takes effect at the next start |
 | `page` | Empty for Game, `"language"` for Language |
+| `choices` | A number shown as one button a value instead of a slider: the values' names, `minimum` first (Text's languages) |
+
+One more field is set after the table, by key: `wholeSteps`, `true` for a
+number whose values are `minimum` plus whole steps (the options of Battles
+and rewards). Dragged, or moved from a controller, its slider stops on them
+alone, and a value off them (in `settings.ini`, from an older step) is
+taken as the nearest: the lower on a tie, and a value above 0 never as 0,
+which turns an option off.
 
 A number looks like this:
 
@@ -148,7 +156,7 @@ lists in `src/settings_pages.cpp` puts the option there too:
 - An option greyed out at times (`gameOptionBlocked`, above) stays in F1
   alone: this screen has no room for the line that says why.
 - A page shows ten rows at most (`kRows`), and the build stops when a list
-  holds more. `kNumbers` is full.
+  holds more. `kSwitches` and `kNumbers` are full.
 - The label is in Title Case, short, and says "(Next Start)" for a
   `restart` option.
 - `kLocal` names it in French, German, Spanish and Italian, for the text's

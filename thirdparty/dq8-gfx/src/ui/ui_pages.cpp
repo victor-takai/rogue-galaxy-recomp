@@ -719,24 +719,50 @@ void Overlay::drawGameControl(const GameOption &option) {
         // slider prints it as it is (no % in it), and typing a value in
         // is off, as what it would read is hundredths.
         const bool multiplier = option.format == kMultiplierFormat;
-        char text[16];
+        // On whole steps, the slider runs over their count, so that a drag
+        // and a controller's tweak (a whole unit a press when the count is
+        // 100 or less) stop on them alone (Rogue Galaxy: added); its text,
+        // then, has the value written in, as a multiplier's has.
+        const bool stepped = option.wholeSteps && option.step > 1;
+        char text[32];
         const char *format = option.format.empty() ? "%d" : option.format.c_str();
         if (multiplier) {
             multiplierText(value, text, sizeof(text));
             format = text;
+        } else if (stepped) {
+            // The slider reads it as a format again: a % in it doubled.
+            char shown[sizeof(text) / 2];
+            std::snprintf(shown, sizeof(shown), format, value);
+            char *out = text;
+            for (const char *in = shown; *in; ++in) {
+                if (*in == '%')
+                    *out++ = '%';
+                *out++ = *in;
+            }
+            *out = '\0';
+            format = text;
         }
-        ImGui::SliderInt("##value", &next, option.minimum, option.maximum, format,
-                         multiplier ? ImGuiSliderFlags_NoInput : ImGuiSliderFlags_None);
+        const ImGuiSliderFlags flags = multiplier || stepped ? ImGuiSliderFlags_NoInput : ImGuiSliderFlags_None;
+        if (stepped) {
+            int steps = (value - option.minimum) / option.step;
+            if (ImGui::SliderInt("##value", &steps, 0, (option.maximum - option.minimum) / option.step, format,
+                                 flags))
+                next = option.minimum + steps * option.step;
+        } else {
+            ImGui::SliderInt("##value", &next, option.minimum, option.maximum, format, flags);
+        }
         ImGui::SameLine();
         if (ImGui::Button("+", ImVec2(button, 0.0f)))
             next = value + option.step;
         ImGui::SameLine();
-        ImGui::BeginDisabled(value == option.defaultNumber);
+        // On whole steps, the step the default falls on.
+        const int byDefault = option.fit(option.defaultNumber);
+        ImGui::BeginDisabled(value == byDefault);
         if (ImGui::Button("Default"))
-            next = option.defaultNumber;
+            next = byDefault;
         ImGui::EndDisabled();
         ImGui::PopID();
-        next = std::clamp(next, option.minimum, option.maximum);
+        next = option.fit(next);
         if (next != value) {
             m_settings.gameNumbers[option.key] = next;
             // A "0" or "1" in the file reads as a switch too.

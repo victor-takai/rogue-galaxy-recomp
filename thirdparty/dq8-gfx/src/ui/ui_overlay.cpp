@@ -211,7 +211,7 @@ void Overlay::setGameNumberValue(const std::string &key, int value) {
     for (const GameOption &option : m_host.gameOptions) {
         if (option.key != key || !option.number())
             continue;
-        value = std::clamp(value, option.minimum, option.maximum);
+        value = option.fit(value);
         m_settings.gameNumbers[key] = value;
         m_settings.gameOptions.erase(key);
         markDirty();
@@ -223,8 +223,7 @@ void Overlay::setGameNumberValue(const std::string &key, int value) {
 
 int Overlay::gameNumber(const GameOption &option) const {
     const auto found = m_settings.gameNumbers.find(option.key);
-    const int value = found != m_settings.gameNumbers.end() ? found->second : option.defaultNumber;
-    return std::clamp(value, option.minimum, option.maximum);
+    return option.fit(found != m_settings.gameNumbers.end() ? found->second : option.defaultNumber);
 }
 
 bool Overlay::capturesInput() const { return m_menuOpen || m_capture.active; }
