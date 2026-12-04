@@ -1191,7 +1191,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          false, 0, 0, 0, "", 1, true, true},
         {"encounter_rate", "Encounter rate",
          "How often random battles come, against the game's (1.0x); 0.0x turns them off. The story's battles stay.",
-         false, 0, 300, 100, kTimes, 10},
+         false, 0, 500, 100, kTimes, 25},
         {"battle_experience", "Experience from battles",
          "The experience a won battle gives, against the game's (1.0x), up to the game's 9999 a battle.",
          false, 0, 500, 100, kTimes, 25},
@@ -1202,18 +1202,18 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "How likely defeated enemies are to leave each of their items, against the game's (1.0x): most have a 2 "
          "to 10% chance, which 10.0x makes 20 to 100%; 0.0x for none. A battle still gives three kinds of items "
          "at most, as the game does.",
-         false, 0, 1000, 100, kTimes, 50},
+         false, 0, 1000, 100, kTimes, 25},
         {"weapon_growth", "Weapon growth",
          "How fast weapons grow in won battles, against the game's (1.0x): each battle fills a weapon's gauge by "
          "1 (15 to full), then raises one of its attributes by 1, which 3.0x makes 3.",
          false, 100, 1000, 100, kTimes, 100},
         {"shop_prices", "Shop prices",
-         "What shops ask for their items, against the game's (1.0x). Below 1.0x nothing sells for more than it "
-         "costs, so buying and selling back makes no money.",
-         false, 10, 200, 100, kTimes, 10},
+         "What shops ask for their items, against the game's (1.0x), never more than 32,767 an item. Below 1.0x "
+         "nothing sells for more than it costs, so buying and selling back makes no money.",
+         false, 25, 500, 100, kTimes, 25},
         {"action_gauge", "Action gauge speed",
          "How fast the party's action gauge fills again in battle, against the game's (1.0x).",
-         false, 25, 400, 100, kTimes, 25},
+         false, 25, 500, 100, kTimes, 25},
         {"director_cut_balance", "Director's Cut balance",
          "Battles with the numbers of the Japanese Director's Cut: smaller enemy groups, more money, some enemies "
          "weaker and the Area Masters stronger, bosses never knocked down. Needs your Japanese disc "
@@ -1278,6 +1278,16 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {"native_renderer", "Rendering"},
         {"dev_tools", "Developers"},
     };
+    // The numbers of Battles and rewards stop on their steps alone, dragged
+    // too: 0.25x for all, Weapon growth's whole steps aside. A value saved
+    // off them (0.3x, from the step of before) is taken as the nearest.
+    const std::unordered_set<std::string> stepped = {"encounter_rate", "battle_experience", "battle_money",
+                                                     "item_drops",     "weapon_growth",     "shop_prices",
+                                                     "action_gauge"};
+    for (dq8::ui::GameOption &option : host.gameOptions)
+    {
+        option.wholeSteps = stepped.count(option.key) != 0u;
+    }
     // The game's own Settings screen shows them on pages of its own.
     for (const dq8::ui::GameOption &option : host.gameOptions)
     {

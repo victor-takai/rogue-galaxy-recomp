@@ -108,17 +108,18 @@ F1 > Settings > Game, in these sections:
 
 **Battles and rewards**
 
-The numbers are against the game's own, 1.0x.
+The numbers are against the game's own, 1.0x, and move by 0.25x (Weapon
+growth by 1.0x).
 
 | Option | |
 |---|---|
-| Encounter rate | 0.0x (no random battles) to 3.0x. |
+| Encounter rate | 0.0x (no random battles) to 5.0x. |
 | Experience from battles | 0.0x to 5.0x. |
 | Money from battles | 0.0x to 5.0x. |
 | Item drops | 0.0x to 10.0x. |
 | Weapon growth | 1.0x to 10.0x: each battle fills a weapon's gauge (15 to full), then its attributes, by 1 point, or more. |
-| Shop prices | 0.1x to 2.0x. |
-| Action gauge speed | 0.25x to 4.0x. |
+| Shop prices | 0.25x to 5.0x, never more than 32,767 an item. |
+| Action gauge speed | 0.25x to 5.0x. |
 | Director's Cut balance | Off by default. Turns on the battle balance of the Japanese Director's Cut (SCPS-17013); what it changes: [DIRECTORS-CUT.md](DIRECTORS-CUT.md#balance). Needs your Japanese disc: run `Install-Undub.bat` (it serves all three Director's Cut options). Takes effect at the next start. |
 | Director's Cut enemy behavior | Off by default. Turns on the enemies' attacks and AI of the same release ([DIRECTORS-CUT.md](DIRECTORS-CUT.md#enemy-behavior)), with or without the balance. Needs the same disc. Takes effect at the next start. |
 | Director's Cut party AI | Off by default. Turns on the allies' AI of the same release ([DIRECTORS-CUT.md](DIRECTORS-CUT.md#party-ai)). Needs the same disc. Takes effect at the next start. |

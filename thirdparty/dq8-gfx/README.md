@@ -34,7 +34,10 @@ game's own options (`HostServices::gameOptions`, kept under `[game]`, in
 the sections `HostServices::gameSections` names):
 switches, and numbers shown as sliders (a `GameOption` whose maximum is
 above its minimum, `HostServices::setGameNumber`) between - and + buttons
-that move them by the option's step, with a Default button. A switch that
+that move them by the option's step, with a Default button; one on
+`wholeSteps` slides over its steps' count, so a drag or a controller stops
+on them alone, and `GameOption::fit` takes a value read off them as the
+nearest. A switch that
 is not `remembered` stays out of the file and shows what
 `HostServices::gameOptionState` says; `Overlay::setGameOptionValue`,
 `setGameNumberValue` and `setSides` take a change made outside the menu
