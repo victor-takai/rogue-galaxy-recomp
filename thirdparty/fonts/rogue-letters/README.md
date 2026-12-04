@@ -10,7 +10,8 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersMenu-Regular.ttf` (the menus' own font and the words drawn
   in the menus' pictures):
   pen strokes, in a copy of Andika (`strokes_menu.json`), with a plain I
-  beside its own (`I.Bar`, the feature `cv01`; `bar_i.py`); SIL Open Font
+  beside its own (`I.Bar`, the feature `cv01`; `bar_i.py`) and a tilde
+  (`tilde.py`); SIL Open Font
   License, `OFL.txt`.
 - `RogueLettersParty-Regular.ttf` (the members' names in the menus): Archivo
   Black's capitals with lighter level strokes and heavier upright ones, its
@@ -36,6 +37,12 @@ made for this project after the console's (`tools/typeface/strokes`):
   the Q narrow, its short tail under its oval, the R narrow with a straight
   leg, the r's arm shorter
   (`recorder_font.py`).
+- `RogueLettersColumn-Regular.otf` (the Battle Recorder's list words:
+  "Hunter", "Name", "Points", "Monster", "Target", "List", "Total", "Rank",
+  "Hunted"): TeX Gyre Heros Bold's printable ASCII with the 21 letters of
+  those words redrawn after the console's, wider and lighter, the g with two
+  bowls, the M with a thinner left stem and a short vertex
+  (`column_font.py`, `column_letters.json`).
 
-The last four are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last five are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

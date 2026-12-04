@@ -165,8 +165,8 @@ committed.
 - [TeX Gyre Heros and Termes](https://www.gust.org.pl/projects/e-foundry/tex-gyre)
   by B. Jackowski and J. M. Nowacki (GUST Font License), a free Helvetica
   and a free Times: words of the menus' pictures are drawn from Heros, and
-  Rogue Letters Factory, Level, Recorder and Story are made from their
-  letters
+  Rogue Letters Column, Factory, Level, Recorder and Story are made from
+  their letters
   (`thirdparty/fonts/tex-gyre`, `thirdparty/fonts/rogue-letters`).
 - [Michroma](https://github.com/googlefonts/Michroma-font) by the Michroma
   Project Authors (SIL Open Font License 1.1): the menus' and the battle's

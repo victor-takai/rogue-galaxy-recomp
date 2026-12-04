@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 from bar_i import add_bar_i  # noqa: E402
+from tilde import add_tilde  # noqa: E402
 from profiles import PROFILES  # noqa: E402
 from word_letters import SOURCES, spacing  # noqa: E402
 
@@ -220,6 +221,8 @@ def main():
     if args.font == "menu":
         # The plain I of the words the console's artists drew without serifs.
         add_bar_i(tt)
+        # The tilde only the menus' font has.
+        add_tilde(tt)
     tt.save(str(out))
     # The licence goes with the fonts: Andika's, with our lines added (Rogue
     # Letters Digits', digits_font.py's, and Rogue Letters Party's,

@@ -75,6 +75,8 @@ extern const unsigned char rg_typeface_rogue_letters_level_regular[];
 extern const size_t rg_typeface_rogue_letters_level_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_recorder_regular[];
 extern const size_t rg_typeface_rogue_letters_recorder_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_column_regular[];
+extern const size_t rg_typeface_rogue_letters_column_regular_size;
 
 namespace rg::typeface
 {
@@ -198,6 +200,10 @@ struct PieceWord
     // back, each run of the word's texels in a row from the art left of it
     // to the art right of it.
     uint8_t backing = 0u;
+    // A shadowed word's dark edge as well, under the core and over the
+    // shadow (the Battle Recorder's list words: a cell pixel of edge all
+    // round, the shadow down and right of it): its strength, 0 none.
+    float shadowEdge = 0.0f;
 };
 // kOnPlate: on a plate of the word's own colour (the Factory's Complete, gold
 // on a gold oval), its texels told by their lightness and the plate put back
@@ -347,6 +353,10 @@ Typeface g_typefaces[] = {
     // Gyre Heros Condensed Bold with the console's Q, R and r
     // (tools/typeface/strokes/recorder_font.py).
     {"RogueLettersRecorder-Regular.otf", rg_typeface_rogue_letters_recorder_regular, &rg_typeface_rogue_letters_recorder_regular_size},
+    // The Battle Recorder's list words ("Hunter", "Name", "Points"...): TeX
+    // Gyre Heros Bold with their 21 letters redrawn after the console's
+    // (tools/typeface/strokes/column_font.py).
+    {"RogueLettersColumn-Regular.otf", rg_typeface_rogue_letters_column_regular, &rg_typeface_rogue_letters_column_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus
@@ -1802,7 +1812,7 @@ Picture draw(const Job &job)
     // growth stay a cell pixel inside the piece's top and bottom, or the edge
     // is cut flat there (Slot 1's bottom, the battle's slash). Moved into the
     // room the other side has, and squeezed down its rows if that is short.
-    if (job.piece && !(job.word && job.word->shadowStrength > 0.0f))
+    if (job.piece && !(job.word && job.word->shadowStrength > 0.0f && job.word->shadowEdge <= 0.0f))
     {
         int first = gh, end = 0;
         for (int y = 0; y < gh; ++y)
@@ -1895,7 +1905,7 @@ Picture draw(const Job &job)
     // under the glyph (the console's digits have the same).
     std::vector<uint8_t> edge;
     const bool shadowed = job.word && job.word->shadowStrength > 0.0f;
-    if (job.piece && !shadowed)
+    if (job.piece && (!shadowed || job.word->shadowEdge > 0.0f))
     {
         edge = canvas;
         ring(edge, width, height, float(r));
@@ -1966,7 +1976,16 @@ Picture draw(const Job &job)
     }
     // A piece: the core in its row's colour over the edge (or over a
     // shadowed word's shadow: the core blurred, moved and faded).
-    const std::vector<float> edgeCover = shadowed ? softShadow(cover, ow, oh, *job.word, job.scale) : average(edge);
+    std::vector<float> edgeCover = shadowed ? softShadow(cover, ow, oh, *job.word, job.scale) : average(edge);
+    if (shadowed && !edge.empty())
+    {
+        // Both: the darker of the edge and the shadow at each pixel.
+        const std::vector<float> ringCover = average(edge);
+        for (size_t i = 0; i < edgeCover.size(); ++i)
+        {
+            edgeCover[i] = std::max(edgeCover[i], ringCover[i] * job.word->shadowEdge);
+        }
+    }
     const float strength = shadowed ? 1.0f : job.colours.edgeAlpha / 128.0f;
     for (int y = 0; y < oh; ++y)
     {

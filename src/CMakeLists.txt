@@ -137,8 +137,8 @@ add_executable(roguegalaxy
 # and thirdparty/fonts/rogue-letters/OFL.txt (the message font's, the menus',
 # the names' and the title screen's, made from Andika; the digits', made from
 # Michroma; the members' names', made from Archivo Black); the
-# Factory title's, "LEVEL UP !" and the Battle Recorder's, made from TeX Gyre
-# Heros, and "Story", made
+# Factory title's, "LEVEL UP !" and the Battle Recorder's (its titles' and
+# its list words'), made from TeX Gyre Heros, and "Story", made
 # from TeX Gyre Termes: GUST Font License,
 # thirdparty/fonts/rogue-letters/GUST-FONT-LICENSE.txt; TeX Gyre Heros itself
 # (words of another family than the menu font's):
@@ -173,6 +173,8 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_level_regular.cpp" rg_typeface_rogue_letters_level_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_recorder_regular.cpp" rg_typeface_rogue_letters_recorder_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_column_regular.cpp" rg_typeface_rogue_letters_column_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_story_regular.cpp" rg_typeface_rogue_letters_story_regular)
 target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_regular.cpp"
@@ -189,7 +191,8 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_cn_bold.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_story_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_level_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_recorder_regular.cpp")
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_recorder_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_column_regular.cpp")
 target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # GNU ld reads each archive once, in order: the function table defined in

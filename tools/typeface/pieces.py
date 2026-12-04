@@ -142,6 +142,8 @@ class PieceSet:
 # glyph where the menu font took an alternate (the story title's y with its
 # tail, like the console's italic y), "shadow" a soft dark
 # shadow under it instead of an edge (the battle's end: Exp, Skills),
+# "shadow edge" the shadow and a dark edge as well (the Battle Recorder's
+# list words),
 # "grow=N" its strokes' growth held at N eighths of a texel a side (the fit
 # alone drew Acquired Items bolder than Exp and Skills beside it), "button"
 # printed on a button's fill (the framed Player): the word told from the
@@ -213,9 +215,9 @@ WORDS = [
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
         ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
-        ("Hunter", 164, 0, 49, 16, "type=heroscn thin=2"), ("Name", 164, 16, 41, 15, "type=heros thin=2"), ("Points", 164, 32, 46, 15, "type=heros thin=2"),
-        ("Monster", 164, 48, 57, 16, "type=heroscn thin=2"), ("Target", 164, 64, 48, 16, "type=heroscn thin=2"), ("List", 164, 80, 29, 16, "type=heroscn thin=2"),
-        ("Total", 164, 96, 39, 16, "type=heroscn thin=2"), ("Rank", 164, 112, 37, 15, "type=heros thin=2"), ("Hunted", 164, 128, 51, 16, "type=heros thin=2"),
+        ("Hunter", 164, 0, 49, 16, "shadow edge type=heroscolumn grow=0"), ("Name", 164, 16, 41, 15, "shadow edge type=heroscolumn grow=0"), ("Points", 164, 32, 46, 15, "shadow edge type=heroscolumn grow=0"),
+        ("Monster", 164, 48, 57, 16, "shadow edge type=heroscolumn grow=0"), ("Target", 164, 64, 48, 16, "shadow edge type=heroscolumn grow=0"), ("List", 164, 80, 29, 16, "shadow edge type=heroscolumn grow=0"),
+        ("Total", 164, 96, 39, 16, "shadow edge type=heroscolumn grow=0"), ("Rank", 164, 112, 37, 15, "shadow edge type=heroscolumn grow=0"), ("Hunted", 164, 128, 51, 16, "shadow edge type=heroscolumn grow=0"),
         ("Quarries", 13, 129, 64, 19, "type=herosrecorder thin=2"), ("Hunting Record", 2, 149, 86, 19, "type=herosrecorder thin=4"), ("Ranking", 15, 169, 60, 19, "type=herosrecorder thin=2"),
         ("Hunter Points", 162, 184, 94, 19, "type=heroscn thin=2")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
@@ -287,6 +289,13 @@ WORDS = [
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
         ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=roguemenu")]),
+    # A material kind not found yet, after the kinds' names and as they are.
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("? ? ?", 262, 213, 46, 21, "type=heros thin=3")]),
+    # The Factory running: green letters inside a green frame (the frame
+    # outside the window), a shadow right of and under them.
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("OPERATING", 8, 47, 144, 31, "shadow type=heroscn")]),
 ]
 
 
@@ -332,6 +341,10 @@ class Word:
     # another's (the user, 2026-12-02). None: fitted.
     held: tuple | None = None
     plate: bool = False  # printed on a plate of its own colour (as a button, told by lightness: plate_kind)
+    # A shadowed word's dark edge as well (the Battle Recorder's list words:
+    # a pixel of edge all round, the shadow down and right of it): its
+    # strength, 0 none.
+    edge: float = 0.0
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -603,11 +616,13 @@ def plate_kind(t):
     return "edge" if light < 50 else "core" if light >= 131 else "fill"
 
 
-def shadow_core(rgba, w, x0, y0, bw, bh):
+def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
     """A shadowed word's core as coverage (rows), and its shadow fitted: the
     core is its light texels (their alpha, toward their row's lightest), the
     shadow its dark ones; the shadow taken as the core blurred, moved and
-    faded, (dx, dy, sigma, strength) the closest."""
+    faded, (dx, dy, sigma, strength) the closest. With an edge as well, the
+    shadow is fitted to the dark texels the edge (a pixel round the core)
+    does not reach."""
     from PIL import ImageFilter
     cell = [[rgba[(y0 + y) * w + x0 + x] for x in range(bw)] for y in range(bh)]
     top = max(lightness(*t[:3]) for row in cell for t in row if t[3])
@@ -618,6 +633,7 @@ def shadow_core(rgba, w, x0, y0, bw, bh):
              if t[3] else 0.0 for t in row] for row, light in zip(cell, rows_light)]
     img = Image.new("L", (bw, bh))
     img.putdata([int(round(v * 255)) for row in core for v in row])
+    ring = list(img.filter(ImageFilter.MaxFilter(3)).getdata()) if edge else None
     best = None
     for sigma in (0.5, 0.8, 1.1, 1.5, 2.0, 2.5, 3.0):
         blurred = img.filter(ImageFilter.GaussianBlur(sigma))
@@ -627,7 +643,7 @@ def shadow_core(rgba, w, x0, y0, bw, bh):
                 pairs = []
                 for y in range(bh):
                     for x in range(bw):
-                        if core[y][x] >= 0.3:
+                        if core[y][x] >= 0.3 or (ring and ring[y * bw + x] >= 128):
                             continue
                         sx, sy = x - dx, y - dy
                         value = b[sy * bw + sx] / 255 if 0 <= sx < bw and 0 <= sy < bh else 0.0
@@ -699,7 +715,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             data = bytes(v for y in range(bh) for x in range(bw) for v in rgba[(y0 + y) * w + x0 + x])
             shadow = None
             if "shadow" in flags:
-                core, shadow = shadow_core(rgba, w, x0, y0, bw, bh)
+                core, shadow = shadow_core(rgba, w, x0, y0, bw, bh, "edge" in flags)
             elif "button" in flags:
                 # Printed on a button: the button's fill cleared out of the
                 # box first, the word's core then read as any word's.
@@ -763,7 +779,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tuple(float(v) for v in named["place"].split(",")) if "place" in named else None,
                             int(named.get("thin", 0)),
                             tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
-                            "plate" in flags))
+                            "plate" in flags, 1.0 if "shadow" in flags and "edge" in flags else 0.0))
     return out
 
 

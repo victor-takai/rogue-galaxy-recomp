@@ -22,7 +22,10 @@ words marked `type=`), all unmodified, from the same CTAN folder and under
 the same license:
 
 - `texgyreheros-bold.otf` (above): a Helvetica Bold (Allies, Equipment,
-  the framed "Player", the bars' HP and AP...).
+  the framed "Player", the bars' HP and AP...). Rogue Letters Column
+  (`../rogue-letters/RogueLettersColumn-Regular.otf`, the Battle Recorder's
+  list words) is made from it: the 21 letters of those words redrawn after
+  the console's (`tools/typeface/strokes/column_font.py`).
 - `texgyreheroscn-bold.otf`, TeX Gyre Heros Condensed Bold: a Helvetica
   Condensed Bold (Items, Strategy, FILE, PAUSE, MAX, the briefing screen's
   "Press"...), and the battle's damage digits. Rogue Letters Recorder

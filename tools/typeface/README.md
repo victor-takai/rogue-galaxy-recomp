@@ -40,7 +40,8 @@ python -I tools/typeface/make_table.py \
     words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
     words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
-    words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf
+    words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf \
+    words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf
 ```
 
 It needs the disc extracted (`disc/`), the European text built
@@ -151,7 +152,8 @@ numbers, hashes and glyph indices.
   drawing named (their J with its bar; the story title's y with its tail,
   where the menu font takes the straight one), or shadowed: a soft dark shadow
   instead of an edge (Exp, Skills), whose offset, blur and
-  strength the tool fits on the console word. Its stroke growth may be held
+  strength the tool fits on the console word (with a dark edge as well
+  where the console has both: the Battle Recorder's list words). Its stroke growth may be held
   where the fit alone draws it bolder than the words beside it (Acquired
   Items). The game redraws a word
   when the piece it draws holds that word on a clear background, other art
@@ -365,9 +367,9 @@ A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
 letters.
 
-### Fonts made from another's letters: Digits, Story, Level, Recorder, Party
+### Fonts made from another's letters: Digits, Story, Level, Recorder, Column, Party
 
-Five small fonts are another typeface with a few glyphs changed to what
+Six small fonts are another typeface with a few glyphs changed to what
 the console draws, each by a script that builds the same file from the same
 source and renames it:
 
@@ -386,6 +388,16 @@ source and renames it:
   "Hunting Record" and "Ranking", their measures the ones nearest to the
   console's pixels: the Q narrow, its short tail under its oval, the R
   narrow with a straight leg, the r's arm shorter (needs skia-pathops).
+- `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold: the 21
+  letters of the Battle Recorder's list words ("Hunter", "Name", "Points",
+  "Monster", "Target", "List", "Total", "Rank", "Hunted"). No typeface
+  measured is the console's there (letter by letter another came nearest,
+  and its g has two bowls), so the outlines in `column_letters.json` are
+  the typeface's moved to the console's pixels, every word modelled whole
+  and a letter one shape in all its words; the g, R, r, M and m are simple
+  shapes drawn for it. The file is the source: the script builds the font
+  from it, each letter's side room from the words' letter places (needs
+  numpy and skia-pathops).
 - `party_font.py`: Rogue Letters Party, the members' names in the menus,
   from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
   lighter level strokes and heavier upright ones, the small capitals the
@@ -396,7 +408,11 @@ source and renames it:
 `bar_i.py` gives the menu font (`build_font.py --font menu`) a plain I
 beside its own, `I.Bar` under the feature `cv01`, for a word whose I the
 console drew without serifs (the Factory's "Incomplete": `I=I.Bar` in
-`pieces.WORDS`).
+`pieces.WORDS`). `tilde.py` gives it a "~": the console's menu font has
+one and its message font, which the strokes were fitted to, has none, so
+it is a wave of one pen drawn to the menu font's cell. It holds its own
+copy of the menu font's em and baseline (`make_table.HELD["menu"]`): change
+both together.
 
 Make the table again after building one.
 
