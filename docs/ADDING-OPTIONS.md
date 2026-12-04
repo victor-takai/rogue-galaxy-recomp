@@ -156,7 +156,7 @@ lists in `src/settings_pages.cpp` puts the option there too:
 - An option greyed out at times (`gameOptionBlocked`, above) stays in F1
   alone: this screen has no room for the line that says why.
 - A page shows ten rows at most (`kRows`), and the build stops when a list
-  holds more. `kNumbers` is full.
+  holds more. `kSwitches` and `kNumbers` are full.
 - The label is in Title Case, short, and says "(Next Start)" for a
   `restart` option.
 - `kLocal` names it in French, German, Spanish and Italian, for the text's

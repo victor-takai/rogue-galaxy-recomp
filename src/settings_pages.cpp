@@ -109,6 +109,8 @@ constexpr Row kSwitches[] = {
     {"map_chests", "Chests on Map", Kind::Switch},
     {"faster_camera", "Faster Camera", Kind::Switch},
     {"free_camera", "Free Camera", Kind::Switch},
+    {"challenges_any_level", "Any-Level Challenges", Kind::Switch},
+    {"insects_never_escape", "Insects Never Escape", Kind::Switch},
     {"dev_tools", "Developer Tools", Kind::Switch},
     {"sixty_fps", "60 FPS (Next Start)", Kind::Switch},
 };
@@ -153,6 +155,8 @@ constexpr Local kLocal[] = {
     {"map_chests", {"Coffres sur la carte", "Truhen auf Karte", "Cofres en el mapa", "Scrigni sulla mappa"}},
     {"faster_camera", {"Cam<'e>ra rapide", "Schnelle Kamera", "C<'a>mara r<'a>pida", "Visuale rapida"}},
     {"free_camera", {"Cam<'e>ra libre", "Freie Kamera", "C<'a>mara libre", "Visuale libera"}},
+    {"challenges_any_level", {"D<'e>fis <`a> tout niveau", "Herausf. jedes Level", "Desaf<'i>os a todo nivel", "Sfide a ogni livello"}},
+    {"insects_never_escape", {"Insectes sans fuite", "Insekten fliehen nie", "Insectos no escapan", "Insetti non scappano"}},
     {"dev_tools", {"Outils d<'e>veloppeur", "Entwicklerwerkzeuge", "Modo desarrollador", "Strumenti di sviluppo"}},
     {"sixty_fps", {"60 FPS (red<'e>marrage)", "60 FPS (Neustart)", "60 FPS (reinicio)", "60 FPS (riavvio)"}},
     {"field_of_view", {"Champ de vision", "Sichtfeld", "Campo de visi<'o>n", "Campo visivo"}},
