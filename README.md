@@ -1,7 +1,7 @@
 # Rogue Galaxy Recompiled
 
-**Rogue Galaxy** (Level-5 / SCE, PlayStation 2) as a native Windows game: a
-static recompilation of the USA release (SCUS-97490), built on
+**Rogue Galaxy** (Level-5 / SCE, PlayStation 2) as a native game for Windows
+and Linux: a static recompilation of the USA release (SCUS-97490), built on
 [PS2Recomp](https://github.com/ran-j/PS2Recomp)
 ([how it works](docs/HOW-IT-WORKS.md)). You build it from your own disc
 image; nothing of the game is distributed.
@@ -24,7 +24,7 @@ image; nothing of the game is distributed.
 
 ## What to expect
 
-This is an early pre-release (0.3.0). The whole game plays, but:
+This is an early pre-release (0.4.0). The whole game plays, but:
 
 - **It has not been played from start to finish.** Most testing covers the
   early game; later chapters, the Factory and Insectron are unchecked.
