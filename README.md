@@ -159,8 +159,9 @@ committed.
   gamepad-2, keyboard, rotate-ccw and check icons the menu's controller,
   keyboard, undo and check follow (`thirdparty/dq8-gfx/LICENSE-lucide.txt`).
 - [Andika](https://software.sil.org/andika/) by SIL International (SIL Open
-  Font License 1.1), the typeface the Typeface letters option draws the
-  game's letters from, inside the executable (`thirdparty/fonts/andika`).
+  Font License 1.1), the typeface Typeface letters (not in the menu yet)
+  draws the game's letters from, inside the executable
+  (`thirdparty/fonts/andika`).
   The dialogue's and the names' own typefaces, Rogue Letters and Rogue
   Letters Names, are made from it, under the same licence
   (`thirdparty/fonts/rogue-letters`).

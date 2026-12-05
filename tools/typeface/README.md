@@ -1,6 +1,7 @@
 # The typeface letters' table
 
-`src/typeface_letters.cpp` (the menu's "Typeface letters") draws the game's
+`src/typeface_letters.cpp` (Typeface letters: `RG_TYPEFACE_LETTERS=1` while
+the menu's switch is held back) draws the game's
 Latin letters from a free typeface above 1x. Which glyph of the typeface
 each character takes, at what size and where in its cell, comes from
 `src/typeface_table.inc`, which `make_table.py` writes by fitting the
