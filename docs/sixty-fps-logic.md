@@ -403,8 +403,8 @@ Two consistent ways to treat the interval field:
   2 x 0.5 = 1, `MinimapUpdate` no halving, overlay menus keep their own 1),
   only the wait is shortened. Costs: `PauseStepUpdate` would run the
   quit-to-title prompt twice per frame (hook it or accept it), the GfxEndFrame
-  clamp runs after the restore so ctx+0xF10 is >= 2 (the adaptive
-  RG_TIME_SCALE=game would need host wall-time instead of ctx+0xF10), and
+  clamp runs after the restore so ctx+0xF10 is >= 2 (the adaptive step,
+  the default at 60 fps, would need host wall-time instead of ctx+0xF10), and
   `GfxFlipBuffersMaybe` reads env+0x24 again after the wait (0x1436F8) for its
   bookkeeping.
 

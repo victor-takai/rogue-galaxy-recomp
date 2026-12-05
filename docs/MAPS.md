@@ -139,8 +139,9 @@ this game opens files with its own newlib).
 
 Not bound: `sceCdLayerSearchFile` (0x1297E0) and `sceCdReadDvdDualInfo`
 (0x12ACD0). Phase 3 found they need no handler: they run as the game's own
-code, the dual-layer query gets no answer, so the game takes the disc for
-single-layer, and the extracted folder holds both layers' files
+code, and the dual-layer query gets no answer. From chapter 8 the game
+still opens its overlays as `cdrom1:/BIN/...`, the second layer; patch 0024
+serves those from the same folder, which holds both layers' files
 ([DISC.md](DISC.md)).
 
 There is no `[mmio]` table. ps2_analyzer's recorded only the page base

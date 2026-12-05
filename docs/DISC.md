@@ -3,7 +3,9 @@
 ## Supported dump
 
 Only the NTSC-U release is supported for now. The Japanese Director's Cut
-can add its voices and movies to it ([below](#the-japanese-disc-undub)).
+can add its voices, movies and battle changes to it
+([below](#the-japanese-disc-undub)), and the European release its texts
+([below](#the-european-disc-texts)).
 
 | | |
 |---|---|
@@ -122,7 +124,8 @@ RGSYS.DAT, RGDMY.DAT), so one merged tree describes the disc.
 
 `python setup.py extract --iso <image>` writes every file once into `disc/`
 (gitignored), hashing as it copies. The runtime boots `disc/SCUS_974.90` and
-serves `cdrom0:` from that folder.
+serves `cdrom0:` and `cdrom1:` from that folder: from chapter 8 the game
+loads its code overlays from the second layer as `cdrom1:`.
 
 `disc/manifest.json` records, for every file, its SHA-256 and the absolute and
 layer-relative start sector of each copy. Those are the values the real

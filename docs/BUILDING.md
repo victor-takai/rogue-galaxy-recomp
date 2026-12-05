@@ -22,7 +22,7 @@ cd rogue-galaxy-recomp
 # Read-only check of the dump (add --full to compare the whole image with Redump)
 python setup.py verify --iso "/path/to/Rogue Galaxy (USA).iso"
 
-# Unpack both DVD layers into disc/ (about 6.3 GiB), hashing every file
+# Unpack both DVD layers into disc/ (about 6.2 GiB), hashing every file
 python setup.py extract --iso "/path/to/Rogue Galaxy (USA).iso"
 
 # SYSTEM.CNF and the MWo3 overlay table, cross-checked against the ELF
@@ -97,7 +97,7 @@ it touches on down. From the repository root:
 
 | What changed | Run |
 |---|---|
-| `src/`, `CMakeLists.txt`, `thirdparty/dq8-gfx`, `thirdparty/imgui` | `cmake --build build/game` |
+| `src/`, `CMakeLists.txt`, `thirdparty/dq8-gfx`, `thirdparty/imgui`, `thirdparty/fonts` | `cmake --build build/game` |
 | `config/SCUS_974.90/` (function maps, recompiler configs, `vu1-programs.txt`, `vu-blocks.txt`), `tools/mwo3/`, `tools/funcmap/` | `python setup.py recompile`, then `python setup.py build` |
 | `patches/ps2recomp/`, or the commit `thirdparty/PS2Recomp` is pinned to | `python setup.py tools`, then `recompile`, then `build` |
 | A new version of a git checkout (`git pull`), or in doubt | `python setup.py install` (on Windows, `Install.bat`) |
@@ -120,8 +120,9 @@ What each step keeps:
   (a patch in `patches/ps2recomp/` that changes its output) touches most
   of the generated files, and that build takes about as long as the first.
 - `build` configures `build/game` the first time only (CMake reconfigures by
-  itself when a `CMakeLists.txt` or a patch changes) and lets Ninja rebuild
-  what depends on the changed files.
+  itself when a `CMakeLists.txt` changes or a patch is added or removed;
+  after changing a patch, run `cmake -S . -B build/game` once) and lets
+  Ninja rebuild what depends on the changed files.
 - `install` skips the disc once `disc/manifest.json` and the ELF are there
   (delete the manifest to extract again), then runs `tools`, `recompile` and
   `build` as above. `Install.bat` also keeps the toolchain it downloaded
@@ -132,6 +133,12 @@ What each step keeps:
   build's caches name that path: build such a folder again with
   `Install.bat -Updating`, which makes the junction again, not with
   `cmake --build` or `setup.py`.
+
+`python setup.py portable --out DIR [--saves]` copies the built Windows
+game, its DLLs, `disc/` and the borders into a folder of its own, to take
+to another machine (about 6.5 GB; `--saves` adds your memory cards, which
+then go their own way). Texture packs are not copied. On a Steam Deck,
+build the game there instead ([Linux and Steam Deck](#linux-and-steam-deck)).
 
 ## Linux and Steam Deck
 
@@ -145,9 +152,10 @@ builds needs only the system's Vulkan, SDL's own dependencies (X11 or
 Wayland, ALSA or PulseAudio) and glibc 2.38 or later; the container is only
 for building.
 
-To update, `git pull --recurse-submodules` and run `./install.sh` again: it
-keeps the extracted disc and rebuilds what changed (`Update.bat` is Windows
-only). The game checks for a new release at start through `curl`.
+To update a clone, `git pull --recurse-submodules` and run `./install.sh`
+again: it keeps the extracted disc and rebuilds what changed (`Update.bat`
+is Windows only). A release folder updates by unpacking the newer archive
+over it (below). The game checks for a new release at start through `curl`.
 
 Started without a terminal, with a display and with no arguments (a launcher
 such as QuiverLauncher, whose Play runs the first script it finds,
@@ -206,12 +214,14 @@ By hand, the steps above work as they are, with these needs:
 
 On a Steam Deck play in game mode, with `rogue-galaxy.sh` added to Steam as
 a non-Steam game: a game started from desktop mode gets Steam's desktop
-layout, where the controller acts as a mouse and keyboard. The game starts
-in fullscreen when Steam sets `SteamDeck=1` (game mode) and `aspect = auto`
-follows the window's shape. In desktop mode the CPU can drop to 400 MHz
-during battles (amd-pstate, governor `powersave`); `echo performance | sudo
-tee /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference`
-avoids it until the next reboot.
+layout, where the controller acts as a mouse and keyboard. In game mode or
+desktop mode, the game starts in fullscreen there (`RG_WINDOWED=1` keeps
+the saved window), its first run at 1x internal resolution, and Back +
+Start opens the menu; `aspect = auto` follows the window's shape. In
+desktop mode the CPU can drop to 400 MHz during battles (amd-pstate,
+governor `powersave`); `echo performance | sudo tee
+/sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference` avoids
+it until the next reboot.
 
 Steam starts what it runs with its overlay in `LD_PRELOAD`, the 32-bit and
 the 64-bit library, and every 64-bit program then prints `ERROR: ld.so:
@@ -230,21 +240,6 @@ first, Wayland if X11 does not start. A driver set already stays, so
 `SDL_VIDEO_DRIVER=wayland %command%` in the game's launch options in Steam
 keeps Wayland, without the overlay.
 
-## Steam Deck through Proton (untested)
-
-The installer needs Windows, but the game it builds can go to a Steam Deck
-and run through Proton. On the Windows PC, after the install:
-
-    python setup.py portable --out D:\RogueGalaxyDeck --saves
-
-copies the game, its DLLs, `disc/` and the borders into that folder (about
-6.5 GB; `--saves` adds your memory cards, which then go their own way on
-the Deck). Texture packs are not copied: copy `textures\packs` (and
-`textures\hd`) into the new folder's `textures\` by hand. Copy the folder
-to the Deck, add `Rogue Galaxy.exe` to Steam as a non-Steam game, and
-force a Proton version in its Properties > Compatibility. It starts in
-fullscreen there; Back + Start opens the menu (F1).
-
 ## Layout
 
 | Path | What |
@@ -253,13 +248,14 @@ fullscreen there; Back + Start opens the menu (F1).
 | `Update.bat`, `tools/install/update.ps1` | Brings a folder `Install.bat` built to the newest release and rebuilds what changed (a git checkout uses `git pull` instead) |
 | `Install-Undub.bat`, `tools/install/install-undub.ps1` | The Japanese voices from your own Japanese disc, into `disc/JA` (`setup.py extract-japanese`), and its battle balance into `disc/JA/balance` (`setup.py director-cut-balance`) |
 | `Install-European.bat`, `tools/install/install-european.ps1` | The French, German, Spanish and Italian texts from your own European disc, built into `disc/EU` (`setup.py extract-european`, `tools/disc/european.py`) |
+| `install.sh`, `rogue-galaxy.sh` | Linux and the Steam Deck: the installer (in a distrobox container where there is no compiler) and the launcher ([Linux and Steam Deck](#linux-and-steam-deck)) |
 | `CHANGELOG.md` | What each release brings, and its known issues |
 | `setup.py` | `verify`, `extract`, `extract-japanese`, `extract-european`, `director-cut-balance`, `info`, `overlays`, `check`, `recompile`, `tools`, `build`, `install`, `portable` (and `make-hashes`, `maps`, `vu1-manifest`, `vu-blocks-manifest` for maintainers) |
 | `CMakeLists.txt`, `src/` | The game executable: `main.cpp`, the hooks, one file per feature ([HOOKS.md](HOOKS.md)), the overlay manager (`src/overlay/`), the diagnosis tools (`src/debug/`: traces, watches, profiler, stall watch, GS census, self-test) and the Windows launcher, `Rogue Galaxy.exe` (`src/launcher/`) |
 | `cmake/framework_patches.cmake` | Applies `patches/ps2recomp/` to the framework, at configure and from `setup.py tools` |
 | `debug/` | Launchers for diagnosis: `RogueGalaxy.bat` (the game in a terminal), `-profile`, `-hitches`, `-capture` and `-collect` ([DEVELOPMENT.md](DEVELOPMENT.md)) |
 | `borders/` | An image you put here fills the window beside the 4:3 picture (`borders/README.txt`) |
-| `config/SCUS_974.90/` | `hashes.json` (known-good dump), `overlays.toml` (MWo3 table, loader hook), `funcmap.toml` (map sources and corrections), `functions_<image>.csv` (function maps), `recomp/<image>.toml` (ps2_recomp configs, SDK bindings), `vu1-programs.txt` and `vu-blocks.txt` (VU1 and VU0 microcode locations) |
+| `config/SCUS_974.90/` | `hashes.json` (known-good dump), `japanese.json` and `european.json` (which Japanese and European discs the undub and the European texts come from), `overlays.toml` (MWo3 table, loader hook), `funcmap.toml` (map sources and corrections), `functions_<image>.csv` (function maps), `recomp/<image>.toml` (ps2_recomp configs, SDK bindings), `vu1-programs.txt` and `vu-blocks.txt` (VU1 and VU0 microcode locations) |
 | `tools/disc/iso9660.py` | Read-only ISO9660 reader for dual-layer PS2 DVDs |
 | `tools/disc/archive.py`, `cfgbin.py`, `balance.py` | The game's archives (`.HD6` index, `.pac`), its compiled tables (`.cfg.bin`), and the Director's Cut balance's tables and enemy files built from them |
 | `tools/mwo3/mwo3.py` | MWo3 overlay header parser, ELF cross-check, overlay-to-ELF wrapper |
@@ -269,10 +265,14 @@ fullscreen there; Back + Start opens the menu (F1).
 | `tools/hang/` | A frozen game's memory dumped (`dumpmem.ps1`), a thread's call chain read from it (`stackwalk.py`), an AI script decoded (`aiscript.py`) |
 | `tools/profile/report.py` | Reads the profiles `RG_PROFILE` writes ([DEVELOPMENT.md](DEVELOPMENT.md)) |
 | `tools/vu1/` | Study of the VU1 programs: disassembler, census, captures, and the oracle the native ones are checked against ([VU1-NATIVE.md](VU1-NATIVE.md)) |
+| `tools/native-check.sh` | The native pipeline's pass criteria, read from a run's log ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)) |
+| `tools/assets/` | `hd6.py`: lists and extracts the files of a `DATA*.DAT` archive through its `.HD6` index; `scan_mds.py` and `scan_nodes.py`: scans of the archives' MDS data, with the disc folder of the machine they were written on |
+| `tools/typeface/` | Fits the typefaces to the console's glyphs and writes `src/typeface_table.inc` ([its README](../tools/typeface/README.md)) |
 | `tools/texture_pack/` | Making the larger 2D art from what `debug\RogueGalaxy-collect.bat` collected (`make-pack.bat`), and checks of the game's zip and DDS readers ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)) |
 | `tools/release/` | `source_zip.py`: the release's source archive, with the submodules; `release_notes.py VERSION`: the release page's text, from that version's section of the CHANGELOG |
 | `thirdparty/PS2Recomp` | Framework submodule; `patches/ps2recomp/` holds our changes to it, applied on configure ([`patches/README.md`](../patches/README.md)) |
 | `thirdparty/dq8-gfx` | SDL3 GPU GS backend and in-game menu from DQ8-Recompiled (GPL-3.0), see its README |
 | `thirdparty/imgui` | Dear ImGui submodule (MIT), which the menu draws with |
+| `thirdparty/fonts` | Andika and Rogue Letters (SIL Open Font License), built into the game for Typeface letters |
 | `docs/` | Every page, by who it is for: [`docs/README.md`](README.md) |
 | `disc/` | Your extracted disc (gitignored) |

@@ -13,10 +13,10 @@ translates the game's code bit by bit while you play.
 This project works differently. Before the game is built, a tool called a
 recompiler ([PS2Recomp](https://github.com/ran-j/PS2Recomp)) reads the game's
 program once and translates every one of its functions into C++, the
-language Windows programs are written in. That C++ is then compiled into
-`roguegalaxy.exe`, an ordinary Windows program (it builds on Linux too,
-[BUILDING.md](BUILDING.md)). The game's own logic runs as
-it did on the PS2, but as native code.
+language Windows programs are written in. That C++ is then compiled into an
+ordinary program: `roguegalaxy.exe` on Windows, `roguegalaxy` on Linux and
+the Steam Deck (experimental, [README](../README.md#install-linux-and-steam-deck)).
+The game's own logic runs as it did on the PS2, but as native code.
 
 That is why it is called a static recompilation: "static" because the
 translation happens ahead of time, not while you play.
@@ -25,7 +25,7 @@ translation happens ahead of time, not while you play.
 
 Nothing of the game is in this repository. When you install, the setup
 reads your disc image and copies its files into the `disc/` folder (about
-6.3 GiB). Two things come from there:
+6.2 GiB). Two things come from there:
 
 - **The code.** The recompiler translates the game's program
   (`disc/SCUS_974.90`, plus five smaller code files in `disc/BIN/` that the
@@ -48,6 +48,10 @@ that on your PC:
 - The 3D models go through a second processor on the PS2, the VU1, which
   runs small programs of its own. Those programs are compiled ahead of time
   too, so 3D scenes run at full speed.
+- A switch in the F1 menu, Native renderer (off by default, experimental,
+  for development), does most of that VU1 work on your PC and graphics card
+  instead; the models are still drawn through the imitated GS
+  ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)).
 
 The runtime comes with PS2Recomp. Our changes to it live in
 `patches/ps2recomp/` and are applied when the game is built.
@@ -73,8 +77,8 @@ guide to writing a hook.
 
 ## What happens when you press play
 
-1. `Rogue Galaxy.exe` starts `roguegalaxy.exe` and writes its log to
-   `build/last-run.log`.
+1. `Rogue Galaxy.exe` (on Linux, `./rogue-galaxy.sh`) starts the game and
+   writes its log to `build/last-run.log`.
 2. The runtime loads the game's program from `disc/`, sets up the PS2's
    memory and installs the hooks.
 3. The translated code starts running, exactly where the PS2 would start it.
@@ -82,7 +86,8 @@ guide to writing a hook.
    Whenever it draws, the graphics chip's work goes to your graphics card
    and then to the window.
 5. Your settings from the F1 menu are kept in
-   `%APPDATA%\RogueGalaxy\Recompiled\settings.ini`.
+   `%APPDATA%\RogueGalaxy\Recompiled\settings.ini` (on Linux,
+   `~/.local/share/RogueGalaxy/Recompiled/settings.ini`).
 
 ## Words you will run into
 

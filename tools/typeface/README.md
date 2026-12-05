@@ -153,11 +153,12 @@ numbers, hashes and glyph indices.
   game draws.
 
 The choice of Andika, and the search over Google Fonts' sans-serif families
-it came from, are in the research notes of the work (`build/research/font`,
-outside the repository). Another typeface goes the same way: its file
-(under a licence that allows it) in `thirdparty/fonts`, embedded by
-`src/CMakeLists.txt`, named in `g_typefaces` in `src/typeface_letters.cpp`,
-and this command with its path.
+it came from, are in the research notes of the work
+(`build/research/font-replacement`, outside the repository). Another
+typeface goes the same way: its file (under a licence that allows it) in
+`thirdparty/fonts`, embedded by `src/CMakeLists.txt`, named in
+`g_typefaces` in `src/typeface_letters.cpp`, and this command with its
+path.
 
 In the game, `RG_TYPEFACE_SHEET=DIR` writes each font's glyphs, the
 console's beside the typeface's, as the pages are read (docs/DEVELOPMENT.md).

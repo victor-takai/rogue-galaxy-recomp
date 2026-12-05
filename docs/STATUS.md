@@ -1,19 +1,22 @@
 # Status
 
-**The game runs.** `roguegalaxy` boots to the title screen, starts a new
-game, plays the opening movie and the real-time cutscenes in Salgin, and
-fights battles (HUD, damage, allies, results screen) at 60 frames per
-second with `Rogue Galaxy.exe` (the scene's step follows the frame time, so
-a slow frame does not play in slow motion; the menu's Game > 60 frames
-per second, on by default; `RG_FPS=30` gives the game's own 30 for one
-run), with the GS on the GPU, VU1 compiled ahead of time and on a
-thread of its own, music and sound effects, keyboard or gamepad. The
-heaviest field scene measured, a boss gate, holds 50 to 60, limited by the
-VU1 programs.
-Known gaps: a rare hang after the Story loading screen (below; possibly
-the checkpoint unwind that patch 0010 fixed, not confirmed). Each release
-(0.4.0 the latest) is the source with an installer that builds the game
-from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
+**The game runs.** `roguegalaxy` plays the field, the cutscenes, the
+movies and the battles (most testing covers the early game) at 60 frames
+per second with `Rogue Galaxy.exe` (the scene's step follows the frame
+time, so a slow frame does not play in slow motion; the menu's Game > 60
+frames per second, on by default; `RG_FPS=30` gives the game's own 30 for
+one run), with the GS on the GPU, VU1 compiled ahead of time and on a
+thread of its own, music and sound effects, and a keyboard and mouse or a
+gamepad. The heaviest field scenes measured, a boss gate and Zerard's
+central plaza, hold about 50 at 4x on the PC they were measured on,
+limited by the VIF1 thread, which runs the VU1 programs.
+Known gaps: the CHANGELOG's known issues, and the open questions at the
+end of this file. The rare hang after the Story loading screen (below)
+may be the checkpoint unwind that patch 0010 fixed; that is not
+confirmed. Each release (0.4.0 the latest) is the source with an
+installer that builds the game from the player's disc (`Install.bat` on
+Windows, `install.sh` on Linux and the Steam Deck;
+[`CHANGELOG.md`](../CHANGELOG.md)).
 
 | Phase | Goal | State |
 |---|---|---|
@@ -22,21 +25,27 @@ from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
 | 2 | Build ELF + overlays into one executable; overlay-aware dispatch | done |
 | 3 | Boot to the title screen | done |
 | 4 | Field, battle, movies, sound | done |
-| 5 | Performance, widescreen, 60 fps, launcher | 60 fps mode by default (50-60 in the heaviest scenes), launcher, in-game menu, widescreen option, installer (0.1.0), `Update.bat` (0.2.0) |
+| 5 | Performance, widescreen, 60 fps, launcher | 60 fps mode by default (50-60 in the heaviest scenes on a desktop PC), launcher, in-game menu, widescreen option, installer (0.1.0), `Update.bat` (0.2.0), the Linux and Steam Deck build (0.4.0, experimental) |
 
 ## Where things stand (2026-12-05)
 
-- The whole game plays: field, battles, movies, sound. The 60 fps mode is
-  on by default (Game > 60 frames per second); widescreen up to 32:9 and
-  up to 8x internal resolution are menu options ([OPTIONS.md](OPTIONS.md)).
+- The whole game plays: field, battles, movies, sound. It has not been
+  played from start to finish: most testing covers the early game, and
+  from chapter 8 on only the scene after Mother's first form has been
+  seen, from a player's save. The 60 fps mode is on by default (Game > 60
+  frames per second); widescreen up to 32:9 and up to 8x internal
+  resolution are menu options ([OPTIONS.md](OPTIONS.md)).
 - Release 0.4.0 is out. Since 0.3.0, it brought, in
   [`CHANGELOG.md`](../CHANGELOG.md): the native Linux build, for Linux PCs
   and the Steam Deck (experimental, `install.sh`;
   [BUILDING.md](BUILDING.md#linux-and-steam-deck)), an FSR 1 scaling
   filter, Challenge chance and other battle options, a faster install that
-  works in a folder with a long path, spaces or letters of any language, an
-  even frame pace, and fixes for the freeze on the
-  Steam Deck's title screen and the one after Mother's first form.
+  works in a folder with a long path, spaces or letters of any language,
+  and from launchers such as QuiverLauncher, an even frame pace, the
+  Factory and the screen's fades at the console's pace in the 60 fps mode,
+  more of the Insectron in the European texts, and fixes for a freeze
+  after a while (first seen on the Steam Deck's title screen) and the one
+  after Mother's first form.
   0.3.0 had brought what the Japanese Director's Cut changed in battles,
   as three options read from the player's own Japanese disc
   ([DIRECTORS-CUT.md](DIRECTORS-CUT.md)), the European texts
@@ -61,14 +70,29 @@ from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
     on the Steam Deck, where the busiest spots still dip below 60 fps.
   - The European release's languages, read from the player's own disc of
     that version ([#42](https://github.com/victor-takai/rogue-galaxy-recomp/pull/42)):
-    in 0.3.0, marked experimental; played in Spanish and tested in all
-    four up to the first scenes, the rest of the story still to be seen in
+    in 0.3.0, marked experimental; more of the Insectron translated in
+    0.4.0 ([#90](https://github.com/victor-takai/rogue-galaxy-recomp/pull/90)).
+    Played in Spanish and tested in all four up to the first scenes; a few
+    lines stay English, and the rest of the story is still to be seen in
     them.
-- Taken out at the user's request: the menus in 4:3 on a wide screen
-  (2026-10-28, never committed), Save anywhere and Sharp letters
-  (2026-10-30, 3b09797; the sources are at b55f0ea).
-- Known issues: the CHANGELOG's list, and the open questions at the end of
-  this file.
+  - Typeface letters: the game's Latin letters drawn from a typeface above
+    1x, begun after 0.3.0
+    ([#83](https://github.com/victor-takai/rogue-galaxy-recomp/pull/83) and
+    the pull requests after it). Not finished: the title screen, the pause
+    and the Factory are still in pixels. Held back from 0.4.0
+    ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107)):
+    no menu row and no F8 for now; `RG_TYPEFACE_LETTERS=1` turns it on for
+    tests ([DEVELOPMENT.md](DEVELOPMENT.md)).
+- Taken out at the user's request: the quick battle starts and ends, the
+  quick map changes and Fast chests (2026-10-25 and 26), the menus in 4:3
+  on a wide screen (2026-10-28, never committed), Save anywhere and Sharp
+  letters (2026-10-30, 3b09797; the sources are at b55f0ea), and Fast
+  Revelation Flow (2026-11-05,
+  [#37](https://github.com/victor-takai/rogue-galaxy-recomp/pull/37)).
+  Typeface letters is held back until it is finished, not taken out.
+- Known issues: the CHANGELOG's list, the open questions at the end of
+  this file and the
+  [open issues](https://github.com/victor-takai/rogue-galaxy-recomp/issues).
 - How it works and where things are: [HOW-IT-WORKS.md](HOW-IT-WORKS.md),
   [DEVELOPMENT.md](DEVELOPMENT.md), [HOOKS.md](HOOKS.md) and
   [FINDING-THINGS.md](FINDING-THINGS.md).
@@ -77,9 +101,19 @@ from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
   later entries (to 2026-12-04) follow at its end. From "A launcher without
   the terminal" to "Throughput, round one" it runs backward, 2026-10-23 to
   2026-10-18.
-  Later work (the native VU1 and GS pull
-  requests, texture packs, `Update.bat`, the undub) is in the CHANGELOG and
-  the pull requests.
+  Later work, from the native VU1 and GS pull requests (2026-10-30) on, is
+  mostly not in the log but in the CHANGELOG, the pull requests and the
+  topic docs: the native renderer
+  ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)), texture packs
+  ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)), the undub and the European texts
+  ([dialogue.md](dialogue.md), [DISC.md](DISC.md)), the Director's Cut
+  options ([DIRECTORS-CUT.md](DIRECTORS-CUT.md)), the 60 fps fixes
+  ([sixty-fps-logic.md](sixty-fps-logic.md)), the Linux build
+  ([BUILDING.md](BUILDING.md#linux-and-steam-deck)) and the framework
+  patches ([patches/README.md](../patches/README.md)). The later entries at
+  the forward run's end are Fast Revelation Flow's removal with the
+  multipliers, the title screen's hang and the freeze after Mother's first
+  form.
 
 ## Phase 1 in short
 
@@ -98,7 +132,8 @@ Details in [MAPS.md](MAPS.md).
   ps2_analyzer's MMIO table until phase 3 showed that table was wrong.)
 - `python setup.py check` proves coverage, bounds, cross-image control flow,
   constructors, names and bindings against the retail bytes; it passes.
-- Smoke test: the pinned `ps2_recomp` recompiles all 20,072 functions with no
+- Smoke test: the pinned `ps2_recomp` recompiled all 20,072 functions of
+  phase 1's maps (20,082 since the map fixes of phases 2 and 3) with no
   decode failure and no unhandled instruction. 186 functions (183 in the main
   ELF) have computed jumps it could not resolve and fall back to making every
   instruction an entry point.
@@ -109,8 +144,9 @@ Details in [MAPS.md](MAPS.md).
 `thirdparty/PS2Recomp` is [Sinan-Karakaya/PS2Recomp](https://github.com/Sinan-Karakaya/PS2Recomp)
 at `379b9ca` (2026-10-11), the fork that Dragon Quest VIII Recompiled builds
 on (DQ8 pins `888ec47`, the parent commit). Against upstream
-[ran-j/PS2Recomp](https://github.com/ran-j/PS2Recomp) `eb8688b` it is 139
-commits ahead and 7 behind. What we need from it:
+[ran-j/PS2Recomp](https://github.com/ran-j/PS2Recomp) it was 139 commits
+ahead and 7 behind at `eb8688b` (9 behind at `ccc1655`, 2026-11-24). What
+we need from it:
 
 - dispatch of overlaid code (`1d4c4dc`) through a `FunctionRegion` resolver:
   upstream has one dense function table per ELF and no way to hold several
@@ -156,8 +192,11 @@ sound kit (SKSOUND/SKHSYNTH/SKMIDI/SKMSIN, MODHSYN/MODMIDI/MODMSIN).
 runtime nor the fork has a handler for them, and they need none: both run
 as the game's own code, the dual-layer query gets no answer, so the game
 takes the disc for single-layer, and the extracted folder holds both
-layers' files (phase 3, below; [DISC.md](DISC.md)). Streaming uses
-CDVDSTM.
+layers' files (phase 3, below; [DISC.md](DISC.md)). From chapter 8 the
+game opens its overlays through `cdrom1:`, the second layer's device;
+patch 0024 serves those from the same folder
+([patches/README.md](../patches/README.md)). Before 0.3.0 that open failed
+and the game hung. Streaming uses CDVDSTM.
 
 **Movies.** Sony libmpeg + IPU (`PsIIlibipu 3000`), PSS demuxed by the game
 (`MpegDemuxPss` in RGDecomp). MVI files carry an XOR layer; DQ8 has a
@@ -216,8 +255,11 @@ base, and its first clear wiped RAM from address 0 (the overlay path table
 went with it). `main.cpp` now gives the game the heap up to 0x01F80000, keeps
 the runtime's callback stacks between that and the main stack, and moves the
 runtime's own small heap to 0x00080000..0x00100000 (EE kernel space, unused
-here). If more than 20 callback stacks are ever needed they would grow into
-the game heap; the executable reports it on exit.
+here). (Since patch 0045 the runtime's heap ends at 0x000CF000, and its
+fixed pools sit above it, up to the ELF; see "The freeze after the
+Mother's first form", 2026-12-04.) If more than 20 callback stacks are
+ever needed they would grow into the game heap; the executable reports it
+on exit.
 
 **First boot.** CRT and all 233 constructors run; the IOP is rebooted and
 the game's IRX modules load (CDVDSTM, the sk sound kit, PCMPLAY, ...); the CD
@@ -273,7 +315,9 @@ map or config change takes seconds instead of minutes.
 Still open from the first boot: `sceCdReadDvdDualInfo` (0x12ACD0) runs as
 guest code and its S-command RPC (server 0x80000593, rpc 0x27) is unhandled,
 so the game takes the disc for single-layer. That works with the extracted
-tree, which holds both layers' files in one folder.
+tree, which holds both layers' files in one folder. (From chapter 8 the
+game opens its overlays through `cdrom1:`; patch 0024 serves those from the
+same folder.)
 
 ## Phase 4: sound and speed
 
@@ -2773,6 +2817,16 @@ it; the user's play profile is the better read.
 - What lost the device (`VK_ERROR_DEVICE_LOST`) once at the
   Story-to-cutscene transition (phase 5, "A VIF1-thread race").
 - What made a load take 30 s on 2026-10-19 ("The freezes' cause").
+- Whether the runtime's callback stacks, which once reached 0x01F74000
+  (23 of them), can grow far enough into the top of the game heap to break
+  a load (2026-12-04 entry).
+- Whether the runtime's `sceMpegCreate`, which writes to fixed addresses of
+  another game (0x1717BC, 0x171800 on, 0x171904), breaks anything here:
+  those addresses are in this game's code (2026-12-04 entry).
+- Why the allies kept attacking in a one-member Challenge after Step Back
+  was chosen during the battle
+  ([#101](https://github.com/victor-takai/rogue-galaxy-recomp/issues/101));
+  not reproduced yet.
 
 ## References
 

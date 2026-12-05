@@ -34,8 +34,9 @@ rewrite the game's logic. The line is drawn here:
 - **The renderer** (`thirdparty/dq8-gfx/src/gfx/native`, the library
   `dq8_gfx_native`) takes only native records. It never sees a GS address,
   register value, page or packet, and keeps no GS memory. It links SDL3
-  alone: a GS header is not on its include path, so this is checked by the
-  build.
+  alone: the runtime's GS headers are not on its include path, so the
+  build stops them. dq8-gfx's own `gfx/gs` headers are on that path; keep
+  them out by review.
 
 ## The records
 
@@ -44,7 +45,9 @@ game built them. Every reference is an id (`native_records.h`):
 
 - **Texture** and **Palette**: decoded from the game's own bytes (CT32,
   CT16, T8, T4, the pre-swizzled 8-bit art; palettes in CSM1 order), named
-  by content. The renderer expands indexed textures in a shader.
+  by content. The renderer expands indexed textures in a shader, and
+  filters them after the palette when the game asks for bilinear, as the
+  GS does.
 - **Target**: the render targets the game names, by role (scene colour,
   display, offscreen). The renderer picks each target's resolution.
 - **Camera**: view, projection and viewport from VU1 data memory at the
@@ -95,7 +98,8 @@ game built them. Every reference is an id (`native_records.h`):
   uploads) goes on to the GS, with a PRIM write of each mesh's attributes
   just before it, so the mirror holds the mesh's state when it comes. The
   GS draws nothing of a converted packet. A piece the producer refuses
-  (counted by why in its stats line) goes to the GS as a native mesh.
+  (counted by why in its stats line) is dropped with the absorbed packets
+  (step 6); with `RG_NATIVE_ABSORB=0` it goes to the GS as a native mesh.
   `RG_NATIVE_2D=0` turns the converter off.
 - **Object layers** (step 5c): stage E's per-object composites
   (`ModelDrawOffscreenComposite`) draw each character into an offscreen
@@ -140,7 +144,10 @@ game built them. Every reference is an id (`native_records.h`):
   present hook (patch 0033) that shows the frame each flip's `Present`
   closed, through the backend's `presentNativeFrame`, instead of the GS's
   display registers; with no flip for 200 ms the last frame is shown again.
-  Flip pacing is off under the pipeline: nothing waits on the GS queue.
+  A flip is shown as soon as it lands, on any pass of the presenter loop;
+  `RG_NATIVE_PRESENT_TICK=1` shows it only at a vsync tick, as before
+  (#70). Flip pacing is off under the pipeline: nothing waits on the GS
+  queue.
 - **No GS** (step 6's absorber, step 7's tripwire): what is left of a
   packet after the converter and the upload withholding goes nowhere; the
   game still gets SIGNAL, FINISH and LABEL in the privileged registers, set
@@ -175,7 +182,9 @@ renderer", or `RG_NATIVE_RENDERER=1`). It is decided once, at its first use
 after the menu's settings (`native::setOuterSwitch` in `graphics.cpp`);
 without the native renderer it is ignored and says so. The log says
 `[native-pipeline] on`. With `DQ8_GFX_STATS_EVERY`, the stats report gets
-the renderer's `[native-pipeline]` line (records by kind, the readiness
-counters R1-R5) and the producer's `[native-producer]` line (textures,
-palettes and targets made, meshes made and why not, material misses,
-effects and 2D pieces made and why not).
+the renderer's `[native-pipeline]` line (records by kind; the readiness
+counters, over the mesh draws: R1 a camera and model split, R2 an object
+identity (not made yet, so 0), R3 float depth into the scene target, R4 a
+known material, R5 normals) and the producer's `[native-producer]` line
+(textures, palettes and targets made, meshes made and why not, material
+misses, effects and 2D pieces made and why not).
