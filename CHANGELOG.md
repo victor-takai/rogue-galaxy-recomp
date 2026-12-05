@@ -52,6 +52,9 @@
   on the Steam Deck.
 - With 60 frames per second on, the screen's fades to and from black, such
   as on a load or a transporter trip, no longer take half the time.
+- The game no longer freezes in the scene after Mother's first form, on
+  "Oh, is this Mother's true form...?"
+  ([#103](https://github.com/victor-takai/rogue-galaxy-recomp/issues/103)).
 
 ## 0.3.0 (pre-release)
 

@@ -1996,6 +1996,57 @@ them); and a time slice ended between `di` and `ei` and taken by a
 syscall before the `ei` puts the thread back at the front of its queue,
 not the back. The runs: `build/research/title-runs/`.
 
+**The freeze after the Mother's first form: the runtime's RPC servers
+inside the game heap (2026-12-04, issue #103).** A player's game froze
+every time in the scene after the first form of the last boss, on "Oh, is
+this Mother's true form...?", so the last fight could not be reached; the
+game went on drawing. With their save (Mother's Lair: Core, before the
+fight) and a test hook that ended the fight in one hit, it froze here too:
+a loop had added 0x03691C00 to about 127,000 words all over guest RAM
+(code, stacks, the callback `GfxVblankStartHandler` calls every vblank,
+which matches the `[guest-branch:missing-target] ... source=0x15df58` line
+in one of the player's logs), and the main thread ended at an address with
+no function. A test hook that made the game's code read-only (Windows
+`VirtualProtect` and an exception handler that logs the writer) caught the
+loop: `MotResRelocateBlockList` (0x14BBC0), turning the offsets of a motion
+resource into pointers, under `MotResCopyAndRelocate` (0x154650), for the
+`amixer` command of a cast object's `info.cfg` (`EvCmdCastRequestLoad`,
+`InfoCfgParse`, `AmixerBindResByName`). The relocation checks only the
+resource's magic and adds its base wherever the offsets point. A second
+hook checked every motion resource before its relocation: one,
+`c15_02_taiki.mot` of the scene's pack `ev13_0040_0_e019c_cut12_15.chr`,
+loaded at 0x01EF61C0-0x01F11AA0, came out wrong, and against the disc's
+copy the pack differed only in eight words of each of the 128-byte blocks
+at 0x01F10080 and 0x01F10100 (at +0x0C and +0x1C to +0x37).
+Those are the second and third of PS2Recomp's dummy RPC servers: the
+runtime keeps fixed pools for its RPC packets (0x01F00000), the servers
+`SifBindRpc` makes for a server nobody registered (0x01F10000), TLS
+(0x01F20000) and boot mode (0x01F30000), above its own default heap end of
+0x01F00000, and every `SifCallRpc` writes its call's fields (client,
+packet, number, sizes, receive buffer, mode) into the server. Since phase 2
+`main.cpp` gives the game its heap up to 0x01F80000 (its big `memalign`
+fails below that), so the pools sat inside it, and only a load that
+reached that high met them: this pack is the first seen. Patch 0045 moves
+the pools to 0x000CF000-0x00100000, EE kernel memory below the ELF, and
+`main.cpp`'s runtime heap ends below them (0x00080000-0x000CF000; in the
+field it used 0x80200-0x82100). A hidden run to the field had the servers
+at 0xDF000 and nothing at 0x01F00000-0x01F40000; with the fix the user
+played the scene through, all 447 motion resources the check saw were
+whole, and the log had none of the 354 `VU1 reserved lower` lines both of
+the player's logs ended with, so those came from the damage. The review
+found that the smaller runtime heap ran out sooner for an old leak: the
+runtime's `sceMpegCreate` took a 0x600-byte block from it for every movie
+and nothing gave it back (the game's own `sceMpegDelete` runs, not the
+stub's); patch 0046 keeps one block per decoder address, and the game
+makes its one decoder at 0x4B3210 for every movie (`MovieOpen`,
+`VideoDecCreate`). Left as
+items of their own: the runtime's callback stacks, which can grow down
+past 0x01F80000 into the same top of the heap (23 once, 0x01F74000, which
+only warns), and the runtime's `sceMpegCreate`, which writes to fixed
+addresses of another game (0x1717BC, 0x171800 on, 0x171904), here inside
+the game's code (0x1717BC held an instruction); nothing was seen to break.
+The research and the test hooks: `build/research/mother-freeze/`.
+
 **A launcher without the terminal (2026-10-23).** The user asked for
 RogueGalaxy.bat not to open a terminal. A batch file always opens one, and
 this one stays the whole game, waiting to keep the log and show an error.

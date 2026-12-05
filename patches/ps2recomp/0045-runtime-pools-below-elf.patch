@@ -1,0 +1,51 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/Syscalls/Helpers/State.h b/ps2xRuntime/src/lib/Kernel/Syscalls/Helpers/State.h
+index 110b2f3..15b4b7e 100644
+--- a/ps2xRuntime/src/lib/Kernel/Syscalls/Helpers/State.h
++++ b/ps2xRuntime/src/lib/Kernel/Syscalls/Helpers/State.h
+@@ -247,22 +247,29 @@ inline std::filesystem::path g_host_cwd;
+ inline std::filesystem::path g_cdrom_cwd;
+ inline std::string g_ps2_cwd_device = "host0";
+ 
++// The runtime's fixed pools sit in the EE kernel's memory below the ELF
++// (0x000CF000-0x00100000), not at 0x01F00000-0x01F31000: a game whose heap
++// runs past 0x01F00000 (Rogue Galaxy's runs to 0x01F80000) keeps its data
++// there, and a CallRpc writing a dummy server's fields overwrote a motion
++// file the game had loaded over the pool, which froze it. The host keeps its
++// own heap below them (Rogue Galaxy: 0x00080000-0x000CF000, src/main.cpp).
+ static constexpr uint32_t kRpcPacketSize = 64;
+-static constexpr uint32_t kRpcPacketPoolBase = 0x01F00000;
++static constexpr uint32_t kRpcPacketPoolBase = 0x000CF000;
+ static constexpr uint32_t kRpcPacketPoolBytes = 0x00010000;
+ static constexpr uint32_t kRpcPacketPoolCount = kRpcPacketPoolBytes / kRpcPacketSize;
+-static constexpr uint32_t kRpcServerPoolBase = 0x01F10000;
++static constexpr uint32_t kRpcServerPoolBase = 0x000DF000;
+ static constexpr uint32_t kRpcServerPoolBytes = 0x00010000;
+ static constexpr uint32_t kRpcServerStride = 0x80;
+ static constexpr uint32_t kRpcServerPoolCount = kRpcServerPoolBytes / kRpcServerStride;
+ 
+-static constexpr uint32_t kTlsPoolBase = 0x01F20000;
++static constexpr uint32_t kTlsPoolBase = 0x000EF000;
+ static constexpr uint32_t kTlsPoolBytes = 0x00010000;
+ static constexpr uint32_t kTlsBlockSize = 0x100;
+ static constexpr uint32_t kTlsPoolCount = kTlsPoolBytes / kTlsBlockSize;
+ 
+-static constexpr uint32_t kBootModePoolBase = 0x01F30000;
++static constexpr uint32_t kBootModePoolBase = 0x000FF000;
+ static constexpr uint32_t kBootModePoolBytes = 0x00001000;
++static_assert(kBootModePoolBase + kBootModePoolBytes <= 0x00100000, "the pools end below the ELF");
+ 
+ static constexpr uint32_t kSifRpcModeNowait = 0x01;
+ static constexpr uint32_t kSifRpcModeNoWbDc = 0x02;
+diff --git a/ps2xTest/src/ps2_sif_rpc_tests.cpp b/ps2xTest/src/ps2_sif_rpc_tests.cpp
+index eefb495..49a1aff 100644
+--- a/ps2xTest/src/ps2_sif_rpc_tests.cpp
++++ b/ps2xTest/src/ps2_sif_rpc_tests.cpp
+@@ -847,7 +847,7 @@ void register_ps2_sif_rpc_tests()
+ 
+             const SifRpcClientData clientBeforeRegister = readGuestStruct<SifRpcClientData>(env.rdram.data(), kClientAddr);
+             t.IsTrue(clientBeforeRegister.server != 0u, "bind should allocate placeholder server when sid is missing");
+-            t.IsTrue(clientBeforeRegister.server >= 0x01F10000u && clientBeforeRegister.server < 0x01F20000u,
++            t.IsTrue(clientBeforeRegister.server >= 0x000DF000u && clientBeforeRegister.server < 0x000EF000u,
+                      "placeholder server should come from rpc server pool");
+             t.Equals(clientBeforeRegister.buf, 0u, "placeholder server starts with empty buf");
+             t.Equals(clientBeforeRegister.cbuf, 0u, "placeholder server starts with empty cbuf");
