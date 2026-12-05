@@ -14,10 +14,11 @@ save, as the `disc\mc0` folder zipped, when an issue asks for it.
 Open one with a form: bug, performance, feature or question. A bug needs the
 version (F1 > Rogue Galaxy > About) and `build\last-run.log`.
 
-An issue stays open until a release ships its fix. When the fix is merged, the
-issue gets the `fixed` label and a comment; it is closed on the day a release
-with the fix comes out. An issue waiting on its author (`waiting`) may be
-closed after two weeks without an answer, and reopened when the answer comes.
+An issue stays open until a release ships its fix or feature. When it is
+merged, the issue gets the `in main` label and a comment; it is closed on
+the day a release with it comes out. An issue waiting on its author
+(`waiting`) may be closed after two weeks without an answer, and reopened
+when the answer comes.
 
 ## Pull requests
 

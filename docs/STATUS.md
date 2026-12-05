@@ -12,7 +12,7 @@ heaviest field scene measured, a boss gate, holds 50 to 60, limited by the
 VU1 programs.
 Known gaps: a rare hang after the Story loading screen (below; possibly
 the checkpoint unwind that patch 0010 fixed, not confirmed). Each release
-(0.3.0 the latest) is the source with an installer that builds the game
+(0.4.0 the latest) is the source with an installer that builds the game
 from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
 
 | Phase | Goal | State |
@@ -24,18 +24,24 @@ from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
 | 4 | Field, battle, movies, sound | done |
 | 5 | Performance, widescreen, 60 fps, launcher | 60 fps mode by default (50-60 in the heaviest scenes), launcher, in-game menu, widescreen option, installer (0.1.0), `Update.bat` (0.2.0) |
 
-## Where things stand (2026-11-12)
+## Where things stand (2026-12-05)
 
 - The whole game plays: field, battles, movies, sound. The 60 fps mode is
   on by default (Game > 60 frames per second); widescreen up to 32:9 and
   up to 8x internal resolution are menu options ([OPTIONS.md](OPTIONS.md)).
-- Release 0.3.0 is out. Since 0.2.0, it brought, in
-  [`CHANGELOG.md`](../CHANGELOG.md): what the Japanese Director's Cut
-  changed in battles, as three options read from the player's own
-  Japanese disc ([DIRECTORS-CUT.md](DIRECTORS-CUT.md)), the European texts
+- Release 0.4.0 is out. Since 0.3.0, it brought, in
+  [`CHANGELOG.md`](../CHANGELOG.md): the native Linux build, for Linux PCs
+  and the Steam Deck (experimental, `install.sh`;
+  [BUILDING.md](BUILDING.md#linux-and-steam-deck)), an FSR 1 scaling
+  filter, Challenge chance and other battle options, a faster install that
+  works in a folder with a long path, spaces or letters of any language, an
+  even frame pace, and fixes for the freeze on the
+  Steam Deck's title screen and the one after Mother's first form.
+  0.3.0 had brought what the Japanese Director's Cut changed in battles,
+  as three options read from the player's own Japanese disc
+  ([DIRECTORS-CUT.md](DIRECTORS-CUT.md)), the European texts
   (experimental, `Install-European.bat`), the mouse camera and new
-  keyboard and mouse controls, and a fix for the hang from chapter 8 on
-  (not yet seen in play).
+  keyboard and mouse controls, and a fix for the hang from chapter 8 on.
   0.2.0 had brought `Update.bat`, the undub from the player's own Japanese
   disc (`Install-Undub.bat`, F1 > Settings > Language; see
   [dialogue.md](dialogue.md)), texture packs
@@ -51,9 +57,8 @@ from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
     [VU1-NATIVE.md](VU1-NATIVE.md)), which the menu's "Native renderer"
     switch turns on, and the native pipeline behind it
     (`RG_NATIVE_PIPELINE=1`, [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)).
-  - A native Linux build, for Linux PCs and the Steam Deck (the Windows
-    build through Proton is prepared but untested:
-    [BUILDING.md](BUILDING.md#steam-deck-untested)).
+  - The native Linux build, in 0.4.0, marked experimental: tested mostly
+    on the Steam Deck, where the busiest spots still dip below 60 fps.
   - The European release's languages, read from the player's own disc of
     that version ([#42](https://github.com/victor-takai/rogue-galaxy-recomp/pull/42)):
     in 0.3.0, marked experimental; played in Spanish and tested in all
@@ -67,10 +72,11 @@ from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
 - How it works and where things are: [HOW-IT-WORKS.md](HOW-IT-WORKS.md),
   [DEVELOPMENT.md](DEVELOPMENT.md), [HOOKS.md](HOOKS.md) and
   [FINDING-THINGS.md](FINDING-THINGS.md).
-- The log below stops at 2026-10-30, and it is in two runs. From phase 2
-  to "Save anywhere and Sharp letters taken out" it runs forward,
-  2026-10-16 to 2026-10-30. From "A launcher without the terminal" to
-  "Throughput, round one" it runs backward, 2026-10-23 to 2026-10-18.
+- The log below is in two runs. From phase 2 to "Save anywhere and Sharp
+  letters taken out" it runs forward, 2026-10-16 to 2026-10-30, and a few
+  later entries (to 2026-12-04) follow at its end. From "A launcher without
+  the terminal" to "Throughput, round one" it runs backward, 2026-10-23 to
+  2026-10-18.
   Later work (the native VU1 and GS pull
   requests, texture packs, `Update.bat`, the undub) is in the CHANGELOG and
   the pull requests.
