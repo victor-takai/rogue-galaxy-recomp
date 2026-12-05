@@ -10,9 +10,6 @@
   a terminal window of its own.
 - An FSR 1 scaling filter (AMD's upscaler) in F1 > Settings > Display,
   with a sharpness slider.
-- Typeface letters in F1 > Settings > Game: above 1x, the game's letters
-  drawn sharp from free typefaces made to look like them, instead of
-  enlarged blocks. F8 turns them on or off.
 - In F1 > Settings > Game, Battles and rewards: Challenge chance, up to
   10.0x; Challenges at any level, so Challenges keep coming when the
   party's level is above the area's; and Insects never escape, so every
