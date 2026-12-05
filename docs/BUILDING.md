@@ -266,7 +266,7 @@ keeps Wayland, without the overlay.
 | `tools/profile/report.py` | Reads the profiles `RG_PROFILE` writes ([DEVELOPMENT.md](DEVELOPMENT.md)) |
 | `tools/vu1/` | Study of the VU1 programs: disassembler, census, captures, and the oracle the native ones are checked against ([VU1-NATIVE.md](VU1-NATIVE.md)) |
 | `tools/native-check.sh` | The native pipeline's pass criteria, read from a run's log ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)) |
-| `tools/assets/` | `hd6.py`: lists and extracts the files of a `DATA*.DAT` archive through its `.HD6` index; `scan_mds.py` and `scan_nodes.py`: scans of the archives' MDS data, with the disc folder of the machine they were written on |
+| `tools/assets/` | `hd6.py`: lists and extracts the files of a `DATA*.DAT` archive through its `.HD6` index; `scan_mds.py` and `scan_nodes.py`: scans of the archives' MDS data |
 | `tools/typeface/` | Fits the typefaces to the console's glyphs and writes `src/typeface_table.inc` ([its README](../tools/typeface/README.md)) |
 | `tools/texture_pack/` | Making the larger 2D art from what `debug\RogueGalaxy-collect.bat` collected (`make-pack.bat`), and checks of the game's zip and DDS readers ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)) |
 | `tools/release/` | `source_zip.py`: the release's source archive, with the submodules; `release_notes.py VERSION`: the release page's text, from that version's section of the CHANGELOG |
