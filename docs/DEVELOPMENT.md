@@ -31,6 +31,12 @@ Both launchers also set `DQ8_GFX_STATS_EVERY=60` unless it is set already:
 a `[gfx]` line a second in `build/last-run.log` (the worker's share of the
 wall is "backend", the VIF1 thread's is the "vif1 busy" line, the game
 thread's load the "ee-dispatches" per frame).
+On Linux, `./rogue-galaxy.sh` is the launcher: the same log files,
+`DQ8_GFX_STATS_EVERY=60` unless it is set, and the Vulkan layers left
+alone (gamescope's and Steam's overlay are among them). Variables set in
+the shell before it reach the game. The `debug\` launchers are Windows
+only, as are the profiler, the hardware watch and the stall report's host
+stacks.
 The launchers in `debug\` are for diagnosis, not for playing.
 `debug\RogueGalaxy-profile.bat` runs the same game with the profiler ready
 (Windows only): each F9 samples every thread for the next 20 seconds
@@ -49,7 +55,8 @@ watchdog's report at once (the guest
 threads and what each waits on, the semaphores' counts, the host
 stacks), for a freeze the watchdog does not see by itself because the
 screen keeps flipping; the watchdog also reports on its own when the
-main thread has not moved for 15 s, and the runtime logs a `[ee]` line
+game has flipped no frame for 15 s, or its main thread has not moved for
+15 s while it flips, and the runtime logs a `[ee]` line
 when a guest thread ends with pc 0 or the main thread exits. A frozen
 process can be dumped with `tools\hang\dumpmem.ps1` (its guest RAM and
 thread contexts) and a thread's call chain read from the dump with
@@ -60,7 +67,8 @@ the generated code stored: with `lean_pc` on (`config/SCUS_974.90/recomp/main.to
 the default) arithmetic stores none, so a thread spinning in a loop of it
 shows the loop's last load, store, branch or call, not the exact
 instruction. To hunt a hang to its instruction, set `lean_pc = false` and
-rebuild (`Update.bat`; it recompiles all game code).
+rebuild (`python setup.py recompile`, then `python setup.py build`; it
+recompiles all game code).
 
 `debug\RogueGalaxy-hitches.bat` is the profile launcher with a stats line every 10 frames, for short hitches: each line also gives the longest frame of its interval (the longest gap between two presents), the longest the main thread was held up ("main stall"), the GPU pipelines created in it and what creating them cost (a first-time state compiles one), and the VU1 pairs that ran on the interpreter (a program the build lacks; the session records it into `build/vu1-profile`, see VU1 programs in [BUILDING.md](BUILDING.md)). Its profiler samples all the time (`RG_PROFILE_BEFORE=10`; about 9% of the VIF1 thread's time at the boss gate, so it is for hunting hitches, not for playing): it writes a profile by itself at a hitch nobody marked (`RG_PROFILE_AUTO_MS=50`: a frame of 50 ms or more and three times the usual, or the frame rate halved for a few frames), of the hitch and half a second either side, up to 30 a session, and the log says so in a `[profile] window N: a hitch` line; an F9 window holds the 10 seconds before the press and the 5 after. Press F9 at each hitch felt, then read the lines around the `[mark]` (`python tools/bench/hitches.py build/last-run.log`, one row per interval); a profile window still open when the game is closed is cut short and written.
 
@@ -85,8 +93,9 @@ Most of these set an option of the F1 menu for one run, without saving it.
 
 | Variable | Effect |
 |---|---|
-| `RG_SETTINGS_FILE=path` | The menu's settings file (default `settings.ini` in `%APPDATA%\RogueGalaxy\Recompiled`) |
-| `RG_GS_SCALE=N` | GPU internal resolution multiplier for this run (the menu's saved setting otherwise, default 2) |
+| `RG_SETTINGS_FILE=path` | The menu's settings file (default `settings.ini` in `%APPDATA%\RogueGalaxy\Recompiled` on Windows, `~/.local/share/RogueGalaxy/Recompiled` on Linux) |
+| `RG_GS_SCALE=N` | GPU internal resolution multiplier for this run (the menu's saved setting otherwise, default 2; 1 on a Steam Deck's first run) |
+| `RG_WINDOWED=1` | On a Steam Deck, the window as saved; otherwise the game starts in fullscreen there, in game mode or desktop mode (`src/graphics.cpp`, `onSteamDeck`) |
 | `RG_SHOW_FPS=1` | The menu's frame-rate counter on from the start (in the window title when the runtime presents) |
 | `RG_PRESENT_MODE=vsync\|immediate` | Present mode for this run (the menu's setting otherwise, default mailbox) |
 | `RG_FPS=60` | The 60 fps mode for this run whatever the menu's 60 frames per second says (on by default; `RG_FPS=30`, or any other value, the game's own 30): the game flips every vblank and the scene's step follows the measured frame time (half at 60, whole at 30), so it plays at its normal speed at whatever rate the host reaches (movies, the loading screen and the Factory keep 30); `RG_TIME_SCALE=fixed` keeps half steps whatever the frame time (whole ones where the game keeps 30), `RG_TIME_TRACE=1` logs the frame times and the play clock, `RG_STEP_FIXES=0` leaves the systems that count frames (play clock, minimap, NPCs, projectiles, gravity and the jump's flight, movie fades) as the game has them, or a comma list of `clock`, `movie`, `npc`, `judge`, `gravity`, `event`, `menu`, `ai`, `texture`, `camera`, `factory`, `fade` picks which take the step (`event`: the scripts, the event player and the message windows count frames, so they run on the frames that complete a whole step, and at once when a button is pressed; the field modes that hold the scale for a scripted sequence, chests, talks and warps, take the half steps too; `menu`: the field's menus and HUD windows, the battle results among them, the chests' opening and the doors' orange triangles count frames as well and run on the same frames; `ai`: the characters' AI, enemies' and allies', counts its timers in frames and moves them by a step a run, so it runs on those frames too, each move shared with the next frame; `texture`: the texture animations, most of them stepped a whole frame a draw, take the frame's share, and the layers the data holds still stay still; `camera`: the camera's turn by the right stick (by both sticks in the first-person view), a frame's worth each frame, takes the frame's share, and so does the free camera's move; `factory`: the Factory's floor, menus and camera all count frames, so the Factory flips at 30 as the movies do; `fade`: the screen's fades to and from black, and the battle's dissolve, move a frame's worth each frame, so they move as far as the logic frames do, the frame's share, in pace with the scripts that wait them out) |
@@ -127,9 +136,10 @@ Most of these set an option of the F1 menu for one run, without saving it.
 | `RG_FULL_BAG_TO_STORAGE=1` | An item the bag has no room for goes to the transporter's item storage (the menu's "Full bag to storage"; `src/inventory.h`) |
 | `RG_STACK_LIMIT_99=1` | Every item that stacks can be carried up to 99 in the bag (the menu's "Item limit 99"; `src/inventory.h`) |
 | `RG_BIGGER_BAG=1` | The bag has a seventh page, 280 spaces, from the start (the menu's "Seventh bag page"; `0` turns it off; `src/inventory.h`) |
-| `RG_NATIVE_RENDERER=1` | The native renderer for this run, whatever the menu's "Native renderer" says (`0` turns it off; `src/native_renderer.h`, [NATIVE-RENDERER.md](NATIVE-RENDERER.md)): the switch the native rendering work goes behind as it lands, off by default. On, `RG_VU1_NATIVE` defaults to `gpu` and `RG_VU0_NATIVE` to on; each variable still overrides it. The bench and oracle scripts set it unless it is set. Logs `[rg] native renderer on` |
+| `RG_NATIVE_RENDERER=1` | The native renderer for this run, whatever the menu's "Native renderer" says (`0` turns it off; `src/native_renderer.h`, [NATIVE-RENDERER.md](NATIVE-RENDERER.md)): the switch the native rendering work goes behind as it lands, off by default. On, `RG_VU1_NATIVE` defaults to `gpu` and `RG_VU0_NATIVE` to on; each variable still overrides it. The oracle scripts in `tools/vu1/oracle/` set it unless it is set; `tools/bench/walk.sh` does not. Logs `[rg] native renderer on` |
 | `RG_NATIVE_PIPELINE=1` | Only with the native renderer on: the native pipeline ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md), `thirdparty/dq8-gfx/src/gfx/native`) presents its own scene in place of the GS display. It draws the whole frame (the 3D meshes with their textures, the effects, the 2D, the per-object composites) and answers the game's colour and depth reads; nothing reaches the GS, whose calls a tripwire logs and drops (`RG_NATIVE_GS`). A mesh into a buffer the game never named is dropped (a target miss). Known limits in [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md). Screenshots capture the native scene. Logs `[native-pipeline] on`; with `DQ8_GFX_STATS_EVERY`, a `[native-pipeline]` line (records by kind, R1-R5) and a `[native-producer]` line (textures, palettes, targets and meshes made, and why not) |
 | `RG_NATIVE_PRESENT_TICK=1` | Under the native pipeline, shows a flip only at a guest vsync tick: a flip that lands just after a tick waits for the next one, and is replaced there, unseen, when a newer flip has landed meanwhile. By default a flip is shown at the presenter's first pass after it lands |
+| `RG_NATIVE_<EFFECT>=0`, `RG_NATIVE_2D=0`, `RG_NATIVE_ABSORB=0`, `RG_NATIVE_UPLOAD_CHECK=0`, the other `RG_NATIVE_*`, `RG_DEBUG_COLOR_FILTER`, `RG_COMPOSITE_TRACE` | Under the native pipeline: turn one of its parts off or back to its old way, or log and dump what it makes, for comparing ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md); the code by each `getenv` in `src/native_*.cpp`, `src/vif1_thread.cpp` and `thirdparty/dq8-gfx/src/gfx/native/` says what it does) |
 | `RG_DEV_TOOLS=1` | The developers' tools left in the game come back (the menu's "Developer tools"; `src/dev_tools.h`) |
 | `RG_TEXTURE_PACK=DIR` | Read that one texture pack, a folder or a `.zip`, instead of `textures\hd` and `textures\packs` ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)) |
 
@@ -180,6 +190,10 @@ the project's fixes off to compare.
 | `RG_TYPEFACE_GAP=N` | Typeface letters draws each glyph as wide as the console's ink less N tenths of a console pixel (0 to 40; default 5), before the font's stroke growth, so the gaps between letters are even, for comparing (not the English dialogue's and names', Rogue Letters and Rogue Letters Names, whose glyphs keep their own widths, nor the European names', opened by 15 under their border, nor any font's "+", as wide as it is tall on the screen) |
 | `RG_TEXTURE_DUMP_WHOLE=DIR` | Write each texture the game builds, whole, as `TEX0HASH-CLUTHASH-BITS.pam` ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)) |
 | `PS2X_AUDIO_DUMP=file` | Framework: copy of the audio output, raw 48 kHz s16 stereo |
+| `PS2_VU_PROGRAM_PROFILE=DIR` | Framework: records the VU1 programs that run on the interpreter into DIR; the next configure and build compile in what `build/vu1-profile` holds (`debug\RogueGalaxy-profile.bat` sets that folder; VU1 programs in [BUILDING.md](BUILDING.md)) |
+| `PS2_VU_AOT_PROFILE=FILE` | Framework: records the VU blocks the interpreter runs; the build compiles every `build/vu-blocks/*.txt` ([BUILDING.md](BUILDING.md)) |
+| `PS2_VU_EXECUTION=interpreter` | Framework: every VU program on the interpreter, none compiled; for comparing |
+| The framework's other `DQ8_*`, `PS2X_*` and `PS2_VU_*` | Its own diagnosis switches: the code by each `getenv` in `thirdparty/PS2Recomp/ps2xRuntime/src/lib` says what it does |
 
 ### Renderer internals
 
@@ -212,7 +226,7 @@ The GS backend, the VIF1 and VU1 threads, and the native VU1 work.
 | `RG_CAMERA_LOG=N` | Every N presents, the cameras the scene's draws ran under since the last line, busiest first, with their projection; needs `RG_JITTER` |
 | `DQ8_GFX_PROFILE_CYCLE` | Tags the scene's draws with the VU1 program that made them, as `RG_JITTER` does (`src/vif1_thread.cpp`); the backend's profile cycle it is named for is no longer in the code |
 | `RG_TEXTURE_PACK_DECODE=1` | Decode every picture of the texture packs on the CPU, instead of sending the BC1, BC2, BC3 and BC7 ones to the GPU compressed; to compare |
-| `DQ8_GFX_STATS_EVERY=N` | A `[gfx]` stats line every N presented frames (off unless set; both launchers set 60, `debug\RogueGalaxy-hitches.bat` 10) |
+| `DQ8_GFX_STATS_EVERY=N` | A `[gfx]` stats line every N presented frames (off unless set; `Rogue Galaxy.exe`, `rogue-galaxy.sh` and the `debug\` launchers set 60, `debug\RogueGalaxy-hitches.bat` 10) |
 | `DQ8_GFX_PRESENT_LOG=FILE` | A CSV line per present to the window, for frame pacing, in milliseconds: when the game flipped the frame and when the presenter took it, its kind (`flip`; `vblank`, shown at a vsync with no flip: loading, movies, and every frame with `RG_PRESENT=vblank` or `RG_GS_WORKER=0`; `refresh`, the last frame again), the waits for the GS worker to reach it (under the native pipeline, for its composing), for its drawing on the GPU (fence) and for a swapchain image (acquire), and when the present went out (-1 for what did not happen: no flip, or nothing to the window, hidden or minimised). The stats line's "longest frame" is taken earlier, when a frame is prepared. `python tools/bench/present_log.py FILE [FROM TO] [--hz HZ]` sums it up |
 | `DQ8_GFX_SHOW_FPS=1` | The backend's frame rate in the window title; `RG_SHOW_FPS=1` sets it with `RG_GS_NO_WINDOW=1` |
 | `DQ8_GFX_HIDDEN_WINDOW=1` | The window is never shown or raised, for scripted runs; the GS work is the same, and frames still reach `DQ8_GFX_SCREENSHOT_DIR` (`tools/bench/walk.sh` sets it) |

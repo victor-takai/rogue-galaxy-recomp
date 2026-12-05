@@ -33,12 +33,14 @@ From the repository root (details and the rebuild table in BUILDING.md):
 python setup.py install --iso "/path/to/image.iso"  # first time: extract, tools, recompile, build
 cmake --build build/game                           # after a change in src/ or thirdparty/dq8-gfx
 python setup.py recompile && python setup.py build # after a change in config/
-build/game/src/roguegalaxy disc/SCUS_974.90        # run ("Rogue Galaxy.exe" on Windows)
+build/game/src/roguegalaxy disc/SCUS_974.90        # run by hand (the log goes to the terminal)
+./rogue-galaxy.sh                                  # to play on Linux ("Rogue Galaxy.exe" on Windows)
 ```
 
 `build/generated/` is the recompiler's output: change the maps, the
-configs or the patches, never the generated files. The game's log is
-`build/last-run.log` (the run before, `build/last-run.prev.log`).
+configs or the patches, never the generated files. The launchers write the
+game's log to `build/last-run.log` (the run before,
+`build/last-run.prev.log`).
 
 ## Testing
 

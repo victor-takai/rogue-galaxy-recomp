@@ -44,16 +44,20 @@ Settings has seven pages, written here as F1 > Settings > Game and so on:
 - **Language**: the text's language and the undub, [below](#language).
 - **Textures**: a switch for each texture pack found
   ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)).
-- **Interface**: the menu's size, notifications, pause and fast-forward,
-  the frame-rate counter.
+- **Interface**: the menu's size, notifications, hiding the idle mouse
+  cursor, whether Back + Start opens the menu (not on a Steam Deck), pause
+  and fast-forward, the frame-rate counter.
 
 An option that does nothing as things stand stays on its page, greyed
 out, with a line under it saying what would make it work: Mouse
-sensitivity and Invert mouse up and down until Mouse camera is on, the
-undub until `Install-Undub.bat`
-has read your Japanese disc, Borders while the picture fills the window,
-FSR sharpness while FSR 1 cannot act, a language of Text whose files are
-missing.
+sensitivity and Invert mouse up and down until Mouse camera is on,
+Widescreen while the picture is shown at 4:3, the undub and the Director's
+Cut options until `Install-Undub.bat` has read your Japanese disc, Text
+until `Install-European.bat` has run (and a language it did not make),
+Borders while the picture fills the window, FSR sharpness while FSR 1
+cannot act, Master volume and Mute in the background while Mute is on, the
+frame rate's Position while it is off, and a texture pack of 2D art alone
+at 1x.
 
 | Key | |
 |---|---|
@@ -78,7 +82,7 @@ F1 > Settings > Game, in these sections:
 
 | Option | |
 |---|---|
-| 60 frames per second | On by default; off, the game's own 30. From the next start. |
+| 60 frames per second | On by default; off, the game's own 30. The movies, the loading screen and the Factory stay at 30. From the next start. |
 | Widescreen | Off by default. A wider view, from 4:3 to 32:9; with Display > Aspect ratio on Auto (the default) it fills the window. With the picture shown at 4:3 (Aspect ratio on 4:3 or Native, or a window no wider than 4:3) it does nothing, and the menu greys it out. |
 | Minimap size | 0.5x to 1.0x the game's, toward its corner. |
 | Compass size | 0.5x to 1.0x the game's, toward its corner. |
@@ -150,8 +154,8 @@ F1 > Settings > Language.
 
 | Option | |
 |---|---|
-| Text | English (the game's), Français, Deutsch, Español or Italiano: the menus, scenes and battles in that language of the European release, from your own European disc (SCES-54552). Needs that disc's texts in `disc/EU`: double-click `Install-European.bat` (after `Install.bat`) and pick your European disc image, or drop it onto the file; by hand, `python setup.py extract-european --iso "<your European disc>"`. A few lines the European disc has no words for stay English. Takes effect at the next start. |
-| Undub (Japanese voices) | The voices in scenes and the movies come from your own Japanese Director's Cut (SCPS-17013) instead of the English ones; the text stays as it is. Needs that disc's files in `disc/JA`: double-click `Install-Undub.bat` (after `Install.bat`) and pick your Japanese disc image, or drop it onto the file; by hand, `python setup.py extract-japanese --iso "<your Japanese disc>"`. A few lines (63) have no Japanese voice and play silent. Takes effect at the next start. |
+| Text | English (the game's), Français, Deutsch, Español or Italiano: the menus, scenes and battles in that language of the European release, from your own European disc (SCES-54552). Needs that disc's texts in `disc/EU`: double-click `Install-European.bat` (after `Install.bat`) and pick your European disc image, or drop it onto the file; on Linux, `python3 setup.py extract-european --iso "<your European disc>"` in the game's folder (on a Steam Deck, in the build container, as the [README](../README.md#install-linux-and-steam-deck) says; not tried on Linux yet). A few lines the European disc has no words for stay English. Takes effect at the next start. |
+| Undub (Japanese voices) | The voices in scenes and the movies come from your own Japanese Director's Cut (SCPS-17013) instead of the English ones; the text stays as it is. Needs that disc's files in `disc/JA`: double-click `Install-Undub.bat` (after `Install.bat`) and pick your Japanese disc image, or drop it onto the file; on Linux, `python3 setup.py extract-japanese --iso "<your Japanese disc>"` in the game's folder (on a Steam Deck, in the build container, as the [README](../README.md#install-linux-and-steam-deck) says; not tried on Linux yet). A few lines (63) have no Japanese voice and play silent. Takes effect at the next start. |
 
 ## In the game's own menu
 
@@ -172,10 +176,10 @@ alone.
 ## Good to know
 
 - The window opens as you left it. Settings are saved in
-  `%APPDATA%\RogueGalaxy\Recompiled\settings.ini`, screenshots in
-  `%APPDATA%\RogueGalaxy\Recompiled\screenshots` (F1 > Game > Open
-  screenshots folder).
+  `%APPDATA%\RogueGalaxy\Recompiled\settings.ini` (on Linux
+  `~/.local/share/RogueGalaxy/Recompiled/settings.ini`), screenshots in the
+  `screenshots` folder beside it (F1 > Game > Open screenshots folder).
 - On a 144 Hz monitor 60 fps judders a little; 120 Hz or variable refresh
   looks smoother.
-- Each option also has an environment variable, for testing:
+- Most game options also have an environment variable, for testing:
   [DEVELOPMENT.md](DEVELOPMENT.md).

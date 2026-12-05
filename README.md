@@ -27,7 +27,8 @@ image; nothing of the game is distributed.
 This is an early pre-release (0.4.0). The whole game plays, but:
 
 - **It has not been played from start to finish.** Most testing covers the
-  early game; later chapters, the Factory and Insectron are unchecked.
+  early game; from chapter 8, only the scene after Mother's first form has
+  been seen, from a player's save.
 - **Expect bugs**: graphics glitches, slowdowns, maybe a freeze. Save often,
   in more than one slot, and back up `disc\mc0` now and then.
 - **Only the USA disc** (SCUS-97490) works.
@@ -37,8 +38,9 @@ is in [docs/STATUS.md](docs/STATUS.md).
 
 **Found a problem?** Open an [issue](../../issues/new/choose): its form asks
 what you were doing, the version (F1 > Rogue Galaxy > About) and
-`build\last-run.log` (`install.log` for the install). The log of the run
-before is `build\last-run.prev.log`. Rules for issues and pull requests:
+`build\last-run.log` (for the install, `install.log` on Windows, the
+terminal's output on Linux). The log of the run before is
+`build\last-run.prev.log`. Rules for issues and pull requests:
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Install (Windows)
@@ -62,14 +64,20 @@ PCSX2 and uninstalling, is in [docs/INSTALL.md](docs/INSTALL.md).
 ## Install (Linux and Steam Deck)
 
 Experimental. You need about 20 GB free, an internet connection, your own
-disc image (as above) and, for a plain Linux PC, a GPU with Vulkan. The
-Steam Deck needs nothing else: SteamOS has no compiler, so the installer
-builds in a container (distrobox) it sets up itself.
+disc image (as above) and, for a plain Linux PC, a GPU with Vulkan and
+either the build tools (clang, CMake, Ninja, Python 3.11 or later and the
+rest listed in [BUILDING.md](docs/BUILDING.md#linux-and-steam-deck)) or
+distrobox, which the installer then builds in. The Steam Deck needs nothing
+else: SteamOS has no compiler, so the installer builds in a container
+(distrobox) it sets up itself.
 
-1. Get the source (`git clone --recurse-submodules <this repo>`, or the
-   source archive of a release) into a folder of your home.
-2. Run `./install.sh` and give it your disc image (`--iso FILE`). It takes
-   10 to 30 minutes.
+1. Download `RogueGalaxy-<version>.zip` from the [releases](../../releases)
+   page (not "Source code") and unpack it in a folder of your home
+   (`unzip RogueGalaxy-<version>.zip`). You get a `RogueGalaxy` folder.
+2. In that folder, run `./install.sh` (or `sh install.sh`). Give it your
+   disc image with `--iso FILE`, or it offers the first `.iso` it finds in
+   the folder, your home, `Downloads` or `Games`, and otherwise asks for
+   one. It takes 10 to 30 minutes.
 3. Play with `./rogue-galaxy.sh`, or from the application menu.
 
 To update, unpack a newer release's archive over the folder, replacing its
@@ -78,6 +86,19 @@ files (`unzip -o RogueGalaxy-<version>.zip` in the folder that holds
 keeps the disc and the saves. Ark's Extract here does not replace them: it
 unpacks into `RogueGalaxy (1)/RogueGalaxy`, and the game says so when it
 starts; copy what is in that folder over `RogueGalaxy`.
+
+A clone (`git clone --recurse-submodules`) works too. It updates with
+`git pull --recurse-submodules`, then `./install.sh`.
+
+The undub, the Director's Cut options and the European texts have no
+script of their own on Linux. In the game's folder, run
+`python3 setup.py extract-japanese --iso FILE` for your Japanese disc, or
+`python3 setup.py extract-european --iso FILE` for your European disc. On
+a Steam Deck, run them in the build container:
+`distrobox enter rg-build -- python3 setup.py ...`. The options are then
+turned on in F1, as on Windows
+([docs/INSTALL.md](docs/INSTALL.md#undub-optional)). These commands have
+not been tried on Linux yet.
 
 Started without a terminal (a launcher's Play button, such as
 QuiverLauncher's, or a file manager), `install.sh` opens one to build in,

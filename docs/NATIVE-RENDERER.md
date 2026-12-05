@@ -50,13 +50,16 @@ only by a VRAM address, and effects drawn as hundreds of sprites that sample
 the buffer they write. From [GS-PASS-GRAPH.md](GS-PASS-GRAPH.md) and
 [GS-PERFORMANCE.md](GS-PERFORMANCE.md) (Salgin's first scene, 4x):
 
-| Today | Figure |
+| On 2026-10-28 | Figure |
 |---|---|
 | Render passes a frame | 191, of which 2 are the 3D scene |
 | Snapshot passes (a copy of the whole target before a feedback draw) | 98 |
 | Draws no VU1 program made (post, clears, copies, 2D) | 219 of 805, 36 W of the GPU's 42-50 W of draw work |
 | GS worker thread | 66% of a core (130% on a core half as fast) |
 | VIF1 thread | 50-90% busy, the compiled VU1 programs 35-56% of it |
+
+Since then the GS backend changed ([GS-AUDIT.md](GS-AUDIT.md)): snapshots
+copy only what they read, and the two blur buffers draw at scale 2.
 
 The goal in the ledger is an iGPU at 1080p and Android handhelds. The features
 people expect from a modern port all need data the GS never sees:
@@ -163,7 +166,11 @@ it (an `MSCAL 0x64` only ends). `src/vu1_native.cpp` decodes the chunk on
 the CPU into a `GSNativeMesh` (patch 0021; no `NativeMesh`), and one vertex
 shader, `gs_native.vert` in the backend, does the transform, the fixed
 point, fog and the color clamp. The mesh carries each vertex's Z from the
-CPU. Chunks that clip go to the VU1 in every mode (`11b3890`).
+CPU. By default, chunks that clip go to the VU1 (`39a88aa`, the review
+of #40). Under the native pipeline, or with the native renderer and
+`RG_VU1_CLIP_ON_GPU=1`, they go to the GPU, clipped at slot E's planes
+(patch 0028). Under the pipeline the mesh becomes a native mesh draw
+(`native_mesh.vert`), not a GS backend draw.
 
 **Two steps per family, so features don't wait for CPU savings:**
 
@@ -223,6 +230,10 @@ blend). It tags draws by the task that issued them (HUD, menu, fade) through
 the same thread-local source tag the profile cycle uses for VU1 programs.
 Tagged UI draws at output resolution, anchored to a 4:3 safe area in
 widescreen.
+
+*Status:* under the native pipeline the 2D converter makes every packet's
+primitives window-space draws (`src/native_2d.h`). Draws are not tagged by
+task, and UI still draws at the scene's scale.
 
 ## Phases
 
@@ -324,6 +335,12 @@ with no snapshot copies or destination copies, and the GPU power measured
 with `gpubusy.sh` (on the contributor's machine; not in this repository)
 falls by an amount recorded in the ledger.
 
+*Status:* built another way, under the native pipeline only
+(`RG_NATIVE_PIPELINE=1`, [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md), steps 5
+and 5c). The game's function still runs. A hook notes which packet memory
+it wrote, and the VIF1 thread makes those sprites the renderer's draws
+(`src/native_effects.h`). There is no `NativePass` or `MARK`.
+
 ### Phase 4: textures and 2D without local memory
 
 - Uploads decode straight into native textures through the address table.
@@ -336,6 +353,12 @@ falls by an amount recorded in the ledger.
 **Done when** `gs_vram` is no longer allocated in a native run, and a
 playthrough route (title, Salgin, the first battles, a boss, menus, a save
 and a load, a movie) passes with the frame tools.
+
+*Status:* under the native pipeline, textures and palettes are records
+named by content (`src/native_capture.cpp`), every packet's primitives go
+through a 2D converter (`src/native_2d.h`), and nothing is meant to reach
+the GS. The backend still makes its GS memory at start, unused. Depth is a
+reversed float under the pipeline.
 
 ### Phase 5: remove the GS path
 
@@ -400,7 +423,9 @@ are native.
 ## Open
 
 - The families: their count, vertex formats, GIF tag templates, and which do
-  lighting, skinning or clipping (phase 0, then the harness).
+  lighting, skinning or clipping (phase 0, then the harness). *Status:*
+  answered for the VU1 programs in [VU1-NATIVE.md](VU1-NATIVE.md) ("VU1
+  data memory", "Pieces known" and "Where the pieces are picked").
 - What stage E's per-object pairs are ([GS-AUDIT.md](GS-AUDIT.md), "What is
   left", item 1: clear a region of 02a00, draw the character against the
   scene's depth, blend the region into the frame).
