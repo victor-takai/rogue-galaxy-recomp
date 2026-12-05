@@ -62,6 +62,9 @@
   Shop prices start at 0.25x; a value set before between two steps moves
   to the nearest, never to 0.0x
   ([#84](https://github.com/victor-takai/rogue-galaxy-recomp/issues/84)).
+- The game no longer freezes in the scene after Mother's first form, on
+  "Oh, is this Mother's true form...?"
+  ([#103](https://github.com/victor-takai/rogue-galaxy-recomp/issues/103)).
 
 ## 0.3.0 (pre-release)
 

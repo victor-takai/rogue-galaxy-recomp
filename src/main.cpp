@@ -75,20 +75,26 @@ namespace
 // carries on with a null base and its first clear wipes RAM from address 0.
 //
 // The runtime also carves 16 KB stacks for guest callbacks down from the top
-// of RAM, which is the main stack, and keeps a small heap of its own for HLE
-// buffers. So:
-//   0x00080000..0x00100000  runtime heap (EE kernel space, unused here)
+// of RAM, which is the main stack, keeps a small heap of its own for HLE
+// buffers, and has fixed pools for its RPC packets, dummy RPC servers, TLS
+// and boot mode blocks (patch 0045 moved them from 0x01F00000-0x01F31000,
+// inside the game heap, where a CallRpc wrote into a file the game had
+// loaded there; issue #103). So:
+//   0x00080000..0x000CF000  runtime heap (EE kernel space, unused here)
+//   0x000CF000..0x00100000  runtime pools (kRpcPacketPoolBase and the rest)
 //   0x00528200..0x01F80000  game heap (EndOfHeap returns the end)
 //   0x01F80000..0x01FD0000  runtime callback stacks (20 of them)
 //   0x01FD0000..0x02000000  main thread stack
 // The heap end cannot go lower: at 0x01F50000 the game's big memalign
 // failed again and the boot died with every file path empty (2026-10-19).
-// The pool once reached 0x01F74000 (23 stacks, a return to the title); the
-// top of the heap is unused by the game in practice, and it only warns.
+// The game does use the top of its heap (the scene after Mother's first
+// form loads motions up to 0x01F11AA0). The callback stacks once reached 0x01F74000
+// (23 stacks, a return to the title), into the heap, which is the same
+// risk; today that is only reported at exit (run's last check).
 constexpr uint32_t kMainStackBottom = 0x01FD0000u;
 constexpr uint32_t kGuestHeapEnd = 0x01F80000u;
 constexpr uint32_t kRuntimeHeapBase = 0x00080000u;
-constexpr uint32_t kRuntimeHeapEnd = 0x00100000u;
+constexpr uint32_t kRuntimeHeapEnd = 0x000CF000u; // the runtime pools sit above it (patch 0045)
 
 bool configureMemory(PS2Runtime &runtime)
 {
