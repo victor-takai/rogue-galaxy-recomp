@@ -53,7 +53,7 @@ body:
       options:
         - Windows 11
         - Windows 10
-        - Steam Deck (Proton)
+        - Steam Deck
         - Linux
         - Other (name it under Anything unusual)
     validations:
