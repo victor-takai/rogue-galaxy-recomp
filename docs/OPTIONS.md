@@ -108,17 +108,21 @@ F1 > Settings > Game, in these sections:
 
 **Battles and rewards**
 
-The numbers are against the game's own, 1.0x.
+The numbers are against the game's own, 1.0x, and move by 0.25x (Weapon
+growth by 1.0x).
 
 | Option | |
 |---|---|
-| Encounter rate | 0.0x (no random battles) to 3.0x. |
+| Encounter rate | 0.0x (no random battles) to 5.0x. |
+| Challenge chance | 0.0x (no Challenges) to 10.0x: how often a random battle comes with a Challenge. Each area has a chance of its own, from 0 to 100%; as in the game, none come before the story has shown them, nor while the party's level is above the area's (unless Challenges at any level is on). |
+| Challenges at any level | Off by default. Random battles keep coming with Challenges once the party's level is above the area's, where the game stops them. |
 | Experience from battles | 0.0x to 5.0x. |
 | Money from battles | 0.0x to 5.0x. |
 | Item drops | 0.0x to 10.0x. |
 | Weapon growth | 1.0x to 10.0x: each battle fills a weapon's gauge (15 to full), then its attributes, by 1 point, or more. |
-| Shop prices | 0.1x to 2.0x. |
-| Action gauge speed | 0.25x to 4.0x. |
+| Shop prices | 0.25x to 5.0x, never more than 32,767 an item. |
+| Action gauge speed | 0.25x to 5.0x. |
+| Insects never escape | Off by default. Every insect that comes to a trap is caught, where in the game one can get away and leave the trap empty. For traps set while it is on. |
 | Director's Cut balance | Off by default. Turns on the battle balance of the Japanese Director's Cut (SCPS-17013); what it changes: [DIRECTORS-CUT.md](DIRECTORS-CUT.md#balance). Needs your Japanese disc: run `Install-Undub.bat` (it serves all three Director's Cut options). Takes effect at the next start. |
 | Director's Cut enemy behavior | Off by default. Turns on the enemies' attacks and AI of the same release ([DIRECTORS-CUT.md](DIRECTORS-CUT.md#enemy-behavior)), with or without the balance. Needs the same disc. Takes effect at the next start. |
 | Director's Cut party AI | Off by default. Turns on the allies' AI of the same release ([DIRECTORS-CUT.md](DIRECTORS-CUT.md#party-ai)). Needs the same disc. Takes effect at the next start. |
@@ -156,7 +160,7 @@ Settings in the main menu): L1 and R1 turn the page, and a number's - and
 + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
 Buttons in the game's text, Typeface letters, the mouse camera's three options, Check for new
-versions, the three Director's Cut options, Native renderer, the text's
+versions, Challenge chance, the three Director's Cut options, Native renderer, the text's
 language, the undub, the texture packs and Display > Borders are in F1
 alone.
 

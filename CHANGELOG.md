@@ -13,6 +13,11 @@
 - Typeface letters in F1 > Settings > Game: above 1x, the game's letters
   drawn sharp from free typefaces made to look like them, instead of
   enlarged blocks. F8 turns them on or off.
+- In F1 > Settings > Game, Battles and rewards: Challenge chance, up to
+  10.0x; Challenges at any level, so Challenges keep coming when the
+  party's level is above the area's; and Insects never escape, so every
+  insect that comes to a trap is caught
+  ([#84](https://github.com/victor-takai/rogue-galaxy-recomp/issues/84)).
 
 ### Changed
 
@@ -52,6 +57,11 @@
   on the Steam Deck.
 - With 60 frames per second on, the screen's fades to and from black, such
   as on a load or a transporter trip, no longer take half the time.
+- In Battles and rewards, every option but Weapon growth moves by 0.25x;
+  Encounter rate, Shop prices and Action gauge speed go up to 5.0x, and
+  Shop prices start at 0.25x; a value set before between two steps moves
+  to the nearest, never to 0.0x
+  ([#84](https://github.com/victor-takai/rogue-galaxy-recomp/issues/84)).
 - The game no longer freezes in the scene after Mother's first form, on
   "Oh, is this Mother's true form...?"
   ([#103](https://github.com/victor-takai/rogue-galaxy-recomp/issues/103)).

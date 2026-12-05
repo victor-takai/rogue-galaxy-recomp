@@ -10,6 +10,7 @@
 
 #include <SDL3/SDL_scancode.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -67,7 +68,27 @@ struct GameOption {
     // A number shown as one button a value, minimum first, instead of a
     // slider: the names of the values (Rogue Galaxy: added).
     std::vector<std::string> choices;
+    // A number whose values are minimum plus whole steps: dragged, its
+    // slider stops on them alone, and a value off them (read from the file,
+    // kept from an older step) is taken as the nearest (Rogue Galaxy: added).
+    bool wholeSteps = false;
     bool number() const { return maximum > minimum; }
+    // `value` as the option takes it: within its range, and on a step when
+    // wholeSteps (Rogue Galaxy: added). The nearest step, the lower on a
+    // tie; and a value above 0 never becomes 0, which turns an option off
+    // (0.1x goes to 0.25x).
+    int fit(int value) const {
+        value = std::clamp(value, minimum, maximum);
+        if (wholeSteps && step > 1) {
+            int fitted = minimum + (value - minimum + (step - 1) / 2) / step * step;
+            if (fitted > maximum)
+                fitted -= step;
+            if (fitted == 0 && value > 0 && step <= maximum)
+                fitted = step;
+            value = fitted;
+        }
+        return value;
+    }
 };
 
 struct HostServices {

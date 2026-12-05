@@ -104,12 +104,15 @@ Most of these set an option of the F1 menu for one run, without saving it.
 | `RG_MOUSE_INVERT=1` | Moving the mouse up looks down (the menu's "Invert mouse up and down") |
 | `RG_DRAW_DISTANCE=N` | How far the scenery and objects are drawn, percent of the game's (the menu's "Draw distance") |
 | `RG_ENCOUNTER_RATE=N` | Random battles, percent of the game's rate; 0 turns them off (the menu's "Encounter rate") |
+| `RG_CHALLENGE_CHANCE=N` | The chance that a random battle comes with a Challenge, percent of the game's (the menu's "Challenge chance", `src/battle_rates.h`) |
+| `RG_CHALLENGES_ANY_LEVEL=1` | Challenges keep coming when the party's level is above the area's; `0` off (the menu's "Challenges at any level", `src/battle_rates.h`) |
 | `RG_BATTLE_EXPERIENCE=N` | A won battle's experience, percent of the game's (the menu's "Experience from battles") |
 | `RG_BATTLE_MONEY=N` | The defeated enemies' money, percent of the game's (the menu's "Money from battles") |
 | `RG_ITEM_DROPS=N` | The chance of each item defeated enemies leave, percent of the game's (the menu's "Item drops") |
 | `RG_WEAPON_GROWTH=N` | What a won battle adds to each weapon's gauge and then attributes, percent of the game's 1, in whole steps (the menu's "Weapon growth") |
 | `RG_SHOP_PRICES=N` | What shops ask for their items, percent of the game's (the menu's "Shop prices") |
 | `RG_ACTION_GAUGE=N` | How fast the party's action gauge fills, percent of the game's (the menu's "Action gauge speed") |
+| `RG_INSECTS_NEVER_ESCAPE=1` | Every insect that comes to a trap is caught; `0` off (the menu's "Insects never escape", `src/battle_rates.h`) |
 | `RG_DIRECTOR_CUT_BALANCE=1` | The Japanese Director's Cut's battle balance, from the tables in `disc/JA/balance`; `0` turns it off whatever the menu says (the menu's "Director's Cut balance"; `src/dc_balance.h`). Logs `[rg] Director's Cut balance: <table>` the first time it replaces each |
 | `RG_DIRECTOR_CUT_ENEMIES=1` | The same release's enemy files and AI scripts, from `files.idx`/`files.dat` there, and CATCH; `0` off (the menu's "Director's Cut enemy behavior"). Logs `[rg] Director's Cut: <file>` the first time it serves each |
 | `RG_DIRECTOR_CUT_PARTY_AI=1` | The same release's party AI scripts (`chara\spt\c001.stb` to `c009`); `0` off (the menu's "Director's Cut party AI"), logged the same way |
