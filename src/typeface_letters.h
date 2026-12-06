@@ -19,10 +19,9 @@ class SdlGpuBackend;
 // Gyre Termes,
 // GUST Font License), at the internal
 // resolution, in the glyph's own cell, so the game's layout, widths and
-// borders stay. An Andika glyph is drawn as wide as the console's ink less
-// half a pixel (a European name's, under its border, one and a half; before
-// its strokes' growth), so the gaps between letters are even; a Rogue
-// Letters glyph keeps its own width. The "+" of every font is as wide as it
+// borders stay. A digit of the menus' pictures is drawn as wide as the
+// console's ink less half a pixel (before its strokes' growth), so the gaps
+// are even; a Rogue Letters glyph keeps its own width. The "+" of every font is as wide as it
 // is tall on the screen, a Widescreen picture's included (setPixelShape).
 // The glyphs
 // are told apart by their pixels, which the font pages hold when the game

@@ -431,23 +431,14 @@ std::atomic<bool> g_tracePalettes{false};
 // RG_TYPEFACE_TRACE=timing: how long a glyph takes from the renderer's first
 // asking to its picture handed over, a line every two seconds with work.
 std::atomic<bool> g_traceTiming{false};
-// How much narrower than the console's ink each glyph is drawn (each Andika
-// glyph: not one drawn after the console's, see drawnAfterConsole), in
+// How much narrower than the console's ink each glyph is drawn (each glyph
+// of a typeface not drawn after the console's, see drawnAfterConsole: the
+// digits', the money's, the damage's and the registered sign's), in
 // tenths of a console pixel, before its font's stroke growth (draw): half a
 // pixel, picked by the user from the game's screens against one and one and
 // a half (2026-11-24). RG_TYPEFACE_GAP=N, 0 to 40, for comparing.
 constexpr int kGapOpening = 5;
 std::atomic<int> g_gapOpening{kGapOpening};
-// The same for the names' fonts in Andika (name_eur, the European text's
-// speaker's name over the dialogue and names over heads; the English one,
-// name, is Rogue Letters Names, drawn after the console's), drawn with a
-// border ring a pixel wide that took the half pixel's gaps: the name's
-// letters touched (Simon's cores 0.75, 0.25, 0 and 0.5 pixels apart, the
-// console's 2, 2, 1 and 1; with this, 1.5, 1.5, 1 and 1). One and a half,
-// picked by the user against one (2026-11-25). The menus' and the load
-// screen's letters keep half a pixel, which the user kept there;
-// RG_TYPEFACE_GAP does not change this one.
-constexpr int kNameGapOpening = 15;
 // The "+" (the settings pages' - and + buttons, the texts' bonuses) is drawn
 // with arms that come out equal on the screen, whatever its shape
 // (setPixelShape): not with the even gaps' width above, nor the message
@@ -474,7 +465,7 @@ constexpr int kShapeSettleFrames = 10;
 // the game (2026-11-25). The names' gaps come out so a little wider than the
 // console's (Simon's cores 2.5, 2.25, 1.75 and 2 pixels apart, the console's
 // 2, 2, 1 and 1, as a 4x capture's warm fill shows them). The even gaps
-// above are for Andika's (the European message and names fonts' too). Only
+// above are for the typefaces not drawn after the console's. Only
 // fields never written after start are read here: no lock.
 bool drawnAfterConsole(const TypefaceFont &font)
 {
@@ -1899,9 +1890,9 @@ Picture draw(const Job &job)
     }
     else if (!job.word && !drawnAfterConsole(font))
     {
-        // Every Andika glyph (not one drawn after the console's:
-        // drawnAfterConsole) as wide as the console's ink less kGapOpening
-        // (the names' fonts kNameGapOpening), so the gaps between letters
+        // Every glyph of a typeface not drawn after the console's
+        // (drawnAfterConsole) as wide as the console's ink less kGapOpening,
+        // so the gaps between letters
         // are the console's, all opened by it: placed
         // on the console's ink centres with the typeface's own widths, the
         // gaps came out uneven (the menus' digits, narrower than the
@@ -1914,11 +1905,7 @@ Picture draw(const Job &job)
         left -= int(std::lround(glyph.shift * float(r)));
         const double inkWidth = inkRight + 1 - inkLeft;
         const double consoleWidth = double(job.ink.right - job.ink.left) * r;
-        // The names' fonts open by kNameGapOpening: today only the European
-        // one comes here, the English names' (Rogue Letters Names) being
-        // drawn after the console's (drawnAfterConsole).
-        const bool names = job.font == &kNameFont || job.font == &kNameEurFont;
-        const int opening = names ? kNameGapOpening : g_gapOpening.load(std::memory_order_relaxed);
+        const int opening = g_gapOpening.load(std::memory_order_relaxed);
         const double wanted = consoleWidth - opening / 10.0 * r;
         const double rawStroke = strokeWidth(bitmap, gw, gh);
         const double stroke = std::min(rawStroke, inkWidth / 2.0);
@@ -3343,8 +3330,13 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
         // of its letters has shown. A letter's own lit colour depends on how
         // its stems fall on the texels (196 to 212 in one word, the i's dot
         // greyer: "o branco é até diferente", the user, 2026-12-06). When a
-        // letter raises it, the regions are asked again, so the letters
-        // already drawn in the palette take it too.
+        // letter raises it by more than the eye tells (kTold), the regions
+        // are asked again, so the letters already drawn in the palette take
+        // it too: a letter a level or two lighter than those shown so far
+        // (the L's edge against the I's) would otherwise blink every menu
+        // letter back to the console's and read a texture pack's pictures
+        // again, for nothing seen.
+        constexpr uint32_t kTold = 60u; // six levels of grey, in light()'s tenths
         static std::mutex litMutex;
         static std::unordered_map<uint64_t, uint32_t> lit;
         // And one edge: the darkest any has shown, at the fullest alpha (a
@@ -3362,8 +3354,8 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
         bool raised = false;
         {
             std::lock_guard<std::mutex> lock(litMutex);
-            const auto [it, fresh] = lit.try_emplace(request.clut, mine);
-            if (!fresh && light(mine) > light(it->second))
+            const auto [it, fresh] = lit.try_emplace(clut, mine);
+            if (!fresh && light(mine) > light(it->second) + kTold)
             {
                 it->second = mine;
                 raised = true;
@@ -3371,15 +3363,15 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
             menuLit = it->second;
             const uint32_t edge = uint32_t(colours.edge[0]) | uint32_t(colours.edge[1]) << 8u |
                                   uint32_t(colours.edge[2]) << 16u | uint32_t(colours.edgeAlpha) << 24u;
-            const auto [at, first] = edges.try_emplace(request.clut, edge);
+            const auto [at, first] = edges.try_emplace(clut, edge);
             if (!first)
             {
                 uint32_t held = at->second;
-                if (light(edge & 0xFFFFFFu) < light(held & 0xFFFFFFu))
+                if (light(edge & 0xFFFFFFu) + kTold < light(held & 0xFFFFFFu))
                 {
                     held = (held & 0xFF000000u) | (edge & 0xFFFFFFu);
                 }
-                if ((edge >> 24u) > (held >> 24u))
+                if ((edge >> 24u) > (held >> 24u) + 6u)
                 {
                     held = (held & 0xFFFFFFu) | (edge & 0xFF000000u);
                 }
@@ -3400,7 +3392,7 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
         }
         if (raised)
         {
-            rg::texturePack::refresh();
+            refreshPictures();
         }
     }
     if (coloured && kPieceFonts[piece->set] == &kRegisteredFont)
