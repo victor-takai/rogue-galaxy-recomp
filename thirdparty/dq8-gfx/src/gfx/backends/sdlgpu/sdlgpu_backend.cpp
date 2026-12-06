@@ -1002,6 +1002,10 @@ struct SdlGpuBackend::Impl {
     // The texels of the first copy (its glyph's).
     GsRegion borderGlyph{};
     bool borderRounded = false;
+    // The marks of the border copies just before the primitive being
+    // submitted (0: none came): its glyph, when it samples their texels.
+    int32_t borderBefore = 0;
+    int32_t borderMarks = 0;
     bool borderRequest = false;
     bool borderDrawn = false;
     // A shadow copy's quad is being drawn, from the shadow version, as a
@@ -1036,9 +1040,13 @@ struct SdlGpuBackend::Impl {
             sampled = borderShown;
         else if (batch.state.prim.type != GS_PRIM_SPRITE || !spriteSampledTexels(batch, sampled))
             sampled = region;
+        // The glyph of the all-black border just drawn (RegionRequest::overBlack).
+        const bool overBlack = !border && !shadow && borderBefore == 1 && region.x0 == borderGlyph.x0 &&
+                               region.y0 == borderGlyph.y0 && region.x1 == borderGlyph.x1 &&
+                               region.y1 == borderGlyph.y1;
         std::string error;
-        SDL_GPUTexture *larger =
-            textures->replacement(batch.state, region, sampled, target.scale, border, shadow, bold, scale, nearest, error);
+        SDL_GPUTexture *larger = textures->replacement(batch.state, region, sampled, target.scale, border, shadow, bold,
+                                                       overBlack, scale, nearest, error);
         if (!error.empty())
             setError(std::move(error));
         return larger;
@@ -2544,10 +2552,13 @@ struct SdlGpuBackend::Impl {
         }
         const int32_t marks = regionPack ? borderCopy(batch) : 0;
         if (marks == 0) {
+            borderBefore = borderIndex > 0u ? borderMarks : 0;
             borderIndex = 0u;
             submitOne(batch);
+            borderBefore = 0;
             return;
         }
+        borderMarks = marks;
         GSPrimitiveBatch copy = batch;
         for (uint8_t i = 0u; i < 2u; ++i)
             copy.vertices[i].y += float(marks) / 16.0f;

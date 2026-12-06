@@ -150,6 +150,14 @@ struct TypefaceFont
     // and is a step thinner in the menus' lists, which the game draws bold
     // (tools/typeface/make_table.py, BOLDER).
     int bolder = 1;
+    // The steps of growth the glyph of an all-black border takes off
+    // (dq8::gfx::RegionRequest::overBlack): the message fonts' +2 was picked
+    // in the dialogue, whose border has grey copies beside the glyph and
+    // reads fuller on the console; over a black one (the story text at a
+    // new game, measured 2026-12-06: 36% more ink than the console's with
+    // them, 4% without) the console's glyph has its plain weight
+    // (tools/typeface/make_table.py, OVER_BLACK).
+    int overBlack = 0;
 };
 // A digit of the menus' pictures, or a letter of the menus' own font
 // (tools/typeface/pieces.py): the game draws a menu's numbers a digit at a
@@ -933,6 +941,8 @@ struct Job
     bool bold;
     Version version;
     uint8_t colour[3];
+    // The glyph of an all-black border (TypefaceFont::overBlack).
+    bool overBlack = false;
     // A piece of a menu picture: the size its draw samples, and its colours.
     bool piece = false;
     uint8_t regionWidth = 0u, regionHeight = 0u;
@@ -1617,7 +1627,7 @@ Picture draw(const Job &job)
     const int r = kRender;
     // The pen, in render pixels across and down: the fit's steps of growth
     // (and the bold draw's), each penX and penY eighths of a cell pixel.
-    const int steps = font.grow + (job.bold ? font.bolder : 0);
+    const int steps = font.grow + (job.bold ? font.bolder : 0) + (job.overBlack ? font.overBlack : 0);
     const int growX = int(std::lround(steps * font.penX * r / 8.0f));
     const int growY = int(std::lround(steps * font.penY * r / 8.0f));
     const float scaleX = stbtt_ScaleForMappingEmToPixels(&face->info, font.emX * float(r));
@@ -2412,7 +2422,7 @@ void drawer()
                 shown += " " + std::to_string(job.regionWidth) + "x" + std::to_string(job.regionHeight);
             }
             std::fprintf(stderr, "[typeface] made %s '%s' at %ux%s%s%s\n", font.name, shown.c_str(), job.scale,
-                         job.bold ? ", bold" : "",
+                         job.bold ? ", bold" : job.overBlack ? ", over black" : "",
                          job.version == Version::Border   ? ", border"
                          : job.version == Version::Shadow ? ", shadow"
                                                           : "",
@@ -2584,14 +2594,19 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
 // A font glyph's job: its picture known by the cell's alpha (its hash), the
 // scale, the version, the bold draw and for the "+" the screen's shape, not
 // by its colour (given at the handover).
-Job glyphJob(uint64_t alpha, const Cell &cell, uint32_t scale, Version version, bool bold, const uint8_t *colour)
+Job glyphJob(uint64_t alpha, const Cell &cell, uint32_t scale, Version version, bool bold, const uint8_t *colour,
+             bool overBlack = false)
 {
+    // Only where the font draws it another way: the same picture otherwise.
+    overBlack = overBlack && version == Version::Glyph && kFonts[cell.font]->overBlack != 0;
     const int shape = shapeStepFor(*kFonts[cell.font], cell.glyph);
     uint64_t key = alpha;
-    key ^= uint64_t(scale) << 3u | uint64_t(version) << 1u | (bold ? 1u : 0u) | uint64_t(shape) << 40u;
+    key ^= uint64_t(scale) << 3u | uint64_t(version) << 1u | (bold ? 1u : 0u) | uint64_t(shape) << 40u |
+           uint64_t(overBlack ? 1u : 0u) << 30u;
     key *= 0x100000001b3ull;
     Job job{key, kFonts[cell.font], cell.glyph, cell.ink, scale, bold, version, {colour[0], colour[1], colour[2]}};
     job.shapeStep = shape;
+    job.overBlack = overBlack;
     if (cell.rows)
     {
         // Drawn a row short, as the draw takes it.
@@ -2605,10 +2620,12 @@ Job glyphJob(uint64_t alpha, const Cell &cell, uint32_t scale, Version version, 
 // bold draw, the cell a row short or whole), the font's other glyphs in that
 // style are queued behind the renderer's jobs: the rest of the screen's text,
 // and the dialogue's next letters, are made by the time they show.
-void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold)
+void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bool overBlack = false)
 {
+    overBlack = overBlack && version == Version::Glyph && kFonts[asked.font]->overBlack != 0;
     const uint64_t style = uint64_t(asked.font) | uint64_t(scale) << 8u | uint64_t(version) << 16u |
-                           uint64_t(bold ? 1u : 0u) << 24u | uint64_t(asked.rows) << 32u;
+                           uint64_t(bold ? 1u : 0u) << 24u | uint64_t(overBlack ? 1u : 0u) << 25u |
+                           uint64_t(asked.rows) << 32u;
     if (!g_drawAhead)
     {
         return;
@@ -2630,7 +2647,7 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold)
         {
             if (cell.font == asked.font && cell.glyph >= 0 && cell.rows == asked.rows)
             {
-                jobs.push_back(glyphJob(alpha, cell, scale, version, bold, white));
+                jobs.push_back(glyphJob(alpha, cell, scale, version, bold, white, overBlack));
             }
         }
     }
@@ -3557,9 +3574,9 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
         }
     }
     // The glyph asked for queued first, ahead of its font's others.
-    const Job job = glyphJob(alpha, cell, request.scale, version, request.bold, colour);
+    const Job job = glyphJob(alpha, cell, request.scale, version, request.bold, colour, request.overBlack);
     const int answered = answer(job, width, height, rgba);
-    drawAhead(cell, request.scale, version, request.bold);
+    drawAhead(cell, request.scale, version, request.bold, request.overBlack);
     return answered;
 }
 

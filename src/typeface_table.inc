@@ -103,7 +103,7 @@ constexpr TypefaceGlyph kNormalGlyphs[] = {
     {0, 87, 0.000f, 0.00f, 0.00f, 94}, // multiply, 0.06
     {0, 86, 0.000f, 0.00f, 0.00f, 105}, // uni203B, 0.06
 };
-constexpr TypefaceFont kNormalFont{"normal", 18, 22, "RogueLetters-Regular.ttf", 19.7093f, 21.6091f, 17.7500f, 2, 0.7684f, 0.9099f, 0.0000f, kNormalGlyphs, std::size(kNormalGlyphs), false, -1};
+constexpr TypefaceFont kNormalFont{"normal", 18, 22, "RogueLetters-Regular.ttf", 19.7093f, 21.6091f, 17.7500f, 2, 0.7684f, 0.9099f, 0.0000f, kNormalGlyphs, std::size(kNormalGlyphs), false, -1, -2};
 
 // system: RogueLetters-Regular.ttf (93 glyphs; ×=x (stand-in))
 constexpr TypefaceGlyph kSystemGlyphs[] = {
@@ -460,7 +460,7 @@ constexpr TypefaceGlyph kNormalEurGlyphs[] = {
     {0, 2, -0.500f, -1.25f, 0.00f, 110}, // quotedbl, 0.39
     {0, 127, -0.625f, -0.25f, 0.00f, 111}, // quotedblbase, 0.39
 };
-constexpr TypefaceFont kNormalEurFont{"normal_eur", 18, 22, "RogueLetters-Regular.ttf", 19.5637f, 19.9989f, 17.7500f, 2, 0.8626f, 0.9523f, 0.0000f, kNormalEurGlyphs, std::size(kNormalEurGlyphs), true, -1};
+constexpr TypefaceFont kNormalEurFont{"normal_eur", 18, 22, "RogueLetters-Regular.ttf", 19.5637f, 19.9989f, 17.7500f, 2, 0.8626f, 0.9523f, 0.0000f, kNormalEurGlyphs, std::size(kNormalEurGlyphs), true, -1, -2};
 
 // system_eur: RogueLetters-Regular.ttf (156 glyphs)
 constexpr TypefaceGlyph kSystemEurGlyphs[] = {

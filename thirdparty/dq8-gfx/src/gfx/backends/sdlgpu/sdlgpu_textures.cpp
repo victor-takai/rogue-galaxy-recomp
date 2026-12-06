@@ -332,7 +332,7 @@ GsTextureIdentity GsTextureCache::regionIdentity(const GSDrawState &state, const
 
 SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRegion &region, const GsRegion &sampled,
                                             uint32_t wantedScale, bool border, bool shadow, bool bold,
-                                            uint32_t &scale, bool &nearest, std::string &error) {
+                                            bool overBlack, uint32_t &scale, bool &nearest, std::string &error) {
     if (!m_regionLookup || region.empty())
         return nullptr;
     syncRegionGeneration();
@@ -352,8 +352,8 @@ SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRe
     const uint64_t texels = expand(key, region, true);
     uint64_t id = kHashSeed;
     for (const uint64_t value : {texels, clut, uint64_t(region.width()) << 32u | region.height(),
-                                 uint64_t(wantedScale) << 3u | (shadow ? 4u : 0u) | (border ? 2u : 0u) |
-                                     (bold ? 1u : 0u),
+                                 uint64_t(wantedScale) << 4u | (overBlack ? 8u : 0u) | (shadow ? 4u : 0u) |
+                                     (border ? 2u : 0u) | (bold ? 1u : 0u),
                                  uint64_t(sampled.x0) << 48u | uint64_t(sampled.y0) << 32u |
                                      uint64_t(sampled.x1) << 16u | sampled.y1}) {
         id ^= value;
@@ -388,6 +388,7 @@ SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRe
     request.border = border;
     request.shadow = shadow;
     request.bold = bold;
+    request.overBlack = overBlack;
     uint32_t width = 0u, height = 0u;
     const int reply = m_regionLookup(request, width, height, m_regionPixels);
     const int answer = reply & ~kRegionNearest;

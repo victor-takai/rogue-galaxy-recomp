@@ -87,6 +87,12 @@ ROGUE_GROW = {"system": -2, "system_eur": -2}
 # than the console's in the Ranking at the dialogue's weight; a step under
 # it is the middle the user took there (2026-12-01).
 BOLDER = {"normal": -1, "normal_eur": -1}
+# The steps the glyph of an all-black border takes off (TypefaceFont::
+# overBlack in src/typeface_letters.cpp): the message fonts' +2 is the
+# dialogue's, whose border has grey copies beside the glyph; over a black
+# border (the story text at a new game) the console's glyph has its plain
+# weight, and ours with the +2 had 36% more ink than it (2026-12-06).
+OVER_BLACK = {"normal": -2, "normal_eur": -2}
 # A font drawn wider than it fits: Rogue Letters' letters are narrower than
 # the console's, and the game puts each on the console glyph's ink centre, so
 # gaps opened inside the words (the user, 2026-11-30: the Ranking's names,
@@ -244,6 +250,7 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
             "grow": p.grow + EXTRA_GROW.get(font, 0) + (ROGUE_GROW.get(font, 0) if rogue else 0),
             # The steps a bold draw adds, where not the game's one (BOLDER).
             "bolder": BOLDER.get(font) if rogue else None,
+            "over_black": OVER_BLACK.get(font) if rogue else None,
             # A step of the fit's growth is a pixel of the evenly scaled render:
             # sigma eighths of a cell pixel down, sigma * k across.
             "pen_x": p.sigma * fit_k, "pen_y": p.sigma,
@@ -677,6 +684,8 @@ def main():
         # the bold draws' steps (which needs the one before it written).
         last = (f", {str(by_code).lower()}, {t['bolder']}" if t["bolder"] is not None
                 else ", true" if by_code else "")
+        if t.get("over_black") is not None:  # with BOLDER's, always: the field before it is written
+            last += f", {t['over_black']}"
         lines.append(f"constexpr TypefaceFont k{name}Font{{\"{font}\", {t['cw']}, {t['ch']}, \"{t['file']}\", "
                      f"{t['em_x']:.4f}f, {t['em_y']:.4f}f, {t['baseline']:.4f}f, {t['grow']}, "
                      f"{t['pen_x']:.4f}f, {t['pen_y']:.4f}f, {t['slant']:.4f}f, k{name}Glyphs, "
