@@ -15,7 +15,7 @@ constexpr TypefaceGlyph kNormalGlyphs[] = {
     {'$', 4, 0.250f, 0.00f}, // dollar, 0.04
     {'%', 5, 0.000f, 0.00f}, // percent, 0.04
     {'&', 6, 0.125f, 0.00f}, // ampersand, 0.04
-    {'\'', 84, 0.500f, 0.00f}, // quoteright, 0.22
+    {'\'', 125, 0.500f, 0.00f}, // quoteright, 0.22
     {'(', 7, 0.375f, 0.00f}, // parenleft, 0.09
     {')', 8, 0.125f, 0.00f}, // parenright, 0.07
     {'*', 9, 0.250f, 0.00f}, // asterisk, 0.05
@@ -25,15 +25,15 @@ constexpr TypefaceGlyph kNormalGlyphs[] = {
     {'.', 13, 0.250f, 0.00f}, // period, 0.04
     {'/', 14, 0.125f, 0.00f}, // slash, 0.05
     {'0', 15, 0.125f, 0.00f}, // zero, 0.05
-    {'1', 91, 0.125f, 0.00f}, // one.NoBase, 0.07
+    {'1', 153, 0.125f, 0.00f}, // one.NoBase, 0.07
     {'2', 16, -0.250f, 0.00f}, // two, 0.08
     {'3', 17, -0.250f, 0.00f}, // three, 0.05
     {'4', 18, -0.250f, 0.00f}, // four, 0.07
     {'5', 19, -0.125f, 0.00f}, // five, 0.08
-    {'6', 92, 0.000f, 0.00f}, // six.Diag, 0.04
+    {'6', 154, 0.000f, 0.00f}, // six.Diag, 0.04
     {'7', 20, 0.125f, 0.00f}, // seven, 0.06
     {'8', 21, 0.000f, 0.00f}, // eight, 0.04
-    {'9', 93, -0.125f, 0.00f}, // nine.Diag, 0.06
+    {'9', 155, -0.125f, 0.00f}, // nine.Diag, 0.06
     {':', 22, 0.250f, 0.00f}, // colon, 0.07
     {';', 23, 0.500f, 0.00f}, // semicolon, 0.15
     {'<', 24, -0.250f, 0.00f}, // less, 0.07
@@ -57,7 +57,7 @@ constexpr TypefaceGlyph kNormalGlyphs[] = {
     {'N', 42, 0.000f, 0.00f}, // N, 0.05
     {'O', 43, 0.125f, 0.00f}, // O, 0.07
     {'P', 44, 0.250f, 0.00f}, // P, 0.06
-    {'Q', 89, 0.000f, 0.00f}, // Q.DiagTail, 0.07
+    {'Q', 151, 0.000f, 0.00f}, // Q.DiagTail, 0.07
     {'R', 45, 0.500f, 0.00f}, // R, 0.05
     {'S', 46, 0.375f, 0.00f}, // S, 0.05
     {'T', 47, 0.125f, 0.00f}, // T, 0.06
@@ -81,7 +81,7 @@ constexpr TypefaceGlyph kNormalGlyphs[] = {
     {'i', 65, 0.500f, 0.00f}, // i, 0.03
     {'j', 66, -0.125f, 0.00f}, // j, 0.08
     {'k', 67, 0.250f, 0.00f}, // k, 0.06
-    {'l', 88, 0.625f, 0.00f}, // l.TailL, 0.05
+    {'l', 150, 0.625f, 0.00f}, // l.TailL, 0.05
     {'m', 68, 0.375f, 0.00f}, // m, 0.08
     {'n', 69, 0.000f, 0.00f}, // n, 0.06
     {'o', 70, 0.250f, 0.00f}, // o, 0.04
@@ -94,14 +94,14 @@ constexpr TypefaceGlyph kNormalGlyphs[] = {
     {'v', 77, 0.250f, 0.00f}, // v, 0.05
     {'w', 78, 0.375f, 0.00f}, // w, 0.04
     {'x', 79, 0.125f, 0.00f}, // x, 0.06
-    {'y', 90, 0.500f, 0.00f}, // y.NoTailY, 0.05
+    {'y', 152, 0.500f, 0.00f}, // y.NoTailY, 0.05
     {'z', 80, 0.125f, 0.00f}, // z, 0.07
     {'{', 81, 0.125f, 0.00f}, // braceleft, 0.06
     {'}', 82, 0.000f, 0.00f}, // braceright, 0.07
-    {0, 83, 0.000f, 0.00f, 0.00f, 93}, // plusminus, 0.07
-    {0, 85, 0.000f, 0.00f, 0.00f, 98}, // periodcentered, 0.05
-    {0, 87, 0.000f, 0.00f, 0.00f, 94}, // multiply, 0.06
-    {0, 86, 0.000f, 0.00f, 0.00f, 105}, // uni203B, 0.06
+    {0, 110, 0.000f, 0.00f, 0.00f, 93}, // plusminus, 0.07
+    {0, 126, 0.000f, 0.00f, 0.00f, 98}, // periodcentered, 0.05
+    {0, 149, 0.000f, 0.00f, 0.00f, 94}, // multiply, 0.06
+    {0, 147, 0.000f, 0.00f, 0.00f, 105}, // uni203B, 0.06
 };
 constexpr TypefaceFont kNormalFont{"normal", 18, 22, "RogueLetters-Regular.ttf", 19.7093f, 21.6091f, 17.7500f, 2, 0.7684f, 0.9099f, 0.0000f, kNormalGlyphs, std::size(kNormalGlyphs), false, -1, -2};
 
@@ -113,7 +113,7 @@ constexpr TypefaceGlyph kSystemGlyphs[] = {
     {'$', 4, 0.000f, -0.25f}, // dollar, 0.08
     {'%', 5, 0.125f, 0.00f}, // percent, 0.10
     {'&', 6, 0.250f, 0.00f}, // ampersand, 0.19
-    {'\'', 84, 0.125f, 0.00f}, // quoteright, 0.22
+    {'\'', 125, 0.125f, 0.00f}, // quoteright, 0.22
     {'(', 7, 0.250f, 0.00f}, // parenleft, 0.08
     {')', 8, 0.000f, 0.00f}, // parenright, 0.12
     {'*', 9, 0.000f, 0.00f}, // asterisk, 0.10
@@ -123,15 +123,15 @@ constexpr TypefaceGlyph kSystemGlyphs[] = {
     {'.', 13, 0.125f, 0.25f}, // period, 0.14
     {'/', 14, 0.500f, -0.25f}, // slash, 0.09
     {'0', 15, 0.000f, 0.00f}, // zero, 0.06
-    {'1', 91, 0.625f, 0.00f}, // one.NoBase, 0.11
+    {'1', 153, 0.625f, 0.00f}, // one.NoBase, 0.11
     {'2', 16, 0.250f, 0.00f}, // two, 0.09
     {'3', 17, -0.125f, 0.00f}, // three, 0.09
     {'4', 18, 0.250f, 0.00f}, // four, 0.09
     {'5', 19, -0.125f, 0.00f}, // five, 0.08
-    {'6', 92, 0.250f, 0.00f}, // six.Diag, 0.11
+    {'6', 154, 0.250f, 0.00f}, // six.Diag, 0.11
     {'7', 20, 0.500f, 0.00f}, // seven, 0.10
     {'8', 21, 0.375f, 0.00f}, // eight, 0.09
-    {'9', 93, 0.375f, 0.00f}, // nine.Diag, 0.08
+    {'9', 155, 0.375f, 0.00f}, // nine.Diag, 0.08
     {':', 22, 0.125f, 0.00f}, // colon, 0.09
     {';', 23, 0.250f, 0.00f}, // semicolon, 0.19
     {'<', 24, 0.250f, 0.00f}, // less, 0.11
@@ -155,7 +155,7 @@ constexpr TypefaceGlyph kSystemGlyphs[] = {
     {'N', 42, 0.250f, 0.00f}, // N, 0.15
     {'O', 43, 0.125f, 0.00f}, // O, 0.31
     {'P', 44, 0.625f, 0.00f}, // P, 0.12
-    {'Q', 89, 0.250f, 0.00f}, // Q.DiagTail, 0.29
+    {'Q', 151, 0.250f, 0.00f}, // Q.DiagTail, 0.29
     {'R', 45, 0.125f, 0.00f}, // R, 0.12
     {'S', 46, 0.500f, 0.00f}, // S, 0.10
     {'T', 47, 0.375f, 0.00f}, // T, 0.18
@@ -179,7 +179,7 @@ constexpr TypefaceGlyph kSystemGlyphs[] = {
     {'i', 65, 0.500f, 0.00f}, // i, 0.14
     {'j', 66, 0.500f, 0.00f}, // j, 0.28
     {'k', 67, 0.625f, 0.00f}, // k, 0.14
-    {'l', 88, 0.125f, 0.00f}, // l.TailL, 0.14
+    {'l', 150, 0.125f, 0.00f}, // l.TailL, 0.14
     {'m', 68, 0.500f, 0.00f}, // m, 0.22
     {'n', 69, 0.500f, 0.00f}, // n, 0.15
     {'o', 70, 0.125f, 0.00f}, // o, 0.10
@@ -192,14 +192,14 @@ constexpr TypefaceGlyph kSystemGlyphs[] = {
     {'v', 77, -0.125f, 0.00f}, // v, 0.07
     {'w', 78, 0.250f, 0.00f}, // w, 0.13
     {'x', 79, 0.000f, 0.00f}, // x, 0.09
-    {'y', 90, 0.250f, 0.00f}, // y.NoTailY, 0.08
+    {'y', 152, 0.250f, 0.00f}, // y.NoTailY, 0.08
     {'z', 80, 0.250f, 0.00f}, // z, 0.09
     {'{', 81, 0.500f, 0.00f}, // braceleft, 0.13
     {'}', 82, 0.250f, 0.00f}, // braceright, 0.19
-    {0, 83, -0.250f, 0.00f, 0.00f, 93}, // plusminus, 0.21
-    {0, 85, 0.125f, -0.25f, 0.00f, 98}, // periodcentered, 0.55
+    {0, 110, -0.250f, 0.00f, 0.00f, 93}, // plusminus, 0.21
+    {0, 126, 0.125f, -0.25f, 0.00f, 98}, // periodcentered, 0.55
     {0, 79, 0.250f, -2.50f, 0.00f, 94}, // x, 0.18
-    {0, 86, -0.125f, 0.00f, 0.00f, 105}, // uni203B, 0.23
+    {0, 147, -0.125f, 0.00f, 0.00f, 105}, // uni203B, 0.23
 };
 constexpr TypefaceFont kSystemFont{"system", 16, 20, "RogueLetters-Regular.ttf", 15.6606f, 19.3410f, 16.0000f, -1, 0.5931f, 0.8644f, 0.0000f, kSystemGlyphs, std::size(kSystemGlyphs)};
 
@@ -221,7 +221,7 @@ constexpr TypefaceGlyph kNameGlyphs[] = {
     {'.', 14, 0.000f, 0.00f}, // period, 0.10
     {'/', 15, 0.125f, 0.00f}, // slash, 0.08
     {'0', 16, 0.125f, 0.00f}, // zero, 0.06
-    {'1', 93, 0.250f, 0.00f}, // one.NoBase, 0.08
+    {'1', 155, 0.250f, 0.00f}, // one.NoBase, 0.08
     {'2', 17, 0.250f, 0.00f}, // two, 0.07
     {'3', 18, 0.000f, 0.00f}, // three, 0.07
     {'4', 19, 0.000f, 0.00f}, // four, 0.09
@@ -246,14 +246,14 @@ constexpr TypefaceGlyph kNameGlyphs[] = {
     {'G', 38, 0.750f, 0.00f}, // G, 0.06
     {'H', 39, 0.500f, 0.00f}, // H, 0.05
     {'I', 40, -0.125f, 0.00f}, // I, 0.04
-    {'J', 89, -0.125f, 0.00f}, // J.BarTop, 0.06
+    {'J', 151, -0.125f, 0.00f}, // J.BarTop, 0.06
     {'K', 41, 0.250f, 0.00f}, // K, 0.07
     {'L', 42, -0.500f, 0.00f}, // L, 0.05
     {'M', 43, 0.500f, 0.00f}, // M, 0.10
     {'N', 44, 0.375f, 0.00f}, // N, 0.07
     {'O', 45, 0.250f, 0.00f}, // O, 0.06
     {'P', 46, 0.000f, 0.00f}, // P, 0.05
-    {'Q', 91, 0.500f, 0.00f}, // Q.DiagTail, 0.07
+    {'Q', 153, 0.500f, 0.00f}, // Q.DiagTail, 0.07
     {'R', 47, 0.125f, 0.00f}, // R, 0.07
     {'S', 48, 0.000f, 0.00f}, // S, 0.06
     {'T', 49, 0.000f, 0.00f}, // T, 0.03
@@ -266,7 +266,7 @@ constexpr TypefaceGlyph kNameGlyphs[] = {
     {'[', 56, 0.000f, 0.00f}, // bracketleft, 0.05
     {']', 57, 0.125f, 0.00f}, // bracketright, 0.09
     {'_', 58, -0.125f, 0.00f}, // underscore, 0.07
-    {'a', 86, 0.500f, 0.00f}, // a, 0.06
+    {'a', 143, 0.500f, 0.00f}, // a, 0.06
     {'b', 59, 0.250f, 0.00f}, // b, 0.07
     {'c', 60, 0.125f, 0.00f}, // c, 0.07
     {'d', 61, 0.500f, 0.00f}, // d, 0.06
@@ -277,7 +277,7 @@ constexpr TypefaceGlyph kNameGlyphs[] = {
     {'i', 66, 0.000f, 0.00f}, // i, 0.08
     {'j', 67, 0.250f, 0.00f}, // j, 0.07
     {'k', 68, 0.250f, 0.00f}, // k, 0.08
-    {'l', 90, 0.125f, 0.00f}, // l.TailL, 0.09
+    {'l', 152, 0.125f, 0.00f}, // l.TailL, 0.09
     {'m', 69, 0.000f, 0.00f}, // m, 0.07
     {'n', 70, 0.375f, 0.00f}, // n, 0.05
     {'o', 71, 0.000f, 0.00f}, // o, 0.04
@@ -290,14 +290,14 @@ constexpr TypefaceGlyph kNameGlyphs[] = {
     {'v', 78, 0.375f, 0.00f}, // v, 0.07
     {'w', 79, 0.000f, 0.00f}, // w, 0.12
     {'x', 80, 0.625f, 0.00f}, // x, 0.07
-    {'y', 92, 0.375f, 0.00f}, // y.NoTailY, 0.07
+    {'y', 154, 0.375f, 0.00f}, // y.NoTailY, 0.07
     {'z', 81, 0.375f, 0.00f}, // z, 0.08
     {'{', 82, 0.125f, 0.00f}, // braceleft, 0.11
     {'}', 83, -0.125f, 0.00f}, // braceright, 0.11
-    {0, 84, 0.000f, 0.00f, 0.00f, 93}, // plusminus, 0.12
-    {0, 85, -0.250f, 0.00f, 0.00f, 98}, // periodcentered, 0.08
-    {0, 88, 0.000f, 0.00f, 0.00f, 94}, // multiply, 0.07
-    {0, 87, 0.250f, 0.00f, 0.00f, 105}, // uni203B, 0.07
+    {0, 111, 0.000f, 0.00f, 0.00f, 93}, // plusminus, 0.12
+    {0, 126, -0.250f, 0.00f, 0.00f, 98}, // periodcentered, 0.08
+    {0, 150, 0.000f, 0.00f, 0.00f, 94}, // multiply, 0.07
+    {0, 148, 0.250f, 0.00f, 0.00f, 105}, // uni203B, 0.07
 };
 constexpr TypefaceFont kNameFont{"name", 16, 18, "RogueLettersNames-Regular.ttf", 15.4422f, 16.8905f, 13.5000f, 0, 0.8461f, 0.9255f, 0.0000f, kNameGlyphs, std::size(kNameGlyphs)};
 
@@ -789,7 +789,7 @@ constexpr TypefaceGlyph kMenuGlyphs[] = {
     {'!', 1, -0.125f, 0.00f}, // exclam, 0.21
     {'"', 2, 0.000f, 0.00f}, // quotedbl, 0.27
     {'%', 5, -0.375f, 0.00f}, // percent, 0.12
-    {'\'', 84, -0.375f, -0.50f}, // quoteright, 0.34
+    {'\'', 125, -0.375f, -0.50f}, // quoteright, 0.34
     {'(', 7, -0.250f, 0.00f}, // parenleft, 0.13
     {')', 8, -0.500f, 0.00f}, // parenright, 0.13
     {'*', 9, 0.000f, 0.00f}, // asterisk, 0.13
@@ -799,15 +799,15 @@ constexpr TypefaceGlyph kMenuGlyphs[] = {
     {'.', 13, 0.000f, 0.00f}, // period, 0.18
     {'/', 14, 0.000f, 0.00f}, // slash, 0.15
     {'0', 15, 0.000f, 0.00f}, // zero, 0.11
-    {'1', 91, 0.125f, 0.00f}, // one.NoBase, 0.10
+    {'1', 153, 0.125f, 0.00f}, // one.NoBase, 0.10
     {'2', 16, -0.250f, 0.00f}, // two, 0.12
     {'3', 17, -0.125f, 0.00f}, // three, 0.15
     {'4', 18, -0.250f, 0.00f}, // four, 0.17
     {'5', 19, -0.125f, 0.00f}, // five, 0.14
-    {'6', 92, -0.125f, 0.00f}, // six.Diag, 0.14
+    {'6', 154, -0.125f, 0.00f}, // six.Diag, 0.14
     {'7', 20, 0.000f, 0.00f}, // seven, 0.12
     {'8', 21, -0.125f, 0.00f}, // eight, 0.10
-    {'9', 93, -0.125f, 0.00f}, // nine.Diag, 0.15
+    {'9', 155, -0.125f, 0.00f}, // nine.Diag, 0.15
     {':', 22, 0.125f, 0.00f}, // colon, 0.21
     {';', 23, -0.250f, 0.00f}, // semicolon, 0.28
     {'<', 24, -0.250f, 0.50f}, // less, 0.31
@@ -830,7 +830,7 @@ constexpr TypefaceGlyph kMenuGlyphs[] = {
     {'N', 42, -0.125f, 0.00f}, // N, 0.18
     {'O', 43, -0.125f, 0.00f}, // O, 0.31
     {'P', 44, 0.250f, 0.00f}, // P, 0.31
-    {'Q', 89, -0.375f, 0.00f}, // Q.DiagTail, 0.25
+    {'Q', 151, -0.375f, 0.00f}, // Q.DiagTail, 0.25
     {'R', 45, 0.000f, 0.00f}, // R, 0.16
     {'S', 46, 0.000f, 0.00f}, // S, 0.21
     {'T', 47, 0.000f, 0.00f}, // T, 0.17
@@ -852,7 +852,7 @@ constexpr TypefaceGlyph kMenuGlyphs[] = {
     {'i', 65, 0.000f, 0.00f}, // i, 0.18
     {'j', 66, 0.250f, 0.00f}, // j, 0.27
     {'k', 67, 0.125f, 0.00f}, // k, 0.18
-    {'l', 88, -0.125f, 0.00f}, // l.TailL, 0.14
+    {'l', 150, -0.125f, 0.00f}, // l.TailL, 0.14
     {'m', 68, -0.125f, 0.00f}, // m, 0.25
     {'n', 69, 0.000f, 0.00f}, // n, 0.18
     {'o', 70, 0.125f, 0.00f}, // o, 0.14
@@ -865,9 +865,9 @@ constexpr TypefaceGlyph kMenuGlyphs[] = {
     {'v', 77, -0.125f, 0.00f}, // v, 0.13
     {'w', 78, 0.250f, 0.00f}, // w, 0.21
     {'x', 79, -0.125f, 0.00f}, // x, 0.14
-    {'y', 90, -0.250f, 0.00f}, // y.NoTailY, 0.12
+    {'y', 152, -0.250f, 0.00f}, // y.NoTailY, 0.12
     {'z', 80, -0.250f, 0.00f}, // z, 0.11
-    {'~', 95, 0.250f, 0.00f}, // asciitilde, 0.19
+    {'~', 157, 0.250f, 0.00f}, // asciitilde, 0.19
 };
 constexpr TypefaceFont kMenuFont{"menu", 14, 22, "RogueLettersMenu-Regular.ttf", 13.1838f, 19.1843f, 17.0000f, 2, 0.6718f, 0.9775f, 0.0000f, kMenuGlyphs, std::size(kMenuGlyphs)};
 
@@ -1317,7 +1317,7 @@ constexpr WordGlyph kWord27Glyphs[] = {{40, 0.000f}, {70, 7.756f}, {78, 15.950f}
 constexpr TypefaceFont kWord27Font{"Low", 29, 16, "RogueLetters-Regular.ttf", 14.6387f, 15.3676f, 12.7576f, 0, 0.8739f, 0.9175f, 0.0000f, nullptr, 0};
 
 // word 'Normal' (tp_menu_load_EN.img#2, error 0.36)
-constexpr WordGlyph kWord28Glyphs[] = {{42, 0.000f}, {70, 10.158f}, {73, 17.932f}, {68, 23.944f}, {57, 35.346f}, {88, 43.224f}};
+constexpr WordGlyph kWord28Glyphs[] = {{42, 0.000f}, {70, 10.158f}, {73, 17.932f}, {68, 23.944f}, {57, 35.346f}, {150, 43.224f}};
 constexpr TypefaceFont kWord28Font{"Normal", 50, 16, "RogueLetters-Regular.ttf", 13.8897f, 15.5240f, 12.8936f, -1, 0.8292f, 0.9268f, 0.0000f, nullptr, 0};
 
 // word 'Reversed' (tp_menu_load_EN.img#2, error 0.18)
@@ -1569,7 +1569,7 @@ constexpr WordGlyph kWord90Glyphs[] = {{22, 0.000f}, {31, 6.006f}, {70, 14.521f}
 constexpr TypefaceFont kWord90Font{":Continue", 64, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 14.0115f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
 // word ':Go back to title' (battle_menu_fix_b_EN.img#0, error 0.22)
-constexpr WordGlyph kWord91Glyphs[] = {{22, 0.000f}, {35, 5.863f}, {70, 14.771f}, {58, 27.232f}, {57, 35.209f}, {59, 43.182f}, {67, 49.871f}, {75, 62.149f}, {70, 68.182f}, {75, 81.149f}, {65, 87.867f}, {75, 93.149f}, {88, 98.913f}, {61, 103.182f}};
+constexpr WordGlyph kWord91Glyphs[] = {{22, 0.000f}, {35, 5.863f}, {70, 14.771f}, {58, 27.232f}, {57, 35.209f}, {59, 43.182f}, {67, 49.871f}, {75, 62.149f}, {70, 68.182f}, {75, 81.149f}, {65, 87.867f}, {75, 93.149f}, {150, 98.913f}, {61, 103.182f}};
 constexpr TypefaceFont kWord91Font{":Go back to title", 110, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8865f, 3, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
 // word 'PAUSE' (battle_menu_fix_b_EN.img#0, error 0.27)
@@ -1581,7 +1581,7 @@ constexpr WordGlyph kWord93Glyphs[] = {{31, 0.000f}, {70, 8.765f}, {69, 16.682f}
 constexpr TypefaceFont kWord93Font{"Continue", 59, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 14.0115f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
 // word 'Go back to title' (battle_menu_fix_b_EN.img#0, error 0.19)
-constexpr WordGlyph kWord94Glyphs[] = {{35, 0.000f}, {70, 8.744f}, {58, 21.204f}, {57, 29.181f}, {59, 37.155f}, {67, 43.679f}, {75, 55.957f}, {70, 61.990f}, {75, 74.957f}, {65, 81.675f}, {75, 86.957f}, {88, 92.721f}, {61, 96.990f}};
+constexpr WordGlyph kWord94Glyphs[] = {{35, 0.000f}, {70, 8.744f}, {58, 21.204f}, {57, 29.181f}, {59, 37.155f}, {67, 43.679f}, {75, 55.957f}, {70, 61.990f}, {75, 74.957f}, {65, 81.675f}, {75, 86.957f}, {150, 92.721f}, {61, 96.990f}};
 constexpr TypefaceFont kWord94Font{"Go back to title", 105, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8865f, 2, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
 // word 'AP' (battle_menu_fix_b_EN.img#0, error 0.20)
@@ -1689,7 +1689,7 @@ constexpr WordGlyph kWord120Glyphs[] = {{16, 0.000f}, {55, 10.961f}, {49, 20.961
 constexpr TypefaceFont kWord120Font{"Complete", 69, 17, "RogueLettersColumn-Regular.otf", 15.2009f, 18.4175f, 13.8068f, -1, 0.6400f, 0.7755f, 0.0000f, nullptr, 0};
 
 // word 'Incomplete' (fac_menu_EN.img#2, error 0.28)
-constexpr WordGlyph kWord121Glyphs[] = {{94, 0.000f}, {69, 4.732f}, {59, 13.589f}, {70, 21.732f}, {68, 30.409f}, {71, 42.610f}, {88, 50.892f}, {61, 55.625f}, {75, 64.531f}, {61, 71.313f}};
+constexpr WordGlyph kWord121Glyphs[] = {{156, 0.000f}, {69, 4.732f}, {59, 13.589f}, {70, 21.732f}, {68, 30.409f}, {71, 42.610f}, {150, 50.892f}, {61, 55.625f}, {75, 64.531f}, {61, 71.313f}};
 constexpr TypefaceFont kWord121Font{"Incomplete", 84, 20, "RogueLettersMenu-Regular.ttf", 14.5000f, 18.7000f, 15.5248f, 0, 0.6480f, 0.8358f, 0.0000f, nullptr, 0};
 
 // word '? ? ?' (fac_menu_EN.img#6, error 0.19)
