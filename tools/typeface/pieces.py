@@ -144,6 +144,8 @@ class PieceSet:
 # shadow under it instead of an edge (the battle's end: Exp, Skills),
 # "shadow edge" the shadow and a dark edge as well (the Battle Recorder's
 # list words),
+# (LEVEL UP !'s is a hard black band two texels under each letter: its row
+# of the table is set by hand, 0, 2, 0.30, 4.0, edge 1.0),
 # "grow=N" its strokes' growth held at N eighths of a texel a side (the fit
 # alone drew Acquired Items bolder than Exp and Skills beside it), "button"
 # printed on a button's fill (the framed Player): the word told from the
@@ -237,7 +239,7 @@ WORDS = [
         ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
         ("Acquired Items", 0, 64, 112, 23, "shadow type=heroscolumn"),
         ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=heroscnmenu grow=0"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
-        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
+        ("LEVEL UP !", 97, 42, 106, 22, "shadow edge type=heroslevel"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
     # a straight l, an upright e): no typeface here is it. Drawn with Rogue

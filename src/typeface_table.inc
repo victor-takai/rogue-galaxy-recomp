@@ -12294,7 +12294,7 @@ constexpr PieceWord kWords[] = {
     {0x965318A3D3241704ull, 0xAADC87D4E7A79497ull, 57, 109, 105, 18, 1, 104, 17, 0.125f, &kWord85Font, kWord85Glyphs, std::size(kWord85Glyphs)}, // Player Bonus!
     {0x965318A3D3241704ull, 0x3C1E181D31F37BC1ull, 161, 25, 67, 15, 1, 66, 14, -0.250f, &kWord86Font, kWord86Glyphs, std::size(kWord86Glyphs)}, // MASTERED
     {0x965318A3D3241704ull, 0xBEE4EDE1E20CFB73ull, 141, 24, 18, 14, 1, 17, 13, -0.125f, &kWord87Font, kWord87Glyphs, std::size(kWord87Glyphs)}, // Lv
-    {0x965318A3D3241704ull, 0xAEAE503C3E4DEA8Bull, 99, 43, 102, 20, 1, 102, 18, -0.250f, &kWord88Font, kWord88Glyphs, std::size(kWord88Glyphs)}, // LEVEL UP !
+    {0x965318A3D3241704ull, 0xAEAE503C3E4DEA8Bull, 99, 43, 102, 20, 1, 102, 18, -0.250f, &kWord88Font, kWord88Glyphs, std::size(kWord88Glyphs), 0, 2, 0.30f, 4.000f, 0, 1.000f}, // LEVEL UP !
     {0x965318A3D3241704ull, 0xB6F38569017B2DB0ull, 1, 43, 38, 12, 1, 37, 10, 0.250f, &kWord89Font, kWord89Glyphs, std::size(kWord89Glyphs)}, // Lv UP!
     {0x06AF12817D54138Full, 0x1761F23BE598F48Dull, 123, 77, 64, 15, 1, 63, 14, 0.125f, &kWord90Font, kWord90Glyphs, std::size(kWord90Glyphs)}, // :Continue
     {0x06AF12817D54138Full, 0xAB576C57612F033Dull, 123, 97, 110, 15, 1, 109, 14, 0.000f, &kWord91Font, kWord91Glyphs, std::size(kWord91Glyphs)}, // :Go back to title
