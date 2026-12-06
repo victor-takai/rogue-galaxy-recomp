@@ -20,6 +20,8 @@ taken from the PAL one:
 - the menus' font setting: the PAL glyph list, each accent tag written as one
   byte 0xA0 + its index (src/text_language.cpp, kAccentTags);
 - the message font: the PAL pack with the US pack's fifth normal page;
+- the place names' font (map\\caption\\common_caption.pac): the PAL picture with
+  each accented letter the names use drawn into a cell (build_caption_pack);
 - long lines: the PAL executable breaks a line too long for its window, the
   US one does not, so scene, talk and menu message lines wider than the US
   English's get breaks (message_font_widths, wrap_text_file, wrap_table).
@@ -1187,6 +1189,197 @@ def minimap_icon(us: Disc, pal: Disc) -> bytes | None:
     return pal_icon
 
 
+# ---------------------------------------------------------------- the map captions' font
+
+# The place names shown on entering an area, and the Insectron's "4th Match", are
+# drawn with one font picture, a glyph a 28x50 cell, listed in the pack's cfg. The
+# US code (CaptionPanelSetText) knows only the US list (letters, digits, ' and :)
+# and stops at the first character it lacks: "4. Partie" showed "4". PAL lists its
+# marks as pairs, a letter and a mark drawn over it ('e' and an acute), placed by
+# code the US executable does not have; so the US pack gets the PAL picture with
+# each pair its captions use drawn into a cell of its own, as PAL draws it, and a
+# glyph a mark or pair in the US list's form. Its tags become one byte, 0xA0 + the
+# index in ACCENT_TAGS, the same in the captions (src/text_language.cpp).
+CAPTION_PACK = "map\\caption\\common_caption.pac"
+CAPTION_FONT = "map\\caption\\common_caption_eur.pac"  # PAL: one for its five languages
+CAPTION_TABLES = re.compile(r"rc\\param\\planet\\\w+_2_([a-z]{2})\.pac$")
+CAPTION_RECORD = 4           # [id, text, picture, size]: a caption of a planet's table
+CAPTION_MESSAGE = rb"@800"   # MsgGetTextByIndex(0x2D), a caption in the menus' messages
+CAPTION_GLYPH = 102          # [key, cell, advance]
+CAPTION_GRID = 110           # [columns, rows]
+CAPTION_CELL = 112           # [width, height]
+CAPTION_ORIGIN = 114         # [x, y, width, height]: the grid's place in the picture
+CAPTION_PAIR = 119           # PAL: [key, letter's cell, mark's cell, advance]
+CAPTION_MARK_ORIGIN = 117    # PAL: the marks' grid, [x, y, width, height]
+CAPTION_MARK_CELL = 118      # PAL: [width, height]
+
+
+def caption_texts(pal: Disc, code: str) -> list[bytes]:
+    """The language's map captions on the PAL disc: the planets' caption tables and
+    the one the menus' messages hold."""
+    texts = []
+    for name in sorted(pal.names()):
+        m = CAPTION_TABLES.match(name)
+        if not m or m.group(1) != code:
+            continue
+        for e in pac_read(pal.read(name)):
+            if "_mapcap_param_" not in e.name.lower():
+                continue
+            for entry in cfg_read(e.data) or []:
+                if entry.ident == CAPTION_RECORD and len(entry.params) > 1 and isinstance(entry.params[1], bytes):
+                    texts.append(entry.params[1])
+    menu = f"menu\\cmd_static3_{code}.txt"
+    if menu in pal.names():
+        m = re.search(rb"^" + CAPTION_MESSAGE + rb"[ \t]*\r?\n([^\r\n]*)", pal.read(menu), re.M)
+        if m:
+            texts.append(m.group(1))
+    return texts
+
+
+def caption_tokens(text: bytes) -> list[bytes]:
+    """A caption's characters, a tag of ACCENT_TAGS as one."""
+    out, i = [], 0
+    while i < len(text):
+        for tag in ACCENT_TAGS:
+            t = tag.encode("ascii")
+            if text.startswith(t, i):
+                out.append(t)
+                i += len(t)
+                break
+        else:
+            out.append(text[i:i + 1])
+            i += 1
+    return out
+
+
+def caption_key(token: bytes) -> bytes:
+    tag = token.decode("latin-1")
+    return bytes([ACCENT_FIRST_BYTE + ACCENT_TAGS.index(tag)]) if tag in ACCENT_TAGS else token
+
+
+def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> bytes | None:
+    """The US caption pack with the PAL picture, its pairs drawn into cells. PAL's
+    layout (0x344990) and placing (0x3445A0): a pair is the letter's cell and the
+    mark's, both as wide as the larger of the pair's advance and the letter's; the
+    mark moved by half of the letter's advance less that of the first pair with
+    that mark, rounded to zero; a mark with no letter (cell 0) is its own cell; a
+    character with no glyph takes a cell's width and draws nothing. None when a
+    pack is not as expected."""
+    us = pac_read(us_pack)
+    pal = {e.name.lower(): e for e in pac_read(pal_pack)}
+    pal_cfg = pal.get("common_caption_eur.cfg.bin")
+    pal_img = pal.get("common_caption_eur.img")
+    us_cfg = next((e for e in us if e.name.lower() == "common_caption.cfg.bin"), None)
+    us_img = next((e for e in us if e.name.lower() == "common_caption.img"), None)
+    if not pal_cfg or not pal_img or not us_cfg or not us_img:
+        return None
+    entries, base_entries = cfg_read(pal_cfg.data), cfg_read(us_cfg.data)
+    if not entries or not base_entries:
+        return None
+    ops = {e.ident: e.params for e in entries}
+    glyph_ops = [e.params for e in entries if e.ident == CAPTION_GLYPH and len(e.params) >= 3]
+    pair_ops = [e.params for e in entries if e.ident == CAPTION_PAIR and len(e.params) >= 4]
+    glyphs = {p[0]: (p[1], p[2]) for p in glyph_ops}
+    pairs = {p[0]: tuple(p[1:4]) for p in pair_ops}
+    first_of_mark: dict[int, int] = {}
+    for p in pair_ops:
+        first_of_mark.setdefault(p[2], p[3])
+    advance_of = {cell: advance for cell, advance in glyphs.values()}
+    try:
+        cols, rows = ops[CAPTION_GRID][:2]
+        cw, ch = ops[CAPTION_CELL][:2]
+        ox, oy = ops[CAPTION_ORIGIN][:2]
+        mx, my = ops.get(CAPTION_MARK_ORIGIN, (ox, oy))[:2]
+        mw, mh = ops.get(CAPTION_MARK_CELL, (cw, ch))[:2]
+    except (KeyError, ValueError):
+        return None
+
+    # The picture: one 4-bit TIM2, its 16 colours (RGBA, alpha 0-128) after the pixels.
+    names = im3_names(pal_img.data)
+    if len(names) != 1:
+        return None
+    at = struct.unpack_from("<I", pal_img.data, 0x10 + 0x24)[0]
+    picture = bytearray(pal_img.data)
+    if picture[at:at + 4] != b"TIM2":
+        return None
+    _, clut_size, image_size, header_size, colours, _, _, _, image_type, width, height = \
+        struct.unpack_from("<IIIHHBBBBHH", picture, at + 0x10)
+    if image_type != 4 or colours != 16 or width * height != 2 * image_size:
+        return None
+    pixels_at = at + 0x10 + header_size
+    clut = [tuple(picture[pixels_at + image_size + 4 * i:pixels_at + image_size + 4 * i + 4]) for i in range(16)]
+
+    def pixel(x: int, y: int) -> int:
+        b = picture[pixels_at + (y * width + x) // 2]
+        return b >> 4 if x & 1 else b & 0xF
+
+    def put(x: int, y: int, v: int) -> None:
+        o = pixels_at + (y * width + x) // 2
+        picture[o] = (picture[o] & 0x0F) | (v << 4) if x & 1 else (picture[o] & 0xF0) | v
+
+    def over(top: int, bottom: int) -> int:
+        """The colour nearest to the mark drawn over the letter, as the GS blends them."""
+        ct, at_ = clut[top][0], min(clut[top][3], 128) / 128
+        cb, ab = clut[bottom][0], min(clut[bottom][3], 128) / 128
+        a = at_ + ab * (1 - at_)
+        c = (ct * at_ + cb * ab * (1 - at_)) / a if a else 0
+        def error(i: int) -> float:
+            ci, ai = clut[i][0], min(clut[i][3], 128) / 128
+            return max(abs((c * a + bg * (1 - a)) - (ci * ai + bg * (1 - ai))) for bg in (0, 255))
+        return min(range(16), key=error)
+
+    used: list[bytes] = []
+    for text in texts:
+        for token in caption_tokens(text):
+            if token not in used and token not in glyphs:
+                used.append(token)
+    pair_tokens = [t for t in used if t in pairs and pairs[t][0] > 0]
+    marks = [t for t in used if t in pairs and pairs[t][0] <= 0]
+    blanks = [t for t in used if t not in pairs]
+    # Free cells: those no glyph left in the list draws (the marks of the pairs).
+    drawn = {cell for cell, _ in glyphs.values() if cell < cols * rows} | {pairs[t][1] for t in marks}
+    free = [n for n in range(cols * rows) if n not in drawn]
+    if len(free) < len(pair_tokens):
+        return None
+    original = bytes(picture)
+
+    def source(x: int, y: int) -> int:
+        b = original[pixels_at + (y * width + x) // 2]
+        return b >> 4 if x & 1 else b & 0xF
+
+    added = []
+    for token, cell in zip(pair_tokens, free):
+        letter, mark, advance = pairs[token]
+        wide = max(advance, advance_of.get(letter, advance))
+        shift = int((advance_of.get(letter, advance) - first_of_mark.get(mark, advance)) / 2)
+        lx, ly = ox + cw * (letter % cols), oy + ch * (letter // cols)
+        ax, ay = mx + mw * (mark % cols), my + mh * (mark // cols)
+        tx, ty = ox + cw * (cell % cols), oy + ch * (cell // cols)
+        for y in range(ch):
+            for x in range(cw):
+                b = source(lx + x, ly + y) if x < wide else 0
+                k = x - shift
+                a = source(ax + k, ay + y) if x < wide and 0 <= k < wide and k < mw and y < mh else 0
+                v = (over(a, b) if clut[b][3] else a) if clut[a][3] else b
+                put(tx + x, ty + y, v)
+        added.append((token, cell, wide))
+    added += [(t, pairs[t][1], pairs[t][2]) for t in marks]
+    added += [(t, 0, cw) for t in blanks]
+
+    cfg = list(base_entries) + [CfgEntry(CAPTION_GLYPH, (0, 1, 1), [caption_key(t), cell, wide])
+                                for t, cell, wide in added]
+    image = keep_picture_names(us_img.data, bytes(picture))
+    out = []
+    for e in us:
+        if e is us_cfg:
+            out.append(PacEntry(e.name, cfg_write(cfg), e.raw_header))
+        elif e is us_img:
+            out.append(PacEntry(e.name, image, e.raw_header))
+        else:
+            out.append(e)
+    return pac_write(out)
+
+
 def build_language(us: Disc, pal: Disc, code: str, report: Report,
                    widths: dict[int, int] | None = None) -> Iterator[tuple[str, bytes]]:
     """Every file the US executable asks for in the language that the PAL disc has words for;
@@ -1216,6 +1409,16 @@ def build_language(us: Disc, pal: Disc, code: str, report: Report,
                 yield name, chain
             else:
                 report.kept_us.append(f"{name}:common.img")
+            continue
+        if name == CAPTION_PACK:
+            # No language token either: served all the same, as the Attack Chain's.
+            caption = None
+            if CAPTION_FONT in pal_names:
+                caption = build_caption_pack(us.read(name), pal.read(CAPTION_FONT), caption_texts(pal, code))
+            if caption is not None:
+                yield name, caption
+            else:
+                report.kept_us.append(name)
             continue
         target = to_language(name, code)
         if target == name:

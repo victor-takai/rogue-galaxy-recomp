@@ -5,6 +5,10 @@
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- The place names shown on entering an area, and the Insectron's match
+  caption, no longer stop at their first accent or mark in French, German,
+  Spanish and Italian; run `Install-European.bat` again
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
 
 ## 0.4.0 (pre-release)
 

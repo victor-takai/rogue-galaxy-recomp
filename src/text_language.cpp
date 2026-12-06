@@ -105,6 +105,9 @@ std::atomic<bool> g_chainPictures{false};
 // (european.py's MINIMAP_ICON, in texts built since): a name the game never
 // asks for, read by the minimap's hooks below.
 constexpr const char *kMinimapIcon = "rg\\minimap_icon.tm2";
+// The place names' font with the language's marks (european.py's CAPTION_PACK, in
+// texts built since): without it a name stops at its first mark, as before.
+constexpr const char *kCaptionPack = "map\\caption\\common_caption.pac";
 
 uint32_t readWord(const uint8_t *rdram, uint32_t address)
 {
@@ -303,6 +306,11 @@ Index &textIndex(uint8_t *rdram, R5900Context *ctx)
         std::fprintf(stderr, "[rg] the minimap's shops keep the English S: this text was built before "
                              "the European letters came in (run Install-European.bat again)\n");
     }
+    if (g_text.ok && g_text.files.count(kCaptionPack) == 0u)
+    {
+        std::fprintf(stderr, "[rg] the place names stop at their first accent: this text was built before "
+                             "their marks came in (run Install-European.bat again)\n");
+    }
     return g_text;
 }
 
@@ -497,49 +505,72 @@ constexpr uint32_t kLayoutSlotSize = 1024;
 uint32_t g_layoutBuffers = 0;
 std::atomic<uint32_t> g_layoutNext{0};
 
+// A guest copy of the string at a1 with each tag as its byte, put in a1; nothing
+// when the string has no '<'.
+void accentBytesInA1(uint8_t *rdram, R5900Context *ctx)
+{
+    const uint32_t textAddress = getRegU32(ctx, 5);
+    if (!g_active || textAddress == 0)
+    {
+        return;
+    }
+    const char *text = reinterpret_cast<const char *>(rdram + (textAddress & 0x1FFFFFFFu));
+    const void *end = std::memchr(text, 0, kLayoutSlotSize);
+    if (!end || !std::memchr(text, '<', static_cast<const char *>(end) - text))
+    {
+        return;
+    }
+    if (!g_layoutBuffers)
+    {
+        g_layoutBuffers = g_runtime->guestMalloc(kLayoutSlots * kLayoutSlotSize, 16u);
+    }
+    if (!g_layoutBuffers)
+    {
+        return;
+    }
+    const uint32_t slot = g_layoutBuffers + (g_layoutNext++ % kLayoutSlots) * kLayoutSlotSize;
+    char *out = reinterpret_cast<char *>(rdram + (slot & 0x1FFFFFFFu));
+    size_t n = 0;
+    for (const char *p = text; *p;)
+    {
+        int tag = -1;
+        if (*p == '<')
+        {
+            for (int i = 0; i < kAccentCount; ++i)
+            {
+                const size_t length = std::strlen(kAccentTags[i]);
+                if (std::strncmp(p, kAccentTags[i], length) == 0)
+                {
+                    tag = i;
+                    p += length;
+                    break;
+                }
+            }
+        }
+        out[n++] = tag >= 0 ? static_cast<char>(kAccentFirstByte + static_cast<uint32_t>(tag)) : *p++;
+    }
+    out[n] = '\0';
+    ctx->r[5] = _mm_set_epi64x(0, static_cast<int64_t>(slot));
+}
+
 void uiLayoutStringGlyphs(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     centrePartyLabel(ctx);
-    const uint32_t textAddress = getRegU32(ctx, 5);
-    if (g_active && textAddress != 0)
-    {
-        const char *text = reinterpret_cast<const char *>(rdram + (textAddress & 0x1FFFFFFFu));
-        const void *end = std::memchr(text, 0, kLayoutSlotSize);
-        if (end && std::memchr(text, '<', static_cast<const char *>(end) - text))
-        {
-            if (!g_layoutBuffers)
-            {
-                g_layoutBuffers = g_runtime->guestMalloc(kLayoutSlots * kLayoutSlotSize, 16u);
-            }
-            if (g_layoutBuffers)
-            {
-                const uint32_t slot = g_layoutBuffers + (g_layoutNext++ % kLayoutSlots) * kLayoutSlotSize;
-                char *out = reinterpret_cast<char *>(rdram + (slot & 0x1FFFFFFFu));
-                size_t n = 0;
-                for (const char *p = text; *p;)
-                {
-                    int tag = -1;
-                    if (*p == '<')
-                    {
-                        for (int i = 0; i < kAccentCount; ++i)
-                        {
-                            const size_t length = std::strlen(kAccentTags[i]);
-                            if (std::strncmp(p, kAccentTags[i], length) == 0)
-                            {
-                                tag = i;
-                                p += length;
-                                break;
-                            }
-                        }
-                    }
-                    out[n++] = tag >= 0 ? static_cast<char>(kAccentFirstByte + static_cast<uint32_t>(tag)) : *p++;
-                }
-                out[n] = '\0';
-                ctx->r[5] = _mm_set_epi64x(0, static_cast<int64_t>(slot));
-            }
-        }
-    }
+    accentBytesInA1(rdram, ctx);
     g_originalUiLayout(rdram, ctx, runtime);
+}
+
+// The place names (and the Insectron's "4. Partie") are drawn by CaptionPanelSetText
+// (panel, str) from the caption pack's glyph list, a key of one or two bytes each, and
+// stop at the first character the list lacks. european.py's caption pack lists the
+// language's marks, each tag as its byte; the caption gets the same bytes here.
+constexpr uint32_t kCaptionPanelSetText = 0x0033DFD0u;
+PS2Runtime::RecompiledFunction g_originalCaptionText = nullptr;
+
+void captionPanelSetText(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    accentBytesInA1(rdram, ctx);
+    g_originalCaptionText(rdram, ctx, runtime);
 }
 
 // A text style's font: 0 the names, 1 the messages, 2 the system font (its byte at +1,
@@ -2174,6 +2205,10 @@ void install(PS2Runtime &runtime)
     if (!rg::timing::hookFunction(runtime, kUiLayoutStringGlyphs, &uiLayoutStringGlyphs, g_originalUiLayout))
     {
         std::fprintf(stderr, "[rg] the menus' accent tags stay as they are\n");
+    }
+    if (!rg::timing::hookFunction(runtime, kCaptionPanelSetText, &captionPanelSetText, g_originalCaptionText))
+    {
+        std::fprintf(stderr, "[rg] the place names stop at their first accent\n");
     }
     if (!rg::timing::hookFunction(runtime, kPauseReasonDraw, &pauseReasonDraw, g_originalPauseDraw))
     {
