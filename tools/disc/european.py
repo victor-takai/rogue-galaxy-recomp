@@ -1298,8 +1298,9 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
         return tuple(params[:n]) if params and len(params) >= n else None
 
     # The game reads the PAL picture with the US cfg, and the marks are found here by
-    # the letters' grid: one grid for all (a marks' command PAL leaves out is the
-    # letters'), and the US letters in PAL's cells with PAL's advances.
+    # the letters' grid: one grid for all (a marks' command missing is taken as the
+    # letters'; the PAL disc has all three), and the US letters in PAL's cells with
+    # PAL's advances.
     def letters_grid(source: dict) -> tuple:
         return (op(source, CAPTION_GRID), op(source, CAPTION_CELL), op(source, CAPTION_ORIGIN, 4),
                 op(source, CAPTION_SIZE))
