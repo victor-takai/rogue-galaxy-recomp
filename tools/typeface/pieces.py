@@ -188,9 +188,9 @@ WORDS = [
         ("Save", 0, 14, 86, 20, "type=heroscnmenu grow=0"), ("Teleport", 0, 34, 86, 20, "type=heroscnmenu grow=0"), ("Exchange Points", 86, 14, 86, 20, "type=heroscnmenu grow=0"),
         ("Load", 172, 14, 84, 20, "type=heroscnmenu grow=0"), ("Item Storage", 86, 34, 86, 20, "type=heroscnmenu grow=0"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2")]),
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0"), ("On", 87, 38, 25, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0"), ("High", 12, 56, 36, 19, "shadow edge type=rogue thin=2 set=14.5,15.8,0"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue thin=2"),
-        ("Normal", 4, 74, 52, 18, "shadow edge type=rogue thin=2"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue thin=2"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0"),
-        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0")]),
+        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0"), ("On", 87, 38, 25, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue"),
+        ("Normal", 4, 74, 52, 18, "shadow edge type=rogue"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue set=14.5,15.8,0"),
+        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
         ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.5"), ("Slot 2", 56, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.75")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [

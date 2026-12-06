@@ -1306,39 +1306,39 @@ constexpr TypefaceFont kWord24Font{"Settings", 55, 15, "RogueLettersColumn-Regul
 
 // word 'On' (tp_menu_load_EN.img#2, error 0.25)
 constexpr WordGlyph kWord25Glyphs[] = {{43, 0.000f}, {69, 12.224f}};
-constexpr TypefaceFont kWord25Font{"On", 23, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.8788f, -1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord25Font{"On", 23, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.8788f, 1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
 
 // word 'High' (tp_menu_load_EN.img#2, error 0.23)
 constexpr WordGlyph kWord26Glyphs[] = {{36, 0.000f}, {65, 11.463f}, {63, 16.116f}, {64, 24.793f}};
-constexpr TypefaceFont kWord26Font{"High", 34, 17, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.3222f, -2, 0.7389f, 0.8051f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord26Font{"High", 34, 17, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.3222f, 0, 0.7389f, 0.8051f, 0.0000f, nullptr, 0};
 
 // word 'Low' (tp_menu_load_EN.img#2, error 0.18)
 constexpr WordGlyph kWord27Glyphs[] = {{40, 0.000f}, {70, 7.756f}, {78, 15.950f}};
-constexpr TypefaceFont kWord27Font{"Low", 29, 16, "RogueLetters-Regular.ttf", 14.6387f, 15.3676f, 12.7576f, 0, 0.8739f, 0.9175f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord27Font{"Low", 29, 16, "RogueLetters-Regular.ttf", 14.6387f, 15.3676f, 12.7576f, 2, 0.8739f, 0.9175f, 0.0000f, nullptr, 0};
 
 // word 'Normal' (tp_menu_load_EN.img#2, error 0.36)
 constexpr WordGlyph kWord28Glyphs[] = {{42, 0.000f}, {70, 10.158f}, {73, 17.932f}, {68, 23.944f}, {57, 35.346f}, {150, 43.224f}};
-constexpr TypefaceFont kWord28Font{"Normal", 50, 16, "RogueLetters-Regular.ttf", 13.8897f, 15.5240f, 12.8936f, -1, 0.8292f, 0.9268f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord28Font{"Normal", 50, 16, "RogueLetters-Regular.ttf", 13.8897f, 15.5240f, 12.8936f, 1, 0.8292f, 0.9268f, 0.0000f, nullptr, 0};
 
 // word 'Reversed' (tp_menu_load_EN.img#2, error 0.18)
 constexpr WordGlyph kWord29Glyphs[] = {{45, 0.000f}, {61, 8.434f}, {77, 15.495f}, {61, 22.360f}, {73, 29.421f}, {74, 35.109f}, {61, 41.288f}, {60, 48.349f}};
-constexpr TypefaceFont kWord29Font{"Reversed", 58, 16, "RogueLetters-Regular.ttf", 13.1415f, 15.5256f, 12.7624f, -1, 0.7846f, 0.9269f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord29Font{"Reversed", 58, 16, "RogueLetters-Regular.ttf", 13.1415f, 15.5256f, 12.7624f, 1, 0.7846f, 0.9269f, 0.0000f, nullptr, 0};
 
 // word 'Stereo' (tp_menu_load_EN.img#2, error 0.21)
 constexpr WordGlyph kWord30Glyphs[] = {{46, 0.000f}, {75, 8.965f}, {61, 15.162f}, {73, 24.295f}, {61, 30.725f}, {70, 39.171f}};
-constexpr TypefaceFont kWord30Font{"Stereo", 50, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.8874f, -1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord30Font{"Stereo", 50, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.8874f, 1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
 
 // word 'Mono' (tp_menu_load_EN.img#2, error 0.15)
 constexpr WordGlyph kWord31Glyphs[] = {{41, 0.000f}, {70, 12.781f}, {69, 21.656f}, {70, 30.656f}};
-constexpr TypefaceFont kWord31Font{"Mono", 41, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.8850f, -1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord31Font{"Mono", 41, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.8850f, 1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
 
 // word 'Active' (tp_menu_load_EN.img#2, error 0.21)
 constexpr WordGlyph kWord32Glyphs[] = {{29, 0.000f}, {59, 10.728f}, {75, 18.731f}, {65, 25.234f}, {77, 29.457f}, {61, 37.241f}};
-constexpr TypefaceFont kWord32Font{"Active", 48, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.9007f, -1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord32Font{"Active", 48, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.9007f, 1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
 
 // word 'Off' (tp_menu_load_EN.img#2, error 0.21)
 constexpr WordGlyph kWord33Glyphs[] = {{43, 0.000f}, {62, 10.910f}, {62, 17.910f}};
-constexpr TypefaceFont kWord33Font{"Off", 26, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.7538f, -1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord33Font{"Off", 26, 16, "RogueLetters-Regular.ttf", 14.5000f, 15.8000f, 12.7538f, 1, 0.8657f, 0.9433f, 0.0000f, nullptr, 0};
 
 // word 'FILE' (tp_menu_save_EN.img#1, error 0.15)
 constexpr WordGlyph kWord34Glyphs[] = {{55, 0.000f}, {66, 11.418f}, {72, 16.621f}, {50, 28.038f}};
