@@ -10,11 +10,11 @@ class SdlGpuBackend;
 // The game's Latin letters drawn from a typeface above 1x, instead of its
 // glyphs enlarged: each glyph the renderer is about to draw from the font
 // sheet is redrawn from a free typeface made to look like the console's
-// (thirdparty/fonts: Rogue Letters for the English dialogue and menus, Rogue
-// Letters Names for the English names and Rogue Letters Title for the title
-// screen's words, drawn after the console's own glyphs, Rogue Letters Digits
-// for the numbers, made from Michroma, and Andika for the rest, SIL Open
-// Font License; TeX Gyre Heros for words of the menus' pictures, and Rogue
+// (thirdparty/fonts: Rogue Letters for the dialogue and menus, Rogue
+// Letters Names for the names and Rogue Letters Title for the title
+// screen's words, drawn after the console's own glyphs, the European
+// text's accents with them, and Rogue Letters Digits for the numbers, made
+// from Michroma, SIL Open Font License; TeX Gyre Heros for words of the menus' pictures, and Rogue
 // Letters Column, Factory, Level, Recorder and Story, made from it and from TeX
 // Gyre Termes,
 // GUST Font License), at the internal

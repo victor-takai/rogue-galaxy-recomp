@@ -45,10 +45,6 @@
 extern "C" int stbi_write_png(const char *filename, int w, int h, int comp, const void *data, int stride_in_bytes);
 
 // The typefaces, inside the executable (cmake/embed_file.cmake).
-extern const unsigned char rg_typeface_andika_regular[];
-extern const size_t rg_typeface_andika_regular_size;
-extern const unsigned char rg_typeface_andika_bold[];
-extern const size_t rg_typeface_andika_bold_size;
 extern const unsigned char rg_typeface_rogue_letters_regular[];
 extern const size_t rg_typeface_rogue_letters_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_menu_regular[];
@@ -348,8 +344,6 @@ struct Typeface
     std::vector<unsigned char> loaded;
 };
 Typeface g_typefaces[] = {
-    {"Andika-Regular.ttf", rg_typeface_andika_regular, &rg_typeface_andika_regular_size},
-    {"Andika-Bold.ttf", rg_typeface_andika_bold, &rg_typeface_andika_bold_size},
     {"RogueLetters-Regular.ttf", rg_typeface_rogue_letters_regular, &rg_typeface_rogue_letters_regular_size, true},
     // The menus' own font and the pause screen's lines: Rogue Letters with
     // the menus' t and l (a short level foot, no hook nor tail).
