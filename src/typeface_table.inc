@@ -1570,7 +1570,7 @@ constexpr TypefaceFont kWord90Font{":Continue", 64, 15, "RogueLettersMenu-Regula
 
 // word ':Go back to title' (battle_menu_fix_b_EN.img#0, error 0.22)
 constexpr WordGlyph kWord91Glyphs[] = {{22, 0.000f}, {35, 5.863f}, {70, 14.771f}, {58, 27.232f}, {57, 35.209f}, {59, 43.182f}, {67, 49.871f}, {75, 62.149f}, {70, 68.182f}, {75, 81.149f}, {65, 87.867f}, {75, 93.149f}, {150, 98.913f}, {61, 103.182f}};
-constexpr TypefaceFont kWord91Font{":Go back to title", 110, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8865f, 3, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord91Font{":Go back to title", 110, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8865f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
 // word 'PAUSE' (battle_menu_fix_b_EN.img#0, error 0.27)
 constexpr WordGlyph kWord92Glyphs[] = {{84, 0.000f}, {28, 12.826f}, {109, 26.699f}, {98, 40.573f}, {50, 53.399f}};
@@ -1582,7 +1582,7 @@ constexpr TypefaceFont kWord93Font{"Continue", 59, 15, "RogueLettersMenu-Regular
 
 // word 'Go back to title' (battle_menu_fix_b_EN.img#0, error 0.19)
 constexpr WordGlyph kWord94Glyphs[] = {{35, 0.000f}, {70, 8.744f}, {58, 21.204f}, {57, 29.181f}, {59, 37.155f}, {67, 43.679f}, {75, 55.957f}, {70, 61.990f}, {75, 74.957f}, {65, 81.675f}, {75, 86.957f}, {150, 92.721f}, {61, 96.990f}};
-constexpr TypefaceFont kWord94Font{"Go back to title", 105, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8865f, 2, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord94Font{"Go back to title", 105, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8865f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
 // word 'AP' (battle_menu_fix_b_EN.img#0, error 0.20)
 constexpr WordGlyph kWord95Glyphs[] = {{28, 0.000f}, {84, 8.215f}};
