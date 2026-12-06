@@ -13,6 +13,7 @@
 
 #include "ps2_runtime.h"
 #include "return_hook.h"
+#include "runtime/ee_scheduler.h"
 #include "runtime/gs/gs_backend.h"
 #include "scene_timing.h"
 
@@ -252,6 +253,8 @@ FlipPacedBackend *g_paced = nullptr;
 PS2Runtime::RecompiledFunction g_originalFlip = nullptr;
 PS2Runtime *g_runtime = nullptr;
 std::atomic<uint64_t> g_flips{0u};
+// Those the main thread did (mainThreadFlips).
+std::atomic<uint64_t> g_mainThreadFlips{0u};
 // When the last flip returned, in steady_clock ticks: the native pipeline's
 // note for the present log (lastFlipTime).
 std::atomic<Clock::rep> g_lastFlipAt{0};
@@ -278,9 +281,15 @@ bool presentNative(uint64_t frame)
 #endif
 }
 
-void afterFlip(uint8_t *, R5900Context *, PS2Runtime *, uint32_t)
+// `thread`: the guest thread that called the flip, taken before it, since
+// this may run where no thread is current (return_hook.h).
+void afterFlip(uint8_t *, R5900Context *, PS2Runtime *, uint32_t thread)
 {
     rg::nativefx::endFlip();
+    if (thread == static_cast<uint32_t>(EeScheduler::kMainThreadId))
+    {
+        g_mainThreadFlips.fetch_add(1u, std::memory_order_relaxed);
+    }
     // Under the pipeline the presenting thread shows the frame the Present
     // record closed (graphics.cpp's presentHook, step 7d), not the GS's
     // display: nothing is prepared on the GS queue to pace.
@@ -302,7 +311,8 @@ void flipHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     // Its vsync wait blocks on a fiber and keeps this native frame, but a
     // safe point inside the flip unwinds it: the frame is presented when the
     // flip has really returned (return_hook.h).
-    rg::hooks::callThen(g_originalFlip, rdram, ctx, runtime, &afterFlip, 0u);
+    rg::hooks::callThen(g_originalFlip, rdram, ctx, runtime, &afterFlip,
+                        static_cast<uint32_t>(runtime->eeScheduler().currentThreadId()));
 }
 
 } // namespace
@@ -343,6 +353,11 @@ uint64_t guestFlips()
     // Acquire: a caller that sees a flip's count then sees its time in
     // lastFlipTime() (or a later flip's), on any CPU.
     return g_flips.load(std::memory_order_acquire);
+}
+
+uint64_t mainThreadFlips()
+{
+    return g_mainThreadFlips.load(std::memory_order_relaxed);
 }
 
 std::chrono::steady_clock::time_point lastFlipTime()
