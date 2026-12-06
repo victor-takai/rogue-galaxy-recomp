@@ -241,6 +241,8 @@ constexpr int32_t kNoticeInset = 12;
 constexpr int32_t kCommandWidth[4] = {116, 126, 122, 116};
 constexpr int32_t kCommandWidthUs = 116;
 constexpr int32_t kPanelWider[4] = {0, 10, 0, 0};
+static_assert(kPanelWider[0] % 2 == 0 && kPanelWider[1] % 2 == 0 && kPanelWider[2] % 2 == 0 && kPanelWider[3] % 2 == 0,
+              "the title stays centred by moving it half the panel's extra width");
 
 // InsectCmdMenuLayout: the frame and its rows through InsectBattleMenu-
 // FrameLayoutMaybe (t2 -1: the default width, 116; the PAL one takes it from
@@ -300,13 +302,20 @@ constexpr int32_t kRowWidthUs = 188;
 // English box is 8 narrower than the US one), the backdrop's and the bars' from
 // 0x477168 and 0x477178 (German 10 wider), and centres the name in its box.
 // Over the US layout German gets the 10 more and the name 5 further right; the
-// other languages keep the US panel. At these calls s2 holds the state.
+// other languages keep the US panel. At these calls s2 holds the state. Each
+// piece checks the US value it changes (the name only its call and widget:
+// its x follows the name's length), so the panel moves as one only on the US
+// layout, the one measured. The name stays centred the US way, by its count of
+// letters; the PAL one centres it by its drawn width.
 constexpr uint32_t kNameBoxReturn = 0x00501DCCu;
 constexpr uint32_t kPiecesFrameReturn = 0x00501DF0u;
 constexpr uint32_t kNamePosReturn = 0x00501F10u;
 constexpr int32_t kNameBoxUs = 168;
 constexpr int32_t kPiecesFrameUs = 160;
 constexpr int32_t kOpponentWider[4] = {0, 10, 0, 0};
+static_assert(kOpponentWider[0] % 2 == 0 && kOpponentWider[1] % 2 == 0 && kOpponentWider[2] % 2 == 0 &&
+                  kOpponentWider[3] % 2 == 0,
+              "the name stays centred by moving it half the box's extra width");
 constexpr uint32_t kNameBox = 0x7535u;
 constexpr uint32_t kBackdrop = 0x7537u;
 constexpr int32_t kBackdropUs = 152;
