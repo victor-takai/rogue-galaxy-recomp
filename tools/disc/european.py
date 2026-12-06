@@ -1205,6 +1205,7 @@ CAPTION_FONT = "map\\caption\\common_caption_eur.pac"  # PAL: one for its five l
 CAPTION_TABLES = re.compile(r"rc\\param\\planet\\\w+_2_([a-z]{2})\.pac$")
 CAPTION_RECORD = 4           # [id, text, picture, size]: a caption of a planet's table
 CAPTION_MESSAGE = rb"@800"   # MsgGetTextByIndex(0x2D), a caption in the menus' messages
+CAPTION_SIZE = 101           # [width, height]: the picture's
 CAPTION_GLYPH = 102          # [key, cell, advance]
 CAPTION_GRID = 110           # [columns, rows]
 CAPTION_CELL = 112           # [width, height]
@@ -1237,12 +1238,12 @@ def caption_texts(pal: Disc, code: str) -> list[bytes]:
     return texts
 
 
-def caption_tokens(text: bytes) -> list[bytes]:
-    """A caption's characters, a tag of ACCENT_TAGS as one."""
+def caption_tokens(text: bytes, keys: list[bytes] = ()) -> list[bytes]:
+    """A caption's characters: a tag of ACCENT_TAGS as one, and a glyph key of more
+    than one byte (keys) as one, as CaptionPanelSetText matches it."""
     out, i = [], 0
     while i < len(text):
-        for tag in ACCENT_TAGS:
-            t = tag.encode("ascii")
+        for t in [tag.encode("ascii") for tag in ACCENT_TAGS] + list(keys):
             if text.startswith(t, i):
                 out.append(t)
                 i += len(t)
@@ -1264,8 +1265,8 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
     mark's, both as wide as the larger of the pair's advance and the letter's; the
     mark moved by half of the letter's advance less that of the first pair with
     that mark, rounded to zero; a mark with no letter (cell 0) is its own cell; a
-    character with no glyph takes a cell's width and draws nothing. None when a
-    pack is not as expected."""
+    character with no glyph draws nothing and adds no width (0x344A20 skips the
+    cell width given to a glyph with none). None when a pack is not as expected."""
     us = pac_read(us_pack)
     pal = {e.name.lower(): e for e in pac_read(pal_pack)}
     pal_cfg = pal.get("common_caption_eur.cfg.bin")
@@ -1292,20 +1293,26 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
         first_of_mark.setdefault(p[2], p[3])
     advance_of = {cell: advance for cell, advance in glyphs.values()}
 
-    def op(source: dict, ident: int) -> tuple | None:
+    def op(source: dict, ident: int, n: int = 2) -> tuple | None:
         params = source.get(ident)
-        return tuple(params[:2]) if params and len(params) >= 2 else None
+        return tuple(params[:n]) if params and len(params) >= n else None
 
-    # The game finds a cell of the PAL picture by the US grid, and the marks are found
-    # here by the letters' grid: one grid for all, and the US letters in PAL's cells.
-    grid = (op(ops, CAPTION_GRID), op(ops, CAPTION_CELL), op(ops, CAPTION_ORIGIN))
-    if None in grid or grid != (op(us_ops, CAPTION_GRID), op(us_ops, CAPTION_CELL), op(us_ops, CAPTION_ORIGIN)):
+    # The game reads the PAL picture with the US cfg, and the marks are found here by
+    # the letters' grid: one grid for all (a marks' command PAL leaves out is the
+    # letters'), and the US letters in PAL's cells with PAL's advances.
+    def letters_grid(source: dict) -> tuple:
+        return (op(source, CAPTION_GRID), op(source, CAPTION_CELL), op(source, CAPTION_ORIGIN, 4),
+                op(source, CAPTION_SIZE))
+
+    grid = letters_grid(ops)
+    if None in grid or grid != letters_grid(us_ops):
         return None
-    if (op(ops, CAPTION_MARK_GRID), op(ops, CAPTION_MARK_CELL), op(ops, CAPTION_MARK_ORIGIN)) not in (grid, (None,) * 3):
+    marks_grid = (op(ops, CAPTION_MARK_GRID), op(ops, CAPTION_MARK_CELL), op(ops, CAPTION_MARK_ORIGIN, 4))
+    if any(m is not None and m != g for m, g in zip(marks_grid, grid)):
         return None
-    if any(glyphs.get(key, (None,))[0] != cell for key, (cell, _) in us_glyphs.items()):
+    if any(glyphs.get(key) != value for key, value in us_glyphs.items()):
         return None
-    (cols, rows), (cw, ch), (ox, oy) = grid
+    (cols, rows), (cw, ch), (ox, oy, _, _), picture_size = grid
 
     # The picture: one 4-bit TIM2, its 16 colours (RGBA, alpha 0-128) after the pixels.
     names = im3_names(pal_img.data)
@@ -1317,7 +1324,7 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
         return None
     _, clut_size, image_size, header_size, colours, _, _, _, image_type, width, height = \
         struct.unpack_from("<IIIHHBBBBHH", picture, at + 0x10)
-    if image_type != 4 or colours != 16 or width * height != 2 * image_size:
+    if image_type != 4 or colours != 16 or width * height != 2 * image_size or (width, height) != picture_size:
         return None
     pixels_at = at + 0x10 + header_size
     clut = [tuple(picture[pixels_at + image_size + 4 * i:pixels_at + image_size + 4 * i + 4]) for i in range(16)]
@@ -1346,8 +1353,9 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
         return min(range(16), key=error)
 
     used: list[bytes] = []
+    long_keys = [key for key in glyphs if len(key) > 1]
     for text in texts:
-        for token in caption_tokens(text):
+        for token in caption_tokens(text, long_keys):
             if token not in used and token not in us_glyphs:
                 used.append(token)
     extra = [t for t in used if t in glyphs]  # a PAL glyph the US list lacks
@@ -1383,7 +1391,7 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
         added.append((token, cell, wide))
     added += [(t, glyphs[t][0], glyphs[t][1]) for t in extra]
     added += [(t, pairs[t][1], pairs[t][2]) for t in marks]
-    added += [(t, 0, cw) for t in blanks]
+    added += [(t, 0, 0) for t in blanks]
 
     cfg = list(base_entries) + [CfgEntry(CAPTION_GLYPH, (0, 1, 1), [caption_key(t), cell, wide])
                                 for t, cell, wide in added]
