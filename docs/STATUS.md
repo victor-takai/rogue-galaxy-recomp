@@ -98,7 +98,7 @@ Windows, `install.sh` on Linux and the Steam Deck;
   [FINDING-THINGS.md](FINDING-THINGS.md).
 - The log below is in two runs. From phase 2 to "Save anywhere and Sharp
   letters taken out" it runs forward, 2026-10-16 to 2026-10-30, and a few
-  later entries (to 2026-12-04) follow at its end. From "A launcher without
+  later entries (to 2026-12-05) follow at its end. From "A launcher without
   the terminal" to "Throughput, round one" it runs backward, 2026-10-23 to
   2026-10-18.
   Later work, from the native VU1 and GS pull requests (2026-10-30) on, is
@@ -257,9 +257,9 @@ the runtime's callback stacks between that and the main stack, and moves the
 runtime's own small heap to 0x00080000..0x00100000 (EE kernel space, unused
 here). (Since patch 0045 the runtime's heap ends at 0x000CF000, and its
 fixed pools sit above it, up to the ELF; see "The freeze after the
-Mother's first form", 2026-12-04.) If more than 20 callback stacks are
-ever needed they would grow into the game heap; the executable reports it
-on exit.
+Mother's first form", 2026-12-04.) Since patch 0047 the callback stacks
+stay above 0x01F80000 ("The runtime's callback stacks kept per thread",
+2026-12-05).
 
 **First boot.** CRT and all 233 constructors run; the IOP is rebooted and
 the game's IRX modules load (CDVDSTM, the sk sound kit, PCMPLAY, ...); the CD
@@ -2097,6 +2097,25 @@ addresses of another game (0x1717BC, 0x171800 on, 0x171904), here inside
 the game's code (0x1717BC held an instruction); nothing was seen to break.
 The research and the test hooks: `build/research/mother-freeze/`.
 
+**The runtime's callback stacks kept per thread (2026-12-05).** The
+runtime runs guest callbacks (interrupt handlers, alarms, RPC end
+functions, movie stream callbacks) on 16 KB stacks it carves down from
+0x01FD0000; 20 fit above the game heap's end at 0x01F80000. It kept each
+one per thread and depth until the thread was deleted: every long-lived
+thread that ever took a callback held one per depth it had reached, and
+the threads the game starts and deletes around loads added theirs on top.
+With the battle bench's save, a load, a battle, "Go back to title" and the
+same again took 8 stacks after the first load, 10 after the first return
+and 11 after the second; a player's log on issue #53 had reached
+0x01F70000, 24 stacks, into the top of the heap the game uses (the entry
+above). Patch 0047 gives a stack back when its callback returns or its
+thread goes dormant, and callbacks that run one after another share one;
+the same path now takes 2. `main.cpp` sets the pool's floor at 0x01F80000,
+so the stacks can no longer reach the heap: needing more than 20 at once,
+the runtime would stop with "EE invocation stack space exhausted".
+The standard walk's frame is byte-identical. The runs:
+`build/research/callback-stacks/`.
+
 **A launcher without the terminal (2026-10-23).** The user asked for
 RogueGalaxy.bat not to open a terminal. A batch file always opens one, and
 this one stays the whole game, waiting to keep the log and show an error.
@@ -2817,9 +2836,6 @@ it; the user's play profile is the better read.
 - What lost the device (`VK_ERROR_DEVICE_LOST`) once at the
   Story-to-cutscene transition (phase 5, "A VIF1-thread race").
 - What made a load take 30 s on 2026-10-19 ("The freezes' cause").
-- Whether the runtime's callback stacks, which once reached 0x01F74000
-  (23 of them), can grow far enough into the top of the game heap to break
-  a load (2026-12-04 entry).
 - Whether the runtime's `sceMpegCreate`, which writes to fixed addresses of
   another game (0x1717BC, 0x171800 on, 0x171904), breaks anything here:
   those addresses are in this game's code (2026-12-04 entry).

@@ -88,9 +88,12 @@ namespace
 // The heap end cannot go lower: at 0x01F50000 the game's big memalign
 // failed again and the boot died with every file path empty (2026-10-19).
 // The game does use the top of its heap (the scene after Mother's first
-// form loads motions up to 0x01F11AA0). The callback stacks once reached 0x01F74000
-// (23 stacks, a return to the title), into the heap, which is the same
-// risk; today that is only reported at exit (run's last check).
+// form loads motions up to 0x01F11AA0). The callback stacks once went down
+// to 0x01F70000 (24 stacks, after a return to the title): the runtime kept
+// one per thread and depth until the thread was deleted. Patch 0047 gives
+// each back when its callback returns, and the floor set below keeps them
+// out of the heap: needing more than 20 at once, the runtime would stop
+// with "EE invocation stack space exhausted" instead.
 constexpr uint32_t kMainStackBottom = 0x01FD0000u;
 constexpr uint32_t kGuestHeapEnd = 0x01F80000u;
 constexpr uint32_t kRuntimeHeapBase = 0x00080000u;
@@ -105,6 +108,7 @@ bool configureMemory(PS2Runtime &runtime)
         std::fprintf(stderr, "[rg] could not reserve the main stack area\n");
         return false;
     }
+    runtime.setAsyncCallbackStackFloor(kGuestHeapEnd);
     runtime.setGuestHeapCeiling(kGuestHeapEnd);
     runtime.configureGuestHeap(kRuntimeHeapBase, kRuntimeHeapEnd);
     return true;
@@ -234,11 +238,12 @@ int run(int argc, char **argv)
 
     std::printf("[rg] runtime stopped after %u overlay load(s), resident: %s\n",
                 rg::overlay::loadCount(), rg::overlay::residentName());
-    if (runtime.asyncCallbackStackTop() < kGuestHeapEnd)
-    {
-        std::fprintf(stderr, "[rg] runtime callback stacks grew into the game heap (down to 0x%08X)\n",
-                     runtime.asyncCallbackStackTop());
-    }
+    // The most callback stacks in use at once (the pool's lowest point; the
+    // floor keeps it between kGuestHeapEnd and the main stack), for a
+    // player's log.
+    std::printf("[rg] runtime callback stacks: at most %u of %u in use at once\n",
+                (kMainStackBottom - runtime.asyncCallbackStackTop()) / 0x4000u,
+                (kMainStackBottom - kGuestHeapEnd) / 0x4000u);
     return 0;
 }
 
