@@ -10,6 +10,8 @@
   Spanish and Italian; run `Install-European.bat` again (on Linux,
   `python3 setup.py extract-european --iso FILE`)
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- `Update.bat` no longer runs a copy of itself from the temp folder
+  ([#114](https://github.com/victor-takai/rogue-galaxy-recomp/issues/114)).
 
 ## 0.4.0 (pre-release)
 
