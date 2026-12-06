@@ -105,7 +105,11 @@ EXTRA_WIDE = {"normal": 1.08, "system": 1.18, "normal_eur": 1.08, "system_eur": 
 # the user saw and took in the command menu (2026-12-01); fitted again after
 # its m, u and r were redrawn, it came out smaller and a step heavier,
 # farther from the console's.
-HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.1838, 19.1843, 17.0, 2)}
+# The European set's letters are lower, as the European pages' are: the
+# US fit with the ratios of the two sets' free fits (across 12.857/12.791,
+# down 17.764/19.184); with the US one as it was, they stood taller than
+# the console's (0.28 against 0.21, 2026-12-06).
+HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.2515, 17.7637, 17.0, 2)}
 
 
 def blurred_error(img, o) -> float:
