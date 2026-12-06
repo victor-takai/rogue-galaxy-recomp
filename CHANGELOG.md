@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Insectron opponent's panel, shown before a ranking fight, is wider in
+  German
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+
 ## 0.4.0 (pre-release)
 
 Linux and the Steam Deck (experimental), an FSR 1 filter, new battle

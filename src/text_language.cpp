@@ -2253,9 +2253,9 @@ void install(PS2Runtime &runtime)
     {
         std::fprintf(stderr, "[rg] the name entry keeps the US command column\n");
     }
-    // Last: three of its hooks wrap ones above (UiLayoutWindowFrame and
-    // UiSetSpriteW, the cage's; UiMoveWidgetUniform, the name entry's), as the
-    // original they call.
+    // Last: four of its hooks wrap ones above (UiLayoutWindowFrame and
+    // UiSetSpriteW, the cage's; UiMoveWidgetUniform, the name entry's;
+    // UiSetTextPos, the Seventh Mystery's result), as the original they call.
     installInsectronLayouts(runtime);
 }
 
