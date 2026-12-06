@@ -3342,6 +3342,47 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
     const bool menuLetter = known && (kPieceFonts[piece->set] == &kMenuFont || kPieceFonts[piece->set] == &kMenuEurFont);
     const bool coloured = known && pieceColours(request.full, request.width, request.height, colours, false,
                                                 menuLetter ? 0.9f : 0.65f);
+    uint32_t menuLit = 0u;
+    if (coloured && menuLetter)
+    {
+        // One colour for every letter and row of a palette: the lightest any
+        // of its letters has shown. A letter's own lit colour depends on how
+        // its stems fall on the texels (196 to 212 in one word, the i's dot
+        // greyer: "o branco é até diferente", the user, 2026-12-06). When a
+        // letter raises it, the regions are asked again, so the letters
+        // already drawn in the palette take it too.
+        static std::mutex litMutex;
+        static std::unordered_map<uint64_t, uint32_t> lit;
+        const auto light = [](uint32_t c) { return 3u * (c & 0xFFu) + 6u * (c >> 8u & 0xFFu) + (c >> 16u & 0xFFu); };
+        uint32_t mine = 0u;
+        for (uint32_t y = 0; y < std::min<uint32_t>(request.height, kPieceRows); ++y)
+        {
+            const uint32_t c = uint32_t(colours.rows[y][0]) | uint32_t(colours.rows[y][1]) << 8u |
+                               uint32_t(colours.rows[y][2]) << 16u;
+            mine = light(c) > light(mine) ? c : mine;
+        }
+        bool raised = false;
+        {
+            std::lock_guard<std::mutex> lock(litMutex);
+            const auto [it, fresh] = lit.try_emplace(request.clut, mine);
+            if (!fresh && light(mine) > light(it->second))
+            {
+                it->second = mine;
+                raised = true;
+            }
+            menuLit = it->second;
+        }
+        for (uint32_t y = 0; y < kPieceRows; ++y)
+        {
+            colours.rows[y][0] = static_cast<uint8_t>(menuLit);
+            colours.rows[y][1] = static_cast<uint8_t>(menuLit >> 8u);
+            colours.rows[y][2] = static_cast<uint8_t>(menuLit >> 16u);
+        }
+        if (raised)
+        {
+            rg::texturePack::refresh();
+        }
+    }
     if (coloured && kPieceFonts[piece->set] == &kRegisteredFont)
     {
         // The registered sign is one flat colour: its strokes are a texel
@@ -3397,6 +3438,7 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
     uint64_t key = hash;
     key ^= uint64_t(request.scale) << 3u | 0x100u | uint64_t(shape) << 40u;
     key *= 0x100000001b3ull;
+    key ^= uint64_t(menuLit) * 0x9E3779B97F4A7C15ull; // a menu letter's picture is of its palette's colour
     Job job{key, kPieceFonts[piece->set], piece->glyph, Ink{piece->inkLeft, piece->inkRight, piece->inkBottom},
             request.scale, false, Version::Glyph, {0u, 0u, 0u}};
     job.shapeStep = shape;
