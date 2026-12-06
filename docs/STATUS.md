@@ -98,7 +98,7 @@ Windows, `install.sh` on Linux and the Steam Deck;
   [FINDING-THINGS.md](FINDING-THINGS.md).
 - The log below is in two runs. From phase 2 to "Save anywhere and Sharp
   letters taken out" it runs forward, 2026-10-16 to 2026-10-30, and a few
-  later entries (to 2026-12-05) follow at its end. From "A launcher without
+  later entries (to 2026-12-06) follow at its end. From "A launcher without
   the terminal" to "Throughput, round one" it runs backward, 2026-10-23 to
   2026-10-18.
   Later work, from the native VU1 and GS pull requests (2026-10-30) on, is
@@ -112,8 +112,9 @@ Windows, `install.sh` on Linux and the Steam Deck;
   ([BUILDING.md](BUILDING.md#linux-and-steam-deck)) and the framework
   patches ([patches/README.md](../patches/README.md)). The later entries at
   the forward run's end are Fast Revelation Flow's removal with the
-  multipliers, the title screen's hang and the freeze after Mother's first
-  form.
+  multipliers, the title screen's hang, the freeze after Mother's first
+  form, and two things in the runtime found while fixing it: the callback
+  stacks and the MPEG stubs' fixed addresses.
 
 ## Phase 1 in short
 
@@ -2095,6 +2096,7 @@ past 0x01F80000 into the same top of the heap (23 once, 0x01F74000, which
 only warns), and the runtime's `sceMpegCreate`, which writes to fixed
 addresses of another game (0x1717BC, 0x171800 on, 0x171904), here inside
 the game's code (0x1717BC held an instruction); nothing was seen to break.
+Both were fixed since (the two entries below).
 The research and the test hooks: `build/research/mother-freeze/`.
 
 **The runtime's callback stacks kept per thread (2026-12-05).** The
@@ -2115,6 +2117,34 @@ so the stacks can no longer reach the heap: needing more than 20 at once,
 the runtime would stop with "EE invocation stack space exhausted".
 The standard walk's frame is byte-identical. The runs:
 `build/research/callback-stacks/`.
+
+**The MPEG stubs' fixed addresses (2026-12-06).** The runtime's MPEG
+stubs used fixed addresses from another game's copy of libmpeg:
+`sceMpegCreate` wrote the decoder's address to 0x1717BC and nine words
+from 0x171800, `sceMpegReset` zeroed 0x171904, `sceMpegClearRefBuff` read
+the words at 0x171800 as pointers and zeroed a word behind each, and
+`sceMpegCreate` put two of that game's functions (0x1209F8, 0x120A08) in
+the decoder's callback slots. Here the addresses are inside
+`ModelApplyMotionBlend`'s code and the functions inside `PatchIsNeeded`.
+Nothing broke because nothing reads them: the code is recompiled; the
+game calls `sceMpegClearRefBuff` only from its own `sceMpegCreate`, which
+the stub replaces; and only the game's decoder, which the runtime's
+replaces, calls those callbacks (this game's library keeps them at +0x24
+and +0x30, the stub wrote +0x1C and +0x24). Patch 0048 takes the addresses
+out: `sceMpegCreate`, `sceMpegReset` and `sceMpegClearRefBuff` write only
+the mpeg struct and its work buffer, and `sceMpegClearRefBuff` does
+nothing but succeed. Its review added two things from the game's own
+functions: `sceMpegCreate` clears the whole work buffer first (the game
+passes 0xFE800 bytes; never below 0x00100000, where a null pointer would
+wipe the runtime's own memory), so every callback slot starts empty in
+either layout, and `sceMpegReset` returns 1. The IPU stub, `sceIpuInit`,
+still reads two tables and calls a function at fixed addresses of the
+same game (0x1721E0, 0x172230, 0x126428, here also in the game's code);
+it never runs here, since its one caller is the game's `sceMpegInit`,
+which the runtime replaces. The opening movie's 861 frames hash the same
+before and after; the code guard of issue #103 saw the game's code
+written during it before (at 0x1717BC) and not after; the standard walk's
+frame is byte-identical. The runs: `build/research/mpeg-fixed-addresses/`.
 
 **A launcher without the terminal (2026-10-23).** The user asked for
 RogueGalaxy.bat not to open a terminal. A batch file always opens one, and
@@ -2836,9 +2866,6 @@ it; the user's play profile is the better read.
 - What lost the device (`VK_ERROR_DEVICE_LOST`) once at the
   Story-to-cutscene transition (phase 5, "A VIF1-thread race").
 - What made a load take 30 s on 2026-10-19 ("The freezes' cause").
-- Whether the runtime's `sceMpegCreate`, which writes to fixed addresses of
-  another game (0x1717BC, 0x171800 on, 0x171904), breaks anything here:
-  those addresses are in this game's code (2026-12-04 entry).
 - Why the allies kept attacking in a one-member Challenge after Step Back
   was chosen during the battle
   ([#101](https://github.com/victor-takai/rogue-galaxy-recomp/issues/101));
