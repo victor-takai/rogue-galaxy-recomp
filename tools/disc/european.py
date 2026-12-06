@@ -1212,6 +1212,7 @@ CAPTION_ORIGIN = 114         # [x, y, width, height]: the grid's place in the pi
 CAPTION_PAIR = 119           # PAL: [key, letter's cell, mark's cell, advance]
 CAPTION_MARK_ORIGIN = 117    # PAL: the marks' grid, [x, y, width, height]
 CAPTION_MARK_CELL = 118      # PAL: [width, height]
+CAPTION_MARK_GRID = 120      # PAL: [columns, rows]
 
 
 def caption_texts(pal: Disc, code: str) -> list[bytes]:
@@ -1277,22 +1278,34 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
     if not entries or not base_entries:
         return None
     ops = {e.ident: e.params for e in entries}
-    glyph_ops = [e.params for e in entries if e.ident == CAPTION_GLYPH and len(e.params) >= 3]
+    us_ops = {e.ident: e.params for e in base_entries}
+
+    def glyph_list(source: list[CfgEntry]) -> dict:
+        return {e.params[0]: (e.params[1], e.params[2])
+                for e in source if e.ident == CAPTION_GLYPH and len(e.params) >= 3}
+
+    glyphs, us_glyphs = glyph_list(entries), glyph_list(base_entries)
     pair_ops = [e.params for e in entries if e.ident == CAPTION_PAIR and len(e.params) >= 4]
-    glyphs = {p[0]: (p[1], p[2]) for p in glyph_ops}
     pairs = {p[0]: tuple(p[1:4]) for p in pair_ops}
     first_of_mark: dict[int, int] = {}
     for p in pair_ops:
         first_of_mark.setdefault(p[2], p[3])
     advance_of = {cell: advance for cell, advance in glyphs.values()}
-    try:
-        cols, rows = ops[CAPTION_GRID][:2]
-        cw, ch = ops[CAPTION_CELL][:2]
-        ox, oy = ops[CAPTION_ORIGIN][:2]
-        mx, my = ops.get(CAPTION_MARK_ORIGIN, (ox, oy))[:2]
-        mw, mh = ops.get(CAPTION_MARK_CELL, (cw, ch))[:2]
-    except (KeyError, ValueError):
+
+    def op(source: dict, ident: int) -> tuple | None:
+        params = source.get(ident)
+        return tuple(params[:2]) if params and len(params) >= 2 else None
+
+    # The game finds a cell of the PAL picture by the US grid, and the marks are found
+    # here by the letters' grid: one grid for all, and the US letters in PAL's cells.
+    grid = (op(ops, CAPTION_GRID), op(ops, CAPTION_CELL), op(ops, CAPTION_ORIGIN))
+    if None in grid or grid != (op(us_ops, CAPTION_GRID), op(us_ops, CAPTION_CELL), op(us_ops, CAPTION_ORIGIN)):
         return None
+    if (op(ops, CAPTION_MARK_GRID), op(ops, CAPTION_MARK_CELL), op(ops, CAPTION_MARK_ORIGIN)) not in (grid, (None,) * 3):
+        return None
+    if any(glyphs.get(key, (None,))[0] != cell for key, (cell, _) in us_glyphs.items()):
+        return None
+    (cols, rows), (cw, ch), (ox, oy) = grid
 
     # The picture: one 4-bit TIM2, its 16 colours (RGBA, alpha 0-128) after the pixels.
     names = im3_names(pal_img.data)
@@ -1317,25 +1330,30 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
         o = pixels_at + (y * width + x) // 2
         picture[o] = (picture[o] & 0x0F) | (v << 4) if x & 1 else (picture[o] & 0xF0) | v
 
+    def alpha(i: int) -> float:
+        return min(clut[i][3], 128) / 128
+
     def over(top: int, bottom: int) -> int:
         """The colour nearest to the mark drawn over the letter, as the GS blends them."""
-        ct, at_ = clut[top][0], min(clut[top][3], 128) / 128
-        cb, ab = clut[bottom][0], min(clut[bottom][3], 128) / 128
+        at_, ab = alpha(top), alpha(bottom)
         a = at_ + ab * (1 - at_)
-        c = (ct * at_ + cb * ab * (1 - at_)) / a if a else 0
+        c = [(clut[top][k] * at_ + clut[bottom][k] * ab * (1 - at_)) / a if a else 0 for k in range(3)]
+
         def error(i: int) -> float:
-            ci, ai = clut[i][0], min(clut[i][3], 128) / 128
-            return max(abs((c * a + bg * (1 - a)) - (ci * ai + bg * (1 - ai))) for bg in (0, 255))
+            ai = alpha(i)
+            return max(abs((c[k] * a + bg * (1 - a)) - (clut[i][k] * ai + bg * (1 - ai)))
+                       for k in range(3) for bg in (0, 255))
         return min(range(16), key=error)
 
     used: list[bytes] = []
     for text in texts:
         for token in caption_tokens(text):
-            if token not in used and token not in glyphs:
+            if token not in used and token not in us_glyphs:
                 used.append(token)
-    pair_tokens = [t for t in used if t in pairs and pairs[t][0] > 0]
-    marks = [t for t in used if t in pairs and pairs[t][0] <= 0]
-    blanks = [t for t in used if t not in pairs]
+    extra = [t for t in used if t in glyphs]  # a PAL glyph the US list lacks
+    pair_tokens = [t for t in used if t not in glyphs and t in pairs and pairs[t][0] > 0]
+    marks = [t for t in used if t not in glyphs and t in pairs and pairs[t][0] <= 0]
+    blanks = [t for t in used if t not in glyphs and t not in pairs]
     # Free cells: those no glyph left in the list draws (the marks of the pairs).
     drawn = {cell for cell, _ in glyphs.values() if cell < cols * rows} | {pairs[t][1] for t in marks}
     free = [n for n in range(cols * rows) if n not in drawn]
@@ -1353,16 +1371,17 @@ def build_caption_pack(us_pack: bytes, pal_pack: bytes, texts: list[bytes]) -> b
         wide = max(advance, advance_of.get(letter, advance))
         shift = int((advance_of.get(letter, advance) - first_of_mark.get(mark, advance)) / 2)
         lx, ly = ox + cw * (letter % cols), oy + ch * (letter // cols)
-        ax, ay = mx + mw * (mark % cols), my + mh * (mark // cols)
+        ax, ay = ox + cw * (mark % cols), oy + ch * (mark // cols)
         tx, ty = ox + cw * (cell % cols), oy + ch * (cell // cols)
         for y in range(ch):
             for x in range(cw):
                 b = source(lx + x, ly + y) if x < wide else 0
                 k = x - shift
-                a = source(ax + k, ay + y) if x < wide and 0 <= k < wide and k < mw and y < mh else 0
+                a = source(ax + k, ay + y) if x < wide and 0 <= k < min(wide, cw) else 0
                 v = (over(a, b) if clut[b][3] else a) if clut[a][3] else b
                 put(tx + x, ty + y, v)
         added.append((token, cell, wide))
+    added += [(t, glyphs[t][0], glyphs[t][1]) for t in extra]
     added += [(t, pairs[t][1], pairs[t][2]) for t in marks]
     added += [(t, 0, cw) for t in blanks]
 

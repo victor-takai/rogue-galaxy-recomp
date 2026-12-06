@@ -7,7 +7,8 @@
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
 - The place names shown on entering an area, and the Insectron's match
   caption, no longer stop at their first accent or mark in French, German,
-  Spanish and Italian; run `Install-European.bat` again
+  Spanish and Italian; run `Install-European.bat` again (on Linux,
+  `python3 setup.py extract-european --iso FILE`)
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
 
 ## 0.4.0 (pre-release)

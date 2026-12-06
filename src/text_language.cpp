@@ -505,6 +505,25 @@ constexpr uint32_t kLayoutSlotSize = 1024;
 uint32_t g_layoutBuffers = 0;
 std::atomic<uint32_t> g_layoutNext{0};
 
+// The index in kAccentTags of the tag at p (its length in *length), or -1.
+int accentTagAt(const char *p, size_t *length)
+{
+    if (*p != '<')
+    {
+        return -1;
+    }
+    for (int i = 0; i < kAccentCount; ++i)
+    {
+        const size_t n = std::strlen(kAccentTags[i]);
+        if (std::strncmp(p, kAccentTags[i], n) == 0)
+        {
+            *length = n;
+            return i;
+        }
+    }
+    return -1;
+}
+
 // A guest copy of the string at a1 with each tag as its byte, put in a1; nothing
 // when the string has no '<'.
 void accentBytesInA1(uint8_t *rdram, R5900Context *ctx)
@@ -533,20 +552,9 @@ void accentBytesInA1(uint8_t *rdram, R5900Context *ctx)
     size_t n = 0;
     for (const char *p = text; *p;)
     {
-        int tag = -1;
-        if (*p == '<')
-        {
-            for (int i = 0; i < kAccentCount; ++i)
-            {
-                const size_t length = std::strlen(kAccentTags[i]);
-                if (std::strncmp(p, kAccentTags[i], length) == 0)
-                {
-                    tag = i;
-                    p += length;
-                    break;
-                }
-            }
-        }
+        size_t length = 0;
+        const int tag = accentTagAt(p, &length);
+        p += tag >= 0 ? length : 0;
         out[n++] = tag >= 0 ? static_cast<char>(kAccentFirstByte + static_cast<uint32_t>(tag)) : *p++;
     }
     out[n] = '\0';
@@ -571,6 +579,35 @@ void captionPanelSetText(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     accentBytesInA1(rdram, ctx);
     g_originalCaptionText(rdram, ctx, runtime);
+}
+
+// MapCaptionLoadStep chooses the caption's glyph spacing from strlen of its text, before
+// CaptionPanelSetText (under 20: 0, under 30: 2, else 4), so each tag would count in full
+// and squeeze a name with accents: here the length counts a tag as the one glyph it is.
+// The spacing is kept in the caption manager (+0x3C) and given to the panel again by
+// MapCaptionUpdate, hence this setter. s0 there is the caption record, its text at +4.
+constexpr uint32_t kMapCaptionSetGlyphSpacing = 0x0033F140u;
+constexpr uint32_t kCaptionSpacingReturn = 0x0033F8C8u; // MapCaptionLoadStep+0x1C8
+PS2Runtime::RecompiledFunction g_originalCaptionSpacing = nullptr;
+
+void mapCaptionSetGlyphSpacing(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t record = getRegU32(ctx, 16);
+    const uint32_t textAddress = g_active && getRegU32(ctx, 31) == kCaptionSpacingReturn && record != 0
+                                     ? readWord(rdram, record + 4u)
+                                     : 0u;
+    if (textAddress != 0)
+    {
+        const char *text = reinterpret_cast<const char *>(rdram + (textAddress & 0x1FFFFFFFu));
+        size_t glyphs = 0;
+        for (const char *p = text; *p && glyphs < kLayoutSlotSize; ++glyphs)
+        {
+            size_t length = 0;
+            p += accentTagAt(p, &length) >= 0 ? length : 1;
+        }
+        ctx->r[5] = _mm_set_epi64x(0, glyphs < 20 ? 0 : glyphs < 30 ? 2 : 4);
+    }
+    g_originalCaptionSpacing(rdram, ctx, runtime);
 }
 
 // A text style's font: 0 the names, 1 the messages, 2 the system font (its byte at +1,
@@ -2209,6 +2246,11 @@ void install(PS2Runtime &runtime)
     if (!rg::timing::hookFunction(runtime, kCaptionPanelSetText, &captionPanelSetText, g_originalCaptionText))
     {
         std::fprintf(stderr, "[rg] the place names stop at their first accent\n");
+    }
+    if (!rg::timing::hookFunction(runtime, kMapCaptionSetGlyphSpacing, &mapCaptionSetGlyphSpacing,
+                                  g_originalCaptionSpacing))
+    {
+        std::fprintf(stderr, "[rg] the place names with accents are drawn closer together\n");
     }
     if (!rg::timing::hookFunction(runtime, kPauseReasonDraw, &pauseReasonDraw, g_originalPauseDraw))
     {
