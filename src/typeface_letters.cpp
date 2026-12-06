@@ -2679,10 +2679,12 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bo
 // of the texels with ink next to a clear one (a shadowed word's shadow's,
 // of its dark texels, black without any); the core's per row, the mean of
 // the opaque texels at least two thirds of the way from the edge's
-// lightness to the row's lightest. Rows without core (and a bevel's darker
+// lightness to the row's lightest (`coreShare` of the way, where given).
+// Rows without core (and a bevel's darker
 // first or last row) take the nearest row's. False when it has no edge or no
 // core.
-bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false)
+bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false,
+                  float coreShare = 0.65f)
 {
     auto at = [&](uint32_t x, uint32_t y) { return rgba + (size_t(y) * width + x) * 4u; };
     auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
@@ -2786,7 +2788,7 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
         for (uint32_t x = 0; x < width; ++x)
         {
             const uint8_t *t = at(x, y);
-            if (t[3] >= 0x70u && light(t) >= dark + (lightest - dark) * 0.65f)
+            if (t[3] >= 0x70u && light(t) >= dark + (lightest - dark) * coreShare)
             {
                 for (int c = 0; c < 3; ++c)
                 {
@@ -3333,7 +3335,13 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
         }
     }
     PieceColours colours;
-    const bool coloured = known && pieceColours(request.full, request.width, request.height, colours);
+    // The menus' own letters have a lit column and a greyer one beside it in
+    // each stem: the i and the l, two texels wide, came out half grey beside
+    // the wider letters (the user, 2026-12-06: "porque o i ta sombreado?").
+    // Theirs is the lit colour alone.
+    const bool menuLetter = known && (kPieceFonts[piece->set] == &kMenuFont || kPieceFonts[piece->set] == &kMenuEurFont);
+    const bool coloured = known && pieceColours(request.full, request.width, request.height, colours, false,
+                                                menuLetter ? 0.9f : 0.65f);
     if (coloured && kPieceFonts[piece->set] == &kRegisteredFont)
     {
         // The registered sign is one flat colour: its strokes are a texel
