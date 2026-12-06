@@ -3342,7 +3342,7 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
     const bool menuLetter = known && (kPieceFonts[piece->set] == &kMenuFont || kPieceFonts[piece->set] == &kMenuEurFont);
     const bool coloured = known && pieceColours(request.full, request.width, request.height, colours, false,
                                                 menuLetter ? 0.9f : 0.65f);
-    uint32_t menuLit = 0u;
+    uint32_t menuLit = 0u, menuEdge = 0u;
     if (coloured && menuLetter)
     {
         // One colour for every letter and row of a palette: the lightest any
@@ -3353,6 +3353,10 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
         // already drawn in the palette take it too.
         static std::mutex litMutex;
         static std::unordered_map<uint64_t, uint32_t> lit;
+        // And one edge: the darkest any has shown, at the fullest alpha (a
+        // letter's is the mean of its edge texels, lighter where they blend
+        // with the core: the U's ring stood greyer than the i's).
+        static std::unordered_map<uint64_t, uint32_t> edges;
         const auto light = [](uint32_t c) { return 3u * (c & 0xFFu) + 6u * (c >> 8u & 0xFFu) + (c >> 16u & 0xFFu); };
         uint32_t mine = 0u;
         for (uint32_t y = 0; y < std::min<uint32_t>(request.height, kPieceRows); ++y)
@@ -3371,7 +3375,29 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
                 raised = true;
             }
             menuLit = it->second;
+            const uint32_t edge = uint32_t(colours.edge[0]) | uint32_t(colours.edge[1]) << 8u |
+                                  uint32_t(colours.edge[2]) << 16u | uint32_t(colours.edgeAlpha) << 24u;
+            const auto [at, first] = edges.try_emplace(request.clut, edge);
+            if (!first)
+            {
+                uint32_t held = at->second;
+                if (light(edge & 0xFFFFFFu) < light(held & 0xFFFFFFu))
+                {
+                    held = (held & 0xFF000000u) | (edge & 0xFFFFFFu);
+                }
+                if ((edge >> 24u) > (held >> 24u))
+                {
+                    held = (held & 0xFFFFFFu) | (edge & 0xFF000000u);
+                }
+                raised = raised || held != at->second;
+                at->second = held;
+            }
+            menuEdge = at->second;
         }
+        colours.edge[0] = static_cast<uint8_t>(menuEdge);
+        colours.edge[1] = static_cast<uint8_t>(menuEdge >> 8u);
+        colours.edge[2] = static_cast<uint8_t>(menuEdge >> 16u);
+        colours.edgeAlpha = static_cast<uint8_t>(menuEdge >> 24u);
         for (uint32_t y = 0; y < kPieceRows; ++y)
         {
             colours.rows[y][0] = static_cast<uint8_t>(menuLit);
@@ -3438,7 +3464,8 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
     uint64_t key = hash;
     key ^= uint64_t(request.scale) << 3u | 0x100u | uint64_t(shape) << 40u;
     key *= 0x100000001b3ull;
-    key ^= uint64_t(menuLit) * 0x9E3779B97F4A7C15ull; // a menu letter's picture is of its palette's colour
+    // A menu letter's picture is of its palette's colours.
+    key ^= (uint64_t(menuLit) | uint64_t(menuEdge) << 24u) * 0x9E3779B97F4A7C15ull;
     Job job{key, kPieceFonts[piece->set], piece->glyph, Ink{piece->inkLeft, piece->inkRight, piece->inkBottom},
             request.scale, false, Version::Glyph, {0u, 0u, 0u}};
     job.shapeStep = shape;
