@@ -178,23 +178,23 @@ WORDS = [
     # Andika's Revelation and Battle Recorder stood out among them, and the
     # fit's weight read fatter than the console's).
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
-        ("Items", 0, 45, 40, 18, "type=heroscn thin=1"), ("Allies", 0, 65, 41, 18, "type=heroscn thin=1"), ("Strategy", 0, 84, 60, 20, "type=heroscn thin=1"),
-        ("Revelation", 0, 105, 73, 18, "type=heroscn thin=1"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscn thin=1"), ("Frog Log", 86, 64, 62, 20, "type=heroscn thin=1"),
-        ("Factory", 86, 84, 53, 20, "type=heroscn thin=1"), ("System", 86, 104, 51, 20, "type=heroscn thin=1"), ("Settings", 172, 84, 59, 20, "type=heroscn thin=1"),
-        ("Help", 172, 104, 33, 20, "type=heroscn thin=1"), ("Sold-out", 204, 64, 48, 16, "type=heroscn"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
+        ("Items", 0, 45, 40, 18, "type=heroscnmenu grow=0"), ("Allies", 0, 65, 41, 18, "type=heroscnmenu grow=0"), ("Strategy", 0, 84, 60, 20, "type=heroscnmenu grow=0"),
+        ("Revelation", 0, 105, 73, 18, "type=heroscnmenu grow=0"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscnmenu grow=0"), ("Frog Log", 86, 64, 62, 20, "type=heroscnmenu grow=0"),
+        ("Factory", 86, 84, 53, 20, "type=heroscnmenu grow=0"), ("System", 86, 104, 51, 20, "type=heroscnmenu grow=0"), ("Settings", 172, 84, 59, 20, "type=heroscnmenu grow=0"),
+        ("Help", 172, 104, 33, 20, "type=heroscnmenu grow=0"), ("Sold-out", 204, 64, 48, 16, "type=heroscnmenu grow=0"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
         ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue"), ("AP", 238, 28, 18, 13, "type=heros"),
         ("Lv", 238, 42, 15, 13, "type=rogue")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
-        ("Save", 0, 14, 86, 20, "type=heroscn thin=1"), ("Teleport", 0, 34, 86, 20, "type=heroscn thin=1"), ("Exchange Points", 86, 14, 86, 20, "type=heroscn thin=1"),
-        ("Load", 172, 14, 84, 20, "type=heroscn thin=1"), ("Item Storage", 86, 34, 86, 20, "type=heroscn thin=1"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2")]),
+        ("Save", 0, 14, 86, 20, "type=heroscnmenu grow=0"), ("Teleport", 0, 34, 86, 20, "type=heroscnmenu grow=0"), ("Exchange Points", 86, 14, 86, 20, "type=heroscnmenu grow=0"),
+        ("Load", 172, 14, 84, 20, "type=heroscnmenu grow=0"), ("Item Storage", 86, 34, 86, 20, "type=heroscnmenu grow=0"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2")]),
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18, "type=heros thin=2"), ("On", 87, 38, 25, 18, "type=rogue thin=2"), ("High", 12, 56, 36, 19, "type=rogue thin=2"), ("Low", 75, 56, 31, 18, "type=rogue thin=2"),
-        ("Normal", 4, 74, 52, 18, "type=rogue thin=2"), ("Reversed", 60, 74, 60, 18, "type=rogue thin=2"), ("Stereo", 4, 92, 52, 18, "type=rogue thin=2"),
-        ("Mono", 68, 92, 43, 18, "type=rogue thin=2"), ("Active", 5, 110, 50, 18, "type=rogue thin=2"), ("Off", 76, 110, 28, 18, "type=rogue thin=2")]),
+        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0"), ("On", 87, 38, 25, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0"), ("High", 12, 56, 36, 19, "shadow edge type=rogue thin=2 set=14.5,15.8,0"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue thin=2"),
+        ("Normal", 4, 74, 52, 18, "shadow edge type=rogue thin=2"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue thin=2"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0"),
+        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue thin=2 set=14.5,15.8,0")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
-        ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscn thin=1"), ("Slot 2", 56, 40, 56, 16, "type=heroscn thin=1")]),
+        ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.5"), ("Slot 2", 56, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.75")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
-        ("Player", 2, 0, 44, 16, "type=heroscn"), ("Party", 5, 17, 39, 15, "type=heroscn"),
+        ("Player", 2, 0, 44, 16, "shadow edge type=heroscn"), ("Party", 5, 17, 39, 15, "shadow edge type=heroscn"),
         # The framed button with Player printed on its fill (Allies, Strategy):
         # the box is the word and its edge, the fill left and right of it. Its
         # letters are a wide Helvetica Bold's (the P 11 pixels across and 10
@@ -210,7 +210,7 @@ WORDS = [
         ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),
         ("Ability List", 152, 53, 80, 18, "type=heros thin=2"), ("Equipped", 152, 72, 92, 18, "type=heroscn")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
-        ("Suggestion Settings", 0, 60, 128, 17, "type=heros thin=2")]),
+        ("Suggestion Settings", 0, 60, 128, 17, "shadow edge type=heroscolumn grow=0")]),
     # The Revelation Flow's title, printed on the wood of its frame.
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
         ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
@@ -219,24 +219,24 @@ WORDS = [
         ("Monster", 164, 48, 57, 16, "shadow edge type=heroscolumn grow=0"), ("Target", 164, 64, 48, 16, "shadow edge type=heroscolumn grow=0"), ("List", 164, 80, 29, 16, "shadow edge type=heroscolumn grow=0"),
         ("Total", 164, 96, 39, 16, "shadow edge type=heroscolumn grow=0"), ("Rank", 164, 112, 37, 15, "shadow edge type=heroscolumn grow=0"), ("Hunted", 164, 128, 51, 16, "shadow edge type=heroscolumn grow=0"),
         ("Quarries", 13, 129, 64, 19, "type=herosrecorder thin=2"), ("Hunting Record", 2, 149, 86, 19, "type=herosrecorder thin=4"), ("Ranking", 15, 169, 60, 19, "type=herosrecorder thin=2"),
-        ("Hunter Points", 162, 184, 94, 19, "type=heroscn thin=2")]),
+        ("Hunter Points", 162, 184, 94, 19, "type=roguemenu set=14.2,19.5,0")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
         ("Power", 0, 0, 47, 16, "type=rogue"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "type=heros"), ("P", 52, 16, 12, 16, "type=heros")]),
     # A weapon's Skills when they are all learned (MAX, its letters apart on
     # a blue band) and when mastered.
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
-        ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscn")]),
+        ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscnmenu grow=0")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
-        ("Rare Items", 160, 70, 75, 16, "shadow type=heros"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow type=heros"),
-        ("Power of the Heart", 1, 104, 132, 16, "shadow type=heros")]),
+        ("Rare Items", 160, 70, 75, 16, "shadow type=heroscolumn grow=0"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow type=heroscolumn grow=0"),
+        ("Power of the Heart", 1, 104, 132, 16, "shadow type=heroscolumn grow=0")]),
     # The story screen's title is a serif italic (a Times): drawn with Rogue
     # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
         ("Story", 26, 0, 102, 27, "i type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.5"), ("Press", 25, 41, 54, 22, "type=heroscn thin=2")]),
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
-        ("Acquired Items", 0, 64, 112, 23, "shadow grow=2 type=heros"),
-        ("Player Bonus!", 56, 108, 107, 20, "type=herosreg"), ("MASTERED", 160, 22, 70, 20, "i type=heros"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
+        ("Acquired Items", 0, 64, 112, 23, "shadow type=heroscolumn"),
+        ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=heroscnmenu grow=0"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
         ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
@@ -248,9 +248,9 @@ WORDS = [
     # piece holds both, a texel apart): the colon is the word's, listed
     # before the word alone.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
-        (":Continue", 122, 76, 66, 17, "type=roguemenu grow=1"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1"), ("PAUSE", 188, 236, 68, 20, "type=heroscn"),
-        ("Continue", 127, 76, 61, 17, "type=roguemenu grow=1"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1"), ("AP", 215, 197, 20, 13, "type=heros"),
-        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "type=roguemenu")]),
+        (":Continue", 122, 76, 66, 17, "type=roguemenu set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=heroscn"),
+        ("Continue", 127, 76, 61, 17, "type=roguemenu set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
+        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "type=heroscolumn")]),
     # The pause screen's "START button": two words of the battle's picture.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("button", 144, 142, 42, 16, "type=roguemenu grow=1"), ("START", 144, 158, 38, 17, "type=heros")]),
@@ -259,19 +259,19 @@ WORDS = [
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
         ("NEW GAME", 20, 0, 104, 15, "face=title"), ("CONTINUE", 19, 16, 105, 15, "face=title"),
         ("OPTIONS", 26, 32, 91, 15, "face=title"), ("INSECTRON", 13, 48, 116, 15, "face=title"),
-        ("Press the START button", 140, 0, 187, 17, "type=herosreg")]),
+        ("Press the START button", 140, 0, 187, 17, "type=heros")]),
     # The Factory's commands and its materials' kinds. The game draws each
     # command from an 86x20 piece: Run's R starts two columns before its
     # piece (its dark edge, under User's Manual's button bracket), so User's
     # Manual's box takes those two columns and Run's starts after them. Its
     # apostrophe straight, as the console's (the fit took the curly one).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("Blueprints", 0, 0, 80, 20, "type=heroscn thin=2"), ("Place", 84, 0, 42, 20, "type=heroscn thin=2"), ("Move", 170, 0, 42, 20, "type=heroscn thin=2"),
-        ("Remove", 254, 0, 58, 20, "type=heroscn thin=2"), ("Set Material", 0, 20, 85, 19, "type=heroscn thin=2"),
-        ("User's Manual", 86, 20, 86, 19, "'=quotesingle type=heroscn thin=2"),
-        ("Run", 172, 20, 30, 19, "type=heroscn thin=2"), ("Go Back", 254, 20, 61, 19, "type=heroscn thin=2"), ("Metal", 0, 213, 43, 21, "type=heros thin=3"),
-        ("Mecha", 51, 213, 46, 21, "type=heros thin=3"), ("Circuit", 103, 213, 47, 21, "type=heros thin=3"), ("Gem", 155, 213, 36, 21, "type=heros thin=3"),
-        ("Alchemy", 206, 213, 54, 21, "type=heros thin=3")]),
+        ("Blueprints", 0, 0, 80, 20, "type=heroscnmenu grow=0"), ("Place", 84, 0, 42, 20, "type=heroscnmenu grow=0"), ("Move", 170, 0, 42, 20, "type=heroscnmenu grow=0"),
+        ("Remove", 254, 0, 58, 20, "type=heroscnmenu grow=0"), ("Set Material", 0, 20, 85, 19, "type=heroscnmenu grow=0"),
+        ("User's Manual", 86, 20, 86, 19, "'=quotesingle type=heroscnmenu grow=0"),
+        ("Run", 172, 20, 30, 19, "type=heroscnmenu grow=0"), ("Go Back", 254, 20, 61, 19, "type=heroscnmenu grow=0"), ("Metal", 0, 213, 43, 21, "type=heros thin=1"),
+        ("Mecha", 51, 213, 46, 21, "type=heros thin=1"), ("Circuit", 103, 213, 47, 21, "type=heros thin=1"), ("Gem", 155, 213, 36, 21, "type=heros thin=1"),
+        ("Alchemy", 206, 213, 54, 21, "type=heros thin=1")]),
     # The Factory's title, printed on its frame's metal, in letters of their
     # own design (Rogue Letters Factory, strokes/), as heavy as they were
     # fitted (the word's fit took a step thinner, lighter than the console's).
@@ -284,14 +284,14 @@ WORDS = [
     # A Blueprint's plans all met: gold letters on the gold oval they light
     # (the oval's rim outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("Complete", 254, 50, 71, 18, "plate type=heros")]),
+        ("Complete", 254, 50, 71, 18, "plate type=heroscolumn")]),
     # A Blueprint not yet met: grey letters on a slate box, as a button's
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
-        ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=roguemenu")]),
+        ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=roguemenu set=14.5,18.7,0")]),
     # A material kind not found yet, after the kinds' names and as they are.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("? ? ?", 262, 213, 46, 21, "type=heros thin=3")]),
+        ("? ? ?", 262, 213, 46, 21, "type=heros thin=1")]),
     # The Factory running: green letters inside a green frame (the frame
     # outside the window), a shadow right of and under them.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [

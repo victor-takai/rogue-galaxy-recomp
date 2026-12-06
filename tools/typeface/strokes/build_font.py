@@ -169,7 +169,10 @@ def main():
         for table in tt["cmap"].tables:
             if table.isUnicode():
                 table.cmap.update(extra)
-        unicodes = sorted({ord(c) for c in report} | set(extra))
+        # The European text's accented letters and marks (accents.py).
+        eur = args.src / "accents_report.json"
+        eur = json.loads(eur.read_text(encoding="utf-8")) if eur.exists() else {}
+        unicodes = sorted({ord(c) for c in report} | set(extra) | {ord(c) for c in eur})
     opts = subset.Options()
     opts.hinting = False
     opts.layout_features = []

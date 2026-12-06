@@ -79,26 +79,27 @@ EXTRA_GROW = {"normal": 2, "normal_eur": 2}
 # alone: another typeface given for the same game font gets its plain fit.
 # (Rogue Letters Menu is Rogue Letters with the menus' t and l: the same.)
 ROGUE = ("RogueLetters-Regular.ttf", "RogueLettersMenu-Regular.ttf")
-ROGUE_GROW = {"system": -2}
+# (The European fonts, Rogue Letters with its accents, take their US font's tunings.)
+ROGUE_GROW = {"system": -2, "system_eur": -2}
 # The steps a bold draw adds (the game draws its menus' lists past 0x80
 # alpha; src/typeface_letters.cpp's kBolderSteps, 1) where a font takes
 # another: Rogue Letters' message font, made wider (EXTRA_WIDE), read fuller
 # than the console's in the Ranking at the dialogue's weight; a step under
 # it is the middle the user took there (2026-12-01).
-BOLDER = {"normal": -1}
+BOLDER = {"normal": -1, "normal_eur": -1}
 # A font drawn wider than it fits: Rogue Letters' letters are narrower than
 # the console's, and the game puts each on the console glyph's ink centre, so
 # gaps opened inside the words (the user, 2026-11-30: the Ranking's names,
 # the items' descriptions). The em across times this; picked by eye against
 # the console (the console's letters measure 5-18% wider in the message
 # font, about 20% in the system font).
-EXTRA_WIDE = {"normal": 1.08, "system": 1.18}
+EXTRA_WIDE = {"normal": 1.08, "system": 1.18, "normal_eur": 1.08, "system_eur": 1.18}
 # A font's fit held: the em across and down, the baseline and the growth as
 # given, its glyphs placed with them. Rogue Letters' menu font keeps the fit
 # the user saw and took in the command menu (2026-12-01); fitted again after
 # its m, u and r were redrawn, it came out smaller and a step heavier,
 # farther from the console's.
-HELD = {"menu": (13.1838, 19.1843, 17.0, 2)}
+HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.1838, 19.1843, 17.0, 2)}
 
 
 def blurred_error(img, o) -> float:

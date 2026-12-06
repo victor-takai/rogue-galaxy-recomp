@@ -11,11 +11,11 @@ python -I tools/typeface/make_table.py \
     normal=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
     system=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
     name=thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf \
-    normal_eur=thirdparty/fonts/andika/Andika-Regular.ttf+alt \
-    system_eur=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
-    name_eur=thirdparty/fonts/andika/Andika-Regular.ttf+alt \
+    normal_eur=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    system_eur=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    name_eur=thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf \
     menu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
-    menu_eur=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
+    menu_eur=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
     clock=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     status=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     statussmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
@@ -70,12 +70,13 @@ numbers, hashes and glyph indices.
   console's ink, so the game keeps their widths (`drawnAfterConsole` in
   `typeface_letters.cpp`) where it evens the gaps of Andika's. It is drawn
   with the tools in `strokes/` (below). The system font (`system`) and
-  the menus' own font (`menu`) are drawn from it too. The European fonts are still
-  Andika's: Rogue Letters has no accents yet.
+  the menus' own font (`menu`) are drawn from it too, and the European fonts
+  with them: the accented letters and marks of the European text are drawn
+  with the same pen (`strokes/accents.py`, below).
 - **The names font's own typeface** (`name`): Rogue Letters Names, drawn
   the same way from the console's names font, another design than the
   message font's (below), and drawn the same way in the game (its widths
-  kept). The European names font is still Andika's.
+  kept). The European names font is the same font, with its accents.
 - **The European fonts** (`normal_eur`, `system_eur`, `name_eur`): the European
   text's pages, `FontTex_<font>_EUR_0.tm2` of the language's
   `meswin\fontset_main_<lang>.pak` in `disc/EU` (one pack for the four
@@ -285,6 +286,25 @@ repository's root with that Python.
   **`overlay_strokes.py --chars`**: the outline over the console's pixels,
   enlarged. Both write into `build/typeface/strokes`: they hold the
   console's glyphs, never for the repository.
+
+- **`accents.py`** (`--font normal` or `name`, `--sheet OUT.png`): the
+  European text's 64 characters (`pages.EUR_ACCENTS`), fitted to the console's
+  European page. An accented letter is its base letter's strokes and a mark's
+  (one drawing a mark for the small letters, one for the capitals, each letter
+  keeping where its mark sits across); the console's European letters are
+  lower than the US page's, and a capital of the message font under a mark
+  lower still (0.91), which the fit finds and the glyph keeps. The dashes,
+  guillemets and ring are drawn whole; the sharp s too, its drawing held
+  and only its box and pen fitted (fitted node by node it came out lumpy
+  under the names' heavy pen); the inverted marks and
+  opening quotes are the font's own turned round; the joined OE and oe are
+  the font's own two letters squeezed across, the first's right side on the
+  second's left, and the ordinals its own a and o, small with a lighter pen
+  (drawn free, they came out as a C joined to an E and a crooked a).
+  Its tables are `accents.json` (the message font's and, the same, the
+  menus') and `accents_name.json`; `stroke_fit.py --assemble` draws them
+  into the font and `build_font.py` keeps them. About a quarter of an hour
+  a font.
 
 Redrawing a glyph: change its skeleton, fit it, look, then build the font
 and the table again (the table's places come from the font):

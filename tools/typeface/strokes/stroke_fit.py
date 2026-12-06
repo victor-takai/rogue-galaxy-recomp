@@ -965,7 +965,7 @@ def assemble_step(setup, limit):
     glyf, hmtx = tt["glyf"], tt["hmtx"]
     order = set(tt.getGlyphOrder())
     p = setup.params
-    report, cmap_new, cmap_old = {}, {}, {}
+    report, cmap_new, cmap_old, txs = {}, {}, {}, {}
     for c in sorted(table, key=ord):
         strokes, Ps, pen = table_strokes(table, c)
         old = setup.rows[c]["glyph"]
@@ -977,6 +977,7 @@ def assemble_step(setup, limit):
         cx = float((allx.min() + allx.max()) / 2)
         cA = (o.coords[:, 0].min() + o.coords[:, 0].max()) / 2
         tx = cx - cA * setup.oras.sx
+        txs[c] = tx
         g = outline_glyph(strokes, Ps, pen, (setup.oras.sx, setup.oras.sy, tx, p["baseline"]),
                           LIMIT_FOR.get(c, limit))
         g.program = ttProgram.Program(); g.program.fromBytecode(b"")
@@ -998,6 +999,20 @@ def assemble_step(setup, limit):
         if cmap.isUnicode():
             for c, name in cmap_new.items():
                 cmap.cmap[ord(c)] = name
+    # The European text's accented letters and marks (accents.py's table),
+    # in the glyphs Andika has for them.
+    import accents
+    eur = {}
+    if FONT in accents.TABLES:
+        def letter(c, dotless=False):
+            strokes, Ps, pen = table_strokes(table, c)
+            keep = [k for k, st in enumerate(strokes) if not (dotless and st.dot)]
+            return [strokes[k] for k in keep], [Ps[k] for k in keep], pen
+        best = setup.andika.getBestCmap()
+        names = {**{chr(u): n for u, n in best.items()}, **cmap_new}
+        eur = accents.add_to_font(tt, FONT, letter, lambda c: LIMIT_FOR.get(c, limit), p["baseline"],
+                                  setup.oras.sx, setup.oras.sy, txs, names)
+    (OUT / "accents_report.json").write_text(json.dumps(eur, indent=1, ensure_ascii=False), encoding="utf-8")
     for rec in tt["name"].names:
         if rec.nameID in (1, 4, 16, 18):
             rec.string = "Strokes Draft"
@@ -1011,7 +1026,7 @@ def assemble_step(setup, limit):
     print(f"{len(report)} glyphs; mean {np.mean([v['before'] for v in report.values()]):.3f} -> "
           f"{np.mean([v['after'] for v in report.values()]):.3f}; written vs fitted, the farthest: "
           + ", ".join(f"{c!a} {v['fit']:.3f}/{v['after']:.3f}" for c, v in worst))
-    print(OUT / "Fitted-Regular.ttf")
+    print(OUT / "Fitted-Regular.ttf", f"({len(eur)} European characters)" if eur else "")
 
 
 def base_step():

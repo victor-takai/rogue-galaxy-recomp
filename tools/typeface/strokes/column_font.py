@@ -39,13 +39,20 @@ SOURCE = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf"
 LETTERS = Path(__file__).with_name("column_letters.json")
 OUT = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf"
 FAMILY, PS_NAME = "Rogue Letters Column", "RogueLettersColumn-Regular"
+WHAT = ("The letters of the list words of Rogue Galaxy Recompiled's Battle Recorder: TeX Gyre Heros Bold's, "
+        "21 of them redrawn after the PlayStation 2 game's. "
+        "The original: TeX Gyre Heros, www.gust.org.pl")
 MODIFIED = 3879144000  # 2026-12-03 12:00:00, seconds since 1904: the same source builds the same file
 
 
-def path_of(contours, dx=0.0):
-    path = pathops.Path()
-    pen = path.getPen()
-    for contour in contours:
+def path_of(letter, dx=0.0):
+    """The letter's outline: its contours joined, less the ones marked as
+    holes (a letter of the typeface's own keeps its contours' directions)."""
+    holes = letter.get("hole") or [False] * len(letter["contours"])
+    cut = any(holes)
+    paths = [pathops.Path(), pathops.Path()]
+    for contour, hole in zip(letter["contours"], holes):
+        pen = paths[1 if cut and hole else 0].getPen()
         for op, pts in contour:
             pts = [(x + dx, y) for x, y in pts]
             if op == "M":
@@ -55,8 +62,11 @@ def path_of(contours, dx=0.0):
             else:
                 pen.curveTo(*pts)
         pen.closePath()
-    path.simplify(fix_winding=True, keep_starting_points=False)
-    return path
+    for path in paths:
+        path.simplify(fix_winding=True, keep_starting_points=False)
+    if not cut:
+        return paths[0]
+    return pathops.op(paths[0], paths[1], pathops.PathOp.DIFFERENCE, fix_winding=True, keep_starting_points=False)
 
 
 def bearings(data, bounds):
@@ -66,9 +76,16 @@ def bearings(data, bounds):
     index = {c: i for i, c in enumerate(names)}
     n = len(names)
     rows, want = [], []
-    for text, word in data["words"].items():
-        for (a, xa), (b, xb) in zip(zip(text, word["x"]), list(zip(text, word["x"]))[1:]):
-            gap = ((xb - xa) * 1000 / data["ex"]) + bounds[b][0] - bounds[a][2]
+    for key, word in data["words"].items():
+        text = word.get("text", key)
+        ex = word.get("ex", data["ex"])  # the word's own size, pixels an em across
+        places = iter(word["x"])
+        at = [(c, next(places)) if c != " " else None for c in text]
+        for one, two in zip(at, at[1:]):
+            if one is None or two is None:  # a space between them
+                continue
+            (a, xa), (b, xb) = one, two
+            gap = ((xb - xa) * 1000 / ex) + bounds[b][0] - bounds[a][2]
             row = np.zeros(2 * n)
             row[n + index[a]] = 1  # a's right
             row[index[b]] = 1      # b's left
@@ -85,13 +102,13 @@ def bearings(data, bounds):
 
 def letters(data):
     """{glyph name: (pathops.Path, advance width)}."""
-    raw = {c: path_of(d["contours"]) for c, d in data["letters"].items()}
+    raw = {c: path_of(d) for c, d in data["letters"].items()}
     room = bearings(data, {c: p.bounds for c, p in raw.items()})
     out = {}
     for c, d in data["letters"].items():
         left, right = (int(round(v)) for v in room[c])
         x0, _, x1, _ = raw[c].bounds
-        out[c] = (path_of(d["contours"], left - x0), left + int(round(x1 - x0)) + right)
+        out[c] = (path_of(d, left - x0), left + int(round(x1 - x0)) + right)
     return out
 
 
@@ -99,9 +116,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--letters", default=str(LETTERS))
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--source", default=str(SOURCE), help="the typeface the other glyphs and the metrics come from")
+    ap.add_argument("--family", default=FAMILY)
+    ap.add_argument("--ps-name", default=PS_NAME)
+    ap.add_argument("--what", default=WHAT, help="the font's description")
     a = ap.parse_args()
     data = json.loads(Path(a.letters).read_text(encoding="utf-8"))
-    font = TTFont(str(SOURCE), recalcTimestamp=False)
+    font = TTFont(a.source, recalcTimestamp=False)
     options = subset.Options()
     options.layout_features = []
     options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 10, 13, 14, 16, 17]
@@ -112,19 +133,19 @@ def main():
     cff = font["CFF "].cff
     top = cff.topDictIndex[0]
     glyphs = font.getGlyphSet()
-    for name, (path, width) in sorted(letters(data).items()):
+    names = font.getBestCmap()  # a character's glyph name: the letter itself for letters, "one" for 1
+    for char, (path, width) in sorted(letters(data).items()):
+        name = names[ord(char)]
         # A charstring holds its width less the font's nominal one.
         pen = T2CharStringPen(width - top.Private.nominalWidthX, glyphs)
         path.draw(pen)
         old = top.CharStrings[name]
         top.CharStrings[name] = pen.getCharString(private=old.private, globalSubrs=old.globalSubrs)
         font["hmtx"][name] = (width, int(round(path.bounds[0])))
-    cff.fontNames = [PS_NAME]
-    top.FullName, top.FamilyName = FAMILY, FAMILY
-    what = ("The letters of the list words of Rogue Galaxy Recompiled's Battle Recorder: TeX Gyre Heros Bold's, "
-            "21 of them redrawn after the PlayStation 2 game's. "
-            "The original: TeX Gyre Heros, www.gust.org.pl")
-    text = {1: FAMILY, 2: "Regular", 3: PS_NAME, 4: FAMILY, 6: PS_NAME, 16: FAMILY, 17: "Regular"}
+    cff.fontNames = [a.ps_name]
+    top.FullName, top.FamilyName = a.family, a.family
+    what = a.what
+    text = {1: a.family, 2: "Regular", 3: a.ps_name, 4: a.family, 6: a.ps_name, 16: a.family, 17: "Regular"}
     for record in font["name"].names:
         if record.nameID == 0:
             # What the licence asks of a changed font: said in the font too.
