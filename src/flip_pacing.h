@@ -33,6 +33,11 @@ void installFlipHook(PS2Runtime &runtime);
 // frame-rate counter. From any thread.
 uint64_t guestFlips();
 
+// Those done by the game's main thread (thread 1; a loading screen's thread
+// flips too): the stall watch's sign that the main thread still runs. From
+// any thread.
+uint64_t mainThreadFlips();
+
 // When the game's last flip returned (any thread): the native pipeline's
 // note for DQ8_GFX_PRESENT_LOG.
 std::chrono::steady_clock::time_point lastFlipTime();

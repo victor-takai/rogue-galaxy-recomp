@@ -2047,6 +2047,33 @@ them); and a time slice ended between `di` and `ei` and taken by a
 syscall before the `ei` puts the thread back at the front of its queue,
 not the back. The runs: `build/research/title-runs/`.
 
+**The Deck's "main thread has not moved" during movies: a false alarm
+(2026-12-06).** On the Deck, the stall watch reported the main thread
+"not moved for 15 s" on the title while the game ran on. Measured there
+with `RG_TRACE` on the Deck's own copy: over 45 minutes the main thread
+called `MoviePlayerWaitTick` (0x1D5810, four `ThreadYield`s a call; only the
+main thread calls it in a movie) once a frame, each call back within
+5 ms, before, during and after the one report. The report's place is the
+frame's end, the same every frame: `GfxEndFrame` (0x141C20), then
+`GfxFlipBuffersMaybe` (0x143650), then `WaitSema` on the vsync semaphore in
+`WaitVsyncCount` (0x15DE90). The thread is woken there and then waits
+ready behind the movie's threads, which share its priority 20, until they
+yield. Of a main thread not running, the watch took as movement only a
+change of pc, sp or status, or a vsync wait whose count had not passed;
+a ready one at the same pc and sp looked frozen. On the Deck, where the
+movie's threads take longer, the thread was ready for long enough that
+one sample a second found it there 15 times in a row. A flip by the main
+thread since the last sample now counts as movement (the flip hook counts
+the main thread's flips apart), so a ready thread that never gets the EE
+is still reported; and that report waits for flips to advance, leaving a
+freeze of the flips to the no-flip report. On Windows, with
+`RG_STALL_SECONDS=2` and the title left alone for 5 minutes, the old
+watch reported twice (ready inside `RotateThreadReadyQueue` from
+`MoviePlayerWaitTick`), the new one never.
+`RG_TRACE` on `RotateThreadReadyQueue` (0x116450) sees nothing, because
+`ThreadYield` (0x1D2B70) reaches it by a tail `j`. The runs:
+`build/research/deck-main-stall/`.
+
 **The freeze after the Mother's first form: the runtime's RPC servers
 inside the game heap (2026-12-04, issue #103).** A player's game froze
 every time in the scene after the first form of the last boss, on "Oh, is
