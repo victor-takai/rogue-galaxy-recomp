@@ -127,10 +127,22 @@ LETTERS = {
 # the tail and ending on the console's last row
 # (build/typeface/harness/letter_overlay.py, y_v3.json).
 AFTER = {
-    "S": {8: (132, -13), 9: (105, -3), 10: (84, 7), 11: (72, 13), 38: (378, 660), 39: (409, 650), 40: (437, 636),
-          41: (441, 567), 42: (413, 534)},
+    "S": {8: (132, -13), 9: (105, -3), 10: (84, 7), 11: (72, 13), 38: (378, 660), 39: (409, 650),
+          # Its top's end a short blunt beak, a pixel wide and two down, as the
+          # console's, where it ended in a barb turned inward (the user,
+          # 2026-12-07: "essa ponta do S ainda nao ta estranha?", then the
+          # first of three shown large; s_v1.json: 21.9 pixels of difference
+          # before, 21.0 after).
+          40: (449, 624), 41: (437, 535), 42: (406, 533), 43: (402, 553), 44: (398, 573), 45: (375, 589),
+          46: (309, 622)},
     "y": {5: (257, -65), 6: (202, -191), 7: (178, -223), 8: (137, -223), 9: (59, -223), 10: (60, -152),
           11: (115, -152), 12: (155, -152), 13: (183, -122), 14: (198, -63)},
+    # The t above its bar: the stem's left edge goes on straight to a corner,
+    # and the top is one straight line from it to the tip, where a curve
+    # hollowed the corner and the top waved (the user, 2026-12-07: "a haste
+    # deve ser reta verticalmente, ja na parte diagonal talvez menos
+    # ondulada"; t_c.json: 15.5 pixels of difference before, 14.5 after).
+    "t": {11: (43, 461), 12: (77, 462), 13: (77, 587), 14: (130, 605)},
 }
 
 
