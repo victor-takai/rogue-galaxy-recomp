@@ -163,7 +163,7 @@ void followQuickScenes()
 }
 
 // The game's text shows the buttons of the controller driving it (the menu's
-// "Buttons in the game's text").
+// "Button icons").
 std::atomic<bool> g_controllerButtons{true};
 
 // What a controller calls the button a PlayStation button is bound to, as a
@@ -1099,8 +1099,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     constexpr const char *kTimes = dq8::ui::kMultiplierFormat;
     host.gameOptions = {
         {"sixty_fps", "60 frames per second",
-         "Runs the game at 60 fps instead of 30. Movies, loading screens and the Factory stay at 30. Needs a "
-         "restart.",
+         "Runs the game at 60 fps instead of 30. Cutscene movies stay at 30. Needs a restart.",
          true, 0, 0, 0, "", 1, true, true},
         {"widescreen", "Widescreen",
          "A wider view of the game, with the HUD and the movies fitted to it.",
@@ -1135,8 +1134,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "Moves the camera freely while the party stands still: left stick moves, right stick turns. Start or F6 "
          "ends it.",
          false, 0, 0, 0, "", 1, false},
-        {"controller_buttons", "Buttons in the game's text",
-         "Button icons match what you play with: Xbox buttons, or your keys. Off: PlayStation buttons.",
+        {"controller_buttons", "Button icons",
+         "The game shows the buttons of what you play with: an Xbox controller's, or your keyboard's keys. Off: "
+         "PlayStation buttons.",
          true},
         {"typeface_letters", "Typeface letters (F8)",
          "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
