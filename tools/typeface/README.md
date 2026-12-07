@@ -403,9 +403,9 @@ A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
 letters.
 
-### Fonts made from another's letters: Digits, Story, Level, Recorder, Column, Party
+### Fonts made from another's letters: Digits, Story, Press, Level, Recorder, Column, Party
 
-Six small fonts are another typeface with a few glyphs changed to what
+Seven small fonts are another typeface with a few glyphs changed to what
 the console draws, each by a script that builds the same file from the same
 source and renames it:
 
@@ -417,6 +417,10 @@ source and renames it:
 - `story_font.py`: Rogue Letters Story, from TeX Gyre Termes Regular: the
   S, r and y of the briefing screen's "Story" as the console drew them
   small (`letters_story.json`).
+- `press_font.py`: Rogue Letters Press, from TeX Gyre Heros Condensed Bold:
+  the P, r, e and s of the briefing screen's "Press" moved toward the
+  console's pixels (`letters_press.json`, made by `adapt_word.py`), the e
+  and the r with points put by hand after them.
 - `level_font.py`: Rogue Letters Level, from TeX Gyre Heros Regular: the
   exclamation mark of "LEVEL UP !", a straight bar over its dot.
 - `recorder_font.py`: Rogue Letters Recorder, from TeX Gyre Heros Condensed

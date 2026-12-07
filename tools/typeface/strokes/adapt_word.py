@@ -13,9 +13,10 @@ to letters_story.json, which story_font.py makes the font from, and a page
 of the console's core, the word before and after and their differences.
 
     python -I tools/typeface/strokes/adapt_word.py [--steps 600] [--only ry]
-    python -I tools/typeface/strokes/adapt_word.py --word Press --upright --out tools/typeface/strokes/letters_press.json \n        --base thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf --rows 763 --top 718 --wide 0.94
+    python -I tools/typeface/strokes/adapt_word.py --word Press --upright --rows 763 --top 718 --wide 0.94
+        --out tools/typeface/strokes/letters_press.json --base thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf
 
-The second line is the briefing screen's "Press" (press_font.py): an upright
+The second command (one line) is the briefing screen's "Press" (press_font.py): an upright
 word, its two s one letter fitted to both.
 
 --only: the word's place and the other letters kept as letters_story.json
@@ -72,7 +73,7 @@ def main():
     ap.add_argument("--disc", default=str(fg.ROOT / "disc"))
     ap.add_argument("--steps", type=int, default=600)
     ap.add_argument("--only", default="", help="the letters to adapt again, the rest kept")
-    ap.add_argument("--page", default=str(fg.ROOT / "build/typeface/loop/Story/adapt.png"))
+    ap.add_argument("--page", help="the page; by default build/typeface/loop/WORD/adapt.png")
     ap.add_argument("--word", default=WORD, help="the picture word (pieces.WORDS)")
     ap.add_argument("--out", default=str(OUT), help="the letters' file")
     ap.add_argument("--upright", action="store_true", help="no slant sought (a word of upright letters)")
@@ -81,6 +82,10 @@ def main():
     ap.add_argument("--top", type=float, default=690, help="the base font's units from the baseline to the box's top")
     ap.add_argument("--wide", type=float, default=1.15, help="the start's width, of the height's")
     a = ap.parse_args()
+    if a.word != WORD and (a.base == ap.get_default("base") or a.out == ap.get_default("out")):
+        ap.error("--word %s: give --base (its typeface) and --out (its letters' file); the defaults are Story's" % a.word)
+    if not a.page:
+        a.page = str(fg.ROOT / "build/typeface/loop" / a.word / "adapt.png")
     torch.set_num_threads(8)
     WORD, OUT = a.word, Path(a.out)
     word = next(w for w in pieces.load_words(Path(a.disc)) if w.text == WORD)

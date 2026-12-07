@@ -361,9 +361,10 @@ Typeface g_typefaces[] = {
     {"RogueLettersFactory-Regular.ttf", rg_typeface_rogue_letters_factory_regular,
      &rg_typeface_rogue_letters_factory_regular_size, true},
     // Words the console drew with another family (pieces.py's type=): the
-    // framed Player (Helvetica Bold), the briefing's Press (Helvetica
-    // Condensed Bold) and Story (Times, slanted: Rogue Letters Story, TeX Gyre
-    // Termes with the S, r and y as the console drew them small).
+    // framed Player (Helvetica Bold), the briefing's Press (Rogue Letters
+    // Press, TeX Gyre Heros Condensed Bold with the word's letters moved to
+    // the console's pixels) and Story (Times, slanted: Rogue Letters Story,
+    // TeX Gyre Termes with the S, r and y as the console drew them small).
     {"texgyreheros-bold.otf", rg_typeface_tex_gyre_heros_bold, &rg_typeface_tex_gyre_heros_bold_size},
     {"texgyreheroscn-bold.otf", rg_typeface_tex_gyre_heros_cn_bold, &rg_typeface_tex_gyre_heros_cn_bold_size},
     // The battle's end "Player Bonus!": a Helvetica of regular weight.

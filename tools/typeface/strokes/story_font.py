@@ -114,9 +114,9 @@ LETTERS = {
 
 # Points of letters_story.json's letters put by hand, by their number there
 # (they hold for that file as it is: a letter adapted or matched again has
-# other points). Empty: the points once put here by hand, read off the
-# console's pixels beside ours in the game, are in the file since
-# match_word.py moved its letters.
+# other points). The points once put here by hand, read off the console's
+# pixels beside ours in the game, are in the file since match_word.py moved
+# its letters; the ones here now came after it.
 # The S's two ends cut back to the console's pixels (the user, 2026-12-07: "tem uma
 # serifa que nao existe"): the top's end without the horn above the arc and its
 # serif no lower than the console's fourth row, the base's end without the foot

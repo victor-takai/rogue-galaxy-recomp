@@ -27,12 +27,15 @@ the same license:
   list words) is made from it: the 21 letters of those words redrawn after
   the console's (`tools/typeface/strokes/column_font.py`).
 - `texgyreheroscn-bold.otf`, TeX Gyre Heros Condensed Bold: a Helvetica
-  Condensed Bold (Items, Strategy, FILE, PAUSE, MAX, the briefing screen's
-  "Press"...), and the battle's damage digits. Rogue Letters Recorder
+  Condensed Bold (Items, Strategy, FILE, PAUSE, MAX...), and the battle's
+  damage digits. Rogue Letters Recorder
   (`../rogue-letters/RogueLettersRecorder-Regular.otf`, the Battle
   Recorder's "Quarries", "Hunting Record" and "Ranking") is made from it:
   the Q, the R and the r redrawn after the console's
-  (`tools/typeface/strokes/recorder_font.py`).
+  (`tools/typeface/strokes/recorder_font.py`); so is Rogue Letters Press
+  (`../rogue-letters/RogueLettersPress-Regular.otf`, the briefing screen's
+  "Press"): the word's four letters moved toward the console's pixels
+  (`tools/typeface/strokes/press_font.py`).
 - `texgyreheros-regular.otf`, TeX Gyre Heros Regular: the battle's end
   "Player Bonus!". Rogue Letters Level
   (`../rogue-letters/RogueLettersLevel-Regular.otf`, the battle's end "LEVEL

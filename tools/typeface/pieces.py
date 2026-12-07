@@ -212,7 +212,9 @@ WORDS = [
         ("Kisala", 0, 54, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 53, 75, 19, "i type=party"),
         ("Steve", 0, 72, 57, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "i type=party"),
         ("'s Weapons", 0, 90, 81, 18, "i type=heros"),
-        # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece.
+        # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece. Their size and the dash's are
+        # held (set=, place=) below the freest fit's: beside the console's on the same screen the fitted letters stood
+        # taller and the dash shorter (the user, 2026-12-07).
         ("M", 1, 107, 13, 17, "type=heros grow=1 set=12.6,14.9,0"), ("S", 15, 107, 12, 17, "type=heros grow=1 set=11.4,14.9,0"), ("W", 27, 107, 16, 17, "type=heros grow=1 set=12.4,14.9,0"),
         ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
         ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),

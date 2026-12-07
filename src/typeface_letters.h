@@ -15,7 +15,7 @@ class SdlGpuBackend;
 // screen's words, drawn after the console's own glyphs, the European
 // text's accents with them, and Rogue Letters Digits for the numbers, made
 // from Michroma, SIL Open Font License; TeX Gyre Heros for words of the menus' pictures, and Rogue
-// Letters Column, Factory, Level, Recorder and Story, made from it and from TeX
+// Letters Column, Factory, Level, Press, Recorder and Story, made from it and from TeX
 // Gyre Termes,
 // GUST Font License), at the internal
 // resolution, in the glyph's own cell, so the game's layout, widths and

@@ -30,8 +30,12 @@ ADAPTED = Path(__file__).resolve().parent / "letters_press.json"
 FAMILY, PS_NAME = "Rogue Letters Press", "RogueLettersPress-Regular"
 MODIFIED = 3879489600  # 2026-12-07 12:00:00, seconds since 1904: the same source builds the same file
 
-# No letter redrawn by hand: the letters are adapt_word.py's.
+# No letter drawn whole by hand: the letters are adapt_word.py's, the e and
+# the r with points put by hand after them (AFTER).
 LETTERS = {}
+# Points of letters_press.json's letters put by hand, by their number there
+# (they hold for that file as it is: a letter adapted again has other
+# points, and its entry here must go or be made again).
 # The e as the console's (the user, 2026-12-07: "o e do press parece
 # levemente angulado no original, e essa parte termina apontando pra cima,
 # e buraco do e parece maior"): its bar rising to the right by some five

@@ -47,5 +47,5 @@ made for this project after the console's (`tools/typeface/strokes`):
   bowls, the M with a thinner left stem and a short vertex
   (`column_font.py`, `column_letters.json`).
 
-The last five are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last six are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.
