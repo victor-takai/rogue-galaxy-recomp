@@ -1408,21 +1408,21 @@ constexpr TypefaceFont kWord49Font{"Hooded Man", 74, 17, "RogueLettersParty-Regu
 constexpr WordGlyph kWord50Glyphs[] = {{95, 0.000f}, {99, 3.357f}, {114, 15.241f}, {51, 28.668f}, {29, 36.561f}, {85, 44.453f}, {82, 53.162f}, {78, 61.872f}, {99, 70.581f}};
 constexpr TypefaceFont kWord50Font{"'s Weapons", 79, 16, "texgyreheros-bold.otf", 14.2432f, 15.3014f, 12.6588f, 4, 0.7258f, 0.7797f, 0.2793f, nullptr, 0};
 
-// word 'M' (menu_pt_b_EN.img#2, error 0.06)
+// word 'M' (menu_pt_b_EN.img#2, error 0.16)
 constexpr WordGlyph kWord51Glyphs[] = {{75, 0.000f}};
-constexpr TypefaceFont kWord51Font{"M", 11, 14, "texgyreheros-bold.otf", 12.1878f, 15.7604f, 12.7500f, 2, 0.7276f, 0.9409f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord51Font{"M", 11, 14, "texgyreheros-bold.otf", 12.6000f, 14.9000f, 12.5000f, 1, 0.7522f, 0.8896f, 0.0000f, nullptr, 0};
 
-// word 'S' (menu_pt_b_EN.img#2, error 0.13)
+// word 'S' (menu_pt_b_EN.img#2, error 0.21)
 constexpr WordGlyph kWord52Glyphs[] = {{98, 0.000f}};
-constexpr TypefaceFont kWord52Font{"S", 10, 14, "texgyreheros-bold.otf", 11.0243f, 15.6679f, 12.7624f, 2, 0.6582f, 0.9354f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord52Font{"S", 10, 14, "texgyreheros-bold.otf", 11.4000f, 14.9000f, 12.5124f, 1, 0.6806f, 0.8896f, 0.0000f, nullptr, 0};
 
-// word 'W' (menu_pt_b_EN.img#2, error 0.09)
+// word 'W' (menu_pt_b_EN.img#2, error 0.25)
 constexpr WordGlyph kWord53Glyphs[] = {{114, 0.000f}};
-constexpr TypefaceFont kWord53Font{"W", 14, 14, "texgyreheros-bold.otf", 11.9782f, 15.5848f, 12.7500f, 3, 0.7151f, 0.9304f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord53Font{"W", 14, 14, "texgyreheros-bold.otf", 12.4000f, 14.9000f, 12.5000f, 1, 0.7403f, 0.8896f, 0.0000f, nullptr, 0};
 
 // word '-' (menu_pt_b_EN.img#2, error 1.00)
 constexpr WordGlyph kWord54Glyphs[] = {{65, 0.000f}};
-constexpr TypefaceFont kWord54Font{"-", 6, 4, "texgyreheros-bold.otf", 14.8000f, 16.7000f, 6.7000f, 0, 5.3818f, 6.0727f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord54Font{"-", 6, 4, "texgyreheros-bold.otf", 16.6000f, 15.0000f, 6.3000f, 0, 6.0364f, 5.4545f, 0.0000f, nullptr, 0};
 
 // word 'Equipment' (menu_pt_b_EN.img#2, error 0.17)
 constexpr WordGlyph kWord55Glyphs[] = {{50, 0.000f}, {92, 9.005f}, {110, 17.241f}, {67, 25.477f}, {85, 29.211f}, {76, 37.447f}, {51, 49.417f}, {78, 56.884f}, {106, 65.120f}};
@@ -12278,7 +12278,7 @@ constexpr PieceWord kWords[] = {
     {0x6A3A505C67D05743ull, 0x7A56ADE54AD04711ull, 77, 72, 74, 17, 1, 73, 16, 0.125f, &kWord49Font, kWord49Glyphs, std::size(kWord49Glyphs)}, // Hooded Man
     {0x6A3A505C67D05743ull, 0x08DB5E08E3FEF111ull, 1, 91, 79, 16, 1, 78, 15, -0.250f, &kWord50Font, kWord50Glyphs, std::size(kWord50Glyphs)}, // 's Weapons
     {0x6A3A505C67D05743ull, 0xC53717DEE901EB3Eull, 2, 109, 11, 14, 1, 10, 13, 0.000f, &kWord51Font, kWord51Glyphs, std::size(kWord51Glyphs)}, // M
-    {0x6A3A505C67D05743ull, 0x97F7AF62E8C89D58ull, 16, 109, 10, 14, 1, 9, 13, 0.000f, &kWord52Font, kWord52Glyphs, std::size(kWord52Glyphs)}, // S
+    {0x6A3A505C67D05743ull, 0x97F7AF62E8C89D58ull, 16, 109, 10, 14, 1, 9, 13, 0.125f, &kWord52Font, kWord52Glyphs, std::size(kWord52Glyphs)}, // S
     {0x6A3A505C67D05743ull, 0xAD2BC0243271B456ull, 29, 109, 14, 14, 1, 12, 13, 0.000f, &kWord53Font, kWord53Glyphs, std::size(kWord53Glyphs)}, // W
     {0x6A3A505C67D05743ull, 0xA4756EBC5EDC3785ull, 45, 115, 6, 4, 1, 5, 3, 0.000f, &kWord54Font, kWord54Glyphs, std::size(kWord54Glyphs)}, // -
     {0x6A3A505C67D05743ull, 0x0CBC9054768954D5ull, 153, 1, 72, 15, 1, 70, 12, -0.375f, &kWord55Font, kWord55Glyphs, std::size(kWord55Glyphs)}, // Equipment

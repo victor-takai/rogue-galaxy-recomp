@@ -213,8 +213,8 @@ WORDS = [
         ("Steve", 0, 72, 57, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "i type=party"),
         ("'s Weapons", 0, 90, 81, 18, "i type=heros"),
         # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece.
-        ("M", 1, 107, 13, 17, "type=heros"), ("S", 15, 107, 12, 17, "type=heros"), ("W", 27, 107, 16, 17, "type=heros"),
-        ("-", 44, 107, 8, 17, "type=heros grow=0 place=14.8,16.7,6.7,0,0"),
+        ("M", 1, 107, 13, 17, "type=heros grow=1 set=12.6,14.9,0"), ("S", 15, 107, 12, 17, "type=heros grow=1 set=11.4,14.9,0"), ("W", 27, 107, 16, 17, "type=heros grow=1 set=12.4,14.9,0"),
+        ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
         ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),
         ("Ability List", 152, 53, 80, 18, "type=heros thin=2"), ("Equipped", 152, 72, 92, 18, "type=heroscn")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
