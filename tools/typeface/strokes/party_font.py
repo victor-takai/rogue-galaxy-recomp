@@ -91,15 +91,6 @@ A_HEAVIER = 0.004
 # the user, 2026-12-02): its edge moved into the letter by this much of the
 # capitals' height all round, the outside of the letter as it was.
 R_HOLLOW = 0.016
-# The P's hollow wider and lower ("o P do Jupis nao deveria ter o buraco
-# mais grande?", the user, 2026-12-06: the console's shows two pixels across
-# and two down in a small capital 12 high; Archivo Black's, with the upright
-# strokes widened, came out a slit over a pixel across and near four down):
-# its edge moved into the letter sideways by P_WIDER of the capitals' height
-# and out of it up and down by P_LOWER, picked from the game's own drawing
-# of "Jupis" against 0.05, 0.08 and 0.12 across.
-P_WIDER = 0.16
-P_LOWER = 0.05
 # The L, the I and the T keep Archivo Black's own stem ("o L nao ta grosso
 # demais na linha vertical?", then "sim, afine o i e o t", the user,
 # 2026-12-02): no WIDE for them.
@@ -339,7 +330,6 @@ def main():
     # sizes ("porque o S do Jaster é diferente do S do Simon e Steve? é pra
     # ser a mesma letra", the user, 2026-12-02; made with strokes as heavy as
     # the capitals' their hollows closed, the E's too).
-    capitals["P"] = points_moved(capitals["P"], -P_WIDER * cap, P_LOWER * cap, hollows=True)
     smalls = {c: path.transform(SMALL, 0, 0, SMALL, 0, 0) for c, path in capitals.items()}
     # The J under its bar (the capital; the small one likewise, at its size):
     # the bar's top the letter's, over the stem.
