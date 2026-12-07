@@ -914,6 +914,10 @@ struct PieceColours
     uint8_t edge[3] = {};
     uint8_t edgeAlpha = 0u; // 0x80 opaque
     uint8_t rows[kPieceRows][3] = {};
+    // A word with an edge and a shadow of another colour (the briefing's
+    // "Story": a black edge, a blue glow behind it): the shadow's.
+    uint8_t shadow[3] = {};
+    bool ownShadow = false;
 };
 
 struct Job
@@ -942,6 +946,10 @@ struct Job
     // A piece drawn from a sprite starting this many rows into its cell
     // (Piece::top): the baseline, a cell's row, is that much higher in it.
     uint8_t spriteTop = 0u;
+    // A word with a glow of its own colour behind it (PieceColours::ownShadow):
+    // the glow's alpha a texel of the piece (0x80 opaque), as the console has
+    // it, filled in under the letters (wordGlow).
+    std::vector<uint8_t> glow;
     // The piece holds other art away from the word (console holds the
     // piece): kept as the game draws it, under the word.
     bool keep = false;
@@ -1532,6 +1540,97 @@ void sweep(std::vector<uint8_t> &image, int width, int height, int length)
     }
 }
 
+// A word's glow (the briefing's "Story": a wide soft patch of blue behind the
+// whole word, no shadow of its letters): the alpha of its clear texels a
+// texel of the piece, the letters' texels (opaque, or dark or light where the
+// glow is of one middle colour) filled in from the glow around them, then
+// smoothed once.
+std::vector<uint8_t> wordGlow(const uint8_t *rgba, uint32_t width, uint32_t height)
+{
+    const size_t count = size_t(width) * height;
+    std::vector<float> value(count, 0.0f);
+    std::vector<uint8_t> known(count, 0u);
+    for (size_t i = 0; i < count; ++i)
+    {
+        const uint8_t *t = rgba + i * 4u;
+        // Clear, or the glow's blue itself where it is thick (inside the o).
+        if (t[3] < 0x30u || (int(t[2]) > int(t[0]) + 60 && int(t[2]) > int(t[1]) + 30))
+        {
+            value[i] = float(t[3]);
+            known[i] = 1u;
+        }
+    }
+    for (int pass = 0; pass < 64; ++pass)
+    {
+        std::vector<uint8_t> next = known;
+        std::vector<float> filled = value;
+        bool left = false;
+        for (uint32_t y = 0; y < height; ++y)
+        {
+            for (uint32_t x = 0; x < width; ++x)
+            {
+                const size_t i = size_t(y) * width + x;
+                if (known[i])
+                {
+                    continue;
+                }
+                float sum = 0.0f;
+                int n = 0;
+                const auto take = [&](uint32_t ax, uint32_t ay) {
+                    const size_t j = size_t(ay) * width + ax;
+                    if (known[j])
+                    {
+                        sum += value[j];
+                        ++n;
+                    }
+                };
+                if (x > 0u) take(x - 1u, y);
+                if (x + 1u < width) take(x + 1u, y);
+                if (y > 0u) take(x, y - 1u);
+                if (y + 1u < height) take(x, y + 1u);
+                if (n)
+                {
+                    filled[i] = sum / float(n);
+                    next[i] = 1u;
+                }
+                else
+                {
+                    left = true;
+                }
+            }
+        }
+        value.swap(filled);
+        known.swap(next);
+        if (!left)
+        {
+            break;
+        }
+    }
+    std::vector<uint8_t> out(count, 0u);
+    for (uint32_t y = 0; y < height; ++y)
+    {
+        for (uint32_t x = 0; x < width; ++x)
+        {
+            float sum = 0.0f;
+            int n = 0;
+            for (int dy = -1; dy <= 1; ++dy)
+            {
+                for (int dx = -1; dx <= 1; ++dx)
+                {
+                    const int ax = int(x) + dx, ay = int(y) + dy;
+                    if (ax >= 0 && ay >= 0 && ax < int(width) && ay < int(height))
+                    {
+                        sum += value[size_t(ay) * width + ax];
+                        ++n;
+                    }
+                }
+            }
+            out[size_t(y) * width + x] = static_cast<uint8_t>(std::min(128.0f, sum / float(n) + 0.5f));
+        }
+    }
+    return out;
+}
+
 // A shadowed word's shadow at the picture's scale: its core (coverage
 // 0-255, ow x oh) blurred by a Gaussian, moved down and right and faded,
 // 0-255, as tools/typeface/pieces.py's shadow_core fitted it.
@@ -2120,13 +2219,50 @@ Picture draw(const Job &job)
     // A piece: the core in its row's colour over the edge (or over a
     // shadowed word's shadow: the core blurred, moved and faded).
     std::vector<float> edgeCover = shadowed ? softShadow(cover, ow, oh, *job.word, job.scale) : average(edge);
+    if (shadowed && job.glow.size() == size_t(outW) * outH)
+    {
+        // The console's glow, a texel of the piece, read between its texels.
+        for (int y = 0; y < oh; ++y)
+        {
+            const float fy = std::clamp((float(y) + 0.5f) / float(job.scale) - 0.5f, 0.0f, float(outH - 1u));
+            const int y0 = int(fy), y1 = std::min(y0 + 1, int(outH) - 1);
+            for (int x = 0; x < ow; ++x)
+            {
+                const float fx = std::clamp((float(x) + 0.5f) / float(job.scale) - 0.5f, 0.0f, float(outW - 1u));
+                const int x0 = int(fx), x1 = std::min(x0 + 1, int(outW) - 1);
+                const float tx = fx - float(x0), ty = fy - float(y0);
+                const auto at = [&](int ax, int ay) { return float(job.glow[size_t(ay) * outW + ax]); };
+                const float top = at(x0, y0) * (1.0f - tx) + at(x1, y0) * tx;
+                const float bottom = at(x0, y1) * (1.0f - tx) + at(x1, y1) * tx;
+                edgeCover[size_t(y) * ow + x] = (top * (1.0f - ty) + bottom * ty) * 255.0f / 128.0f;
+            }
+        }
+    }
+    // With a shadow of its own colour: the edge's share of the dark layer
+    // at each pixel (the edge over the shadow), the rest the shadow's.
+    std::vector<float> edgeShare;
     if (shadowed && !edge.empty())
     {
-        // Both: the darker of the edge and the shadow at each pixel.
         const std::vector<float> ringCover = average(edge);
-        for (size_t i = 0; i < edgeCover.size(); ++i)
+        if (job.colours.ownShadow)
         {
-            edgeCover[i] = std::max(edgeCover[i], ringCover[i] * job.word->shadowEdge);
+            edgeShare.resize(edgeCover.size());
+            for (size_t i = 0; i < edgeCover.size(); ++i)
+            {
+                const float r = std::min(1.0f, ringCover[i] * job.word->shadowEdge / 255.0f);
+                const float sh = std::min(1.0f, edgeCover[i] / 255.0f);
+                const float both = r + sh * (1.0f - r);
+                edgeShare[i] = both > 0.0f ? r / both : 0.0f;
+                edgeCover[i] = both * 255.0f;
+            }
+        }
+        else
+        {
+            // Both: the darker of the edge and the shadow at each pixel.
+            for (size_t i = 0; i < edgeCover.size(); ++i)
+            {
+                edgeCover[i] = std::max(edgeCover[i], ringCover[i] * job.word->shadowEdge);
+            }
         }
     }
     const float strength = shadowed ? 1.0f : job.colours.edgeAlpha / 128.0f;
@@ -2151,10 +2287,12 @@ Picture draw(const Job &job)
                 continue;
             }
             uint8_t *out = &picture.rgba[i * 4u];
+            const float share = edgeShare.empty() ? 1.0f : edgeShare[i];
             for (int k = 0; k < 3; ++k)
             {
-                out[k] = static_cast<uint8_t>(
-                    std::min(255.0f, (core[k] * c + float(job.colours.edge[k]) * e) / a + 0.5f));
+                const float dark =
+                    float(job.colours.edge[k]) * share + float(job.colours.shadow[k]) * (1.0f - share);
+                out[k] = static_cast<uint8_t>(std::min(255.0f, (core[k] * c + dark * e) / a + 0.5f));
             }
             out[3] = static_cast<uint8_t>(std::min(128.0f, a * 128.0f + 0.5f));
         }
@@ -2999,6 +3137,73 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             std::memcpy(colours.edge, edge, 3u);
         }
+        if (coloured && !backed && word.shadowStrength > 0.0f && word.shadowEdge > 0.0f)
+        {
+            // An edge and a shadow: where the word's solid dark texels (its
+            // edge) and its clear ones (its shadow) are of two colours, each
+            // keeps its own (the briefing's "Story": black, and a blue glow).
+            // Of one colour, as the Settings' words, the mean of both stands.
+            const auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
+            float top = 0.0f;
+            for (size_t i = 0; i < only.size(); i += 4u)
+            {
+                if (only[i + 3u] != 0u)
+                {
+                    top = std::max(top, light(&only[i]));
+                }
+            }
+            float solid[3] = {}, clear[3] = {}, clearWeight = 0.0f;
+            uint32_t solids = 0u;
+            for (size_t i = 0; i < only.size(); i += 4u)
+            {
+                const uint8_t *t = &only[i];
+                if (t[3] == 0u || light(t) >= 0.5f * top)
+                {
+                    continue;
+                }
+                if (t[3] >= 0x60u && light(t) < 0.35f * top)
+                {
+                    for (int c = 0; c < 3; ++c)
+                    {
+                        solid[c] += t[c];
+                    }
+                    ++solids;
+                }
+                else if (t[3] < 0x30u)
+                {
+                    for (int c = 0; c < 3; ++c)
+                    {
+                        clear[c] += float(t[c]) * t[3];
+                    }
+                    clearWeight += t[3];
+                }
+            }
+            if (solids >= 8u && clearWeight >= 8.0f * 0x20)
+            {
+                int apart = 0;
+                for (int c = 0; c < 3; ++c)
+                {
+                    solid[c] /= float(solids);
+                    clear[c] /= clearWeight;
+                    apart = std::max(apart, std::abs(int(solid[c]) - int(clear[c])));
+                }
+                if (apart >= 48)
+                {
+                    for (int c = 0; c < 3; ++c)
+                    {
+                        colours.edge[c] = static_cast<uint8_t>(solid[c] + 0.5f);
+                        colours.shadow[c] = static_cast<uint8_t>(clear[c] + 0.5f);
+                    }
+                    colours.ownShadow = true;
+                    if (g_trace)
+                    {
+                        std::fprintf(stderr, "[typeface] word '%s': edge %d %d %d, shadow %d %d %d\n", word.style->name,
+                                     colours.edge[0], colours.edge[1], colours.edge[2], colours.shadow[0],
+                                     colours.shadow[1], colours.shadow[2]);
+                    }
+                }
+            }
+        }
         if (g_trace)
         {
             static std::mutex loggedMutex;
@@ -3042,6 +3247,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         job.offsetX = static_cast<uint8_t>(ox);
         job.offsetY = static_cast<uint8_t>(oy);
         job.colours = colours;
+        if (colours.ownShadow)
+        {
+            job.glow = wordGlow(only.data(), request.width, request.height);
+        }
         job.keep = !alone;
         if (job.keep || !g_sheetDirectory.empty())
         {

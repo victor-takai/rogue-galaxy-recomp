@@ -205,13 +205,16 @@ WORDS = [
         # letters are a wide Helvetica Bold's (the P 11 pixels across and 10
         # tall): fitted whole with TeX Gyre Heros Bold, which the fit
         # stretches across.
-        ("Player", 19, 70, 58, 12, "button type=heros")]),
+        ("Player", 19, 70, 58, 12, "button band=1,1,0.30,4.0 type=heros")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
         ("Jaster", 0, 0, 64, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Lilika", 76, 0, 56, 18, "i type=party grow=1 set=15.4,19.9,0.295"),
         ("Deego", 0, 18, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Jupis", 76, 18, 53, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Simon", 0, 36, 58, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Zegram", 76, 36, 73, 18, "i type=party grow=1 set=15.4,19.9,0.295"),
         ("Kisala", 0, 54, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 53, 75, 19, "i type=party"),
         ("Steve", 0, 72, 57, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "i type=party"),
         ("'s Weapons", 0, 90, 81, 18, "i type=heros"),
+        # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece.
+        ("M", 1, 107, 13, 17, "type=heros"), ("S", 15, 107, 12, 17, "type=heros"), ("W", 27, 107, 16, 17, "type=heros"),
+        ("-", 44, 107, 8, 17, "type=heros grow=0 place=14.8,16.7,6.7,0,0"),
         ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),
         ("Ability List", 152, 53, 80, 18, "type=heros thin=2"), ("Equipped", 152, 72, 92, 18, "type=heroscn")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
@@ -237,7 +240,7 @@ WORDS = [
     # The story screen's title is a serif italic (a Times): drawn with Rogue
     # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
-        ("Story", 26, 0, 102, 27, "i type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.5"), ("Press", 25, 41, 54, 22, "type=heroscn thin=2")]),
+        ("Story", 26, 0, 102, 27, "i shadow edge type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.5"), ("Press", 25, 41, 54, 22, "type=heroscn thin=1")]),
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
         ("Acquired Items", 0, 64, 112, 23, "shadow type=heroscolumn"),
