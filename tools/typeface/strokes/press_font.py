@@ -42,7 +42,14 @@ LETTERS = {}
 # difference in the letter's box before, 8.1 after).
 AFTER = {"e": {0: (434, 238), 1: (138, 215), 2: (142, 159), 3: (190, 93), 4: (241, 93), 5: (321, 94), 6: (335, 180),
                7: (430, 145), 8: (425, 63), 19: (434, 260), 20: (314, 332), 21: (319, 439), 22: (218, 439),
-               23: (166, 439), 24: (127, 382), 25: (119, 318)}}
+               23: (166, 439), 24: (127, 382), 25: (119, 318)},
+         # The r by the console's pixels, Arial Narrow Bold beside it as a
+         # ruler (the one letter a typeface measured closer at: its arm ends
+         # a pixel further right and is thinner, a nick where it leaves the
+         # stem; r_try1.json: 4.5 pixels of difference before, 1.3 after).
+         "r": {0: (309, 426), 1: (299, 425), 2: (285, 423), 3: (273, 422), 4: (169, 420), 5: (168, 340), 6: (168, 18),
+               7: (60, 18), 8: (60, 539), 9: (155, 539), 10: (168, 494), 11: (183, 516), 12: (221, 539), 13: (244, 539),
+               14: (292, 539), 15: (304, 539), 16: (309, 537)}}
 
 
 def quadratic(g):
