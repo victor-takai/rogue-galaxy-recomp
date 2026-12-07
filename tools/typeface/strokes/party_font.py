@@ -23,6 +23,7 @@ The table slants it (pieces.WORDS' "i").
 Needs fontTools and skia-pathops.
 """
 import argparse
+import math
 import site
 from pathlib import Path
 
@@ -91,6 +92,17 @@ A_HEAVIER = 0.004
 # the user, 2026-12-02): its edge moved into the letter by this much of the
 # capitals' height all round, the outside of the letter as it was.
 R_HOLLOW = 0.016
+# The P's hollow wider ("o P do Jupis nao deveria ter o buraco mais
+# grande?", the user, 2026-12-06: Archivo Black's, with the upright strokes
+# widened, came out a slit): its edge moved into the letter sideways by this
+# much of the capitals' height, the hollow as tall as it was. Picked by the
+# user from the game's own drawing of "Jupis" at 0, 0.05, 0.08, 0.12 and
+# 0.16 (the last two lower as well: "gigantesco"). Its right side round,
+# as the letter's outside is ("seria mais arredondado na barriga do
+# buraco"; of square corners, half round and all round, the user took all
+# round): P_ROUND of the largest radius the hollow's box takes.
+P_HOLLOW = 0.05
+P_ROUND = 1.0
 # The L, the I and the T keep Archivo Black's own stem ("o L nao ta grosso
 # demais na linha vertical?", then "sim, afine o i e o t", the user,
 # 2026-12-02): no WIDE for them.
@@ -277,6 +289,24 @@ def shaped(c, path, high, cap):
     return path
 
 
+def p_rounded(path, share):
+    """The P with its hollow's right side round: the hollow's box kept, its two right corners turned by `share` of
+    the largest radius the box takes (half its height, or its width)."""
+    parts = sorted(path.contours, key=lambda c: (c.bounds[2] - c.bounds[0]) * (c.bounds[3] - c.bounds[1]))
+    x0, y0, x1, y1 = parts[0].bounds
+    r = share * min((y1 - y0) / 2.0, x1 - x0)
+    points = [(x0, y0), (x1 - r, y0)]
+    points += [(x1 - r + r * math.sin(t), y0 + r - r * math.cos(t)) for t in (math.pi / 2 * k / 8 for k in range(1, 9))]
+    points += [(x1 - r + r * math.cos(t), y1 - r + r * math.sin(t)) for t in (math.pi / 2 * k / 8 for k in range(0, 9))]
+    points += [(x0, y1)]
+    outer = pathops.Path()
+    for part in parts[1:]:
+        outer.addPath(part)
+    out = pathops.op(outer, polygons([points]), pathops.PathOp.DIFFERENCE)
+    out.simplify(fix_winding=True, keep_starting_points=False)
+    return out
+
+
 def polygons(contours):
     path = pathops.Path()
     for contour in contours:
@@ -330,6 +360,8 @@ def main():
     # sizes ("porque o S do Jaster é diferente do S do Simon e Steve? é pra
     # ser a mesma letra", the user, 2026-12-02; made with strokes as heavy as
     # the capitals' their hollows closed, the E's too).
+    capitals["P"] = points_moved(capitals["P"], -P_HOLLOW * cap, 0.0, hollows=True)
+    capitals["P"] = p_rounded(capitals["P"], P_ROUND)
     smalls = {c: path.transform(SMALL, 0, 0, SMALL, 0, 0) for c, path in capitals.items()}
     # The J under its bar (the capital; the small one likewise, at its size):
     # the bar's top the letter's, over the stem.
