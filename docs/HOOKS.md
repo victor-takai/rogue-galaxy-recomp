@@ -28,22 +28,28 @@ the runtime's version, not the game's code: `Rand_133710_0x133710.cpp` is
 `ctx->pc = ra` and a call to `ps2_stubs::rand`. The runtime's version can
 behave unlike the game's: rand did (`src/libc_rand.h`).
 
-**Calls go through a table.** A `jal` or `jalr` becomes a call to
-`runtime->dispatchGuestBranch`, which finds the target in the function table.
-A hook replaces the target's table entry, so it sees every call made that way.
+**Calls go through a table.** In the main executable a `jal` becomes a call
+to `runtime->directGuestCall` with the target's entry from
+`g_ps2DirectCallTable`, a copy of the function table that holds only
+function entries (patch 0026). A `jalr`, a call into the overlay arena and
+every call in an overlay go to `runtime->dispatchGuestBranch`, which finds
+the target in the function table. A hook replaces the target's entry, and
+`replaceFunction` updates both tables, so the hook sees every call made
+either way.
 
 **Tail jumps don't.** A `j` to another function is generated as a direct C++
 call, past the table. `CameraModeDebugFreeUpdate_307af0` ends with
 `CameraDebugFreeUpdate_305c60_0x305c60(rdram, ctx, runtime); return;`, so a
 hook on 0x305C60 never runs on that path; hook the caller instead.
 
-**Safe points.** Every call through `dispatchGuestBranch` and every loop's
-back edge is a safe point. When the scheduler is due (another thread to run,
-a wait), the generated code returns without finishing
-(`if (!runtime->dispatchGuestBranch(...)) return;`), all the way up to the
-run loop, with `ctx->pc` where it stopped. The run loop later resumes the
-thread at that pc, through that address's table entry: a resume label inside
-the function, not its entry, so a hook on the function is not called again.
+**Safe points.** Every call through `directGuestCall` or
+`dispatchGuestBranch` and every loop's back edge is a safe point. When the
+scheduler is due (another thread to run, a wait), the generated code
+returns without finishing (`if (!runtime->directGuestCall(...)) return;`),
+all the way up to the run loop, with `ctx->pc` where it stopped. The run
+loop later resumes the thread at that pc, through that address's table
+entry: a resume label inside the function, not its entry, so a hook on the
+function is not called again.
 The host functions that were above it are gone; the guest's return addresses
 lead back to their guest code.
 

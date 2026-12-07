@@ -1,6 +1,7 @@
 # The typeface letters' table
 
-`src/typeface_letters.cpp` (the menu's "Typeface letters") draws the game's
+`src/typeface_letters.cpp` (Typeface letters: `RG_TYPEFACE_LETTERS=1` while
+the menu's switch is held back) draws the game's
 Latin letters from a free typeface above 1x. Which glyph of the typeface
 each character takes, at what size and where in its cell, comes from
 `src/typeface_table.inc`, which `make_table.py` writes by fitting the
@@ -199,11 +200,12 @@ numbers, hashes and glyph indices.
   game draws.
 
 The choice of Andika, and the search over Google Fonts' sans-serif families
-it came from, are in the research notes of the work (`build/research/font`,
-outside the repository). Another typeface goes the same way: its file
-(under a licence that allows it) in `thirdparty/fonts`, embedded by
-`src/CMakeLists.txt`, named in `g_typefaces` in `src/typeface_letters.cpp`,
-and this command with its path.
+it came from, are in the research notes of the work
+(`build/research/font-replacement`, outside the repository). Another
+typeface goes the same way: its file (under a licence that allows it) in
+`thirdparty/fonts`, embedded by `src/CMakeLists.txt`, named in
+`g_typefaces` in `src/typeface_letters.cpp`, and this command with its
+path.
 
 In the game, `RG_TYPEFACE_SHEET=DIR` writes each font's glyphs, the
 console's beside the typeface's, as the pages are read (docs/DEVELOPMENT.md).

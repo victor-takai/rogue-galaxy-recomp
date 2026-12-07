@@ -16,7 +16,10 @@ They are in F1 > Settings > Game, under Battles and rewards, off by
 default, and take effect at the next start. Each needs `Install-Undub.bat`
 to have read your image of the Director's Cut
 ([INSTALL.md](INSTALL.md#undub-optional)); until then the menu greys them
-out.
+out. On Linux, `python3 setup.py extract-japanese --iso FILE` in the game's
+folder does what the batch file does (on a Steam Deck, in the build
+container, as the [README](../README.md#install-linux-and-steam-deck)
+says); it has not been tried on Linux yet.
 
 Where you notice it: early on, the balance shows mostly as more money and a
 few smaller groups. The weaker enemies come at the Rosencaster Prison, and

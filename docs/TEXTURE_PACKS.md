@@ -31,24 +31,25 @@ author wants to redraw.
   earlier one for the same picture.
 - `textures\hd\`: what `tools\texture_pack\make-pack.bat` writes; read
   first, so any pack in `textures\packs` wins over it.
-- `RG_TEXTURE_PACK=DIR` reads that one folder alone.
+- `RG_TEXTURE_PACK=DIR` reads that one folder, or zip, alone.
 
 ## Collecting what a pack can replace
 
 `debug\RogueGalaxy-collect.bat` plays the game while writing each region
-that appears on the screen once into `textures\collected`. A region is the
-rectangle a sprite draws from a texture (a window piece, an icon, a label),
-named by its content: `TEXELS_CLUT_WxH.png`, the texels' hash, the palette's
-hash (both 16 hex digits) and the size in texels. The font's glyphs are
-regions too, one a glyph. The PNG's alpha is doubled (the console's 0x80 is
-opaque, written as 255). A picture the game fixes as it loads is collected
-fixed, under a new name: the Revelation menu's "Player" and "Party" labels
-without the disc's pink dots (`src/art_fixes.h`), so a picture of them
-collected before that fix needs collecting again (or an alias). With the
-menu's Typeface letters on, the Latin
-letters it covers (the three fonts' glyphs, and the menus' grey letters,
-numbers and the words of their pictures) are drawn from the typeface, over
-a pack's pictures of them.
+that appears on the screen once into `textures\collected`. On Linux,
+`RG_TEXTURE_DUMP=textures/collected ./rogue-galaxy.sh` does the same. A
+region is the rectangle a sprite draws from a texture (a window piece, an
+icon, a label), named by its content: `TEXELS_CLUT_WxH.png`, the texels'
+hash, the palette's hash (both 16 hex digits) and the size in texels. The
+font's glyphs are regions too, one a glyph. The PNG's alpha is doubled (the
+console's 0x80 is opaque, written as 255). A picture the game fixes as it
+loads is collected fixed, under a new name: the Revelation menu's "Player"
+and "Party" labels without the disc's pink dots (`src/art_fixes.h`), so a
+picture of them collected before that fix needs collecting again (or an
+alias). With Typeface letters on (for now only by `RG_TYPEFACE_LETTERS=1`),
+the Latin letters it covers (the three fonts' glyphs, and the menus' grey
+letters, numbers and the words of their pictures) are drawn from the
+typeface, over a pack's pictures of them.
 
 ## A pack's files
 

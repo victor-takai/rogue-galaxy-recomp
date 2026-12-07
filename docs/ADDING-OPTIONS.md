@@ -7,6 +7,15 @@ game's own Settings screen in `src/settings_pages.cpp` (optional), and the
 docs. This page walks through them with "Instant text", the smallest option
 there is, and ends with a checklist.
 
+This page is for the Game and Language pages, the game's own options. A
+Display, Interface or Controls option belongs to the menu itself, in
+`thirdparty/dq8-gfx/src/ui/`: a field in `Settings` or the backend's
+options, its key in `ui_settings.cpp` (read and written in its section of
+`settings.ini`), its widget in `ui_pages.cpp`, a command in `ui_script.cpp`
+for scripted tests, the backend's work in
+`thirdparty/dq8-gfx/src/gfx/backends/sdlgpu/` when it changes the picture,
+and a line in `thirdparty/dq8-gfx/README.md`. FSR 1 (#49) is an example.
+
 ## 1. The module
 
 `src/instant_text.h` and `src/instant_text.cpp`. The menu's value lives in an
@@ -93,7 +102,15 @@ The fields, in order:
 | `minimum`, `maximum`, `defaultNumber`, `format`, `step` | A number instead of a switch, when `maximum` is larger than `minimum`: a slider labelled by `format`, - and + buttons that move it by `step`, and a Default button. `format` is `kTimes` for a number set against the game's own (in hundredths, 100 the game's, shown as 1.0x), otherwise printf's (`"%d degrees"`) |
 | `remembered` | `false` for a switch that is off at every start and that something besides the menu flips (the free camera, F6): the menu shows what `host.gameOptionState` says |
 | `restart` | `true` when it takes effect at the next start |
-| `page` | Empty for Game, `"language"` for Language |
+| `page` | Empty for Game, `"language"` for Language, `"textures"` for Textures (where `createMenu` adds one switch for each pack found, after the table) |
+| `choices` | A number shown as one button a value instead of a slider: the values' names, `minimum` first (Text's languages) |
+
+One more field is set after the table, by key: `wholeSteps`, `true` for a
+number whose values are `minimum` plus whole steps (the options of Battles
+and rewards). Dragged, or moved from a controller, its slider stops on them
+alone, and a value off them (in `settings.ini`, from an older step) is
+taken as the nearest: the lower on a tie, and a value above 0 never as 0,
+which turns an option off.
 
 A number looks like this:
 
@@ -148,7 +165,7 @@ lists in `src/settings_pages.cpp` puts the option there too:
 - An option greyed out at times (`gameOptionBlocked`, above) stays in F1
   alone: this screen has no room for the line that says why.
 - A page shows ten rows at most (`kRows`), and the build stops when a list
-  holds more. `kNumbers` is full.
+  holds more. `kSwitches` and `kNumbers` are full.
 - The label is in Title Case, short, and says "(Next Start)" for a
   `restart` option.
 - `kLocal` names it in French, German, Spanish and Italian, for the text's
@@ -186,6 +203,7 @@ game's own menu", among the ones in F1 alone.
    in `kLocal`.
 6. `docs/OPTIONS.md`, `docs/DEVELOPMENT.md`, `CHANGELOG.md`.
 7. Try it: flip it in F1 and see the game change; restart and see it kept
-   (`%APPDATA%\RogueGalaxy\Recompiled\settings.ini`, `[game]`); run once
+   (`settings.ini`, `[game]`: in `%APPDATA%\RogueGalaxy\Recompiled` on
+   Windows, `~/.local/share/RogueGalaxy/Recompiled` on Linux); run once
    with the `RG_` variable; flip it on the game's Settings screen if it is
    there.

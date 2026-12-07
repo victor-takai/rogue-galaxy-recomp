@@ -32,6 +32,7 @@ constexpr int kA2 = 6;
 constexpr int kT2 = 10;
 constexpr int kS0 = 16;
 constexpr int kS1 = 17;
+constexpr int kS2 = 18;
 constexpr int kS4 = 20;
 constexpr int kRa = 31;
 
@@ -240,6 +241,8 @@ constexpr int32_t kNoticeInset = 12;
 constexpr int32_t kCommandWidth[4] = {116, 126, 122, 116};
 constexpr int32_t kCommandWidthUs = 116;
 constexpr int32_t kPanelWider[4] = {0, 10, 0, 0};
+static_assert(kPanelWider[0] % 2 == 0 && kPanelWider[1] % 2 == 0 && kPanelWider[2] % 2 == 0 && kPanelWider[3] % 2 == 0,
+              "the title stays centred by moving it half the panel's extra width");
 
 // InsectCmdMenuLayout: the frame and its rows through InsectBattleMenu-
 // FrameLayoutMaybe (t2 -1: the default width, 116; the PAL one takes it from
@@ -283,12 +286,42 @@ constexpr int32_t kPanelUs = 0xC0;
 constexpr float kHelpFillUs = 188.0f;
 constexpr uint32_t kTitle = 0x7540u;
 constexpr uint32_t kPanels = 0x753Eu;
-constexpr uint32_t kTeamUiOffset = 0x878u; // the overlay's UI, at its state's +0x878 (s1 there)
+constexpr uint32_t kTeamUiOffset = 0x878u; // the overlay's UI, at its state's +0x878 (s1 there; s2 at the intro)
 constexpr uint32_t kPieceWidgets[] = {0x7541u, 0x7540u, 0x7542u};
 constexpr int32_t kPieceWidthUs = 184;
 constexpr uint32_t kRows = 0x7543u;
 constexpr int kRowCount = 5;
 constexpr int32_t kRowWidthUs = 188;
+
+// InsectBattleMenuOpponentIntro (0x501C60), the opponent team's panel before
+// a ranking fight: the team's name in a box (0x7535, InsectBattleMenuFrame-
+// NineSliceMaybe a2 168), centred on x 84 at 8 a letter (UiSetTextPos a2), and
+// its pieces in a frame below (0x7539, a2 160) over a backdrop (0x7537, sprite
+// 0 152 wide) with bars between the rows (0x7538, sprites 0-3 156 wide). The
+// PAL one takes both frames' widths from 0x477158 (English 160, German 170: its
+// English box is 8 narrower than the US one), the backdrop's and the bars' from
+// 0x477168 and 0x477178 (German 10 wider), and centres the name in its box.
+// Over the US layout German gets the 10 more and the name 5 further right; the
+// other languages keep the US panel. At these calls s2 holds the state. Each
+// piece checks the US value it changes (the name only its call and widget:
+// its x follows the name's length), so the panel moves as one only on the US
+// layout, the one measured. The name stays centred the US way, by its count of
+// letters; the PAL one centres it by its drawn width.
+constexpr uint32_t kNameBoxReturn = 0x00501DCCu;
+constexpr uint32_t kPiecesFrameReturn = 0x00501DF0u;
+constexpr uint32_t kNamePosReturn = 0x00501F10u;
+constexpr int32_t kNameBoxUs = 168;
+constexpr int32_t kPiecesFrameUs = 160;
+constexpr int32_t kOpponentWider[4] = {0, 10, 0, 0};
+static_assert(kOpponentWider[0] % 2 == 0 && kOpponentWider[1] % 2 == 0 && kOpponentWider[2] % 2 == 0 &&
+                  kOpponentWider[3] % 2 == 0,
+              "the name stays centred by moving it half the box's extra width");
+constexpr uint32_t kNameBox = 0x7535u;
+constexpr uint32_t kBackdrop = 0x7537u;
+constexpr int32_t kBackdropUs = 152;
+constexpr uint32_t kBars = 0x7538u;
+constexpr int kBarCount = 4;
+constexpr int32_t kBarUs = 156;
 
 // InsectBattleHelpStep (0x50A9F0), its list of help topics as it opens: a
 // window 288 wide (0x75FC, UiNineSliceSpritesLayout a2) centred on the screen
@@ -634,9 +667,11 @@ constexpr ArgPatch kStackAllocQwPatches[] = {
      {kHelpTitleQw[0], kHelpTitleQw[1], kHelpTitleQw[2], kHelpTitleQw[3]}},
 };
 // InsectBattleMenuFrameNineSliceMaybe (0x393AC0): a2 the width. The team
-// panel's help box (the panel itself, below, also sets its pieces).
+// panel's help box and the opponent's name box (the team panel and the
+// opponent's pieces' frame, below, also set their pieces).
 constexpr ArgPatch kNineSlicePatches[] = {
     wider(From::Insect, 0x005007D4u, kA2, kPanelUs, kPanelWider),
+    wider(From::Insect, kNameBoxReturn, kA2, kNameBoxUs, kOpponentWider),
 };
 // UiLayoutFrameRectsMaybe (0x28BBB0): a1 the panel's width.
 constexpr ArgPatch kFrameRectsPatches[] = {
@@ -687,6 +722,7 @@ constexpr uint32_t kSpriteW = 0x0028FBF0u;      // UiSetSpriteW
 constexpr uint32_t kWidgetPos = 0x00290F60u;    // UiSetWidgetPos
 constexpr uint32_t kWidgetMove = 0x00290F50u;   // UiMoveWidgetUniform (slides to; a j to UiMoveWidget): a1, a2 x
 constexpr uint32_t kTextX = 0x0028F590u;        // UiSetTextX: a1 the widget, a2 x
+constexpr uint32_t kTextPos = 0x0028F5D0u;      // UiSetTextPos: a1 the widget, a2 x, a3 y
 constexpr uint32_t kFrameLayout = 0x00392250u;  // InsectBattleMenuFrameLayoutMaybe: t2 the width
 constexpr uint32_t kQuadSet = 0x003934D0u;      // UiQuadSetByModeRelated
 constexpr uint32_t kNineSlice = 0x00393AC0u;    // InsectBattleMenuFrameNineSliceMaybe
@@ -713,6 +749,7 @@ PS2Runtime::RecompiledFunction g_originalSpriteW = nullptr;
 PS2Runtime::RecompiledFunction g_originalWidgetPos = nullptr;
 PS2Runtime::RecompiledFunction g_originalWidgetMove = nullptr;
 PS2Runtime::RecompiledFunction g_originalTextX = nullptr;
+PS2Runtime::RecompiledFunction g_originalTextPos = nullptr;
 PS2Runtime::RecompiledFunction g_originalFrameLayout = nullptr;
 PS2Runtime::RecompiledFunction g_originalQuadSet = nullptr;
 PS2Runtime::RecompiledFunction g_originalNineSlice = nullptr;
@@ -810,6 +847,18 @@ void textX(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_originalTextX(rdram, ctx, runtime);
 }
 
+void textPos(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    if (getRegU32(ctx, kRa) == kNamePosReturn && (getRegU32(ctx, kA1) & 0xFFFFu) == kNameBox)
+    {
+        if (const int column = columnFor(From::Insect); column >= 0)
+        {
+            setReg(ctx, kA2, reg(ctx, kA2) + kOpponentWider[column] / 2);
+        }
+    }
+    g_originalTextPos(rdram, ctx, runtime);
+}
+
 void frameLayout(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     if (getRegU32(ctx, kRa) == kCommandFrameReturn && reg(ctx, kT2) == -1)
@@ -862,6 +911,26 @@ void nineSlice(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
             const uint32_t ui = readWord(rdram, getRegU32(ctx, kS1) + kTeamUiOffset);
             rg::hooks::callThen(g_originalNineSlice, rdram, ctx, runtime, &afterPanel, ui);
             return;
+        }
+    }
+    else if (from == kPiecesFrameReturn)
+    {
+        // The frame lays out 0x7539 alone: the backdrop and the bars inside it
+        // are set here, before it.
+        const int column = columnFor(From::Insect);
+        if (column >= 0 && reg(ctx, kA2) == kPiecesFrameUs && kOpponentWider[column] != 0)
+        {
+            const int32_t more = kOpponentWider[column];
+            setReg(ctx, kA2, kPiecesFrameUs + more);
+            const uint32_t ui = readWord(rdram, getRegU32(ctx, kS2) + kTeamUiOffset);
+            if (ui != 0u)
+            {
+                setSpriteWidth(rdram, ui, kBackdrop, 0, kBackdropUs, kBackdropUs + more);
+                for (int bar = 0; bar < kBarCount; ++bar)
+                {
+                    setSpriteWidth(rdram, ui, kBars, bar, kBarUs, kBarUs + more);
+                }
+            }
         }
     }
     else
@@ -1206,7 +1275,7 @@ bool hook(PS2Runtime &runtime, const Hook &h, PS2Runtime::RecompiledFunction rep
 
 // Hooks that only work together, each screen's: all in, or none (those
 // already in are put back, in reverse, so that each function gets the entry
-// it had, a hook of text_language.cpp's for three of them).
+// it had, a hook of text_language.cpp's for four of them).
 template <size_t N>
 bool hookAll(PS2Runtime &runtime, const Hook (&hooks)[N])
 {
@@ -1252,6 +1321,7 @@ void installInsectronLayouts(PS2Runtime &runtime)
     const Hook battle[] = {
         {nullptr, kWidgetMove, &widgetMove, g_originalWidgetMove},
         {nullptr, kTextX, &textX, g_originalTextX},
+        {nullptr, kTextPos, &textPos, g_originalTextPos},
         {nullptr, kFrameLayout, &frameLayout, g_originalFrameLayout},
         {nullptr, kQuadSet, &quadSet, g_originalQuadSet},
         {nullptr, kNineSlice, &nineSlice, g_originalNineSlice},

@@ -35,6 +35,8 @@
 #include "loading_screen.h"
 #include "opening.h"
 #include "quick_scenes.h"
+// RG_REVISION, written by the build (src/CMakeLists.txt).
+#include "rg_revision.h"
 #include "scene_timing.h"
 #include "settings_pages.h"
 #include "shop_prices.h"
@@ -445,6 +447,10 @@ void applyGameOption(const std::string &key, bool on)
         rg::mousecamera::setInvertVertical(on);
     else if (key == "fast_transporter")
         rg::quickscenes::setFastTransporter(on);
+    else if (key == "challenges_any_level")
+        rg::battlerates::setChallengesAnyLevel(on);
+    else if (key == "insects_never_escape")
+        rg::battlerates::setInsectsNeverEscape(on);
 }
 
 void applyGameNumber(const std::string &key, int value)
@@ -464,6 +470,8 @@ void applyGameNumber(const std::string &key, int value)
         rg::hudsize::setCompassSize(value);
     else if (key == "encounter_rate")
         rg::battlerates::setEncounterRate(value);
+    else if (key == "challenge_chance")
+        rg::battlerates::setChallengeChance(value);
     else if (key == "battle_experience")
         rg::battlerates::setExperience(value);
     else if (key == "battle_money")
@@ -566,8 +574,13 @@ std::atomic<unsigned> g_f10Presses{0u};
 std::atomic<unsigned> g_f7Presses{0u};
 // F6 turns the free camera on or off.
 std::atomic<unsigned> g_f6Presses{0u};
-// F8 turns the typeface letters on or off.
+// F8 turns the typeface letters on or off, while their switch is shown.
 std::atomic<unsigned> g_f8Presses{0u};
+// Typeface letters held back until its work is finished (2026-12-05): no
+// switch in F1, F8 does nothing and is not listed among the shortcuts, and a
+// switch saved on is not applied (the menu applies the switches it shows
+// alone). RG_TYPEFACE_LETTERS=1 still turns them on, for tests.
+constexpr bool kTypefaceLettersShown = false;
 // The longest gap between two pump() calls since the stats line last printed
 // it. The presenter loop calls pump several times a frame, so this is not the
 // frame time (the backend's "longest frame" is) but the longest the main
@@ -863,7 +876,8 @@ bool pump(void *userData)
     {
         rg::freecamera::setEnabled(!rg::freecamera::enabled());
     }
-    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F8))
+    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && kTypefaceLettersShown &&
+        !boundToPad(padConfig, SDL_SCANCODE_F8))
     {
         toggleTypefaceLetters();
     }
@@ -1009,11 +1023,13 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     host.version = RG_APP_VERSION;
     host.revision = RG_REVISION;
     host.steamDeck = onSteamDeck();
-    // The game's own keys (countMarkKeys), kept out of Controls: F6 and F8
-    // listed beside the menu's in the Shortcuts window; the diagnostics keys,
-    // which act in every run, not.
+    // The game's own keys (countMarkKeys), kept out of Controls: F6, and F8
+    // while the typeface letters' switch is shown, listed beside the menu's
+    // in the Shortcuts window; the diagnostics keys, which act in every run,
+    // not. F8 stays kept while held back, so no binding made meanwhile takes
+    // it from the shortcut when it comes back (boundToPad).
     host.gameShortcuts = {{SDL_SCANCODE_F6, "Free camera"},
-                          {SDL_SCANCODE_F8, "Typeface letters"},
+                          {SDL_SCANCODE_F8, "Typeface letters", kTypefaceLettersShown},
                           {SDL_SCANCODE_F7, "Frame capture and state report", false},
                           {SDL_SCANCODE_F9, "A mark in the log", false},
                           {SDL_SCANCODE_F10, "Stall report", false}};
@@ -1191,7 +1207,17 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          false, 0, 0, 0, "", 1, true, true},
         {"encounter_rate", "Encounter rate",
          "How often random battles come, against the game's (1.0x); 0.0x turns them off. The story's battles stay.",
-         false, 0, 300, 100, kTimes, 10},
+         false, 0, 500, 100, kTimes, 25},
+        {"challenge_chance", "Challenge chance",
+         "How often a random battle comes with a Challenge, against the game's (1.0x). Each area has a chance of "
+         "its own, from 0 to 100%: 10.0x makes 1% into 10% and 10% into 100%; 0.0x for none. As in the game, none "
+         "come before the story has shown them, nor while the party's level is above the area's, unless "
+         "Challenges at any level is on.",
+         false, 0, 1000, 100, kTimes, 25},
+        {"challenges_any_level", "Challenges at any level",
+         "Random battles keep coming with Challenges once the party's average level is above the area's, where "
+         "the game stops them. They still wait for the story to show them.",
+         false},
         {"battle_experience", "Experience from battles",
          "The experience a won battle gives, against the game's (1.0x), up to the game's 9999 a battle.",
          false, 0, 500, 100, kTimes, 25},
@@ -1202,18 +1228,23 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "How likely defeated enemies are to leave each of their items, against the game's (1.0x): most have a 2 "
          "to 10% chance, which 10.0x makes 20 to 100%; 0.0x for none. A battle still gives three kinds of items "
          "at most, as the game does.",
-         false, 0, 1000, 100, kTimes, 50},
+         false, 0, 1000, 100, kTimes, 25},
         {"weapon_growth", "Weapon growth",
          "How fast weapons grow in won battles, against the game's (1.0x): each battle fills a weapon's gauge by "
          "1 (15 to full), then raises one of its attributes by 1, which 3.0x makes 3.",
          false, 100, 1000, 100, kTimes, 100},
         {"shop_prices", "Shop prices",
-         "What shops ask for their items, against the game's (1.0x). Below 1.0x nothing sells for more than it "
-         "costs, so buying and selling back makes no money.",
-         false, 10, 200, 100, kTimes, 10},
+         "What shops ask for their items, against the game's (1.0x), never more than 32,767 an item. Below 1.0x "
+         "nothing sells for more than it costs, so buying and selling back makes no money.",
+         false, 25, 500, 100, kTimes, 25},
         {"action_gauge", "Action gauge speed",
          "How fast the party's action gauge fills again in battle, against the game's (1.0x).",
-         false, 25, 400, 100, kTimes, 25},
+         false, 25, 500, 100, kTimes, 25},
+        {"insects_never_escape", "Insects never escape",
+         "Every insect that comes to a trap is caught. In the game one can get away and leave the trap empty, "
+         "more often from a weaker trap or with a bait it does not like. For traps set while it is on; an insect "
+         "a trap cannot catch at all still never comes to it.",
+         false},
         {"director_cut_balance", "Director's Cut balance",
          "Battles with the numbers of the Japanese Director's Cut: smaller enemy groups, more money, some enemies "
          "weaker and the Area Masters stronger, bosses never knocked down. Needs your Japanese disc "
@@ -1270,6 +1301,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         option.page = "textures";
         host.gameOptions.push_back(std::move(option));
     }
+    if (!kTypefaceLettersShown)
+    {
+        std::erase_if(host.gameOptions,
+                      [](const dq8::ui::GameOption &option) { return option.key == "typeface_letters"; });
+    }
     host.gameSections = {
         {"sixty_fps", "Camera and view"},
         // The buttons in the game's text open it: they are no camera option.
@@ -1278,6 +1314,16 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {"native_renderer", "Rendering"},
         {"dev_tools", "Developers"},
     };
+    // The numbers of Battles and rewards stop on their steps alone, dragged
+    // too: 0.25x for all, Weapon growth's whole steps aside. A value saved
+    // off them (0.3x, from the step of before) is taken as the nearest.
+    const std::unordered_set<std::string> stepped = {"encounter_rate", "challenge_chance", "battle_experience",
+                                                     "battle_money",   "item_drops",       "weapon_growth",
+                                                     "shop_prices",    "action_gauge"};
+    for (dq8::ui::GameOption &option : host.gameOptions)
+    {
+        option.wholeSteps = stepped.count(option.key) != 0u;
+    }
     // The game's own Settings screen shows them on pages of its own.
     for (const dq8::ui::GameOption &option : host.gameOptions)
     {

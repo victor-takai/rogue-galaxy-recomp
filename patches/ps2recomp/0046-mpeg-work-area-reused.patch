@@ -1,0 +1,93 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+index 77b3ff1..b0bab7a 100644
+--- a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+@@ -622,6 +622,11 @@ namespace ps2_stubs
+             uint32_t isEndTraceCount = 0u;
+             std::unordered_map<uint32_t, std::vector<MpegRegisteredCallback>> callbacksByMpeg;
+             std::unordered_map<uint32_t, MpegPlaybackState> playbackByMpeg;
++            // sceMpegCreate's 0x600-byte block from the runtime heap, per
++            // decoder address: a decoder made again at the same address (a
++            // game's one decoder, movie after movie) takes its block back
++            // instead of leaking another. Kept across sceMpegInit's reset.
++            std::unordered_map<uint32_t, uint32_t> workAreaByMpeg;
+         };
+ 
+         std::mutex g_mpeg_stub_mutex;
+@@ -1998,6 +2003,7 @@ namespace ps2_stubs
+     {
+         std::lock_guard<std::mutex> lock(g_mpeg_stub_mutex);
+         resetMpegStubStateUnlocked();
++        g_mpeg_stub_state.workAreaByMpeg.clear();
+     }
+ 
+     void enqueueMpegDecodedFrameForTesting(uint32_t mpegAddr)
+@@ -2246,7 +2252,27 @@ namespace ps2_stubs
+         mpegGuestWrite32(rdram, puVar4 + 0x8, a1_init);
+         mpegGuestWrite32(rdram, puVar4 + 0xC, a1_init);
+ 
+-        const uint32_t allocResult = runtime ? runtime->guestMalloc(0x600, 8u) : (uVar3 + 0x200u);
++        uint32_t allocResult = uVar3 + 0x200u;
++        if (runtime)
++        {
++            uint32_t workArea = 0u;
++            {
++                std::lock_guard<std::mutex> lock(g_mpeg_stub_mutex);
++                const auto it = g_mpeg_stub_state.workAreaByMpeg.find(param_1);
++                if (it != g_mpeg_stub_state.workAreaByMpeg.end())
++                    workArea = it->second;
++            }
++            if (workArea == 0u)
++            {
++                workArea = runtime->guestMalloc(0x600, 8u);
++                if (workArea != 0u)
++                {
++                    std::lock_guard<std::mutex> lock(g_mpeg_stub_mutex);
++                    g_mpeg_stub_state.workAreaByMpeg[param_1] = workArea;
++                }
++            }
++            allocResult = workArea;
++        }
+         mpegGuestWrite32(rdram, uVar3 + 0x44, allocResult);
+ 
+         // param_1[0..2] = 0; param_1[4..0xe] = 0xffffffff/0 as per decompilation
+diff --git a/ps2xTest/src/ps2_runtime_expansion_tests.cpp b/ps2xTest/src/ps2_runtime_expansion_tests.cpp
+index d7bc9f3..20c5060 100644
+--- a/ps2xTest/src/ps2_runtime_expansion_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_expansion_tests.cpp
+@@ -544,6 +544,35 @@ void register_ps2_runtime_expansion_tests()
+                      "a new decoder's end flag should read zero whatever the buffer held");
+         });
+ 
++        tc.Run("sceMpegCreate gives a decoder made again at the same address its block back", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            std::vector<uint8_t> rdram(PS2_RAM_SIZE, 0u);
++            ps2_stubs::resetMpegStubState();
++            constexpr uint32_t kMpegAddr = 0x00123000u;
++            constexpr uint32_t kOtherMpegAddr = 0x00124000u;
++            constexpr uint32_t kMpegWorkAddr = 0x00130000u;
++            constexpr uint32_t kOtherWorkAddr = 0x00140000u;
++            const auto create = [&](uint32_t mpeg, uint32_t work)
++            {
++                R5900Context ctx{};
++                setRegU32(ctx, 4, mpeg);
++                setRegU32(ctx, 5, work);
++                setRegU32(ctx, 6, 0x2000u);
++                ps2_stubs::sceMpegCreate(rdram.data(), &ctx, &runtime);
++                return Ps2FastRead32(rdram.data(), Ps2FastRead32(rdram.data(), mpeg + 0x40u) + 0x44u);
++            };
++
++            const uint32_t first = create(kMpegAddr, kMpegWorkAddr);
++            t.IsTrue(first != 0u, "sceMpegCreate should take a block from the runtime heap");
++            R5900Context initCtx{};
++            ps2_stubs::sceMpegInit(rdram.data(), &initCtx, &runtime);
++            t.Equals(create(kMpegAddr, kMpegWorkAddr), first,
++                     "the same decoder made again, after sceMpegInit, should get its block back");
++            const uint32_t other = create(kOtherMpegAddr, kOtherWorkAddr);
++            t.IsTrue(other != 0u && other != first, "another decoder should get a block of its own");
++        });
++
+         tc.Run("sceMpegDemuxPssRing dispatches registered video and audio stream callbacks", [](TestCase &t)
+         {
+             PS2Runtime runtime;

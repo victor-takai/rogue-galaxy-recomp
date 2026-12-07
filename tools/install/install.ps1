@@ -23,7 +23,8 @@
 # (launchers.ps1). "Rogue Galaxy.exe" is built as soon as the compiler is
 # here, before the game, and offers to run Install.bat while the game is not
 # built (Build-Launcher). One install or update runs at a time in a folder
-# (Lock-Folder, in launchers.ps1).
+# (Lock-Folder, in launchers.ps1). A game started at the end from
+# Install.bat's window closes that window when it closes (Main's end).
 #
 # Windows PowerShell 5.1, so no newer syntax; plain ASCII, which 5.1 reads
 # without a byte order mark.
@@ -36,6 +37,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# The exit code once the game started at the end has closed, with
+# RG_CLOSE_WITH_GAME set (Main's end): the batch files then end without
+# their pause.
+$ClosedWithGame = 10
 # Started with no arguments: as a launcher's Play starts it (launchers.ps1).
 $NoArguments = ($PSBoundParameters.Count -eq 0)
 . (Join-Path $PSScriptRoot "short-name.ps1")
@@ -149,6 +154,9 @@ function Move-ToShortPath([string]$Problem) {
     if ($UseToolsOnPath) { $forward += "-UseToolsOnPath" }
     if ($Yes) { $forward += "-Yes" }
     if ($Updating) { $forward += "-Updating" }
+    # This window says where the game lives now: it stays open after the
+    # game, as the copy's install would otherwise close it (Main's end).
+    Remove-Item -LiteralPath Env:RG_CLOSE_WITH_GAME -ErrorAction SilentlyContinue
     & (Join-Path $System32 "WindowsPowerShell\v1.0\powershell.exe") -NoProfile -ExecutionPolicy Bypass -File $script @forward
     exit $LASTEXITCODE
 }
@@ -592,6 +600,13 @@ function Main {
 
     Write-Step "Done"
     Write-Host "The game is $game"
+    # Install-European.bat's or Install-Undub.bat's own work, still to do
+    # (Invoke-InstallFirst): said again here, as the window may close with
+    # the game. Not passed on to it.
+    if ($env:RG_INSTALL_THEN) {
+        Write-Host $env:RG_INSTALL_THEN -ForegroundColor Yellow
+        Remove-Item -LiteralPath Env:RG_INSTALL_THEN
+    }
     if (-not $Yes -and -not $Updating -and -not $overOld -and (Confirm-Step "Put a shortcut to it on the desktop?")) {
         $shell = New-Object -ComObject WScript.Shell
         $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Rogue Galaxy.lnk"))
@@ -601,7 +616,25 @@ function Main {
         $link.Save()
         Write-Host "  shortcut made"
     }
-    if (-not $Yes -and (Confirm-Step "Start the game now?")) { Start-Process -FilePath $game -WorkingDirectory $Root }
+    if (-not $Yes -and (Confirm-Step "Start the game now?")) {
+        # The batch file's window then closes with the game, with nothing
+        # left to read in it: a launcher such as QuiverLauncher counts the
+        # game as running while it is open (RG_CLOSE_WITH_GAME, set by
+        # Install.bat and the batch files that install the game first). Asked
+        # for by the batch file, as the scripts that run this one themselves
+        # take any code but 0 for a failure: update.ps1, 0.3.0's among them.
+        # Not passed on to the game, nor to what it starts.
+        $waitForGame = ($env:RG_CLOSE_WITH_GAME -eq "1")
+        Remove-Item -LiteralPath Env:RG_CLOSE_WITH_GAME -ErrorAction SilentlyContinue
+        $started = Start-Process -FilePath $game -WorkingDirectory $Root -PassThru
+        if ($waitForGame) {
+            Write-Host "Waiting for the game to close; this window closes with it."
+            # Only "Rogue Galaxy.exe", which waits for the game itself.
+            $null = $started.Handle
+            $started.WaitForExit()
+            exit $ClosedWithGame
+        }
+    }
 }
 
 # Dot-sourced (tests), only the functions.

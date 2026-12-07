@@ -110,7 +110,9 @@ variables go in `debug\RogueGalaxy.bat` ([DEVELOPMENT.md](DEVELOPMENT.md)).
    or the header), `gsNativeMeshPoint` (the CPU's arithmetic, shared by the
    packet path and the fallback) and
    `thirdparty/dq8-gfx/src/gfx/backends/sdlgpu/shaders/gs_native.vert` (the
-   GPU's), in step.
+   GPU's), in step. Under the native pipeline the mesh becomes a native mesh
+   draw instead (`rg::nativeproducer::mesh` in `src/native_producer.cpp`,
+   drawn by `native_mesh.vert`); a new per-vertex step goes there too.
 7. **Write it.** `readChunk` in `src/vu1_native.cpp` reads the chunk into a
    `GSNativeMesh`; `declineChunk` names every case not done (a flag branch the
    coverage never reached is declined, never guessed).
@@ -200,9 +202,9 @@ Quadwords (16 bytes); `TOP` is the chunk's buffer (VIF TOP, `XTOP`).
 | F | 0x39d0-0x3c08 | `b1d2924548c74d41` | The beam's UVs: the position through quads 72-75, divided by w, about the point quad 75 projects, scaled by 82.z (`Beam`) |
 | D | 0x1900-0x1be0 | `1bd1b5c0cd88b246` | The beam's D: guard band, depth, **affine ST** (Q written as 1), color (128, 128, 128) and the vertex's alpha. Packets only (`affine`) |
 
-E (clipping) is never ported: the GPU clips the mesh (`gs_native.vert`
-outputs homogeneous positions), so a clipping chunk goes to the GPU like any
-other. The packet paths (`1`, `skip`) leave clipping chunks to the VU1.
+E (clipping) is never ported: the GPU can clip the mesh (`gs_native.vert`
+outputs homogeneous positions). The packet paths (`1`, `skip`) leave
+clipping chunks to the VU1.
 From `11b3890` (2026-10-30) `gpu` mode did too, because the GPU's clipping
 of triangles across the eye plane differed from the VU1's on one driver.
 Since 2026-11-01 the mesh carries E's near and far planes (quads 72-75,
@@ -279,25 +281,30 @@ Every program the recordings hold is native: the field walk
 (`fieldafter.vu1r`) and the harvest of one evening's play (battles, a boss
 and events among it). Each agrees with the VU1 at zero tolerance
 in the oracle, packets and VU1 memory; in-game `check` on the walk compared
-1,541,024 chunks, none different. In `gpu` mode the walk runs no VU1
-program at all (from `11b3890` to 2026-11-01 its clipping chunks ran on
-the VU1, see above).
+1,541,024 chunks, none different. In `gpu` mode the walk runs on the VU1
+only the chunks slot E clips (from `11b3890` to 2026-11-01, and by default
+since the review of 2026-11-05); they go to the GPU under the native
+pipeline, or with the native renderer and `RG_VU1_CLIP_ON_GPU=1` (see
+above).
 
 | Kind (`Kind`) | Programs | Field vertices | Pieces | In `gpu` mode |
 |---|---|---|---|---|
-| Strips | 9f727028, cfb58657, 30da21d7, ... (most) | about 78% | A 07151c25; B plain or skinned; C vertex colors, one color, lit, lit vertex colors; D five; F scroll, sphere map, wave (9df36d6a, 2026-10-31: a bend of the positions, not of the UVs) or reflection map (ad209cd3, 2026-10-31: the view vector reflected in the normal, its x and z as the UV) | Mesh, the GPU transforms and clips |
+| Strips | 9f727028, cfb58657, 30da21d7, ... (most) | about 78% | A 07151c25; B plain or skinned; C vertex colors, one color, lit, lit vertex colors; D five; F scroll, sphere map, wave (9df36d6a, 2026-10-31: a bend of the positions, not of the UVs) or reflection map (ad209cd3, 2026-10-31: the view vector reflected in the normal, its x and z as the UV) | Mesh; the GPU transforms (and clips, under the pipeline or with `RG_VU1_CLIP_ON_GPU=1`) |
 | Outlines | 3dd4ba5d and 5 more | 17.1% | A 3f6df595, B 542b235c, C 3689bac9 | Packets |
 | Shadow volumes | 0f44ab11 and 11 more | 5.0% | A 821b638f, B 542b235c or a293001f, C dc8dbfe4 | Packets |
 | Overlay sprites (`:960`) | 4cb64ec1 and 28 more | 0.2% | B 6e42dac6 at its own MSCAL | Packets, VU1 memory |
 | Object setup (`:0`) | before every object | none | base 12ad73d2 | Packets, VU1 memory |
 | Particles | c56c50af and 4 more (harvest) | none | A 0b1031ae, D 8ecadb3a | Packets |
-| Projected texture | a8ff1228 (harvest) | none | A 4beba151, F 15be21a5, C 3b890d00 | Packets |
+| Projected texture | a8ff1228 (harvest) | none | A 4beba151, F 15be21a5, C 3b890d00 | Mesh; the GPU transforms (and clips, as the strips) |
 
 Left to the VU1, chunk by chunk:
 
-- **Clipping** (slot E: 6e420ef8, and 860dd144 in the projected texture)
-  in the packet modes (`check`, `1`, `skip`). The GPU path takes the strip
-  programs' clipping chunks and draws them clipped; it never needs E.
+- **Clipping** (slot E: 6e420ef8, and 860dd144 in the projected texture),
+  in every mode by default. The native pipeline, or the native renderer
+  with `RG_VU1_CLIP_ON_GPU=1`, sends the clipping chunks of the programs
+  made a mesh (`hasMesh`: the strips, except the affine and float-colour D,
+  and the projected texture) to the GPU, which clips them; it never needs
+  E.
 - **Paths no recording took**: 87.y & 0x100 in the vertex-color C pieces
   (70362be4, 2460e528). The backface D pieces' and the projected texture's
   triangle lists and the shadow skinning's four bones, which play reached
@@ -305,13 +312,16 @@ Left to the VU1, chunk by chunk:
   are native since, read from the code and checked with the oracle's
   `--synth-list` and `--synth-bones` (README); lists whose count is not
   whole triangles stay on the VU1 (its loop would run past the end).
-- **Pieces no recording reached** (`census.py`): A 8855d9e7, c8143ab4,
-  964be3bc, cf7a85a5 (at 0x0c8); B 36d686cd, 89123290, 857fbbc2; C
-  127ca0b4, e3bca52a; D 1bd1b5c0, 2feaa9a1, 312d076b; E 56d6683a, ab37fe79,
-  c9e1cecc; F 0594a063, 9df36d6a, a04c11ce, ad209cd3, b1d29245. (2aa11602,
-  in every slot, is the empty piece; base f1d259d7 is VU0's.) A program
-  with one of them is left whole to the VU1. Harvest mode collects their
-  samples where they run: other planets, more battles and events, menus.
+- **Pieces no recording reached** (`census.py`): A 8855d9e7, 964be3bc,
+  cf7a85a5 (at 0x0c8); B 857fbbc2; E 56d6683a, ab37fe79, c9e1cecc.
+  (2aa11602, in every slot, is the empty piece; base f1d259d7 is VU0's.) A
+  program with one of the A or B pieces is left whole to the VU1 (964be3bc
+  and 857fbbc2 are stubs, cf7a85a5 is VU0's); the E pieces come only with
+  A 8855d9e7 or row 8's beam A, which block it. The others no recording had reached are
+  native, read from the code ("Pieces written from the code alone"), or
+  recorded since (the beam, the wave, the reflection map). Harvest mode
+  collects samples where they run: other planets, more battles and events,
+  menus.
 
 **Where the pieces are picked** (2026-10-30). `VuMicrocodeTableInitMaybe`
 fills a table at 0x491280: 4 sets of 12 rows, a row 16 bytes of A, F and
@@ -326,14 +336,18 @@ effect's data (+0xA). The rows:
 | Row | A | F | E | C group | D group | Missing pieces |
 |---|---|---|---|---|---|---|
 | 0, 2 | 07151c25 | d3f6f631, 150031ee | 6e420ef8 | strip | strip | none |
-| 1 | 3f6df595 | | | 3689bac9 | (C's) | outline B index 1, 89123290 |
-| 3, 7, 9 | 07151c25 | 0594a063, 9df36d6a, ad209cd3 | 6e420ef8 | strip | strip | the F pieces of 3 and 9 |
+| 1 | 3f6df595 | | | 3689bac9 | (C's) | outline B index 1, 89123290: native in strips, but the outline path declines its float positions |
+| 3, 7, 9 | 07151c25 | 0594a063, 9df36d6a, ad209cd3 | 6e420ef8 | strip | strip | none (row 3's F unverified) |
 | 4 | 821b638f | | | dc8dbfe4 | | none |
 | 5 | 0b1031ae | | 8ecadb3a (D) | | | none |
 | 6 | c8143ab4 | b1d29245 | none | strip | 1bd1b5c0 | none (late save, 2026-10-30) |
-| 8 | c8143ab4 | none | ab37fe79 | strip | 2feaa9a1 | D 2feaa9a1 |
+| 8 | c8143ab4 | none | ab37fe79 | strip | 2feaa9a1 | the program: `identify` takes A c8143ab4 only as the beam (E 2aa11602, F b1d29245, D 1bd1b5c0); D 2feaa9a1 native, unverified |
 | 10 | 4beba151 | 15be21a5 | 860dd144 | 3b890d00 | | none |
-| 11 | 07151c25 | a04c11ce | none | none | 312d076b | F a04c11ce, D 312d076b |
+| 11 | 07151c25 | a04c11ce | none | none | 312d076b | a C: F a04c11ce is taken only with the one-color C 780d503e, and the row has no C group; D 312d076b native, unverified |
+
+The pieces rows 1, 3, 8 and 11 named here were written from the code on
+2026-10-31 ("Pieces written from the code alone"); row 9's F has a
+recording since.
 
 Sets 1 and 2 are set 0 with rows 0 and 2 taking A 8855d9e7 and E
 56d6683a (set 1) or c9e1cecc (set 2). The strip C group's index bit 1
@@ -403,9 +417,9 @@ pieces sit beside in the table:
 
 ## Speed with every program native (2026-10-28, RX 6700 XT)
 
-These tables predate the native effects (docs/NATIVE-RENDERER.md, phase 3);
-with them, 8x holds 60 fps on the same card. Kept for the VU1 side's own
-costs.
+These tables predate the GS backend's fixes of 2026-10-29
+([GS-AUDIT.md](GS-AUDIT.md)); after them, 8x holds 60 fps in `gpu` mode on
+the same card. Kept for the VU1 side's own costs.
 
 The same walk and measure as below (`native-perf.sh`, last 25 s, 60 fps
 mode):
@@ -543,3 +557,6 @@ VU0 on 100,000 synthetic inputs (zero and minus-zero angles a quarter of the
 time, so every branch runs): every vf register, ACC, I and vi1-vi4 match bit
 for bit. The MAC, status and clip flags are not reproduced; neither caller
 reads them.
+
+The game uses it with the native renderer on; `RG_VU0_NATIVE=0` keeps the
+VU0, `1` uses it without the native renderer.

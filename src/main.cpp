@@ -19,6 +19,7 @@
 #include "debug/hw_watch.h"
 #include "debug/input_script.h"
 #include "debug/pos_trace.h"
+#include "debug/challenge.h"
 #include "debug/encounter.h"
 #include "debug/force_return.h"
 #include "debug/jump_trace.h"
@@ -74,20 +75,29 @@ namespace
 // carries on with a null base and its first clear wipes RAM from address 0.
 //
 // The runtime also carves 16 KB stacks for guest callbacks down from the top
-// of RAM, which is the main stack, and keeps a small heap of its own for HLE
-// buffers. So:
-//   0x00080000..0x00100000  runtime heap (EE kernel space, unused here)
+// of RAM, which is the main stack, keeps a small heap of its own for HLE
+// buffers, and has fixed pools for its RPC packets, dummy RPC servers, TLS
+// and boot mode blocks (patch 0045 moved them from 0x01F00000-0x01F31000,
+// inside the game heap, where a CallRpc wrote into a file the game had
+// loaded there; issue #103). So:
+//   0x00080000..0x000CF000  runtime heap (EE kernel space, unused here)
+//   0x000CF000..0x00100000  runtime pools (kRpcPacketPoolBase and the rest)
 //   0x00528200..0x01F80000  game heap (EndOfHeap returns the end)
 //   0x01F80000..0x01FD0000  runtime callback stacks (20 of them)
 //   0x01FD0000..0x02000000  main thread stack
 // The heap end cannot go lower: at 0x01F50000 the game's big memalign
 // failed again and the boot died with every file path empty (2026-10-19).
-// The pool once reached 0x01F74000 (23 stacks, a return to the title); the
-// top of the heap is unused by the game in practice, and it only warns.
+// The game does use the top of its heap (the scene after Mother's first
+// form loads motions up to 0x01F11AA0). The callback stacks once went down
+// to 0x01F70000 (24 stacks, after a return to the title): the runtime kept
+// one per thread and depth until the thread was deleted. Patch 0047 gives
+// each back when its callback returns, and the floor set below keeps them
+// out of the heap: needing more than 20 at once, the runtime would stop
+// with "EE invocation stack space exhausted" instead.
 constexpr uint32_t kMainStackBottom = 0x01FD0000u;
 constexpr uint32_t kGuestHeapEnd = 0x01F80000u;
 constexpr uint32_t kRuntimeHeapBase = 0x00080000u;
-constexpr uint32_t kRuntimeHeapEnd = 0x00100000u;
+constexpr uint32_t kRuntimeHeapEnd = 0x000CF000u; // the runtime pools sit above it (patch 0045)
 
 bool configureMemory(PS2Runtime &runtime)
 {
@@ -98,6 +108,7 @@ bool configureMemory(PS2Runtime &runtime)
         std::fprintf(stderr, "[rg] could not reserve the main stack area\n");
         return false;
     }
+    runtime.setAsyncCallbackStackFloor(kGuestHeapEnd);
     runtime.setGuestHeapCeiling(kGuestHeapEnd);
     runtime.configureGuestHeap(kRuntimeHeapBase, kRuntimeHeapEnd);
     return true;
@@ -213,6 +224,7 @@ int run(int argc, char **argv)
     rg::debug::installPosTrace(runtime);
     rg::debug::installJumpTrace(runtime);
     rg::debug::installForcedEncounter(runtime);
+    rg::debug::installForcedChallenge(runtime);
     rg::debug::startInputScript();
     rg::debug::startSampler();
     rg::debug::startStallWatch(runtime);
@@ -226,11 +238,12 @@ int run(int argc, char **argv)
 
     std::printf("[rg] runtime stopped after %u overlay load(s), resident: %s\n",
                 rg::overlay::loadCount(), rg::overlay::residentName());
-    if (runtime.asyncCallbackStackTop() < kGuestHeapEnd)
-    {
-        std::fprintf(stderr, "[rg] runtime callback stacks grew into the game heap (down to 0x%08X)\n",
-                     runtime.asyncCallbackStackTop());
-    }
+    // The most callback stacks in use at once (the pool's lowest point; the
+    // floor keeps it between kGuestHeapEnd and the main stack), for a
+    // player's log.
+    std::printf("[rg] runtime callback stacks: at most %u of %u in use at once\n",
+                (kMainStackBottom - runtime.asyncCallbackStackTop()) / 0x4000u,
+                (kMainStackBottom - kGuestHeapEnd) / 0x4000u);
     return 0;
 }
 

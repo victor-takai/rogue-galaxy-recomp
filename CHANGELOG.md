@@ -2,47 +2,121 @@
 
 ## Unreleased
 
+- The Insectron opponent's panel, shown before a ranking fight, is wider in
+  German
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- The place names shown on entering an area, and the Insectron's match
+  caption, no longer stop at their first accent or mark in French, German,
+  Spanish and Italian; run `Install-European.bat` again (on Linux,
+  `python3 setup.py extract-european --iso FILE`)
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- `Update.bat` no longer runs a copy of itself from the temp folder
+  ([#114](https://github.com/victor-takai/rogue-galaxy-recomp/issues/114)).
+
+## 0.4.0 (pre-release)
+
+Linux and the Steam Deck (experimental), an FSR 1 filter, new battle
+options, a faster install, and fixes. No game data is included.
+
+**Requires:** Windows 10/11 (64-bit) with about 16 GB free, or Linux or a
+Steam Deck with about 20 GB free; and your own image of Rogue Galaxy (USA,
+SCUS-97490).
+
+### Install
+
+1. Download **RogueGalaxy-0.4.0.zip** (not "Source code").
+2. Extract it outside OneDrive, such as to `C:\`. It holds a `RogueGalaxy`
+   folder.
+3. Run `Install.bat` and pick your disc image.
+4. Wait about 20 minutes on a fast PC (up to an hour on a slower one), then
+   play with `Rogue Galaxy.exe`.
+
+On Linux and the Steam Deck, run `./install.sh` in the `RogueGalaxy` folder
+instead, then play with `./rogue-galaxy.sh`
+([README](README.md#install-linux-and-steam-deck)).
+
+### Update from 0.3.0
+
+Run `Update.bat` in your game folder. It takes about as long as the first
+install. Your saves (`disc\mc0`), settings, textures, the undub and the
+European texts stay ([INSTALL.md](docs/INSTALL.md#update)). After an update
+in a launcher such as QuiverLauncher, run `Install.bat` once.
+
 ### New
 
-- Linux and the Steam Deck (untested): `install.sh` builds the game for
-  Linux from your disc image, and `rogue-galaxy.sh` starts it. In a
-  launcher such as QuiverLauncher, Play builds the game the first time, in
-  a terminal window of its own.
+- Linux and the Steam Deck (experimental): `install.sh` builds the game
+  from your disc image and `rogue-galaxy.sh` starts it. In a launcher such
+  as QuiverLauncher, Play builds it the first time
+  ([#100](https://github.com/victor-takai/rogue-galaxy-recomp/issues/100)).
 - An FSR 1 scaling filter (AMD's upscaler) in F1 > Settings > Display,
-  with a sharpness slider.
-- Typeface letters in F1 > Settings > Game: above 1x, the game's letters
-  drawn sharp from free typefaces made to look like them, instead of
-  enlarged blocks. F8 turns them on or off.
+  with its own sharpness setting. By notavolleyball-dev.
+- In F1 > Settings > Game, Battles and rewards: Challenge chance (up to
+  10.0x), Challenges at any level (they keep coming when the party's level
+  is above the area's) and Insects never escape (every insect that comes
+  to a trap is caught)
+  ([#84](https://github.com/victor-takai/rogue-galaxy-recomp/issues/84)).
 
 ### Changed
 
 - `Install.bat` works in a folder with a long path, spaces or letters of
-  any language (accents, Cyrillic, Japanese), instead of offering a copy at
-  `C:\RogueGalaxy`.
-- The options are kept for a Windows user whose name has accents.
+  any language, instead of offering a copy at `C:\RogueGalaxy`.
+- Options are now kept when your Windows user name has accents.
 - In a launcher such as QuiverLauncher, Play installs the game the first
-  time, in a window of its own.
-- `Rogue Galaxy.exe` offers to run `Install.bat` while the game is not
-  built, so an install that stopped halfway goes on from it.
-- After an update in a launcher such as QuiverLauncher, Play offers to
-  build the new version, and `Install.bat` removes the files it no longer
-  has. From 0.3.0, run `Install.bat` once after that first update.
-- A first install compiles the game in about a fifth less time.
-- A first install compiles the game about a minute faster again.
-- A first install configures the game in about a minute and a half less.
-- A first install configures about a minute faster again.
+  time, in its own window.
+- After an update in the launcher, Play offers to build the new version,
+  and `Install.bat` removes the files that version no longer has. From
+  0.3.0, run `Install.bat` once after that first update.
+- `Rogue Galaxy.exe` offers to run `Install.bat` if the game is not built
+  yet, so an install that stopped halfway can finish.
+- When `Install.bat` starts the game at the end, its window closes when
+  the game does.
+- F1 > Rogue Galaxy > About shows the new version after `Update.bat`.
+- A first install is several minutes faster.
 - Frames reach the screen at an even pace.
-- The "Player" and "Party" labels of the Revelation menu no longer have
-  pink dots at their corners.
+- In busy spots, such as on the Steam Deck at 2x, the screen shows the
+  frames the game makes instead of every other one. By azlekayn.
+- The Revelation menu's "Player" and "Party" labels no longer have pink
+  dots at their corners; a texture pack's picture of them needs collecting
+  again ([TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
 - European texts in the Insectron: the battle's Yes and No, levels and a
-  few labels are in the chosen language, the title along the top of the Vs.
-  menus makes room for longer words, the help list is wider in Spanish and
-  French, where a long topic no longer ends in stray characters, and the
-  statistics after a Vs. battle no longer run into each other
+  few labels are translated, long words no longer overflow the Vs. menus
+  or the Vs. battle statistics, and the help list is wider in Spanish and
+  French
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
-- With 60 frames per second on, the Factory's machines, menus and cursor
-  no longer move at twice the speed: the Factory plays at the console's
-  30 frames per second.
+- With 60 frames per second on, the Factory runs at the console's 30 fps
+  instead of twice as fast, and fades to and from black, as on a load, no
+  longer take half the time.
+- The game no longer freezes after a while, as it did on the Steam Deck's
+  title screen.
+- In Battles and rewards, every option except Weapon growth moves in
+  0.25x steps (a value set before moves to the nearest, never to 0.0x),
+  Encounter rate, Shop prices and Action gauge speed go up to 5.0x, and
+  Shop prices starts at 0.25x
+  ([#84](https://github.com/victor-takai/rogue-galaxy-recomp/issues/84)).
+- The game no longer freezes in the scene after Mother's first form
+  ([#103](https://github.com/victor-takai/rogue-galaxy-recomp/issues/103)).
+
+### Known issues
+
+- Only the USA version is supported; the Japanese and European discs only
+  add to it (voices, texts, the Director's Cut's battles).
+- Not played from start to finish; most testing covers the early game.
+- From chapter 8, testing has seen only the scene after Mother's first
+  form, from a player's save.
+- The heaviest scenes can dip below 60 fps, more so at high internal
+  resolutions and on the Steam Deck.
+- A black screen after the boss at the end of Juraika was reported once
+  and not seen again
+  ([#17](https://github.com/victor-takai/rogue-galaxy-recomp/issues/17));
+  if it happens to you, the log (`build\last-run.log`) helps.
+- The European texts are experimental: a few lines stay English, and most
+  of the story has not been seen in them.
+- The Director's Cut options have been played only in the early game.
+- In widescreen, menus and text are stretched.
+- Linux and the Steam Deck are experimental; most testing was on the
+  Steam Deck.
+- An antivirus may block the compiler during the install: restore it and
+  run `Install.bat` again.
 
 ## 0.3.0 (pre-release)
 

@@ -17,8 +17,8 @@
 #   Update.bat                          (or drop a downloaded RogueGalaxy-*.zip onto it)
 #   Update.bat -Yes                     (no questions; the game is not started)
 #
-# Update.bat runs a copy of itself from the temp folder and passes the game's
-# folder as -Root, since the update replaces the one in the folder.
+# Update.bat passes the game's folder as -Root. It starts this from one line
+# cmd reads whole, since the update replaces Update.bat while it runs.
 # -NoBuild stops after the files are replaced (tests). Started by a launcher
 # with no window to show in, it opens one (launchers.ps1).
 # Windows PowerShell 5.1, so no newer syntax; plain ASCII.
@@ -377,6 +377,15 @@ function Main {
     if (-not (Test-Path -LiteralPath (Join-Path $Root "disc\manifest.json"))) {
         Stop-Update "The game is not installed here yet. Run Install.bat first."
     }
+    # Update.bat of 0.4.0 and before ran a copy of itself from the temp
+    # folder, which some antivirus programs flag; the copy stayed there. It
+    # goes at the next update after the one from such a version, which runs
+    # from it; a window of that one still at its pause then ends with "The
+    # batch file cannot be found".
+    try {
+        $leftover = Join-Path $env:TEMP "RogueGalaxyUpdate.bat"
+        if (Test-Path -LiteralPath $leftover -PathType Leaf) { Remove-Item -LiteralPath $leftover -Force -ErrorAction Stop }
+    } catch { }
     $current = "unknown"
     $revisionFile = Join-Path $Root "REVISION"
     if (Test-Path -LiteralPath $revisionFile) {
