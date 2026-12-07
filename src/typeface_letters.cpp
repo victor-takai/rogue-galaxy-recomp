@@ -2912,6 +2912,54 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             edge[c] = static_cast<uint8_t>(sum[c] / float(count) + 0.5f);
         }
+        if (word.backing == kOnButton && count)
+        {
+            // On a button the dark texels run from the edge's own near black
+            // to its blends with the fill (the Factory's "Incomplete": 10 to
+            // 30 on the console, their mean 27, and the word came out ringed
+            // in dark grey where the console's reads black): the edge is the
+            // darker half of them.
+            const auto light = [](const uint8_t *t) { return 3u * t[0] + 6u * t[1] + t[2]; };
+            std::vector<uint32_t> lights;
+            for (uint32_t y = 0; y < word.height; ++y)
+            {
+                const uint8_t *row = &box[size_t(y) * word.width * 4u];
+                for (uint32_t x = 0; x < word.width; ++x)
+                {
+                    const uint8_t *t = row + size_t(x) * 4u;
+                    if (backingKind(word.backing, t) == ButtonTexel::Edge && t[3] >= 0x40u &&
+                        !backingAt(word.backing, row, word.width, x))
+                    {
+                        lights.push_back(light(t));
+                    }
+                }
+            }
+            std::nth_element(lights.begin(), lights.begin() + lights.size() / 2, lights.end());
+            const uint32_t median = lights[lights.size() / 2];
+            float darker[3] = {};
+            uint32_t darkerCount = 0u;
+            for (uint32_t y = 0; y < word.height; ++y)
+            {
+                const uint8_t *row = &box[size_t(y) * word.width * 4u];
+                for (uint32_t x = 0; x < word.width; ++x)
+                {
+                    const uint8_t *t = row + size_t(x) * 4u;
+                    if (backingKind(word.backing, t) == ButtonTexel::Edge && t[3] >= 0x40u &&
+                        !backingAt(word.backing, row, word.width, x) && light(t) <= median)
+                    {
+                        for (int c = 0; c < 3; ++c)
+                        {
+                            darker[c] += t[c];
+                        }
+                        ++darkerCount;
+                    }
+                }
+            }
+            for (int c = 0; c < 3; ++c)
+            {
+                edge[c] = static_cast<uint8_t>(darker[c] / float(darkerCount) + 0.5f);
+            }
+        }
         // The colours from the word alone, its rows the piece's: on a button
         // or art, the fill's texels left out; on a band, they take the edge's
         // colour, so the core is read against its own edge as the table's fit
