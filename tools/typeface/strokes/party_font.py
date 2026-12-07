@@ -356,12 +356,13 @@ def main():
     low = cap * SMALL
     capitals = {c: shaped(c, s_shaped(path, cap, *S_SHAPE) if c == "S" else
                           contrasted(path, cap, THIN * cap, 0.0 if c in PLAIN_STEM else WIDE * cap), cap, cap) for c, path in plain.items()}
+    # The P's hollow wider and round (P_HOLLOW, P_ROUND).
+    capitals["P"] = points_moved(capitals["P"], -P_HOLLOW * cap, 0.0, hollows=True)
+    capitals["P"] = p_rounded(capitals["P"], P_ROUND)
     # The small capitals: the capitals smaller, each the same letter at two
     # sizes ("porque o S do Jaster é diferente do S do Simon e Steve? é pra
     # ser a mesma letra", the user, 2026-12-02; made with strokes as heavy as
     # the capitals' their hollows closed, the E's too).
-    capitals["P"] = points_moved(capitals["P"], -P_HOLLOW * cap, 0.0, hollows=True)
-    capitals["P"] = p_rounded(capitals["P"], P_ROUND)
     smalls = {c: path.transform(SMALL, 0, 0, SMALL, 0, 0) for c, path in capitals.items()}
     # The J under its bar (the capital; the small one likewise, at its size):
     # the bar's top the letter's, over the stem.

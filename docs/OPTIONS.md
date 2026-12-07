@@ -71,7 +71,9 @@ at 1x.
 | Shift+F12 | Screenshot with the menu |
 
 A binding of F6 or F8 made in Controls before they became keys here
-stays, and the key does nothing else until that binding is cleared.
+stays, and the key does nothing else until that binding is cleared. F7,
+F9 and F10 cannot be bound in Controls: they are kept for diagnostics
+([DEVELOPMENT.md](DEVELOPMENT.md)).
 
 ## Game options
 

@@ -1257,7 +1257,10 @@ const PieceWord &wordDrawn(const PieceWord &word)
             copy.style = nullptr;
             for (const SystemWord &fitted : kSystemWords)
             {
-                if (fitted.of == own && typefaceFor(fitted.style->file))
+                // The fit is the same word's (a table made again moves the
+                // words' numbers: typeface_table_system.inc is made after it).
+                if (fitted.of == own && std::strcmp(fitted.style->name, own->name) == 0 &&
+                    typefaceFor(fitted.style->file))
                 {
                     copy.style = fitted.style;
                     copy.glyphs = fitted.glyphs;
@@ -2914,11 +2917,12 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         }
         if (word.backing == kOnButton && count)
         {
-            // On a button the dark texels run from the edge's own near black
-            // to its blends with the fill (the Factory's "Incomplete": 10 to
-            // 30 on the console, their mean 27, and the word came out ringed
-            // in dark grey where the console's reads black): the edge is the
-            // darker half of them.
+            // On a button the dark texels can run from the edge's own near
+            // black to its blends with the fill (the Factory's "Incomplete":
+            // 10 to 44, their mean 27, and the word came out ringed in dark
+            // grey where the console's reads black): the edge is then the
+            // darker half of them. Where they run close together (the framed
+            // "Player", 30 to 43) the mean stands.
             const auto light = [](const uint8_t *t) { return 3u * t[0] + 6u * t[1] + t[2]; };
             std::vector<uint32_t> lights;
             for (uint32_t y = 0; y < word.height; ++y)
@@ -2936,6 +2940,9 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             }
             std::nth_element(lights.begin(), lights.begin() + lights.size() / 2, lights.end());
             const uint32_t median = lights[lights.size() / 2];
+            const auto [lowest, highest] = std::minmax_element(lights.begin(), lights.end());
+            // Twenty grey levels, in light()'s tenths.
+            const bool wide = *highest - *lowest > 200u;
             float darker[3] = {};
             uint32_t darkerCount = 0u;
             for (uint32_t y = 0; y < word.height; ++y)
@@ -2955,7 +2962,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     }
                 }
             }
-            for (int c = 0; c < 3; ++c)
+            for (int c = 0; c < 3 && wide; ++c)
             {
                 edge[c] = static_cast<uint8_t>(darker[c] / float(darkerCount) + 0.5f);
             }

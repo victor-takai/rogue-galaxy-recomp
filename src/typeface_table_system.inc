@@ -82,36 +82,36 @@ constexpr WordGlyph kSystemWord86Glyphs[] = {{77, 0.000f}, {65, 9.842f}, {83, 17
 constexpr TypefaceFont kSystemWord86Font{"MASTERED", 67, 15, "ariblk.ttf", 10.4130f, 17.1451f, 13.3865f, 0, 0.5706f, 0.9395f, 0.0243f, nullptr, 0};
 
 // word 'Blueprints' (fac_menu_EN.img#6, error 0.15)
-constexpr WordGlyph kSystemWord105Glyphs[] = {{66, 0.000f}, {108, 9.750f}, {117, 13.959f}, {101, 22.307f}, {112, 30.654f}, {114, 39.002f}, {105, 44.544f}, {110, 48.752f}, {116, 57.100f}, {115, 62.642f}};
-constexpr TypefaceFont kSystemWord105Font{"Blueprints", 70, 18, "ariblk.ttf", 12.5564f, 17.2196f, 13.8144f, 0, 0.5612f, 0.7696f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kSystemWord106Glyphs[] = {{66, 0.000f}, {108, 9.750f}, {117, 13.959f}, {101, 22.307f}, {112, 30.654f}, {114, 39.002f}, {105, 44.544f}, {110, 48.752f}, {116, 57.100f}, {115, 62.642f}};
+constexpr TypefaceFont kSystemWord106Font{"Blueprints", 70, 18, "ariblk.ttf", 12.5564f, 17.2196f, 13.8144f, 0, 0.5612f, 0.7696f, 0.0000f, nullptr, 0};
 
 // word 'Place' (fac_menu_EN.img#6, error 0.19)
-constexpr WordGlyph kSystemWord106Glyphs[] = {{80, 0.000f}, {108, 8.481f}, {97, 12.384f}, {99, 20.265f}, {101, 28.145f}};
-constexpr TypefaceFont kSystemWord106Font{"Place", 37, 16, "ariblk.ttf", 11.7835f, 19.0884f, 15.0044f, 0, 0.6004f, 0.9727f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kSystemWord107Glyphs[] = {{80, 0.000f}, {108, 8.481f}, {97, 12.384f}, {99, 20.265f}, {101, 28.145f}};
+constexpr TypefaceFont kSystemWord107Font{"Place", 37, 16, "ariblk.ttf", 11.7835f, 19.0884f, 15.0044f, 0, 0.6004f, 0.9727f, 0.0000f, nullptr, 0};
 
 // word 'Move' (fac_menu_EN.img#6, error 0.11)
-constexpr WordGlyph kSystemWord107Glyphs[] = {{77, 0.000f}, {111, 11.662f}, {118, 19.935f}, {101, 27.494f}};
-constexpr TypefaceFont kSystemWord107Font{"Move", 36, 16, "ariblk.ttf", 12.3709f, 19.3766f, 15.0044f, 0, 0.6304f, 0.9873f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kSystemWord108Glyphs[] = {{77, 0.000f}, {111, 11.662f}, {118, 19.935f}, {101, 27.494f}};
+constexpr TypefaceFont kSystemWord108Font{"Move", 36, 16, "ariblk.ttf", 12.3709f, 19.3766f, 15.0044f, 0, 0.6304f, 0.9873f, 0.0000f, nullptr, 0};
 
 // word 'Remove' (fac_menu_EN.img#6, error 0.13)
-constexpr WordGlyph kSystemWord108Glyphs[] = {{82, 0.000f}, {101, 9.185f}, {109, 17.086f}, {111, 28.906f}, {118, 36.812f}, {101, 44.034f}};
-constexpr TypefaceFont kSystemWord108Font{"Remove", 53, 16, "ariblk.ttf", 11.8204f, 19.0884f, 15.0044f, 0, 0.6023f, 0.9727f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kSystemWord109Glyphs[] = {{82, 0.000f}, {101, 9.185f}, {109, 17.086f}, {111, 28.906f}, {118, 36.812f}, {101, 44.034f}};
+constexpr TypefaceFont kSystemWord109Font{"Remove", 53, 16, "ariblk.ttf", 11.8204f, 19.0884f, 15.0044f, 0, 0.6023f, 0.9727f, 0.0000f, nullptr, 0};
 
 // word 'Set Material' (fac_menu_EN.img#6, error 0.16)
-constexpr WordGlyph kSystemWord109Glyphs[] = {{83, 0.000f}, {101, 8.803f}, {116, 16.984f}, {77, 26.488f}, {97, 38.019f}, {116, 46.199f}, {101, 51.649f}, {114, 59.829f}, {105, 65.282f}, {97, 69.334f}, {108, 77.514f}};
-constexpr TypefaceFont kSystemWord109Font{"Set Material", 83, 16, "ariblk.ttf", 12.2314f, 18.8512f, 14.8836f, 0, 0.6233f, 0.9606f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kSystemWord110Glyphs[] = {{83, 0.000f}, {101, 8.803f}, {116, 16.984f}, {77, 26.488f}, {97, 38.019f}, {116, 46.199f}, {101, 51.649f}, {114, 59.829f}, {105, 65.282f}, {97, 69.334f}, {108, 77.514f}};
+constexpr TypefaceFont kSystemWord110Font{"Set Material", 83, 16, "ariblk.ttf", 12.2314f, 18.8512f, 14.8836f, 0, 0.6233f, 0.9606f, 0.0000f, nullptr, 0};
 
 // word "User's Manual" (fac_menu_EN.img#6, error 0.19)
-constexpr WordGlyph kSystemWord110Glyphs[] = {{85, 0.000f}, {115, 9.049f}, {101, 15.681f}, {114, 22.934f}, {39, 27.769f}, {115, 30.809f}, {77, 41.032f}, {97, 51.256f}, {110, 58.509f}, {117, 65.762f}, {97, 73.015f}, {108, 80.269f}};
-constexpr TypefaceFont kSystemWord110Font{"User's Manual", 84, 16, "ariblk.ttf", 10.8452f, 19.4740f, 15.0044f, 0, 0.5526f, 0.9923f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kSystemWord111Glyphs[] = {{85, 0.000f}, {115, 9.049f}, {101, 15.681f}, {114, 22.934f}, {39, 27.769f}, {115, 30.809f}, {77, 41.032f}, {97, 51.256f}, {110, 58.509f}, {117, 65.762f}, {97, 73.015f}, {108, 80.269f}};
+constexpr TypefaceFont kSystemWord111Font{"User's Manual", 84, 16, "ariblk.ttf", 10.8452f, 19.4740f, 15.0044f, 0, 0.5526f, 0.9923f, 0.0000f, nullptr, 0};
 
 // word 'Run' (fac_menu_EN.img#6, error 0.15)
-constexpr WordGlyph kSystemWord111Glyphs[] = {{82, 0.000f}, {117, 9.922f}, {110, 18.458f}};
-constexpr TypefaceFont kSystemWord111Font{"Run", 27, 16, "ariblk.ttf", 12.7685f, 19.3766f, 15.0044f, 0, 0.6506f, 0.9873f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kSystemWord112Glyphs[] = {{82, 0.000f}, {117, 9.922f}, {110, 18.458f}};
+constexpr TypefaceFont kSystemWord112Font{"Run", 27, 16, "ariblk.ttf", 12.7685f, 19.3766f, 15.0044f, 0, 0.6506f, 0.9873f, 0.0000f, nullptr, 0};
 
 // word 'Go Back' (fac_menu_EN.img#6, error 0.16)
-constexpr WordGlyph kSystemWord112Glyphs[] = {{71, 0.000f}, {111, 9.951f}, {66, 21.877f}, {97, 31.145f}, {99, 39.121f}, {107, 47.097f}};
-constexpr TypefaceFont kSystemWord112Font{"Go Back", 56, 16, "ariblk.ttf", 11.9262f, 19.2296f, 15.0086f, 0, 0.6077f, 0.9799f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kSystemWord113Glyphs[] = {{71, 0.000f}, {111, 9.951f}, {66, 21.877f}, {97, 31.145f}, {99, 39.121f}, {107, 47.097f}};
+constexpr TypefaceFont kSystemWord113Font{"Go Back", 56, 16, "ariblk.ttf", 11.9262f, 19.2296f, 15.0086f, 0, 0.6077f, 0.9799f, 0.0000f, nullptr, 0};
 
 constexpr SystemWord kSystemWords[] = {
     {&kWord0Font, &kSystemWord0Font, kSystemWord0Glyphs, std::size(kSystemWord0Glyphs), 0.000f}, // Items
@@ -134,14 +134,14 @@ constexpr SystemWord kSystemWords[] = {
     {&kWord36Font, &kSystemWord36Font, kSystemWord36Glyphs, std::size(kSystemWord36Glyphs), -0.625f}, // Slot 2
     {&kWord76Font, &kSystemWord76Font, kSystemWord76Glyphs, std::size(kSystemWord76Glyphs), -0.500f}, // MASTERED
     {&kWord86Font, &kSystemWord86Font, kSystemWord86Glyphs, std::size(kSystemWord86Glyphs), -0.500f}, // MASTERED
-    {&kWord105Font, &kSystemWord105Font, kSystemWord105Glyphs, std::size(kSystemWord105Glyphs), -0.250f}, // Blueprints
-    {&kWord106Font, &kSystemWord106Font, kSystemWord106Glyphs, std::size(kSystemWord106Glyphs), 0.125f}, // Place
-    {&kWord107Font, &kSystemWord107Font, kSystemWord107Glyphs, std::size(kSystemWord107Glyphs), 0.250f}, // Move
-    {&kWord108Font, &kSystemWord108Font, kSystemWord108Glyphs, std::size(kSystemWord108Glyphs), -0.375f}, // Remove
-    {&kWord109Font, &kSystemWord109Font, kSystemWord109Glyphs, std::size(kSystemWord109Glyphs), 0.125f}, // Set Material
-    {&kWord110Font, &kSystemWord110Font, kSystemWord110Glyphs, std::size(kSystemWord110Glyphs), -0.250f}, // User's Manual
-    {&kWord111Font, &kSystemWord111Font, kSystemWord111Glyphs, std::size(kSystemWord111Glyphs), -0.375f}, // Run
-    {&kWord112Font, &kSystemWord112Font, kSystemWord112Glyphs, std::size(kSystemWord112Glyphs), 0.375f}, // Go Back
+    {&kWord106Font, &kSystemWord106Font, kSystemWord106Glyphs, std::size(kSystemWord106Glyphs), -0.250f}, // Blueprints
+    {&kWord107Font, &kSystemWord107Font, kSystemWord107Glyphs, std::size(kSystemWord107Glyphs), 0.125f}, // Place
+    {&kWord108Font, &kSystemWord108Font, kSystemWord108Glyphs, std::size(kSystemWord108Glyphs), 0.250f}, // Move
+    {&kWord109Font, &kSystemWord109Font, kSystemWord109Glyphs, std::size(kSystemWord109Glyphs), -0.375f}, // Remove
+    {&kWord110Font, &kSystemWord110Font, kSystemWord110Glyphs, std::size(kSystemWord110Glyphs), 0.125f}, // Set Material
+    {&kWord111Font, &kSystemWord111Font, kSystemWord111Glyphs, std::size(kSystemWord111Glyphs), -0.250f}, // User's Manual
+    {&kWord112Font, &kSystemWord112Font, kSystemWord112Glyphs, std::size(kSystemWord112Glyphs), -0.375f}, // Run
+    {&kWord113Font, &kSystemWord113Font, kSystemWord113Glyphs, std::size(kSystemWord113Glyphs), 0.375f}, // Go Back
 };
 
 // The file fitted: its units per em and the advances of the letters used.

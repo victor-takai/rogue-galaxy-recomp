@@ -41,7 +41,8 @@ python -I tools/typeface/make_table.py \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
     words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
     words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf \
-    words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf \n    words_heroscnmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf
+    words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf \
+    words_heroscnmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -51,7 +52,7 @@ which the game no longer holds, and a word without a face is refused.
 
 It needs the disc extracted (`disc/`), the European text built
 (`setup.py extract-european`, `disc/EU/`) for the `_eur` fonts, Pillow and
-fontTools (`pip install pillow fonttools`), and takes about half an hour. The
+fontTools (`pip install pillow fonttools`). The
 console's glyphs are read from the disc into memory; the table holds only
 numbers, hashes and glyph indices.
 
@@ -225,6 +226,14 @@ build/venv/Scripts/python -m pip install torch --index-url https://download.pyto
 
 (`build/venv/bin/python` on Linux.) The commands below are run from the
 repository's root with that Python.
+
+The a, c, e and o of `strokes.json` and `strokes_menu.json`, and the
+copies of them in `accents.json` (the œ's two halves, the ª's bowl, the
+º), are not the fit's as it left them: the console's pixels fall unevenly
+on these round letters and the fitted strokes leaned, so each stroke's
+nodes were moved down by 0.11 of their distance right of the letter's
+middle (the a's stem kept; the user's pick, 2026-12-06). Fitting one of
+them again brings the lean back: apply the same move after it.
 
 - **`skeletons.py`**: each character's strokes, as nodes in its 18x22 cell
   where the fit starts them: lines and curves (corners, smooth nodes, ends

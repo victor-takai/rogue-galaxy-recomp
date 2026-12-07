@@ -170,7 +170,9 @@ class PieceSet:
 # where the console's is (letter_runs),
 # "type=NAME" fitted as any word, with another typeface (make_table.py's
 # words_NAME=: the console's word is of another family than the menu font's),
-# "place=EM_X,EM_Y,BASELINE,SLANT,SHIFT" its fit held whole (Word.place),
+# "place=EM_X,EM_Y,BASELINE,SLANT,SHIFT" its fit held whole (Word.place;
+# the three Lv, High and Off hold theirs since the a, c, e, o of their font
+# were straightened: no letter of theirs changed, and the fit moved),
 # "thin=N" its strokes N steps thinner than fitted (Word.thin),
 # "set=EM_X,EM_Y,SLANT" its size and lean held, each letter put on the
 # console's (Word.held).
@@ -185,15 +187,15 @@ WORDS = [
         ("Revelation", 0, 105, 73, 18, "type=heroscnmenu grow=0"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscnmenu grow=0"), ("Frog Log", 86, 64, 62, 20, "type=heroscnmenu grow=0"),
         ("Factory", 86, 84, 53, 20, "type=heroscnmenu grow=0"), ("System", 86, 104, 51, 20, "type=heroscnmenu grow=0"), ("Settings", 172, 84, 59, 20, "type=heroscnmenu grow=0"),
         ("Help", 172, 104, 33, 20, "type=heroscnmenu grow=0"), ("Sold-out", 204, 64, 48, 16, "type=heroscnmenu grow=0"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
-        ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue"), ("AP", 238, 28, 18, 13, "type=heros"),
-        ("Lv", 238, 42, 15, 13, "type=rogue")]),
+        ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue place=15.9572,17.1080,12.1274,0,0.5"), ("AP", 238, 28, 18, 13, "type=heros"),
+        ("Lv", 238, 42, 15, 13, "type=rogue place=11.7189,12.5031,10.0,0,0.25")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
         ("Save", 0, 14, 86, 20, "type=heroscnmenu grow=0"), ("Teleport", 0, 34, 86, 20, "type=heroscnmenu grow=0"), ("Exchange Points", 86, 14, 86, 20, "type=heroscnmenu grow=0"),
-        ("Load", 172, 14, 84, 20, "type=heroscnmenu grow=0"), ("Item Storage", 86, 34, 86, 20, "type=heroscnmenu grow=0"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2")]),
+        ("Load", 172, 14, 84, 20, "type=heroscnmenu grow=0"), ("Item Storage", 86, 34, 86, 20, "type=heroscnmenu grow=0"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0"), ("On", 87, 38, 25, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue"),
+        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0"), ("On", 87, 38, 25, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue"),
         ("Normal", 4, 74, 52, 18, "shadow edge type=rogue"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue set=14.5,15.8,0"),
-        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0")]),
+        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
         ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.5"), ("Slot 2", 56, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.75")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [

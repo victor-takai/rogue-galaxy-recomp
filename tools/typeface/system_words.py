@@ -26,7 +26,7 @@ sys.path.insert(0, str(HERE))
 # The words' numbers in pieces.load_words: the main menu's, the transporter's,
 # the load screen's slots, MASTERED (the Battle Recorder's, the battle's end)
 # and the Factory's menu.
-WORDS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, 21, 22, 35, 36, 76, 86, 105, 106, 107, 108, 109, 110, 111, 112)
+WORDS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, 21, 22, 35, 36, 76, 86, 106, 107, 108, 109, 110, 111, 112, 113)
 # Words of one size on the console, held to one fit: fitted alone first, then
 # again at the mean of their sizes and baselines.
 ALIKE = ((35, 36),)
