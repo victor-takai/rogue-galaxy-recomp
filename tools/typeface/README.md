@@ -33,6 +33,7 @@ python -I tools/typeface/make_table.py \
     words_title=thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf \
     words_factory=thirdparty/fonts/rogue-letters/RogueLettersFactory-Regular.ttf \
     words_story=thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf \
+    words_press=thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf \
     words_rogue=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
     words_party=thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf \
     words_roguemenu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \

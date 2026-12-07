@@ -28,6 +28,9 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersStory-Regular.otf` (the briefing screen's "Story"): TeX Gyre
   Termes Regular with its S, r and y redrawn as the console drew them small
   (`story_font.py`).
+- `RogueLettersPress-Regular.otf` (the briefing screen's "Press"): TeX Gyre
+  Heros Condensed Bold with the word's P, r, e and s moved toward the
+  console's pixels (`press_font.py`).
 - `RogueLettersLevel-Regular.otf` (the battle's "LEVEL UP !"): TeX Gyre
   Heros Regular's printable ASCII with the exclamation mark redrawn as the
   console's, a straight bar over its dot (`level_font.py`).

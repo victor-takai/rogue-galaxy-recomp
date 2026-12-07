@@ -141,7 +141,7 @@ add_executable(roguegalaxy
 # the digits', made from
 # Michroma; the members' names', made from Archivo Black); the
 # Factory title's, "LEVEL UP !" and the Battle Recorder's (its titles' and
-# its list words'), made from TeX Gyre Heros, and "Story", made
+# its list words') and "Press", made from TeX Gyre Heros, and "Story", made
 # from TeX Gyre Termes: GUST Font License,
 # thirdparty/fonts/rogue-letters/GUST-FONT-LICENSE.txt; TeX Gyre Heros itself
 # (words of another family than the menu font's):
@@ -178,6 +178,8 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_main_menu_regular.cpp" rg_typeface_rogue_letters_main_menu_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_story_regular.cpp" rg_typeface_rogue_letters_story_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_press_regular.cpp" rg_typeface_rogue_letters_press_regular)
 target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_menu_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp"
@@ -189,6 +191,7 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_digits_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_cn_bold.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_story_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_press_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_level_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_recorder_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_column_regular.cpp"

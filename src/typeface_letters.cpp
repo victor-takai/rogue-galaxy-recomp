@@ -67,6 +67,8 @@ extern const unsigned char rg_typeface_tex_gyre_heros_cn_bold[];
 extern const size_t rg_typeface_tex_gyre_heros_cn_bold_size;
 extern const unsigned char rg_typeface_rogue_letters_story_regular[];
 extern const size_t rg_typeface_rogue_letters_story_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_press_regular[];
+extern const size_t rg_typeface_rogue_letters_press_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_level_regular[];
 extern const size_t rg_typeface_rogue_letters_level_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_recorder_regular[];
@@ -371,6 +373,7 @@ Typeface g_typefaces[] = {
     // (tools/typeface/strokes/digits_font.py).
     {"RogueLettersDigits-Regular.ttf", rg_typeface_rogue_letters_digits_regular, &rg_typeface_rogue_letters_digits_regular_size},
     {"RogueLettersStory-Regular.otf", rg_typeface_rogue_letters_story_regular, &rg_typeface_rogue_letters_story_regular_size},
+    {"RogueLettersPress-Regular.otf", rg_typeface_rogue_letters_press_regular, &rg_typeface_rogue_letters_press_regular_size},
     // The members' names in the menus: Archivo Black's capitals changed to the
     // console's, with letters of Andika (tools/typeface/strokes/party_font.py).
     {"RogueLettersParty-Regular.ttf", rg_typeface_rogue_letters_party_regular, &rg_typeface_rogue_letters_party_regular_size},

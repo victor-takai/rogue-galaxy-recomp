@@ -13,6 +13,10 @@ to letters_story.json, which story_font.py makes the font from, and a page
 of the console's core, the word before and after and their differences.
 
     python -I tools/typeface/strokes/adapt_word.py [--steps 600] [--only ry]
+    python -I tools/typeface/strokes/adapt_word.py --word Press --upright --out tools/typeface/strokes/letters_press.json \n        --base thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf --rows 763 --top 718 --wide 0.94
+
+The second line is the briefing screen's "Press" (press_font.py): an upright
+word, its two s one letter fitted to both.
 
 --only: the word's place and the other letters kept as letters_story.json
 has them, the letters named taken again from the base font and adapted
@@ -61,6 +65,7 @@ def word_image(ras, parts):
 
 
 def main():
+    global WORD, OUT
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", default=str(fg.ROOT / "build/typeface/story_base.otf"),
                     help="the font before this step (story_font.py --base)")
@@ -68,8 +73,16 @@ def main():
     ap.add_argument("--steps", type=int, default=600)
     ap.add_argument("--only", default="", help="the letters to adapt again, the rest kept")
     ap.add_argument("--page", default=str(fg.ROOT / "build/typeface/loop/Story/adapt.png"))
+    ap.add_argument("--word", default=WORD, help="the picture word (pieces.WORDS)")
+    ap.add_argument("--out", default=str(OUT), help="the letters' file")
+    ap.add_argument("--upright", action="store_true", help="no slant sought (a word of upright letters)")
+    ap.add_argument("--rows", type=float, default=676 + 14 + 222,
+                    help="the base font's units the word's ink box is tall: Story's S and its y's leg")
+    ap.add_argument("--top", type=float, default=690, help="the base font's units from the baseline to the box's top")
+    ap.add_argument("--wide", type=float, default=1.15, help="the start's width, of the height's")
     a = ap.parse_args()
     torch.set_num_threads(8)
+    WORD, OUT = a.word, Path(a.out)
     word = next(w for w in pieces.load_words(Path(a.disc)) if w.text == WORD)
     T = torch.tensor(np.asarray(word.glyph.cell, dtype=np.float64) / 255.0)
     ch, cw = T.shape
@@ -79,14 +92,14 @@ def main():
     advance = [tt["hmtx"][tt.getBestCmap()[ord(c)]][0] for c in WORD]
     x0, y0, x1, y1 = word.glyph.ink
     # Started from the word's ink box: the S's height the box's less the y's leg.
-    em = (y1 + 1 - y0) / ((676 + 14 + 222) / upm)
-    ras = fg.Raster(cw, ch, em * 1.15, em, y0 + em * 690 / upm, upm)
+    em = (y1 + 1 - y0) / (a.rows / upm)
+    ras = fg.Raster(cw, ch, em * a.wide, em, y0 + em * a.top / upm, upm)
     plans = [fg.plan_tensors(*fg.segment_plan(letters[c])) for c in WORD]
     P0 = [torch.tensor(letters[c].coords) for c in WORD]
     pens = np.concatenate([[0.0], np.cumsum(advance[:-1])]) * ras.sx
     lk = torch.zeros(2, requires_grad=True)
     dy = torch.tensor(0.0, requires_grad=True)  # font units up
-    slant = torch.tensor(0.2, requires_grad=True)
+    slant = torch.tensor(0.0 if a.upright else 0.2, requires_grad=not a.upright)
     tx = torch.tensor(pens + x0 + 1.0, requires_grad=True)
 
     def placed(points, lk, dy, slant):
@@ -106,7 +119,7 @@ def main():
         tx = torch.tensor(kept["pens"], dtype=torch.float64)
     moving = [i for i, c in enumerate(WORD) if not kept or c in a.only]
     # Placed: wide blurs first (the letters find their places), then the fit's.
-    opt = torch.optim.Adam([lk, dy, slant, tx], lr=LR)
+    opt = torch.optim.Adam([lk, dy, tx] + ([] if a.upright else [slant]), lr=LR)
     for sigma, steps in ((2.0, 250), (1.0, 250), (0.6, 300)) if not kept else ():
         tb = fg.blur(T, sigma)
         for _ in range(steps):
@@ -150,9 +163,11 @@ def main():
         axes.append((torch.tensor(up, dtype=torch.long).reshape(-1, 2),
                      torch.tensor(lev, dtype=torch.long).reshape(-1, 2)))
     U = [torch.zeros_like(B, requires_grad=True) for B in base]
+    # A letter that comes twice is one letter: its points move alike at both.
+    U = [U[WORD.index(c)] for c in WORD]
     txa = tx.clone().requires_grad_(True)
     tb = fg.blur(T)
-    opt = torch.optim.Adam([U[i] for i in moving] + ([] if kept else [txa]), lr=LR)
+    opt = torch.optim.Adam([U[i] for i in moving if WORD.index(WORD[i]) == i] + ([] if kept else [txa]), lr=LR)
     with torch.no_grad():
         # The letters kept, drawn once.
         still = 0.0

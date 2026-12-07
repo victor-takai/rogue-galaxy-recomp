@@ -1,0 +1,117 @@
+"""Rogue Letters Press: the letters of the briefing screen's "Press"
+(loading2_en.img). No typeface has the console's: against some fifty sans
+serifs, letter by letter, Helvetica Bold and its condensed cut are the
+closest and good at the P, the r and the e, and none is at the s; the
+console's small letters are tall (four fifths of the P) and go a pixel
+under its baseline (the user, 2026-12-07: "sao as letras mesmo ...
+principalmente na parte do e e s"). The font is TeX Gyre Heros Condensed
+Bold (a free Helvetica) with the word's four letters moved toward the
+console's pixels and spaced as its word (adapt_word.py --word Press), the
+rest of the font as it is, renamed as the GUST Font License asks.
+
+    python -I tools/typeface/strokes/press_font.py [--out FILE]
+
+Needs fontTools.
+"""
+import argparse
+import json
+import site
+from pathlib import Path
+
+site.addsitedir(site.getusersitepackages())  # a pip --user install, which -I hides
+
+from fontTools.pens.t2CharStringPen import T2CharStringPen  # noqa: E402
+from fontTools.ttLib import TTFont  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[3]
+SOURCE = ROOT / "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf"
+OUT = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf"
+ADAPTED = Path(__file__).resolve().parent / "letters_press.json"
+FAMILY, PS_NAME = "Rogue Letters Press", "RogueLettersPress-Regular"
+MODIFIED = 3879489600  # 2026-12-07 12:00:00, seconds since 1904: the same source builds the same file
+
+# No letter redrawn by hand, no point put by hand: the letters are
+# adapt_word.py's.
+LETTERS = {}
+AFTER = {}
+
+
+def quadratic(g):
+    """A letter of letters_press.json (TrueType points, on-curve flags and
+    contour ends) as pen commands."""
+    commands, start = [], 0
+    for end in g["ends"]:
+        pts = [tuple(p) for p in g["coords"][start:end + 1]]
+        on = g["on"][start:end + 1]
+        first = on.index(1)
+        pts, on = pts[first:] + pts[:first], on[first:] + on[:first]
+        commands.append(("moveTo", [pts[0]]))
+        run = []
+        for p, o in list(zip(pts[1:], on[1:])) + [(pts[0], 1)]:
+            run.append(p)
+            if o:
+                commands.append(("lineTo", run) if len(run) == 1 else ("qCurveTo", run))
+                run = []
+        commands.append(("closePath", []))
+        start = end + 1
+    return commands
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--base", action="store_true",
+                    help="the letters as redrawn here only, before adapt_word.py moves them (to build/typeface)")
+    a = ap.parse_args()
+    if a.base:
+        a.out = str(ROOT / "build/typeface/press_base.otf")
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    letters, widths = dict(LETTERS), {}
+    if not a.base and ADAPTED.exists():
+        # The word's letters as adapt_word.py moved them toward the console's
+        # pixels (TrueType curves: qCurveTo), and each one's advance the
+        # distance it found to the next letter, so the word is spaced as
+        # the console's.
+        adapted = json.loads(ADAPTED.read_text(encoding="utf-8"))
+        for name, g in adapted["letters"].items():
+            for n, point in AFTER.get(name, {}).items():
+                g["coords"][n] = list(point)
+            letters[name] = quadratic(g)
+        pens, word = adapted["pens"], adapted["word"]
+        for i, name in enumerate(word[:-1]):
+            widths[name] = int(round((pens[i + 1] - pens[i]) / adapted["em"][0] * adapted["units"]))
+    font = TTFont(str(SOURCE), recalcTimestamp=False)
+    cff = font["CFF "].cff
+    top = cff.topDictIndex[0]
+    glyphs = font.getGlyphSet()
+    for name, commands in letters.items():
+        # A charstring holds its width less the font's nominal one.
+        pen = T2CharStringPen(widths.get(name, glyphs[name].width) - top.Private.nominalWidthX, glyphs)
+        for op, points in commands:
+            getattr(pen, op)(*points)
+        old = top.CharStrings[name]
+        new = pen.getCharString(private=old.private, globalSubrs=old.globalSubrs)
+        top.CharStrings[name] = new
+    for name, width in widths.items():
+        font["hmtx"][name] = (width, font["hmtx"][name][1])
+    cff.fontNames = [PS_NAME]
+    top.FullName, top.FamilyName = FAMILY, FAMILY
+    what = ("The letters of Rogue Galaxy Recompiled's briefing word \"Press\": TeX Gyre Heros Condensed Bold's, "
+            "the word's four letters moved toward the PlayStation 2 game's and respaced. "
+            "The original: TeX Gyre Heros, www.gust.org.pl")
+    text = {1: FAMILY, 2: "Regular", 3: PS_NAME, 4: FAMILY, 6: PS_NAME, 16: FAMILY, 17: "Regular"}
+    for record in font["name"].names:
+        if record.nameID == 0:
+            # What the licence asks of a changed font: said in the font too.
+            record.string = record.toUnicode() + " Changed (c) 2026, the Rogue Galaxy Recompiled contributors."
+        elif record.nameID in text:
+            record.string = text[record.nameID]
+    for platform in sorted({(r.platformID, r.platEncID, r.langID) for r in font["name"].names}):
+        font["name"].setName(what, 10, *platform)
+    font["head"].modified = MODIFIED
+    font.save(a.out)
+    print(a.out)
+
+
+if __name__ == "__main__":
+    main()
