@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The options' descriptions in F1 > Settings > Game are shorter and in
+  larger letters; the details are in docs/OPTIONS.md.
 - Typeface letters in F1 > Settings > Game: above 1x, the game's letters
   drawn sharp from free typefaces made to look like them, instead of
   enlarged blocks. F8 turns them on or off.

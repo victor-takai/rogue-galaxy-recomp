@@ -152,7 +152,9 @@ void settingRow(const char *label, const char *help, const char *chipText) {
         chip(chipText, palette::kWarn);
     }
     if (help) {
-        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 0.84f);
+        // The label's size, muted: short texts read at a glance (they were
+        // long and at 0.84 of it).
+        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase);
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(palette::kTextMuted));
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextUnformatted(help);
