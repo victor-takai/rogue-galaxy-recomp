@@ -732,6 +732,11 @@ def main():
             own = word.face or word.type
             if own and own not in faces:
                 raise SystemExit(f"{word.text!r} is drawn with the face {own!r}: give words_{own}=")
+            if not own and path.name.startswith("Andika"):
+                # Andika is no longer inside the executable: the word would
+                # stay the console's, with nothing said.
+                raise SystemExit(f"{word.text!r} names no face (type= or face= in pieces.WORDS), and {path.name} "
+                                 f"is not a typeface the game holds")
             w = word_table(word, faces[own], None) if own else word_table(word, path, menu)
             words.append(w)
             lines += ["", f"// word {word.text!r} ({word.picture}, error {w['error']:.2f})",

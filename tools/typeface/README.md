@@ -41,8 +41,13 @@ python -I tools/typeface/make_table.py \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
     words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
     words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf \
-    words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf
+    words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf \n    words_heroscnmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf
 ```
+
+The whole run takes about twelve minutes and writes the table as it is in
+the repository (checked 2026-12-06). Every word of `pieces.WORDS` names its
+face (`type=` or `face=`): `words=` and `words_menu=` still name Andika,
+which the game no longer holds, and a word without a face is refused.
 
 It needs the disc extracted (`disc/`), the European text built
 (`setup.py extract-european`, `disc/EU/`) for the `_eur` fonts, Pillow and

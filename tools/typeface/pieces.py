@@ -144,8 +144,9 @@ class PieceSet:
 # shadow under it instead of an edge (the battle's end: Exp, Skills),
 # "shadow edge" the shadow and a dark edge as well (the Battle Recorder's
 # list words),
-# (LEVEL UP !'s is a hard black band two texels under each letter: its row
-# of the table is set by hand, 0, 2, 0.30, 4.0, edge 1.0),
+# "band=DX,DY,BLUR,STRENGTH" a dark edge and a shadow held as given, the
+# word fitted as an edged one (LEVEL UP !: a hard black band two texels
+# under each letter, which the shadow's fit, a soft one, does not reach),
 # "grow=N" its strokes' growth held at N eighths of a texel a side (the fit
 # alone drew Acquired Items bolder than Exp and Skills beside it), "button"
 # printed on a button's fill (the framed Player): the word told from the
@@ -239,7 +240,7 @@ WORDS = [
         ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
         ("Acquired Items", 0, 64, 112, 23, "shadow type=heroscolumn"),
         ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=heroscnmenu grow=0"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
-        ("LEVEL UP !", 97, 42, 106, 22, "shadow edge type=heroslevel"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
+        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
     # a straight l, an upright e): no typeface here is it. Drawn with Rogue
@@ -255,7 +256,9 @@ WORDS = [
         ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "type=heroscolumn")]),
     # The pause screen's "START button": two words of the battle's picture.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
-        ("button", 144, 142, 42, 16, "type=roguemenu grow=1"), ("START", 144, 158, 38, 17, "type=heros")]),
+        ("button", 144, 142, 42, 16, "type=roguemenu grow=1"), ("START", 144, 158, 38, 17, "type=heros"),
+        # A scene's pause screen: ":Skip", set as ":Continue" is.
+        (":Skip", 196, 20, 37, 18, "type=roguemenu set=12.0,17.7,0")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
     # in capitals of their own design (Rogue Letters Title, strokes/).
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
@@ -772,6 +775,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             box = img.point(lambda v: 255 if v >= 64 else 0).getbbox()
             core_ink = (box[0], box[1], box[2] - 1, box[3] - 1) if box else None
             named = dict(f.split("=", 1) for f in flags if "=" in f)
+            if "band" in named:
+                dx, dy, blur, strength = named["band"].split(",")
+                shadow = (int(dx), int(dy), float(blur), float(strength))
             out.append(Word(text, f"{entry}#{tim}", (x0, y0, bw, bh), palette, hash_rgba(data),
                             Glyph(0, text, bw, img, core_ink), "i" in flags, "sc" in flags,
                             {c: g for c, g in named.items() if len(c) == 1}, shadow,
@@ -781,7 +787,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tuple(float(v) for v in named["place"].split(",")) if "place" in named else None,
                             int(named.get("thin", 0)),
                             tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
-                            "plate" in flags, 1.0 if "shadow" in flags and "edge" in flags else 0.0))
+                            "plate" in flags, 1.0 if "band" in named or ("shadow" in flags and "edge" in flags) else 0.0))
     return out
 
 
