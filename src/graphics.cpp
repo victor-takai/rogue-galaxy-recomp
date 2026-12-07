@@ -574,13 +574,8 @@ std::atomic<unsigned> g_f10Presses{0u};
 std::atomic<unsigned> g_f7Presses{0u};
 // F6 turns the free camera on or off.
 std::atomic<unsigned> g_f6Presses{0u};
-// F8 turns the typeface letters on or off, while their switch is shown.
+// F8 turns the typeface letters on or off.
 std::atomic<unsigned> g_f8Presses{0u};
-// Typeface letters held back until its work is finished (2026-12-05): no
-// switch in F1, F8 does nothing and is not listed among the shortcuts, and a
-// switch saved on is not applied (the menu applies the switches it shows
-// alone). RG_TYPEFACE_LETTERS=1 still turns them on, for tests.
-constexpr bool kTypefaceLettersShown = false;
 // The longest gap between two pump() calls since the stats line last printed
 // it. The presenter loop calls pump several times a frame, so this is not the
 // frame time (the backend's "longest frame" is) but the longest the main
@@ -876,8 +871,7 @@ bool pump(void *userData)
     {
         rg::freecamera::setEnabled(!rg::freecamera::enabled());
     }
-    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && kTypefaceLettersShown &&
-        !boundToPad(padConfig, SDL_SCANCODE_F8))
+    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F8))
     {
         toggleTypefaceLetters();
     }
@@ -1023,13 +1017,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     host.version = RG_APP_VERSION;
     host.revision = RG_REVISION;
     host.steamDeck = onSteamDeck();
-    // The game's own keys (countMarkKeys), kept out of Controls: F6, and F8
-    // while the typeface letters' switch is shown, listed beside the menu's
-    // in the Shortcuts window; the diagnostics keys, which act in every run,
-    // not. F8 stays kept while held back, so no binding made meanwhile takes
-    // it from the shortcut when it comes back (boundToPad).
+    // The game's own keys (countMarkKeys), kept out of Controls: F6 and F8
+    // listed beside the menu's in the Shortcuts window; the diagnostics keys,
+    // which act in every run, not.
     host.gameShortcuts = {{SDL_SCANCODE_F6, "Free camera"},
-                          {SDL_SCANCODE_F8, "Typeface letters", kTypefaceLettersShown},
+                          {SDL_SCANCODE_F8, "Typeface letters"},
                           {SDL_SCANCODE_F7, "Frame capture and state report", false},
                           {SDL_SCANCODE_F9, "A mark in the log", false},
                           {SDL_SCANCODE_F10, "Stall report", false}};
@@ -1300,11 +1292,6 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
                                    pack.enabled};
         option.page = "textures";
         host.gameOptions.push_back(std::move(option));
-    }
-    if (!kTypefaceLettersShown)
-    {
-        std::erase_if(host.gameOptions,
-                      [](const dq8::ui::GameOption &option) { return option.key == "typeface_letters"; });
     }
     host.gameSections = {
         {"sixty_fps", "Camera and view"},

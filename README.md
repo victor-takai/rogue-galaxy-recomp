@@ -182,8 +182,8 @@ committed.
 - [Andika](https://software.sil.org/andika/) by SIL International (SIL Open
   Font License 1.1): the dialogue's, the menus', the names' and the title
   screen's own typefaces, Rogue Letters, Rogue Letters Menu, Rogue Letters
-  Names and Rogue Letters Title, which Typeface letters (not in the menu
-  yet) draws the game's letters from, are made from it, under the same licence
+  Names and Rogue Letters Title, which the Typeface letters option draws
+  the game's letters from, are made from it, under the same licence
   (`thirdparty/fonts/rogue-letters`; `thirdparty/fonts/andika` is what the
   tools build them from, and is not inside the executable).
 - [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack) by

@@ -65,14 +65,13 @@ at 1x.
 | F3 | Frame-rate counter |
 | F4 | Fast-forward |
 | F6 | Free camera |
+| F8 | Typeface letters |
 | F11 or Alt+Enter | Fullscreen |
 | F12 | Take screenshot |
 | Shift+F12 | Screenshot with the menu |
 
-A binding of F6 made in Controls before it became a key here stays, and
-the key does nothing else until that binding is cleared. F7 to F10 cannot
-be bound in Controls: F7, F9 and F10 are kept for diagnostics
-([DEVELOPMENT.md](DEVELOPMENT.md)), and F8 for a later version.
+A binding of F6 or F8 made in Controls before they became keys here
+stays, and the key does nothing else until that binding is cleared.
 
 ## Game options
 
@@ -100,6 +99,7 @@ F1 > Settings > Game, in these sections:
 | Option | |
 |---|---|
 | Buttons in the game's text | The buttons in the game's text follow what you play with: an Xbox controller's A, B, X, Y, LB, RB, LT and RT, or on the keyboard and mouse the keys (a letter or digit, TAB, ESC and the like, the space bar) and mouse buttons, as bound in Controls. On by default. |
+| Typeface letters (F8) | Above 1x, the game's Latin letters drawn sharp from free typefaces made to look like them (the dialogue's, menus', names' and title screen's from Rogue Letters, Rogue Letters Menu, Rogue Letters Names and Rogue Letters Title, drawn for this project after the console's letters; the digits from Rogue Letters Digits, made from Michroma; the members' names in the menus from Rogue Letters Party, made from Archivo Black; words of the menus' pictures from TeX Gyre Heros and fonts made from it and from TeX Gyre Termes; the main menu's and the transporter's words from the system's own Arial Black where it has one, which the project does not carry), in their own places and widths, instead of enlarged as blocks: the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers and the words of their pictures (Items, Save, the battle's results). With the text in French, German, Spanish or Italian too, accents included, except the words of the menus' pictures. Off by default; F8 turns them on or off. |
 | Skip the opening | Straight to the title screen. |
 | Quick loading recap | The story so far appears whole, and you can go on as soon as it has loaded. |
 | Instant text | Dialogue a page at a time instead of letter by letter. |
@@ -163,7 +163,7 @@ Most of the same options are on the game's Settings screen (System >
 Settings in the main menu): L1 and R1 turn the page, and a number's - and
 + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
-Buttons in the game's text, the mouse camera's three options, Check for new
+Buttons in the game's text, Typeface letters, the mouse camera's three options, Check for new
 versions, Challenge chance, the three Director's Cut options, Native renderer, the text's
 language, the undub, the texture packs and Display > Borders are in F1
 alone.
