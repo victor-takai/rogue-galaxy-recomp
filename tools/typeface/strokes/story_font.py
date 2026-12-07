@@ -121,7 +121,17 @@ LETTERS = {
 # serifa que nao existe"): the top's end without the horn above the arc and its
 # serif no lower than the console's fourth row, the base's end without the foot
 # under the arc's line (build/typeface/harness/s_trim.py).
-AFTER = {"S": {8: (132, -13), 9: (105, -3), 10: (84, 7), 11: (72, 13), 38: (378, 660), 39: (409, 650), 40: (437, 636), 41: (441, 567), 42: (413, 534)}}
+# The y's tail as thick through its bend as before and after it (the user,
+# 2026-12-07: "podia ser mais igual na espessura quando ele tem a parte da
+# dobra"): the bend's two curves about one centre, the foot no thicker than
+# the tail and ending on the console's last row
+# (build/typeface/harness/letter_overlay.py, y_v3.json).
+AFTER = {
+    "S": {8: (132, -13), 9: (105, -3), 10: (84, 7), 11: (72, 13), 38: (378, 660), 39: (409, 650), 40: (437, 636),
+          41: (441, 567), 42: (413, 534)},
+    "y": {5: (257, -65), 6: (202, -191), 7: (178, -223), 8: (137, -223), 9: (59, -223), 10: (60, -152),
+          11: (115, -152), 12: (155, -152), 13: (183, -122), 14: (198, -63)},
+}
 
 
 def quadratic(g):

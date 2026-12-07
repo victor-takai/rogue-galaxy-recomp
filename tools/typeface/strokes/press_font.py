@@ -30,10 +30,19 @@ ADAPTED = Path(__file__).resolve().parent / "letters_press.json"
 FAMILY, PS_NAME = "Rogue Letters Press", "RogueLettersPress-Regular"
 MODIFIED = 3879489600  # 2026-12-07 12:00:00, seconds since 1904: the same source builds the same file
 
-# No letter redrawn by hand, no point put by hand: the letters are
-# adapt_word.py's.
+# No letter redrawn by hand: the letters are adapt_word.py's.
 LETTERS = {}
-AFTER = {}
+# The e as the console's (the user, 2026-12-07: "o e do press parece
+# levemente angulado no original, e essa parte termina apontando pra cima,
+# e buraco do e parece maior"): its bar rising to the right by some five
+# degrees, its end cut across the stroke so that it points up, its hole
+# and its opening a quarter of a pixel larger than the console's core,
+# whose dark edge is faint inside them where ours is whole
+# (build/typeface/harness/letter_overlay.py, e_try3.json: 8.3 pixels of
+# difference in the letter's box before, 8.1 after).
+AFTER = {"e": {0: (434, 238), 1: (138, 215), 2: (142, 159), 3: (190, 93), 4: (241, 93), 5: (321, 94), 6: (335, 180),
+               7: (430, 145), 8: (425, 63), 19: (434, 260), 20: (314, 332), 21: (319, 439), 22: (218, 439),
+               23: (166, 439), 24: (127, 382), 25: (119, 318)}}
 
 
 def quadratic(g):

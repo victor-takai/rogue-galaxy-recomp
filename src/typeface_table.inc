@@ -1544,7 +1544,7 @@ constexpr TypefaceFont kWord83Font{"Power of the Heart", 130, 14, "RogueLettersC
 constexpr WordGlyph kWord84Glyphs[] = {{98, 0.000f}, {106, 17.132f}, {82, 26.015f}, {97, 40.862f}, {119, 50.506f}};
 constexpr TypefaceFont kWord84Font{"Story", 100, 25, "RogueLettersStory-Regular.otf", 32.7403f, 24.8134f, 18.4759f, -1, 1.0152f, 0.7694f, 0.1847f, nullptr, 0};
 
-// word 'Press' (loading2_en.img#0, error 0.08)
+// word 'Press' (loading2_en.img#0, error 0.09)
 constexpr WordGlyph kWord85Glyphs[] = {{84, 0.000f}, {97, 12.598f}, {51, 21.071f}, {99, 31.663f}, {99, 41.808f}};
 constexpr TypefaceFont kWord85Font{"Press", 52, 19, "RogueLettersPress-Regular.otf", 21.1830f, 22.9717f, 17.4014f, 0, 0.8919f, 0.9672f, 0.0000f, nullptr, 0};
 
