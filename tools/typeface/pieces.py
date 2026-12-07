@@ -230,8 +230,8 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
         ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscnmenu grow=0")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
-        ("Rare Items", 160, 70, 75, 16, "shadow type=heroscolumn grow=0"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow type=heroscolumn grow=0"),
-        ("Power of the Heart", 1, 104, 132, 16, "shadow type=heroscolumn grow=0")]),
+        ("Rare Items", 160, 70, 75, 16, "shadow edge type=heroscolumn grow=0"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=heroscolumn grow=0"),
+        ("Power of the Heart", 1, 104, 132, 16, "shadow edge type=heroscolumn grow=0")]),
     # The story screen's title is a serif italic (a Times): drawn with Rogue
     # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
