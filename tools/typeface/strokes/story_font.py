@@ -117,7 +117,11 @@ LETTERS = {
 # other points). Empty: the points once put here by hand, read off the
 # console's pixels beside ours in the game, are in the file since
 # match_word.py moved its letters.
-AFTER = {}
+# The S's two ends cut back to the console's pixels (the user, 2026-12-07: "tem uma
+# serifa que nao existe"): the top's end without the horn above the arc and its
+# serif no lower than the console's fourth row, the base's end without the foot
+# under the arc's line (build/typeface/harness/s_trim.py).
+AFTER = {"S": {8: (132, -13), 9: (105, -3), 10: (84, 7), 11: (72, 13), 38: (378, 660), 39: (409, 650), 40: (437, 636), 41: (441, 567), 42: (413, 534)}}
 
 
 def quadratic(g):
