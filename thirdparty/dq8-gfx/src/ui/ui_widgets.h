@@ -24,6 +24,10 @@ void sectionHeader(const char *title);
 // the right.
 bool beginSettings(const char *id);
 void settingRow(const char *label, const char *help = nullptr, const char *chipText = nullptr);
+// A line about the row's setting, after its control: under the row's help
+// text where it has one (the help runs under the control), else under the
+// control.
+void settingNote(ImU32 colour, const char *text);
 void endSettings();
 // A small rounded label after the item before it, or on the next line when
 // it does not fit beside it. Call after SameLine().

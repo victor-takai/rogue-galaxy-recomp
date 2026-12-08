@@ -132,8 +132,16 @@ void sectionHeader(const char *title) {
                                             withAlpha(palette::kGold, 0.28f), 1.0f);
 }
 
+// The settings table's right edge on the screen: a row's help text runs to
+// it, under the row's control. And where the last row's help text ended: its
+// left, and the line under it (y 0: the row has none).
+static float s_settingsRight = 0.0f;
+static ImVec2 s_helpEnd(0.0f, 0.0f);
+
 bool beginSettings(const char *id) {
-    if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_None))
+    s_settingsRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+    // NoClip: the help text leaves the label's column.
+    if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_NoClip))
         return false;
     const float available = ImGui::GetContentRegionAvail().x;
     ImGui::TableSetupColumn("label", ImGuiTableColumnFlags_WidthFixed,
@@ -153,17 +161,43 @@ void settingRow(const char *label, const char *help, const char *chipText) {
     }
     if (help) {
         // The label's size, muted: short texts read at a glance (they were
-        // long and at 0.84 of it).
+        // long and at 0.84 of it). Under the label and the control, across
+        // the table's whole width (in the label's column alone a sentence
+        // broke every three words; the user, 2026-12-07).
         ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase);
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(palette::kTextMuted));
-        ImGui::PushTextWrapPos(0.0f);
+        ImGui::PushTextWrapPos(s_settingsRight - ImGui::GetWindowPos().x + ImGui::GetScrollX());
         ImGui::TextUnformatted(help);
         ImGui::PopTextWrapPos();
         ImGui::PopStyleColor();
         ImGui::PopFont();
+        s_helpEnd = ImVec2(ImGui::GetItemRectMin().x, ImGui::GetCursorScreenPos().y);
+        // Room under the help, before the next setting: the help read as
+        // close to the label under it as to its own (the user, 2026-12-07).
+        ImGui::Dummy(ImVec2(0.0f, em(0.6f)));
+    } else {
+        s_helpEnd = ImVec2(0.0f, 0.0f);
     }
     ImGui::TableNextColumn();
     ImGui::SetNextItemWidth(-FLT_MIN);
+}
+
+void settingNote(ImU32 colour, const char *text) {
+    const bool under = s_helpEnd.y > 0.0f;
+    if (under) {
+        ImGui::SetCursorScreenPos(ImVec2(s_helpEnd.x, std::max(s_helpEnd.y, ImGui::GetCursorScreenPos().y)));
+        ImGui::PushTextWrapPos(s_settingsRight - ImGui::GetWindowPos().x + ImGui::GetScrollX());
+    } else {
+        ImGui::PushTextWrapPos(0.0f);
+    }
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(colour));
+    ImGui::TextUnformatted(text);
+    ImGui::PopStyleColor();
+    ImGui::PopTextWrapPos();
+    if (under) {
+        s_helpEnd.y = ImGui::GetCursorScreenPos().y;
+        ImGui::Dummy(ImVec2(0.0f, em(0.6f)));
+    }
 }
 
 void endSettings() { ImGui::EndTable(); }
