@@ -168,16 +168,18 @@ std::atomic<bool> g_controllerButtons{true};
 
 // What a controller calls the button a PlayStation button is bound to, as a
 // picture the game's text can show: an Xbox pad's (or a pad SDL does not
-// know, taken as one); a PlayStation or Nintendo pad keeps the game's.
-rg::buttons::Glyph glyphFor(const dq8::gfx::PadBinding &binding, SDL_GamepadType type)
+// know, taken as one), on a Steam Deck with its own names for the shoulders
+// and triggers (L1, R1, L2, R2); a PlayStation or Nintendo pad keeps the
+// game's.
+rg::buttons::Glyph glyphFor(const dq8::gfx::PadBinding &binding, SDL_GamepadType type, bool deck)
 {
     using rg::buttons::Glyph;
     if (binding.kind == dq8::gfx::PadBinding::Kind::Axis)
     {
         if (binding.code == SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
-            return Glyph::LT;
+            return deck ? Glyph::L2 : Glyph::LT;
         if (binding.code == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
-            return Glyph::RT;
+            return deck ? Glyph::R2 : Glyph::RT;
         return Glyph::PlayStation;
     }
     if (binding.kind != dq8::gfx::PadBinding::Kind::Button)
@@ -186,9 +188,9 @@ rg::buttons::Glyph glyphFor(const dq8::gfx::PadBinding &binding, SDL_GamepadType
     switch (button)
     {
     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
-        return Glyph::LB;
+        return deck ? Glyph::L1 : Glyph::LB;
     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER:
-        return Glyph::RB;
+        return deck ? Glyph::R1 : Glyph::RB;
     case SDL_GAMEPAD_BUTTON_SOUTH:
         return Glyph::A;
     case SDL_GAMEPAD_BUTTON_EAST:
@@ -378,13 +380,14 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
         }
         else if (active && xboxLike(type))
         {
+            static const bool deck = onSteamDeck();
             for (size_t i = 0; i < rg::buttons::kButtons; ++i)
             {
                 for (const dq8::gfx::PadBinding &binding : pad.config().slots(kInputs[i], false))
                 {
                     if (binding.bound())
                     {
-                        glyphs[i] = glyphFor(binding, type);
+                        glyphs[i] = glyphFor(binding, type, deck);
                         break;
                     }
                 }
@@ -1398,6 +1401,7 @@ Setup::Setup(PS2Runtime &runtime)
         sdl->setGameWidescreenQuery([] { return rg::widescreen::wide() ? 1 : 0; });
         rg::texturePack::install(*sdl);
         rg::typeface::installRenderer(*sdl);
+        rg::buttons::installRenderer();
         sdl->setSideImageLoader(&loadBorderImage);
         if (noWindow)
         {

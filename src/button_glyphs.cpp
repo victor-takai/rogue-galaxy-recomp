@@ -3,19 +3,27 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <string>
+#include <thread>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "button_art.h"
+#include "button_drawings.h"
+#include "gfx/backends/sdlgpu/sdlgpu_regions.h"
 #include "ps2_runtime.h"
 #include "return_hook.h"
 #include "runtime/ps2_memory.h"
 #include "scene_timing.h"
+#include "texture_pack.h"
 #include "typeface_letters.h"
 
 namespace rg::buttons
@@ -97,6 +105,61 @@ std::mutex g_labelsMutex;
 KeyLabels g_wantedLabels{};
 std::atomic<uint32_t> g_labelsGeneration{0u};
 uint32_t g_appliedGeneration = 0u;
+
+// Above 1x (installRenderer): the cells' contents seen, each told by its
+// colours (signature), with the button it shows, newest last; the game's
+// thread adds them as it loads and redraws the picture, the renderer's
+// reads them. The picture's palette, which the renderer's regions name.
+struct Known
+{
+    uint64_t signature;
+    size_t cell;
+    drawn::Icon icon;
+};
+constexpr size_t kKnownMost = 64u;
+std::mutex g_knownMutex;
+std::deque<Known> g_known;
+std::atomic<uint64_t> g_palette{0u};
+std::atomic<bool> g_drawn{true};
+// RG_BUTTON_DRAWINGS_TRACE=1: every region of the picture the renderer asks
+// about, and what came of it.
+bool g_drawTrace = false;
+// The loading screen's picture's palette as last loaded, and its button's
+// number among the Known cells (after the buttons' picture's).
+std::atomic<uint64_t> g_loadingPalette{0u};
+constexpr size_t kLoadingCell = kButtons;
+
+// One texel of a cell's signature: its colour, or nothing where it is
+// clear (the renderer's alpha and the CLUT's need not agree past that).
+uint64_t signatureStep(uint64_t hash, uint8_t r, uint8_t g, uint8_t b, bool shown)
+{
+    const uint8_t bytes[4] = {shown ? r : uint8_t(0u), shown ? g : uint8_t(0u), shown ? b : uint8_t(0u),
+                              uint8_t(shown ? 1u : 0u)};
+    for (const uint8_t byte : bytes)
+    {
+        hash = (hash ^ byte) * 0x100000001B3ull;
+    }
+    return hash;
+}
+
+void noteKnown(uint64_t signature, size_t cell, const drawn::Icon &icon)
+{
+    std::lock_guard lock(g_knownMutex);
+    // One met again goes to the end: the oldest unmet is the one let go.
+    for (auto known = g_known.begin(); known != g_known.end(); ++known)
+    {
+        if (known->signature == signature && known->cell == cell)
+        {
+            g_known.erase(known);
+            break;
+        }
+    }
+    g_known.push_back({signature, cell, icon});
+    if (g_known.size() > kKnownMost)
+    {
+        g_known.pop_front();
+    }
+}
 
 uint32_t pack(const Glyphs &glyphs)
 {
@@ -239,6 +302,46 @@ struct Region
 uint8_t originalAt(int x, int y)
 {
     return g_original[static_cast<size_t>(y) * kRegionWidth + x];
+}
+
+// The cells' signatures, `at(x, y)` the corner's indices, noted with the
+// buttons they show.
+template <typename At>
+void noteCells(const Picture &pic, At at, const std::array<drawn::Icon, kButtons> &icons)
+{
+    for (size_t i = 0; i < kButtons; ++i)
+    {
+        const Cell &cell = kCells[i];
+        const int width = cell.face ? kFaceSize : kPlateWidth;
+        const int height = cell.face ? kFaceSize : kPlateHeight;
+        uint64_t hash = 0xCBF29CE484222325ull;
+        for (int y = 0; y < height; ++y)
+        {
+            for (int x = 0; x < width; ++x)
+            {
+                const uint8_t *c = pic.clut + clutEntry(at(cell.x + x, cell.y + y)) * 4;
+                hash = signatureStep(hash, c[0], c[1], c[2], c[3] != 0u);
+            }
+        }
+        noteKnown(hash, i, icons[i]);
+    }
+}
+
+// The loading screen's button's signature (its indices `cell`, as loaded or
+// redrawn) noted with what it shows, and the picture's palette.
+void noteLoading(const Picture &pic, const uint8_t (&cell)[kLoadingCross][kLoadingCross], const drawn::Icon &icon)
+{
+    uint64_t hash = 0xCBF29CE484222325ull;
+    for (int y = 0; y < kLoadingCross; ++y)
+    {
+        for (int x = 0; x < kLoadingCross; ++x)
+        {
+            const uint8_t *c = pic.clut + clutEntry(cell[y][x]) * 4;
+            hash = signatureStep(hash, c[0], c[1], c[2], c[3] != 0u);
+        }
+    }
+    noteKnown(hash, kLoadingCell, icon);
+    g_loadingPalette.store(rg::typeface::paletteHash256(pic.clut), std::memory_order_relaxed);
 }
 
 // The most common index of the template's pixels that `keep` accepts.
@@ -576,6 +679,25 @@ bool plateGlyph(Glyph glyph)
     return glyph == Glyph::LB || glyph == Glyph::RB || glyph == Glyph::LT || glyph == Glyph::RT;
 }
 
+// A plate the game has under that name (L1, R1, L2, R2).
+bool ownPlateGlyph(Glyph glyph)
+{
+    return glyph == Glyph::L1 || glyph == Glyph::R1 || glyph == Glyph::L2 || glyph == Glyph::R2;
+}
+
+// The game's plate named by `glyph`, copied into `cell`.
+void copyPlate(Region &region, const Cell &cell, Glyph glyph)
+{
+    const Cell &from = kCells[4u + (static_cast<size_t>(glyph) - static_cast<size_t>(Glyph::L1))];
+    for (int y = 0; y < kPlateHeight; ++y)
+    {
+        for (int x = 0; x < kPlateWidth; ++x)
+        {
+            region.at[cell.y + y][cell.x + x] = originalAt(from.x + x, from.y + y);
+        }
+    }
+}
+
 void apply(uint8_t *rdram, uint32_t packed)
 {
     Picture pic;
@@ -597,23 +719,35 @@ void apply(uint8_t *rdram, uint32_t packed)
             region.at[y][x] = originalAt(x, y);
         }
     }
+    std::array<drawn::Icon, kButtons> icons;
     for (size_t i = 0; i < kButtons; ++i)
     {
         const Glyph glyph = glyphAt(packed, i);
         const Cell &cell = kCells[i];
+        icons[i].ps = static_cast<int>(i);
         if (cell.face && faceGlyph(glyph))
         {
             drawFace(region, pic, cell, glyph);
+            icons[i].glyph = glyph;
         }
         else if (!cell.face && plateGlyph(glyph))
         {
             drawPlate(region, pic, cell, glyph);
+            icons[i].glyph = glyph;
+        }
+        else if (!cell.face && ownPlateGlyph(glyph))
+        {
+            copyPlate(region, cell, glyph);
+            icons[i].glyph = glyph;
         }
         else if (glyph == Glyph::Key)
         {
             drawKey(region, pic, cell, labels[i]);
+            icons[i].glyph = glyph;
+            icons[i].label = labels[i];
         }
     }
+    noteCells(pic, [&](int x, int y) { return region.at[y][x]; }, icons);
     for (int y = 0; y < kRegionHeight; ++y)
     {
         for (int x = 0; x < kRegionWidth; ++x)
@@ -663,6 +797,13 @@ void afterLoad(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t)
     g_loaded = true;
     g_applied = 0u;
     g_loadedPalette = rg::typeface::paletteHash256(pic.clut);
+    g_palette.store(g_loadedPalette, std::memory_order_relaxed);
+    std::array<drawn::Icon, kButtons> icons;
+    for (size_t i = 0; i < kButtons; ++i)
+    {
+        icons[i].ps = static_cast<int>(i);
+    }
+    noteCells(pic, originalAt, icons);
     if (const uint32_t wanted = g_wanted.load(std::memory_order_relaxed); wanted != 0u)
     {
         apply(rdram, wanted);
@@ -725,10 +866,13 @@ void drawLoadingCross(uint8_t *rdram, uint32_t archive)
 {
     const Glyph glyph = glyphAt(g_wanted.load(std::memory_order_relaxed), 0);
     Picture pic;
-    if ((!faceGlyph(glyph) && glyph != Glyph::Key) || !loadingPicture(rdram, archive, pic))
+    if (!loadingPicture(rdram, archive, pic))
     {
         return;
     }
+    // Redrawn for an Xbox pad's face button or a key; else the console's
+    // cross stays (a trigger bound to Cross has no circle to show).
+    const bool redrawn = faceGlyph(glyph) || glyph == Glyph::Key;
     uint8_t cell[kLoadingCross][kLoadingCross];
     uint64_t hash = 0xCBF29CE484222325ull;
     for (int y = 0; y < kLoadingCross; ++y)
@@ -741,9 +885,19 @@ void drawLoadingCross(uint8_t *rdram, uint32_t archive)
     }
     if (hash != kLoadingCrossHash)
     {
-        std::fprintf(stderr, "[buttons] the loading screen's cross is not the one expected, left as it is\n");
+        if (redrawn)
+        {
+            std::fprintf(stderr, "[buttons] the loading screen's cross is not the one expected, left as it is\n");
+        }
         return;
     }
+    if (!redrawn)
+    {
+        noteLoading(pic, cell, drawn::Icon{});
+        return;
+    }
+    drawn::Icon icon;
+    icon.glyph = glyph;
     const auto distance = [](int x, int y) { return std::hypot(x - 9.5, y - 9.5); };
     std::map<uint8_t, int> counts;
     for (int y = 0; y < kLoadingCross; ++y)
@@ -794,6 +948,7 @@ void drawLoadingCross(uint8_t *rdram, uint32_t archive)
             std::lock_guard lock(g_labelsMutex);
             label = g_wantedLabels[0];
         }
+        icon.label = label;
         const uint8_t corners[4] = {cell[0][0], cell[0][kLoadingCross - 1], cell[kLoadingCross - 1][0],
                                     cell[kLoadingCross - 1][kLoadingCross - 1]};
         uint8_t background = corners[0];
@@ -836,6 +991,7 @@ void drawLoadingCross(uint8_t *rdram, uint32_t archive)
     }
     put();
     rg::typeface::notePaletteAlias(rg::typeface::paletteHash256(pic.clut), originalPalette);
+    noteLoading(pic, cell, icon);
 }
 
 void nameTableRegisterImArchive(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -847,6 +1003,339 @@ void nameTableRegisterImArchive(uint8_t *rdram, R5900Context *ctx, PS2Runtime *r
     g_registerArchiveOriginal(rdram, ctx, runtime);
 }
 
+// Above 1x: the cells' pictures drawn on a thread of their own (a plate at
+// 8x is some milliseconds), each asked by its signature, scale and region
+// size; the renderer draws a cell enlarged until its picture is made.
+struct DrawJob
+{
+    uint64_t key;
+    drawn::Icon icon;
+    uint32_t scale, width, height;
+    // A piece of the loading screen's picture (lookupLoading): its texels as
+    // the renderer has them, the button's top-left at (buttonX, buttonY) in
+    // it; empty for a cell.
+    std::vector<uint8_t> texels{};
+    uint32_t buttonX = 0u, buttonY = 0u;
+};
+struct Drawing
+{
+    uint32_t width = 0u, height = 0u;
+    std::vector<uint8_t> rgba;
+};
+std::mutex g_drawMutex;
+std::condition_variable g_drawWake;
+std::deque<DrawJob> g_drawQueue;
+std::unordered_set<uint64_t> g_drawAsked;
+std::unordered_map<uint64_t, Drawing> g_drawReady;
+constexpr size_t kDrawingsMost = 256u;
+
+// `texels` (width x height, RGBA) enlarged `scale` times, each a block.
+std::vector<uint8_t> enlarged(const uint8_t *texels, uint32_t width, uint32_t height, uint32_t scale)
+{
+    const uint32_t w = width * scale;
+    std::vector<uint8_t> out(size_t(w) * height * scale * 4u);
+    for (uint32_t y = 0; y < height * scale; ++y)
+    {
+        for (uint32_t x = 0; x < w; ++x)
+        {
+            std::memcpy(&out[(size_t(y) * w + x) * 4u], texels + (size_t(y / scale) * width + x / scale) * 4u, 4u);
+        }
+    }
+    return out;
+}
+
+// The loading screen's button drawn over `picture` (`pictureWidth` pixels a
+// row, alpha 0x80 opaque), its top-left at texel (x, y): the square's pixels
+// replaced (the console's are clear past the circle too).
+void drawButtonOver(const drawn::Icon &icon, uint32_t scale, uint32_t x, uint32_t y, std::vector<uint8_t> &picture,
+                    uint32_t pictureWidth)
+{
+    std::vector<uint8_t> button;
+    if (!drawn::drawLoading(icon, scale, button))
+    {
+        return;
+    }
+    const uint32_t side = uint32_t(kLoadingCross) * scale;
+    for (uint32_t row = 0; row < side; ++row)
+    {
+        for (uint32_t column = 0; column < side; ++column)
+        {
+            const uint8_t *from = &button[(size_t(row) * side + column) * 4u];
+            uint8_t *to = &picture[(size_t(y * scale + row) * pictureWidth + x * scale + column) * 4u];
+            to[0] = from[0];
+            to[1] = from[1];
+            to[2] = from[2];
+            to[3] = uint8_t((uint32_t(from[3]) * 128u + 127u) / 255u);
+        }
+    }
+}
+
+void drawer()
+{
+    for (;;)
+    {
+        DrawJob job;
+        {
+            std::unique_lock lock(g_drawMutex);
+            g_drawWake.wait(lock, [] { return !g_drawQueue.empty(); });
+            job = g_drawQueue.front();
+            g_drawQueue.pop_front();
+        }
+        Drawing drawing;
+        std::vector<uint8_t> cell;
+        if (!job.texels.empty())
+        {
+            drawing.width = job.width * job.scale;
+            drawing.height = job.height * job.scale;
+            drawing.rgba = enlarged(job.texels.data(), job.width, job.height, job.scale);
+            drawButtonOver(job.icon, job.scale, job.buttonX, job.buttonY, drawing.rgba, drawing.width);
+        }
+        else if (drawn::draw(job.icon, job.scale, cell))
+        {
+            // The cell at the region's top-left (a region a texel wider or
+            // taller than the cell has clear texels past it), its alpha the
+            // GS's (0x80 opaque).
+            const uint32_t cw = uint32_t(drawn::cellWidth(job.icon.ps)) * job.scale;
+            const uint32_t ch = uint32_t(drawn::cellHeight(job.icon.ps)) * job.scale;
+            drawing.width = job.width * job.scale;
+            drawing.height = job.height * job.scale;
+            drawing.rgba.assign(size_t(drawing.width) * drawing.height * 4u, 0u);
+            for (uint32_t y = 0; y < std::min(ch, drawing.height); ++y)
+            {
+                for (uint32_t x = 0; x < std::min(cw, drawing.width); ++x)
+                {
+                    const uint8_t *from = &cell[(size_t(y) * cw + x) * 4u];
+                    uint8_t *to = &drawing.rgba[(size_t(y) * drawing.width + x) * 4u];
+                    to[0] = from[0];
+                    to[1] = from[1];
+                    to[2] = from[2];
+                    to[3] = uint8_t((uint32_t(from[3]) * 128u + 127u) / 255u);
+                }
+            }
+        }
+        std::lock_guard lock(g_drawMutex);
+        // Far more than the icons of a session at its scales: start over.
+        if (g_drawReady.size() >= kDrawingsMost)
+        {
+            g_drawReady.clear();
+            g_drawAsked.clear();
+        }
+        g_drawAsked.insert(job.key);
+        g_drawReady[job.key] = std::move(drawing);
+    }
+}
+
+template <typename Make>
+int drawingFor(uint64_t key, Make make, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba);
+
+int lookupDrawn(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
+{
+    const uint64_t palette = g_palette.load(std::memory_order_relaxed);
+    if (!g_drawn.load(std::memory_order_relaxed) || request.whole || request.border || request.shadow ||
+        !request.full || request.scale < 2u || request.scale > 8u || palette == 0u || request.clut != palette)
+    {
+        return dq8::gfx::kRegionNone;
+    }
+    // The cell the region is: at its corner, as large or a texel more.
+    size_t cell = kButtons;
+    for (size_t i = 0; i < kButtons; ++i)
+    {
+        const uint32_t w = kCells[i].face ? kFaceSize : kPlateWidth;
+        const uint32_t h = kCells[i].face ? kFaceSize : kPlateHeight;
+        if (request.x == uint32_t(kCells[i].x) && request.y == uint32_t(kCells[i].y) && request.width >= w &&
+            request.width <= w + 1u && request.height >= h && request.height <= h + 1u)
+        {
+            cell = i;
+        }
+    }
+    if (cell == kButtons)
+    {
+        if (g_drawTrace)
+        {
+            std::fprintf(stderr, "[buttons] region %ux%u at %u,%u of the picture, no cell\n", request.width,
+                         request.height, request.x, request.y);
+        }
+        return dq8::gfx::kRegionNone;
+    }
+    const int cw = kCells[cell].face ? kFaceSize : kPlateWidth;
+    const int ch = kCells[cell].face ? kFaceSize : kPlateHeight;
+    uint64_t signature = 0xCBF29CE484222325ull;
+    for (int y = 0; y < ch; ++y)
+    {
+        for (int x = 0; x < cw; ++x)
+        {
+            const uint8_t *t = request.full + (size_t(y) * request.width + size_t(x)) * 4u;
+            signature = signatureStep(signature, t[0], t[1], t[2], t[3] != 0u);
+        }
+    }
+    drawn::Icon icon;
+    bool known = false;
+    {
+        std::lock_guard lock(g_knownMutex);
+        for (auto at = g_known.rbegin(); at != g_known.rend() && !known; ++at)
+        {
+            if (at->signature == signature && at->cell == cell)
+            {
+                icon = at->icon;
+                known = true;
+            }
+        }
+    }
+    if (g_drawTrace)
+    {
+        std::fprintf(stderr, "[buttons] cell %zu asked, %ux%u at %u,%u, %ux: %s\n", cell, request.width,
+                     request.height, request.x, request.y, request.scale, known ? "drawn" : "colours not known");
+    }
+    if (!known)
+    {
+        return dq8::gfx::kRegionNone;
+    }
+    uint64_t key = signature;
+    for (const uint64_t part : {uint64_t(cell), uint64_t(request.scale), uint64_t(request.width),
+                                uint64_t(request.height)})
+    {
+        key = (key ^ part) * 0x100000001B3ull;
+    }
+    return drawingFor(key, [&] { return DrawJob{key, icon, request.scale, request.width, request.height}; }, width,
+                      height, rgba);
+}
+
+// The loading screen's button in a piece of its picture (`texels` as the
+// renderer has them, the piece at (x, y) of the picture, `width` by
+// `height`): what it shows, if the piece holds all of it and its colours
+// are known.
+bool loadingIcon(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height, uint32_t scale,
+                 const uint8_t *texels, drawn::Icon &icon)
+{
+    const uint64_t palette = g_loadingPalette.load(std::memory_order_relaxed);
+    if (!g_drawn.load(std::memory_order_relaxed) || palette == 0u || clut != palette || !texels || scale < 2u ||
+        scale > 8u)
+    {
+        return false;
+    }
+    const uint32_t bx = uint32_t(kLoadingCrossX), by = uint32_t(kLoadingCrossY), side = uint32_t(kLoadingCross);
+    if (bx < x || by < y || bx + side > x + width || by + side > y + height)
+    {
+        return false;
+    }
+    uint64_t signature = 0xCBF29CE484222325ull;
+    for (uint32_t row = 0; row < side; ++row)
+    {
+        for (uint32_t column = 0; column < side; ++column)
+        {
+            const uint8_t *t = texels + (size_t(by - y + row) * width + (bx - x + column)) * 4u;
+            signature = signatureStep(signature, t[0], t[1], t[2], t[3] != 0u);
+        }
+    }
+    bool known = false;
+    {
+        std::lock_guard lock(g_knownMutex);
+        for (auto at = g_known.rbegin(); at != g_known.rend() && !known; ++at)
+        {
+            if (at->signature == signature && at->cell == kLoadingCell)
+            {
+                icon = at->icon;
+                known = true;
+            }
+        }
+    }
+    if (g_drawTrace)
+    {
+        std::fprintf(stderr, "[buttons] the loading screen's button in its piece %ux%u at %u,%u, %ux: %s\n", width,
+                     height, x, y, scale, known ? "drawn" : "colours not known");
+    }
+    return known;
+}
+
+// Typeface letters' piece with the loading screen's "Press" and its button
+// (rg::typeface::setKeptArtDrawer): the button drawn over the piece.
+void drawKeptArt(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height, uint32_t scale,
+                 const uint8_t *texels, std::vector<uint8_t> &under)
+{
+    drawn::Icon icon;
+    if (under.size() == size_t(width) * scale * height * scale * 4u &&
+        loadingIcon(clut, x, y, width, height, scale, texels, icon))
+    {
+        drawButtonOver(icon, scale, uint32_t(kLoadingCrossX) - x, uint32_t(kLoadingCrossY) - y, under,
+                       width * scale);
+    }
+}
+
+// The loading screen's piece when Typeface letters leaves it (off, or a
+// European picture): enlarged as the game shows it, its button drawn.
+int lookupLoading(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
+                  std::vector<uint8_t> &rgba)
+{
+    drawn::Icon icon;
+    if (request.whole || request.border || request.shadow ||
+        !loadingIcon(request.clut, request.x, request.y, request.width, request.height, request.scale,
+                     request.full, icon))
+    {
+        return dq8::gfx::kRegionNone;
+    }
+    const size_t bytes = size_t(request.width) * request.height * 4u;
+    uint64_t key = 0xCBF29CE484222325ull;
+    for (size_t i = 0; i < bytes; ++i)
+    {
+        key = (key ^ request.full[i]) * 0x100000001B3ull;
+    }
+    for (const uint64_t part : {uint64_t(kLoadingCell), uint64_t(request.x), uint64_t(request.y),
+                                uint64_t(request.width), uint64_t(request.height), uint64_t(request.scale)})
+    {
+        key = (key ^ part) * 0x100000001B3ull;
+    }
+    return drawingFor(
+        key,
+        [&] {
+            DrawJob job{key, icon, request.scale, request.width, request.height};
+            job.texels.assign(request.full, request.full + bytes);
+            job.buttonX = uint32_t(kLoadingCrossX) - request.x;
+            job.buttonY = uint32_t(kLoadingCrossY) - request.y;
+            return job;
+        },
+        width, height, rgba);
+}
+
+bool wantedLoading(uint64_t clut)
+{
+    const uint64_t palette = g_loadingPalette.load(std::memory_order_relaxed);
+    return g_drawn.load(std::memory_order_relaxed) && palette != 0u && clut == palette;
+}
+
+// The drawing made for `key`, or the job `make` gives queued for it.
+template <typename Make>
+int drawingFor(uint64_t key, Make make, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
+{
+    std::lock_guard lock(g_drawMutex);
+    if (auto ready = g_drawReady.find(key); ready != g_drawReady.end())
+    {
+        // Kept: the renderer asks again whenever it lets its copies go
+        // (F8, a pack's switch), and the icon would show enlarged while it
+        // was drawn anew.
+        const Drawing &drawing = ready->second;
+        if (drawing.rgba.empty())
+        {
+            return dq8::gfx::kRegionNone;
+        }
+        width = drawing.width;
+        height = drawing.height;
+        rgba = drawing.rgba;
+        return dq8::gfx::kRegionReady;
+    }
+    if (g_drawAsked.insert(key).second)
+    {
+        g_drawQueue.push_back(make());
+        g_drawWake.notify_one();
+    }
+    return dq8::gfx::kRegionPending;
+}
+
+bool wantedPalette(uint64_t clut)
+{
+    const uint64_t palette = g_palette.load(std::memory_order_relaxed);
+    return g_drawn.load(std::memory_order_relaxed) && palette != 0u && clut == palette;
+}
+
 } // namespace
 
 void install(PS2Runtime &runtime)
@@ -855,11 +1344,17 @@ void install(PS2Runtime &runtime)
     {
         g_dumpPath = dump;
     }
-    // RG_BUTTONS=xbox draws an Xbox pad's from the start, and keys the
+    // RG_BUTTONS=xbox draws an Xbox pad's from the start, deck a Steam
+    // Deck's (the Xbox letters with the game's L1, R1, L2, R2), and keys the
     // keyboard's and mouse's of the default keys, for tests.
     if (const char *buttons = std::getenv("RG_BUTTONS"); buttons && std::strcmp(buttons, "xbox") == 0)
     {
         setGlyphs({Glyph::A, Glyph::B, Glyph::X, Glyph::Y, Glyph::LB, Glyph::RB, Glyph::LT, Glyph::RT});
+        g_forced = true;
+    }
+    else if (buttons && std::strcmp(buttons, "deck") == 0)
+    {
+        setGlyphs({Glyph::A, Glyph::B, Glyph::X, Glyph::Y, Glyph::L1, Glyph::R1, Glyph::L2, Glyph::R2});
         g_forced = true;
     }
     else if (buttons && std::strcmp(buttons, "keys") == 0)
@@ -878,6 +1373,27 @@ void install(PS2Runtime &runtime)
     {
         std::fprintf(stderr, "[rg] the button symbols stay the PlayStation's\n");
     }
+}
+
+void installRenderer()
+{
+    if (const char *on = std::getenv("RG_BUTTON_DRAWINGS"); on && *on == '0')
+    {
+        g_drawn = false;
+        return;
+    }
+    if (const char *trace = std::getenv("RG_BUTTON_DRAWINGS_TRACE"); trace && *trace == '1')
+    {
+        g_drawTrace = true;
+    }
+    std::thread(drawer).detach();
+    // The cells before Typeface letters (it draws the buttons' picture's
+    // registered mark), the loading screen's piece after it (it draws the
+    // "Press" there, the button through drawKeptArt); a texture pack's
+    // picture of either goes before the drawing.
+    rg::texturePack::addFirstSource(&lookupDrawn, &wantedPalette, true, true);
+    rg::texturePack::addFirstSource(&lookupLoading, &wantedLoading, false, true);
+    rg::typeface::setKeptArtDrawer(&drawKeptArt);
 }
 
 void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels)
