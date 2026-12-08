@@ -35,11 +35,16 @@ namespace rg::texturePack
 // Before the game runs.
 void install(dq8::gfx::SdlGpuBackend &backend);
 
-// Another maker of region pictures, asked before the packs (the typeface's
-// letters, src/typeface_letters.cpp): `lookup` answers kRegionNone for the
-// regions it leaves to them, `palettes` whether it wants the regions drawn
-// with a palette. Set once, after install(), before the game runs.
-void setFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes);
+// Another maker of region pictures, asked before the packs, after the ones
+// added before it or, `ahead`, before them all (the typeface's letters,
+// src/typeface_letters.cpp; the buttons' icons ahead of them and the loading
+// screen's button after, src/button_glyphs.cpp): `lookup` answers
+// kRegionNone for the regions it leaves to the others, `palettes` whether it
+// wants the regions drawn with a palette. `yields`: a pack's picture of a
+// region goes before this maker's (the buttons' icons). Added once, after
+// install(), before the game runs.
+void addFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes, bool ahead = false,
+                    bool yields = false);
 
 // The packs found, in the order they are read (a later one over an earlier
 // one): `key` names the pack's switch in the settings (texture_pack_KEY),

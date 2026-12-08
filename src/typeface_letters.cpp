@@ -432,6 +432,8 @@ std::atomic<bool> g_enabled{false};
 // menu has started (its thread calls setEnabled).
 std::atomic<int> g_forced{-1};
 std::atomic<bool> g_trace{false};
+// setKeptArtDrawer's.
+std::atomic<KeptArtDrawer> g_keptArtDrawer{nullptr};
 // RG_TYPEFACE_TRACE=palettes: every palette a glyph is drawn with is logged,
 // and all stay asked about (finding the palettes of coloured text).
 std::atomic<bool> g_tracePalettes{false};
@@ -958,8 +960,11 @@ struct Job
     // it, filled in under the letters (wordGlow).
     std::vector<uint8_t> glow;
     // The piece holds other art away from the word (console holds the
-    // piece): kept as the game draws it, under the word.
+    // piece): kept as the game draws it, under the word; the piece's palette
+    // and its place in its picture, for g_keptArtDrawer.
     bool keep = false;
+    uint64_t clut = 0u;
+    uint32_t regionX = 0u, regionY = 0u;
     // With the timing trace: when it was queued.
     std::chrono::steady_clock::time_point asked{};
     // g_generation when it was queued: made after the pictures were
@@ -2504,8 +2509,27 @@ void drawer()
         {
             // The piece's other art, enlarged as the game shows it (each
             // texel a block), under the word: the word's box cleared of the
-            // game's word (on a button, its fill put back there).
+            // game's word (on a button, its fill put back there). Art another
+            // maker knows drawn by it (g_keptArtDrawer: the loading screen's
+            // button).
             const uint32_t s = job.scale;
+            std::vector<uint8_t> kept;
+            const KeptArtDrawer keptDrawer = g_keptArtDrawer.load(std::memory_order_relaxed);
+            if (keptDrawer && picture.width == uint32_t(job.regionWidth) * s &&
+                picture.height == uint32_t(job.regionHeight) * s)
+            {
+                kept.resize(size_t(picture.width) * picture.height * 4u);
+                for (uint32_t y = 0; y < picture.height; ++y)
+                {
+                    for (uint32_t x = 0; x < picture.width; ++x)
+                    {
+                        std::memcpy(&kept[(size_t(y) * picture.width + x) * 4u],
+                                    &job.console[(size_t(y / s) * job.regionWidth + x / s) * 4u], 4u);
+                    }
+                }
+                keptDrawer(job.clut, job.regionX, job.regionY, job.regionWidth, job.regionHeight, s,
+                           job.console.data(), kept);
+            }
             for (uint32_t y = 0; y < picture.height; ++y)
             {
                 for (uint32_t x = 0; x < picture.width; ++x)
@@ -2516,7 +2540,8 @@ void drawer()
                     {
                         continue;
                     }
-                    const uint8_t *under = &job.console[(size_t(ty) * job.regionWidth + tx) * 4u];
+                    const uint8_t *under = kept.empty() ? &job.console[(size_t(ty) * job.regionWidth + tx) * 4u]
+                                                        : &kept[(size_t(y) * picture.width + x) * 4u];
                     uint8_t *over = &picture.rgba[(size_t(y) * picture.width + x) * 4u];
                     const float a = over[3] / 128.0f, b = under[3] / 128.0f * (1.0f - a), sum = a + b;
                     if (sum <= 0.0f)
@@ -3259,6 +3284,9 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             job.glow = wordGlow(only.data(), request.width, request.height);
         }
         job.keep = !alone;
+        job.clut = request.clut;
+        job.regionX = request.x;
+        job.regionY = request.y;
         if (job.keep || !g_sheetDirectory.empty())
         {
             job.console.assign(request.full, request.full + size_t(request.width) * request.height * 4u);
@@ -3978,7 +4006,7 @@ void installRenderer(dq8::gfx::SdlGpuBackend &)
     {
         std::thread(drawer).detach();
     }
-    rg::texturePack::setFirstSource(&lookup, &wantedPalette);
+    rg::texturePack::addFirstSource(&lookup, &wantedPalette);
 }
 
 uint64_t paletteHash256(const uint8_t *clut)
@@ -4022,6 +4050,11 @@ void notePaletteAlias(uint64_t changed, uint64_t original)
         }
     }
     g_aliases.emplace_back(changed, original);
+}
+
+void setKeptArtDrawer(KeptArtDrawer drawer)
+{
+    g_keptArtDrawer.store(drawer, std::memory_order_relaxed);
 }
 
 void setEnabled(bool on)

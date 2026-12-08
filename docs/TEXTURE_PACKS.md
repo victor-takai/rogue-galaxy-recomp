@@ -48,7 +48,9 @@ and "Party" labels without the disc's pink dots (`src/art_fixes.h`), so a
 picture of them collected before that fix needs collecting again (or an
 alias). With the menu's Typeface letters on, the Latin letters it covers (the three fonts' glyphs, and the menus' grey
 letters, numbers and the words of their pictures) are drawn from the
-typeface, over a pack's pictures of them.
+typeface, over a pack's pictures of them. Above 1x the button icons of the
+game's text are drawn sharp by the game; a pack's picture of one goes
+before that drawing.
 
 ## A pack's files
 

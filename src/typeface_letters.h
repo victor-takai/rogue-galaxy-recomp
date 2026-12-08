@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstdint>
+#include <vector>
+
 #include "ps2_runtime.h"
 
 namespace dq8::gfx
@@ -70,5 +73,16 @@ uint64_t paletteHash256(const uint8_t *clut);
 // loading screen's button in colours of its own): its pieces drawn with
 // `changed` are known as those of `original`, the palette the table has.
 void notePaletteAlias(uint64_t changed, uint64_t original);
+
+// Art a picture's piece keeps beside its word (the loading screen's button
+// beside "Press"), drawn by another maker: `under` holds the piece enlarged
+// `scale` times as the game shows it (each texel a block, alpha 0x80
+// opaque), `x`, `y` are its place in its picture, `clut` its palette and
+// `texels` the piece as the renderer has it (width x height, RGBA); the
+// drawer paints what it knows over `under`. Set once before the game runs;
+// called on the typeface's own thread.
+using KeptArtDrawer = void (*)(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
+                               uint32_t scale, const uint8_t *texels, std::vector<uint8_t> &under);
+void setKeptArtDrawer(KeptArtDrawer drawer);
 
 } // namespace rg::typeface

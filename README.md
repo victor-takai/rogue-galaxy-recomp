@@ -196,6 +196,9 @@ committed.
   Rogue Letters Column, Factory, Level, Press, Recorder and Story are made from
   their letters
   (`thirdparty/fonts/tex-gyre`, `thirdparty/fonts/rogue-letters`).
+- [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney
+  (Creative Commons Zero): the keyboard's and mouse's button icons are
+  drawn from its keyboard and mouse font (`thirdparty/fonts/kenney-input`).
 - [Michroma](https://github.com/googlefonts/Michroma-font) by the Michroma
   Project Authors (SIL Open Font License 1.1): the menus' and the battle's
   digits, Rogue Letters Digits, are made from it

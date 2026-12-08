@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Above 1x, the button icons in the game's text are drawn sharp instead of
+  enlarged as blocks: the PlayStation's and the Xbox's in the console's
+  design, the keyboard's and mouse's from Kenney's Input Prompts. A Steam
+  Deck shows L1, R1, L2 and R2.
 - The options' descriptions in F1 > Settings > Game are shorter and in
   larger letters, and run across the menu's width; the details are in
   docs/OPTIONS.md. Buttons in the game's text is now Button icons.
