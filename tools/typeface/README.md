@@ -120,7 +120,8 @@ numbers, hashes and glyph indices.
   word drawn steps thinner than it fits (`thin=N` in its style: the
   Factory's); a word's dark edge narrower than a cell pixel (`ring=X` in
   its style: the briefing's "Press"); a shadowed word's dark edge fainter
-  than whole (`shade=X` in its style: the rare items' three headings).
+  than whole (`shade=X` in its style: the rare items' headings, the Battle
+  Recorder's list words, the Settings' heading and values).
 - **`+alt`** (`alternates.py`): a character may take one of the typeface's
   OpenType alternates (cvNN, ssNN, salt, aalt) where it is closer. Andika's
   give the console's straight-legged 9, tailed l, baseless 1 and straight
