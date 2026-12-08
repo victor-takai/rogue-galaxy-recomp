@@ -1003,8 +1003,30 @@ void nameTableRegisterImArchive(uint8_t *rdram, R5900Context *ctx, PS2Runtime *r
     g_registerArchiveOriginal(rdram, ctx, runtime);
 }
 
-// A button in a piece of a menu's picture: what it shows, its top-left texel
-// in the piece (a face button's circle, 20 texels square, or a plate), and
+// After the text's buttons in the menus' pictures' list
+// (tools/buttons/find_places.py): the battle's analog stick, up and pressed.
+constexpr size_t kStickUp = kButtons;
+constexpr size_t kStickPressed = kButtons + 1u;
+
+// A menu's picture's button's size in texels: a face button's circle, a
+// plate, or the analog stick.
+void placeSize(size_t button, uint32_t &width, uint32_t &height)
+{
+    if (button >= kStickUp)
+    {
+        width = uint32_t(drawn::kStickWidth);
+        height = uint32_t(drawn::kStickHeight);
+    }
+    else
+    {
+        width = button < 4u ? uint32_t(kLoadingCross) : uint32_t(kPlateWidth);
+        height = button < 4u ? uint32_t(kLoadingCross) : uint32_t(kPlateHeight);
+    }
+}
+
+// A button in a piece of a menu's picture: what it shows (icon.ps kStickUp
+// or kStickPressed for the analog stick), its top-left texel in the piece (a
+// face button's circle, 20 texels square, a plate, or the stick's box), and
 // the colour behind it (r, g, b and the GS's alpha; 0 clear).
 struct Over
 {
@@ -1097,16 +1119,27 @@ void drawButtonOver(const drawn::Icon &icon, uint32_t scale, uint32_t x, uint32_
 void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &picture, uint32_t pictureWidth)
 {
     const bool face = over.icon.ps < 4;
+    const bool stick = over.icon.ps >= int(kStickUp);
     drawn::Icon own;
     own.ps = over.icon.ps;
     std::vector<uint8_t> button, console;
-    if (!(face ? drawn::drawLoading(over.icon, scale, button) : drawn::draw(over.icon, scale, button)) ||
-        !(face ? drawn::drawLoading(own, scale, console) : drawn::draw(own, scale, console)))
+    if (stick)
+    {
+        // The analog stick: the console's is its whole box.
+        if (!drawn::drawStick(over.icon.ps == int(kStickPressed), scale, button))
+        {
+            return;
+        }
+    }
+    else if (!(face ? drawn::drawLoading(over.icon, scale, button) : drawn::draw(over.icon, scale, button)) ||
+             !(face ? drawn::drawLoading(own, scale, console) : drawn::draw(own, scale, console)))
     {
         return;
     }
-    const uint32_t w = uint32_t(face ? kLoadingCross : kPlateWidth) * scale;
-    const uint32_t h = uint32_t(face ? kLoadingCross : kPlateHeight) * scale;
+    uint32_t w = 0u, h = 0u;
+    placeSize(size_t(over.icon.ps), w, h);
+    w *= scale;
+    h *= scale;
     const auto at = [&](uint32_t row, uint32_t column) {
         return &picture[(size_t(over.y * scale + row) * pictureWidth + over.x * scale + column) * 4u];
     };
@@ -1114,7 +1147,7 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
     {
         for (uint32_t tx = 0; tx < w; tx += scale)
         {
-            bool covered = false;
+            bool covered = stick;
             for (uint32_t row = ty; row < ty + scale && !covered; ++row)
             {
                 for (uint32_t column = tx; column < tx + scale && !covered; ++column)
@@ -1349,8 +1382,8 @@ bool loadingIcon(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t
 // battle's suggestions, the pause screens' Triangle, the help lines of the
 // Factory, the Insectron, the shops, the save screens): each picture's
 // palette as the renderer names it, the button's top-left texel (a face
-// button's circle, or a plate), the button in the game's order, and the
-// colour behind it. tools/buttons/find_places.py makes the list from the
+// button's circle, or a plate), the button in the game's order (then the
+// battle's analog stick: kStickUp, kStickPressed), and the colour behind it. tools/buttons/find_places.py makes the list from the
 // disc (the European languages' pictures too), in the palettes' order. A
 // picture is told by its palette alone: one put in its place by a mod with
 // the same colours and its buttons elsewhere would get them drawn here.
@@ -1371,6 +1404,11 @@ drawn::Icon placeIcon(size_t ps)
 {
     drawn::Icon icon;
     icon.ps = int(ps);
+    if (ps >= kButtons)
+    {
+        // The analog stick: the same for every controller.
+        return icon;
+    }
     const Glyph glyph = glyphAt(g_wanted.load(std::memory_order_relaxed), ps);
     const bool face = ps < 4u;
     if ((face && faceGlyph(glyph)) || (!face && (plateGlyph(glyph) || ownPlateGlyph(glyph))))
@@ -1399,8 +1437,8 @@ bool placesIn(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t he
                                         [](const Place &a, const Place &b) { return a.palette < b.palette; });
     for (auto place = range.first; place != range.second; ++place)
     {
-        const uint32_t w = place->button < 4u ? uint32_t(kLoadingCross) : uint32_t(kPlateWidth);
-        const uint32_t h = place->button < 4u ? uint32_t(kLoadingCross) : uint32_t(kPlateHeight);
+        uint32_t w = 0u, h = 0u;
+        placeSize(place->button, w, h);
         if (place->x >= x && place->y >= y && place->x + w <= x + width && place->y + h <= y + height)
         {
             Over over{placeIcon(place->button), place->x - x, place->y - y, {}};

@@ -17,6 +17,8 @@ namespace rg::buttons::drawn
 
 // A cell's button: the PlayStation's (Cross, Circle, Square, Triangle, L1,
 // R1, L2, R2, in Glyphs' order) as `ps`, or what `glyph` shows in its place.
+// (The menus' pictures' list goes on past them with the battle's analog
+// stick, src/button_glyphs.cpp's kStickUp: drawStick's, never draw()'s.)
 struct Icon
 {
     int ps = 0;
@@ -43,7 +45,7 @@ int cellHeight(int ps);
 
 // Draws `icon` into `rgba` (cellWidth x cellHeight times `scale`, 1 to 8,
 // row by row, straight alpha 0 to 255; the clear background transparent).
-// False if the typeface cannot be read.
+// False if the typeface cannot be read, or `icon.ps` is no cell's.
 bool draw(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Look &look = {});
 
 // A face button as the pictures outside the text have it (the loading
@@ -52,5 +54,13 @@ bool draw(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Lo
 // (the console's circle there is that cell's, a texel nearer the corner), a
 // key drawn in the square. False for a plate's cell.
 bool drawLoading(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Look &look = {});
+
+// The battle's analog stick (beside "SKIP: L3 button"), up or pressed, in
+// the console's drawing: kStickWidth x kStickHeight texels times `scale` (1
+// to 8), as draw()'s. Its shapes and tones are measured on the console's
+// picture (tools/buttons/fit_stick.py).
+constexpr int kStickWidth = 36;
+constexpr int kStickHeight = 30;
+bool drawStick(bool pressed, uint32_t scale, std::vector<uint8_t> &rgba);
 
 } // namespace rg::buttons::drawn

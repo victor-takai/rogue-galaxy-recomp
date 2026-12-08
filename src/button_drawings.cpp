@@ -825,7 +825,11 @@ bool draw(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Lo
     {
         return false;
     }
-    const int ps = std::clamp(icon.ps, 0, int(kButtons) - 1);
+    if (icon.ps < 0 || icon.ps >= int(kButtons))
+    {
+        return false;
+    }
+    const int ps = icon.ps;
     Canvas canvas(cellWidth(ps) * int(scale), cellHeight(ps) * int(scale), float(scale));
     if (icon.glyph == Glyph::Key)
     {
@@ -910,6 +914,165 @@ bool drawLoading(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, c
     for (size_t y = 0; y < size_t(side); ++y)
     {
         std::memcpy(&rgba[y * size_t(side) * 4u], &cell[((y + scale) * cellSide + scale) * 4u], size_t(side) * 4u);
+    }
+    return true;
+}
+
+namespace
+{
+
+#include "button_stick.inc"
+static_assert(kStickWidth == kStickFitWidth && kStickHeight == kStickFitHeight);
+
+float stickEllipse(float x, float y, const float (&e)[4], float drop)
+{
+    return std::hypot((x - e[0]) / e[2], (y - e[1] - drop) / e[3]);
+}
+
+// The base's outline: an ellipse squarer above its centre than below.
+float stickBase(float x, float y, const float (&b)[7])
+{
+    const bool up = y < b[1];
+    const float ry = up ? b[3] : b[5], p = up ? b[4] : b[6];
+    return std::pow(std::pow(std::abs((x - b[0]) / b[2]), p) + std::pow(std::abs((y - b[1]) / ry), p), 1.0f / p);
+}
+
+// 1, y, y2, y3, x, xy... : fit_stick.py's poly().
+float stickPoly(const float *tone, float x, float y, int degree)
+{
+    float sum = 0.0f, xi = 1.0f;
+    for (int i = 0; i <= degree; ++i, xi *= x)
+    {
+        float yj = 1.0f;
+        for (int j = 0; j <= degree - i; ++j, yj *= y)
+        {
+            sum += *tone++ * xi * yj;
+        }
+    }
+    return sum;
+}
+
+} // namespace
+
+bool drawStick(bool pressed, uint32_t scale, std::vector<uint8_t> &rgba)
+{
+    if (scale < 1u || scale > 8u)
+    {
+        return false;
+    }
+    const float drop = pressed ? kStickDrop : 0.0f;
+    const float (&base)[7] = kStickBase[pressed ? 1 : 0];
+    const auto inCap = [&](float x, float y) { return stickEllipse(x, y, kStickCap, drop) < 1.0f; };
+    const auto inBase = [&](float x, float y) { return stickBase(x, y, base) < 1.0f; };
+    // The dark edge: within kStickEdge of the shape's outside, looking down
+    // and sideways only (the console's has none above), or all round.
+    float turnX[kStickTurns], turnY[kStickTurns];
+    for (int k = 0; k < kStickTurns; ++k)
+    {
+        const float a = 6.2831853f * float(k) / float(kStickTurns);
+        turnX[k] = std::cos(a) * kStickEdge;
+        turnY[k] = std::sin(a) * kStickEdge;
+    }
+    const auto atEdge = [&](const auto &inside, float x, float y, bool allRound) {
+        for (int k = 0; k < kStickTurns; ++k)
+        {
+            if ((allRound || turnY[k] >= kStickBelow * kStickEdge) && !inside(x + turnX[k], y + turnY[k]))
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    const float capInner = std::min(kStickCap[2], kStickCap[3]);
+    const float baseInner = std::min({base[2], base[3], base[5]});
+    const int n = int(scale) * kStickSamples;
+    const int width = kStickWidth * int(scale), height = kStickHeight * int(scale);
+    rgba.assign(size_t(width) * size_t(height) * 4u, 0u);
+    for (int py = 0; py < height; ++py)
+    {
+        for (int px = 0; px < width; ++px)
+        {
+            float total = 0.0f;
+            int count = 0;
+            for (int sy = 0; sy < kStickSamples; ++sy)
+            {
+                for (int sx = 0; sx < kStickSamples; ++sx)
+                {
+                    const float x = (float(px * kStickSamples + sx) + 0.5f) / float(n);
+                    const float y = (float(py * kStickSamples + sy) + 0.5f) / float(n);
+                    const float capRadius = stickEllipse(x, y, kStickCap, drop);
+                    const bool cap = capRadius < 1.0f;
+                    const float baseRadius = cap ? 0.0f : stickBase(x, y, base);
+                    if (!cap && baseRadius >= 1.0f)
+                    {
+                        continue;
+                    }
+                    ++count;
+                    float tone;
+                    // A sample this far inside its (convex) shape is farther
+                    // than the edge's width from its outside: not looked at.
+                    const bool near = cap ? (1.0f - capRadius) * capInner <= kStickEdge
+                                          : (1.0f - baseRadius) * baseInner <= kStickEdge;
+                    if (near && (cap ? atEdge(inCap, x, y, false) : atEdge(inBase, x, y, pressed)))
+                    {
+                        tone = kStickOutline;
+                    }
+                    else if (cap)
+                    {
+                        const float rim = stickEllipse(x, y, kStickFace, drop);
+                        if (rim < 1.0f)
+                        {
+                            tone = stickPoly(kStickFaceTone, (x - kStickFace[0]) / kStickFace[2],
+                                             (y - kStickFace[1] - drop) / kStickFace[3], 3);
+                        }
+                        else
+                        {
+                            // The cap's side: across it (0 at the top's rim, 1
+                            // at the cap's) and round it.
+                            const float u = std::max(1.0f - stickEllipse(x, y, kStickCap, drop), 0.0f);
+                            const float v = rim - 1.0f;
+                            const float t = v / std::max(v + u, 1e-6f);
+                            const float a = std::atan2((y - kStickCap[1] - drop) / kStickCap[3],
+                                                       (x - kStickCap[0]) / kStickCap[2]);
+                            const float turn[7] = {1.0f,
+                                                   std::cos(a),
+                                                   std::sin(a),
+                                                   std::cos(2.0f * a),
+                                                   std::sin(2.0f * a),
+                                                   std::cos(3.0f * a),
+                                                   std::sin(3.0f * a)};
+                            tone = 0.0f;
+                            float power = 1.0f;
+                            for (int r = 0; r < 3; ++r, power *= t)
+                            {
+                                for (int q = 0; q < 7; ++q)
+                                {
+                                    tone += kStickSideTone[r * 7 + q] * power * turn[q];
+                                }
+                            }
+                        }
+                        tone = std::clamp(tone, kStickDarkest, kStickLightest);
+                    }
+                    else
+                    {
+                        const float bx = (x - base[0]) / base[2], by = (y - base[1]) / kStickBaseDown;
+                        tone = stickEllipse(x, y, kStickShadow, drop) < 1.0f
+                                   ? stickPoly(kStickShadowTone[pressed ? 1 : 0], bx, by, 1)
+                                   : stickPoly(kStickBaseTone[pressed ? 1 : 0], bx, by, 3);
+                        tone = std::clamp(tone, kStickDarkest, kStickLightest);
+                    }
+                    total += tone;
+                }
+            }
+            if (count == 0)
+            {
+                continue;
+            }
+            uint8_t *to = &rgba[(size_t(py) * size_t(width) + size_t(px)) * 4u];
+            const uint8_t grey = uint8_t(std::lround(total / float(count)));
+            to[0] = to[1] = to[2] = grey;
+            to[3] = uint8_t(count * 255 / (kStickSamples * kStickSamples));
+        }
     }
     return true;
 }
