@@ -176,7 +176,8 @@ class PieceSet:
 # "thin=N" its strokes N steps thinner than fitted (Word.thin),
 # "set=EM_X,EM_Y,SLANT" its size and lean held, each letter put on the
 # console's (Word.held),
-# "ring=X" its dark edge X of a cell pixel wide (Word.ring).
+# "ring=X" its dark edge X of a cell pixel wide (Word.ring),
+# "shade=X" a shadowed word's dark edge at X of its full strength (Word.edge).
 WORDS = [
     # The main menu's, the save menu's and the slots' words are one family on
     # the console, a condensed Helvetica Bold: all drawn with TeX Gyre Heros
@@ -194,9 +195,9 @@ WORDS = [
         ("Save", 0, 14, 86, 20, "type=heroscnmenu grow=0"), ("Teleport", 0, 34, 86, 20, "type=heroscnmenu grow=0"), ("Exchange Points", 86, 14, 86, 20, "type=heroscnmenu grow=0"),
         ("Load", 172, 14, 84, 20, "type=heroscnmenu grow=0"), ("Item Storage", 86, 34, 86, 20, "type=heroscnmenu grow=0"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0"), ("On", 87, 38, 25, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue"),
-        ("Normal", 4, 74, 52, 18, "shadow edge type=rogue"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue set=14.5,15.8,0"),
-        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125")]),
+        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("On", 87, 38, 25, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue shade=0.7"),
+        ("Normal", 4, 74, 52, 18, "shadow edge type=rogue shade=0.7"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
+        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
         ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.5"), ("Slot 2", 56, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.75")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
@@ -221,14 +222,14 @@ WORDS = [
         ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),
         ("Ability List", 152, 53, 80, 18, "type=heros thin=2"), ("Equipped", 152, 72, 92, 18, "type=heroscn")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
-        ("Suggestion Settings", 0, 60, 128, 17, "shadow edge type=heroscolumn grow=0")]),
+        ("Suggestion Settings", 0, 60, 128, 17, "shadow edge type=heroscolumn grow=0 shade=0.7")]),
     # The Revelation Flow's title, printed on the wood of its frame.
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
         ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
-        ("Hunter", 164, 0, 49, 16, "shadow edge type=heroscolumn grow=0"), ("Name", 164, 16, 41, 15, "shadow edge type=heroscolumn grow=0"), ("Points", 164, 32, 46, 15, "shadow edge type=heroscolumn grow=0"),
-        ("Monster", 164, 48, 57, 16, "shadow edge type=heroscolumn grow=0"), ("Target", 164, 64, 48, 16, "shadow edge type=heroscolumn grow=0"), ("List", 164, 80, 29, 16, "shadow edge type=heroscolumn grow=0"),
-        ("Total", 164, 96, 39, 16, "shadow edge type=heroscolumn grow=0"), ("Rank", 164, 112, 37, 15, "shadow edge type=heroscolumn grow=0"), ("Hunted", 164, 128, 51, 16, "shadow edge type=heroscolumn grow=0"),
+        ("Hunter", 164, 0, 49, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Name", 164, 16, 41, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Points", 164, 32, 46, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"),
+        ("Monster", 164, 48, 57, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Target", 164, 64, 48, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("List", 164, 80, 29, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"),
+        ("Total", 164, 96, 39, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Rank", 164, 112, 37, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Hunted", 164, 128, 51, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"),
         ("Quarries", 13, 129, 64, 19, "type=herosrecorder thin=2"), ("Hunting Record", 2, 149, 86, 19, "type=herosrecorder thin=4"), ("Ranking", 15, 169, 60, 19, "type=herosrecorder thin=2"),
         ("Hunter Points", 162, 184, 94, 19, "type=roguemenu set=14.2,19.5,0")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
@@ -238,8 +239,8 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
         ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscnmenu grow=0")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
-        ("Rare Items", 160, 70, 75, 16, "shadow edge type=heroscolumn grow=0"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=heroscolumn grow=0"),
-        ("Power of the Heart", 1, 104, 132, 16, "shadow edge type=heroscolumn grow=0")]),
+        ("Rare Items", 160, 70, 75, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=heroscolumn grow=0 shade=0.7"),
+        ("Power of the Heart", 1, 104, 132, 16, "shadow edge type=heroscolumn grow=0 shade=0.7")]),
     # The story screen's title is a serif italic (a Times): drawn with Rogue
     # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
@@ -356,7 +357,14 @@ class Word:
     plate: bool = False  # printed on a plate of its own colour (as a button, told by lightness: plate_kind)
     # A shadowed word's dark edge as well (the Battle Recorder's list words:
     # a pixel of edge all round, the shadow down and right of it): its
-    # strength, 0 none.
+    # strength, 0 none. The rare items' three headings ("Rare Items") are at
+    # 0.7: at 1 the edge was heavier than the console's (the user,
+    # 2026-12-07; "Rare Items" in the game at 4x is also the nearest to the
+    # console there; the other two were not seen in the game). So are the
+    # Battle Recorder's list words, "Suggestion Settings", and the
+    # Settings' heading and values (the user, 2026-12-08, from the game at
+    # 4x beside the console's: each nearer at 0.7; Hunted and Active were
+    # not seen). "Story" stays whole: 1206 pixels off at 1, 1290 at 0.7.
     edge: float = 0.0
     # The dark edge's width, of a cell pixel. The briefing's "Press": its
     # console edge is thinner than a pixel, and with a whole one the holes of
@@ -794,6 +802,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             if "band" in named:
                 dx, dy, blur, strength = named["band"].split(",")
                 shadow = (int(dx), int(dy), float(blur), float(strength))
+            edged = "band" in named or ("shadow" in flags and "edge" in flags)
+            if "shade" in named and not (edged and 0.0 < float(named["shade"]) <= 1.0):
+                raise ValueError(f"{text}: shade= is for a shadowed word's edge (\"shadow edge\" or band=), over 0 up to 1")
             out.append(Word(text, f"{entry}#{tim}", (x0, y0, bw, bh), palette, hash_rgba(data),
                             Glyph(0, text, bw, img, core_ink), "i" in flags, "sc" in flags,
                             {c: g for c, g in named.items() if len(c) == 1}, shadow,
@@ -803,7 +814,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tuple(float(v) for v in named["place"].split(",")) if "place" in named else None,
                             int(named.get("thin", 0)),
                             tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
-                            "plate" in flags, 1.0 if "band" in named or ("shadow" in flags and "edge" in flags) else 0.0,
+                            "plate" in flags,
+                            float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0))))
     return out
 
