@@ -1220,12 +1220,12 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         // The one description that lists its buttons: nothing in the game
         // says them (the user, 2026-12-07).
         {"dev_tools", "Developer tools",
-         "Turns on the tools the developers left in the game.\n"
-         "Main menu: R3 shows every item, R1 + R3 a list of them; Cross gives one.\n"
-         "Help pages and info list: R1 + Select unlocks every entry.\n"
+         "The developers' leftover tools. Can leave the story out of order.\n"
+         "Main menu: R3 lists every item, Cross gives one.\n"
+         "Help and info pages: R1 + Select unlocks all.\n"
          "Bestiary: Select fills it.\n"
-         "Revelation Flow: R2 + Triangle gives the picked cell's items.\n"
-         "Paused in a scene: Triangle + R1 + R2 ends it. Can leave the story out of order.",
+         "Revelation Flow: R2 + Triangle gives a cell's items.\n"
+         "Paused scene: Triangle + R1 + R2 skips it.",
          false},
     };
     // One switch for each pack found, on a page of their own in the menu (F1 > Settings > Textures).
