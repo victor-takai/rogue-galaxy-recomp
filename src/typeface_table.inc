@@ -12307,9 +12307,9 @@ constexpr PieceWord kWords[] = {
     {0x76F28CA27513BCA2ull, 0x5F772644F75C221Aull, 53, 17, 10, 13, 1, 9, 12, 0.125f, &kWord78Font, kWord78Glyphs, std::size(kWord78Glyphs)}, // P
     {0xCF60A75AC06F7E0Aull, 0x9591FCF74BD61997ull, 1, 49, 52, 13, 4, 49, 12, 0.000f, &kWord79Font, kWord79Glyphs, std::size(kWord79Glyphs), 0, 0, 0.00f, 0.000f, 2}, // MAX
     {0xCF60A75AC06F7E0Aull, 0x2870A95F9A6BB1AFull, 55, 49, 53, 13, 1, 52, 12, 0.000f, &kWord80Font, kWord80Glyphs, std::size(kWord80Glyphs)}, // MASTERED
-    {0xAFC56569C1ECA66Aull, 0x7E7E557EF17189B5ull, 161, 71, 73, 14, 1, 70, 10, 0.125f, &kWord81Font, kWord81Glyphs, std::size(kWord81Glyphs), 1, 1, 1.10f, 0.961f, 0, 1.000f}, // Rare Items
-    {0xAFC56569C1ECA66Aull, 0xF2FE9DD1D00C349Full, 1, 87, 130, 15, 1, 128, 12, 0.125f, &kWord82Font, kWord82Glyphs, std::size(kWord82Glyphs), 1, 1, 1.10f, 0.945f, 0, 1.000f}, // Ancient Key Pieces
-    {0xAFC56569C1ECA66Aull, 0x5A951BFF2F516EA8ull, 2, 105, 130, 14, 1, 128, 10, -0.250f, &kWord83Font, kWord83Glyphs, std::size(kWord83Glyphs), 1, 1, 0.80f, 1.174f, 0, 1.000f}, // Power of the Heart
+    {0xAFC56569C1ECA66Aull, 0x7E7E557EF17189B5ull, 161, 71, 73, 14, 1, 70, 10, 0.125f, &kWord81Font, kWord81Glyphs, std::size(kWord81Glyphs), 1, 1, 1.10f, 0.961f, 0, 0.700f}, // Rare Items
+    {0xAFC56569C1ECA66Aull, 0xF2FE9DD1D00C349Full, 1, 87, 130, 15, 1, 128, 12, 0.125f, &kWord82Font, kWord82Glyphs, std::size(kWord82Glyphs), 1, 1, 1.10f, 0.945f, 0, 0.700f}, // Ancient Key Pieces
+    {0xAFC56569C1ECA66Aull, 0x5A951BFF2F516EA8ull, 2, 105, 130, 14, 1, 128, 10, -0.250f, &kWord83Font, kWord83Glyphs, std::size(kWord83Glyphs), 1, 1, 0.80f, 1.174f, 0, 0.700f}, // Power of the Heart
     {0x4037A6F534CC9FB7ull, 0xC639941F38FE65B7ull, 26, 1, 100, 25, 17, 83, 24, 0.750f, &kWord84Font, kWord84Glyphs, std::size(kWord84Glyphs), 0, 1, 3.00f, 0.264f, 0, 1.000f}, // Story
     {0x4037A6F534CC9FB7ull, 0xB7B5E29558E5967Eull, 26, 43, 52, 19, 1, 51, 18, -0.250f, &kWord85Font, kWord85Glyphs, std::size(kWord85Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 0.700f}, // Press
     {0x965318A3D3241704ull, 0xD0AF7890D1E0F3C3ull, 170, 1, 43, 20, 3, 38, 15, -0.250f, &kWord86Font, kWord86Glyphs, std::size(kWord86Glyphs), 1, 1, 2.00f, 1.185f}, // Skills

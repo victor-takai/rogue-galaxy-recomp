@@ -176,7 +176,8 @@ class PieceSet:
 # "thin=N" its strokes N steps thinner than fitted (Word.thin),
 # "set=EM_X,EM_Y,SLANT" its size and lean held, each letter put on the
 # console's (Word.held),
-# "ring=X" its dark edge X of a cell pixel wide (Word.ring).
+# "ring=X" its dark edge X of a cell pixel wide (Word.ring),
+# "shade=X" a shadowed word's dark edge at X of its full strength (Word.edge).
 WORDS = [
     # The main menu's, the save menu's and the slots' words are one family on
     # the console, a condensed Helvetica Bold: all drawn with TeX Gyre Heros
@@ -238,8 +239,8 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
         ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscnmenu grow=0")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
-        ("Rare Items", 160, 70, 75, 16, "shadow edge type=heroscolumn grow=0"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=heroscolumn grow=0"),
-        ("Power of the Heart", 1, 104, 132, 16, "shadow edge type=heroscolumn grow=0")]),
+        ("Rare Items", 160, 70, 75, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=heroscolumn grow=0 shade=0.7"),
+        ("Power of the Heart", 1, 104, 132, 16, "shadow edge type=heroscolumn grow=0 shade=0.7")]),
     # The story screen's title is a serif italic (a Times): drawn with Rogue
     # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
@@ -356,7 +357,10 @@ class Word:
     plate: bool = False  # printed on a plate of its own colour (as a button, told by lightness: plate_kind)
     # A shadowed word's dark edge as well (the Battle Recorder's list words:
     # a pixel of edge all round, the shadow down and right of it): its
-    # strength, 0 none.
+    # strength, 0 none. The rare items' three headings ("Rare Items") are at
+    # 0.7: at 1 the edge was heavier than the console's (the user,
+    # 2026-12-07; "Rare Items" in the game at 4x is also the nearest to the
+    # console there; the other two were not seen in the game).
     edge: float = 0.0
     # The dark edge's width, of a cell pixel. The briefing's "Press": its
     # console edge is thinner than a pixel, and with a whole one the holes of
@@ -794,6 +798,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             if "band" in named:
                 dx, dy, blur, strength = named["band"].split(",")
                 shadow = (int(dx), int(dy), float(blur), float(strength))
+            edged = "band" in named or ("shadow" in flags and "edge" in flags)
+            if "shade" in named and not (edged and 0.0 < float(named["shade"]) <= 1.0):
+                raise ValueError(f"{text}: shade= is for a shadowed word's edge (\"shadow edge\" or band=), over 0 up to 1")
             out.append(Word(text, f"{entry}#{tim}", (x0, y0, bw, bh), palette, hash_rgba(data),
                             Glyph(0, text, bw, img, core_ink), "i" in flags, "sc" in flags,
                             {c: g for c, g in named.items() if len(c) == 1}, shadow,
@@ -803,7 +810,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tuple(float(v) for v in named["place"].split(",")) if "place" in named else None,
                             int(named.get("thin", 0)),
                             tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
-                            "plate" in flags, 1.0 if "band" in named or ("shadow" in flags and "edge" in flags) else 0.0,
+                            "plate" in flags,
+                            float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0))))
     return out
 
