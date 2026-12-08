@@ -85,6 +85,13 @@ using KeptArtDrawer = void (*)(uint64_t clut, uint32_t x, uint32_t y, uint32_t w
                                uint32_t scale, const uint8_t *texels, std::vector<uint8_t> &under);
 void setKeptArtDrawer(KeptArtDrawer drawer);
 
+// A piece of a menu's picture another maker draws whole in place of its
+// word (the battle's "L3" when a key is shown there): asked for every piece
+// of the menus' pictures, on the renderer's thread; true and Typeface
+// letters leaves the piece. Set once before the game runs.
+using PieceClaim = bool (*)(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
+void setPieceClaim(PieceClaim claim);
+
 // Every picture made so far is forgotten: what the kept-art drawer paints
 // has changed (the controller's buttons). The caller has the renderer ask
 // again (rg::texturePack::refresh).

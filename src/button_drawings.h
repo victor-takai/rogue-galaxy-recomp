@@ -62,5 +62,8 @@ bool drawLoading(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, c
 constexpr int kStickWidth = 36;
 constexpr int kStickHeight = 30;
 bool drawStick(bool pressed, uint32_t scale, std::vector<uint8_t> &rgba);
+// A keyboard's key (`icon.label`) in the middle of a box `width` by `height`
+// texels, as draw()'s; made smaller if the box is smaller than a key.
+bool drawKeyIn(const Icon &icon, int width, int height, uint32_t scale, std::vector<uint8_t> &rgba);
 
 } // namespace rg::buttons::drawn

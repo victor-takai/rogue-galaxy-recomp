@@ -103,6 +103,9 @@ uint64_t g_loadedPalette = 0u;
 // changes; the count the picture has (the game's thread).
 std::mutex g_labelsMutex;
 KeyLabels g_wantedLabels{};
+// The keys shown in place of the battle's analog stick and "L3", and of the
+// pause screens' "START"; empty: the console's.
+KeyLabel g_wantedStickKey{}, g_wantedStartKey{};
 std::atomic<uint32_t> g_labelsGeneration{0u};
 uint32_t g_appliedGeneration = 0u;
 
@@ -1004,15 +1007,41 @@ void nameTableRegisterImArchive(uint8_t *rdram, R5900Context *ctx, PS2Runtime *r
 }
 
 // After the text's buttons in the menus' pictures' list
-// (tools/buttons/find_places.py): the battle's analog stick, up and pressed.
+// (tools/buttons/find_places.py, which has their boxes too): the battle's
+// analog stick beside "SKIP: L3 button", up and pressed; with a keyboard,
+// the key that presses it in its box. Then, in a picture whose words are
+// known, what a keyboard with keys for L3 and START changes: "L3" (its key
+// takes its place), the piece with "button" (emptied; the pause screens'
+// "START button" draws it too), the piece with "START" (its key, at the
+// piece's right, by ":Continue") and the stick again (emptied: the battle's
+// row reads "SKIP:" and the key).
 constexpr size_t kStickUp = kButtons;
 constexpr size_t kStickPressed = kButtons + 1u;
+constexpr size_t kStickWord = kButtons + 2u;
+constexpr size_t kStickButtonWord = kButtons + 3u;
+constexpr size_t kStartWord = kButtons + 4u;
+constexpr size_t kStickUpWorded = kButtons + 5u;
+constexpr size_t kStickPressedWorded = kButtons + 6u;
+
+bool wordPlace(size_t button)
+{
+    return button == kStickWord || button == kStickButtonWord || button == kStartWord;
+}
 
 // A menu's picture's button's size in texels: a face button's circle, a
-// plate, or the analog stick.
+// plate, the analog stick, or a word's piece.
 void placeSize(size_t button, uint32_t &width, uint32_t &height)
 {
-    if (button >= kStickUp)
+    if (button == kStickWord)
+    {
+        width = height = 16u;
+    }
+    else if (button == kStickButtonWord || button == kStartWord)
+    {
+        width = 76u;
+        height = 18u;
+    }
+    else if (button >= kStickUp)
     {
         width = uint32_t(drawn::kStickWidth);
         height = uint32_t(drawn::kStickHeight);
@@ -1123,12 +1152,46 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
     drawn::Icon own;
     own.ps = over.icon.ps;
     std::vector<uint8_t> button, console;
+    uint32_t w = 0u, h = 0u;
+    placeSize(size_t(over.icon.ps), w, h);
     if (stick)
     {
-        // The analog stick: the console's is its whole box.
-        if (!drawn::drawStick(over.icon.ps == int(kStickPressed), scale, button))
+        // The analog stick and its words: the console's is the whole box.
+        // What goes over it: the stick, a keyboard's key, or nothing.
+        const size_t ps = size_t(over.icon.ps);
+        const bool key = over.icon.glyph == Glyph::Key;
+        bool drawn = false;
+        if (!key)
         {
-            return;
+            drawn = !wordPlace(ps) &&
+                    drawn::drawStick(ps == kStickPressed || ps == kStickPressedWorded, scale, button);
+            if (!drawn)
+            {
+                return;
+            }
+        }
+        else if (ps == kStickUp || ps == kStickPressed || ps == kStickWord)
+        {
+            drawn = drawn::drawKeyIn(over.icon, int(w), int(h), scale, button);
+        }
+        else if (ps == kStartWord)
+        {
+            // In a square at the piece's right end.
+            std::vector<uint8_t> square;
+            if (drawn::drawKeyIn(over.icon, int(h), int(h), scale, square))
+            {
+                const size_t side = size_t(h) * scale, row = size_t(w) * scale;
+                button.assign(row * side * 4u, 0u);
+                for (size_t y = 0; y < side; ++y)
+                {
+                    std::memcpy(&button[(y * row + row - side) * 4u], &square[y * side * 4u], side * 4u);
+                }
+                drawn = true;
+            }
+        }
+        if (!drawn)
+        {
+            button.assign(size_t(w) * scale * h * scale * 4u, 0u);
         }
     }
     else if (!(face ? drawn::drawLoading(over.icon, scale, button) : drawn::draw(over.icon, scale, button)) ||
@@ -1136,8 +1199,6 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
     {
         return;
     }
-    uint32_t w = 0u, h = 0u;
-    placeSize(size_t(over.icon.ps), w, h);
     w *= scale;
     h *= scale;
     const auto at = [&](uint32_t row, uint32_t column) {
@@ -1406,7 +1467,17 @@ drawn::Icon placeIcon(size_t ps)
     icon.ps = int(ps);
     if (ps >= kButtons)
     {
-        // The analog stick: the same for every controller.
+        // The analog stick: the same for every controller, a keyboard's
+        // key that presses it.
+        std::lock_guard lock(g_labelsMutex);
+        const bool stick = g_wantedStickKey != KeyLabel{}, start = g_wantedStartKey != KeyLabel{};
+        // The words' places change together or not at all: "button" is
+        // both rows'.
+        if (ps == kStickUp || ps == kStickPressed ? stick : stick && start)
+        {
+            icon.glyph = Glyph::Key;
+            icon.label = ps == kStartWord ? g_wantedStartKey : g_wantedStickKey;
+        }
         return icon;
     }
     const Glyph glyph = glyphAt(g_wanted.load(std::memory_order_relaxed), ps);
@@ -1439,9 +1510,16 @@ bool placesIn(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t he
     {
         uint32_t w = 0u, h = 0u;
         placeSize(place->button, w, h);
+        // A word's piece: with a key alone, and the piece itself.
+        const bool word = wordPlace(place->button);
+        const drawn::Icon icon = placeIcon(place->button);
+        if (word && (icon.glyph != Glyph::Key || place->x != x || place->y != y || w != width || h != height))
+        {
+            continue;
+        }
         if (place->x >= x && place->y >= y && place->x + w <= x + width && place->y + h <= y + height)
         {
-            Over over{placeIcon(place->button), place->x - x, place->y - y, {}};
+            Over over{icon, place->x - x, place->y - y, {}};
             std::memcpy(over.ground, place->ground, 4u);
             overs.push_back(over);
         }
@@ -1527,6 +1605,35 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
             return job;
         },
         width, height, rgba);
+}
+
+// rg::typeface::setPieceClaim's: a word's piece a keyboard's key takes
+// (Typeface letters would draw the word).
+bool claimPiece(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
+{
+    if (!g_drawn.load(std::memory_order_relaxed))
+    {
+        return false;
+    }
+    const auto range = std::equal_range(std::begin(kPlaces), std::end(kPlaces), Place{clut, 0, 0, 0, {}},
+                                        [](const Place &a, const Place &b) { return a.palette < b.palette; });
+    if (g_drawTrace && range.first != range.second)
+    {
+        std::fprintf(stderr, "[buttons] piece %ux%u at %u,%u of a menu's picture (%016llX) asked of Typeface letters\n",
+                     width, height, x, y, static_cast<unsigned long long>(clut));
+    }
+    for (auto place = range.first; place != range.second; ++place)
+    {
+        uint32_t w = 0u, h = 0u;
+        placeSize(place->button, w, h);
+        if (wordPlace(place->button) && place->x == x && place->y == y && w == width && h == height)
+        {
+            // Asked again when the key comes or goes (setGlyphs).
+            g_placesHanded.store(true, std::memory_order_relaxed);
+            return placeIcon(place->button).glyph == Glyph::Key;
+        }
+    }
+    return false;
 }
 
 bool wantedPlaces(uint64_t clut)
@@ -1642,7 +1749,8 @@ void install(PS2Runtime &runtime)
         glyphs.fill(Glyph::Key);
         setGlyphs(glyphs, {KeyLabel{KeyIcon::MouseLeft, {}}, KeyLabel{KeyIcon::Space, {}}, KeyLabel{KeyIcon::None, "F"},
                            KeyLabel{KeyIcon::None, "TAB"}, KeyLabel{KeyIcon::None, "Q"}, KeyLabel{KeyIcon::None, "E"},
-                           KeyLabel{KeyIcon::None, "1"}, KeyLabel{KeyIcon::None, "2"}});
+                           KeyLabel{KeyIcon::None, "1"}, KeyLabel{KeyIcon::None, "2"}},
+                  KeyLabel{KeyIcon::None, "C"}, KeyLabel{KeyIcon::None, "ENT"});
         g_forced = true;
     }
     if (!rg::timing::hookFunction(runtime, kGaijiLoadImage, &gaijiLoadImage, g_loadOriginal) ||
@@ -1677,9 +1785,10 @@ void installRenderer()
     // draws a piece's word and hands its buttons to drawKeptArt.
     rg::texturePack::addFirstSource(&lookupPlaces, &wantedPlaces, false, true);
     rg::typeface::setKeptArtDrawer(&drawKeptArt);
+    rg::typeface::setPieceClaim(&claimPiece);
 }
 
-void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels)
+void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels, const KeyLabel &stickKey, const KeyLabel &startKey)
 {
     if (g_forced)
     {
@@ -1694,6 +1803,14 @@ void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels)
         {
             g_wantedLabels = labels;
             g_labelsGeneration.fetch_add(1u, std::memory_order_relaxed);
+            labelsChanged = true;
+        }
+        // The stick's is no cell of the text's picture: nothing to redraw
+        // there, the menus' pictures alone ask again.
+        if (stickKey != g_wantedStickKey || startKey != g_wantedStartKey)
+        {
+            g_wantedStickKey = stickKey;
+            g_wantedStartKey = startKey;
             labelsChanged = true;
         }
     }

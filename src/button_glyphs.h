@@ -92,7 +92,11 @@ void installRenderer();
 
 // What each button shows from now on, and the Key glyphs' labels; the
 // game's thread redraws the picture before its next special character.
-void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels = {});
+// `stickKey` and `startKey`: the keyboard's keys for L3 and START, shown
+// in place of the battle's "L3 button" with its analog stick and of the
+// pause screens' "START button"; empty for the console's.
+void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels = {}, const KeyLabel &stickKey = {},
+               const KeyLabel &startKey = {});
 
 // The loading screen's picture with "Press X" (Loading_01, 128x64) and its
 // cross's 20x20 circle there.

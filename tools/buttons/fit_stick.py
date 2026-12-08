@@ -229,7 +229,7 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "src" / "button_stick.inc")
     parser.add_argument("--sheet", type=Path)
     args = parser.parse_args()
-    frames = [f.astype(np.float64) for f in find_places.stick_frames(european.disc_from_folder(args.disc))]
+    frames = [f.astype(np.float64) for f in find_places.stick_frames(european.disc_from_folder(args.disc))[0]]
     tones = [fit(frames[0], 0), fit(frames[1], 1)]
     # The cap is the same drawing in both frames: one fit for it.
     for name in ("face", "side"):

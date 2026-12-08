@@ -773,16 +773,33 @@ bool key(Canvas &canvas, const stbtt_fontinfo &info, const Icon &icon, int width
     const KeyLabel &label = icon.label;
     const Vec centre{float(width) * 0.5f, float(height) * 0.5f};
     // The same size in a plate's cell and in a round button's.
-    const float side = float(art::kPlateHeight) * kKeySide;
-    const float scale = side / kKeyUnits;
+    float side = float(art::kPlateHeight) * kKeySide;
+    float scale = side / kKeyUnits;
     const int codepoint = keyCodepoint(label);
     const bool isMouse = label.icon == KeyIcon::MouseLeft || label.icon == KeyIcon::MouseRight ||
                          label.icon == KeyIcon::MouseMiddle;
     // No glyph: the Q's key, its body alone.
-    const KeyGlyph glyph = keyGlyph(*keys, codepoint != 0 ? codepoint : 0xE0B3, scale, centre);
+    KeyGlyph glyph = keyGlyph(*keys, codepoint != 0 ? codepoint : 0xE0B3, scale, centre);
     if (glyph.largest == nullptr)
     {
         return false;
+    }
+    // A box smaller than the key with its edge (a word's, where a key takes
+    // its place): the key made to fit.
+    {
+        const Outline &whole = glyph.whole;
+        const float fit = std::min((float(width) - 2.0f * kKeyEdge) / std::max(whole.hi.x - whole.lo.x, 1e-3f),
+                                   (float(height) - 2.0f * kKeyEdge) / std::max(whole.hi.y - whole.lo.y, 1e-3f));
+        if (fit < 1.0f)
+        {
+            side *= fit;
+            scale *= fit;
+            glyph = keyGlyph(*keys, codepoint != 0 ? codepoint : 0xE0B3, scale, centre);
+            if (glyph.largest == nullptr)
+            {
+                return false;
+            }
+        }
     }
     if (isMouse)
     {
@@ -915,6 +932,22 @@ bool drawLoading(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, c
     {
         std::memcpy(&rgba[y * size_t(side) * 4u], &cell[((y + scale) * cellSide + scale) * 4u], size_t(side) * 4u);
     }
+    return true;
+}
+
+bool drawKeyIn(const Icon &icon, int width, int height, uint32_t scale, std::vector<uint8_t> &rgba)
+{
+    const stbtt_fontinfo *info = font();
+    if (info == nullptr || scale < 1u || scale > 8u || width < 1 || height < 1)
+    {
+        return false;
+    }
+    Canvas canvas(width * int(scale), height * int(scale), float(scale));
+    if (!key(canvas, *info, icon, width, height))
+    {
+        return false;
+    }
+    canvas.write(rgba);
     return true;
 }
 

@@ -344,6 +344,7 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
     last = now;
     rg::buttons::Glyphs glyphs{};
     rg::buttons::KeyLabels labels{};
+    rg::buttons::KeyLabel stickKey{}, startKey{};
     if (g_controllerButtons.load(std::memory_order_relaxed))
     {
         using dq8::gfx::PadInput;
@@ -377,6 +378,20 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
                     }
                 }
             }
+            // The battle's "SKIP: L3 button" and the pause screens' "START
+            // button": their keys.
+            const auto first = [&](PadInput input, rg::buttons::KeyLabel &label) {
+                for (const dq8::gfx::PadBinding &binding : pad.config().slots(input, true))
+                {
+                    if (binding.bound())
+                    {
+                        label = keyLabelFor(binding);
+                        return;
+                    }
+                }
+            };
+            first(PadInput::L3, stickKey);
+            first(PadInput::Start, startKey);
         }
         else if (active && xboxLike(type))
         {
@@ -394,7 +409,7 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
             }
         }
     }
-    rg::buttons::setGlyphs(glyphs, labels);
+    rg::buttons::setGlyphs(glyphs, labels, stickKey, startKey);
 }
 
 // What the menu's game options switch, and the game's Settings screen's
