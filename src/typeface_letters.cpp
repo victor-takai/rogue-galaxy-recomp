@@ -4057,6 +4057,11 @@ void setKeptArtDrawer(KeptArtDrawer drawer)
     g_keptArtDrawer.store(drawer, std::memory_order_relaxed);
 }
 
+void forgetDrawn()
+{
+    forgetPictures();
+}
+
 void setEnabled(bool on)
 {
     if (g_forced >= 0)

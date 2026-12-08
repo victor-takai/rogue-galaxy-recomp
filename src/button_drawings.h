@@ -46,10 +46,11 @@ int cellHeight(int ps);
 // False if the typeface cannot be read.
 bool draw(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Look &look = {});
 
-// The loading screen's button beside "Press" (kLoadingCross texels square),
-// the same way: a face button is the cross's cell less its first row and
-// column (the console's circle there is that cell's, a texel nearer the
-// corner), a key drawn in the square.
+// A face button as the pictures outside the text have it (the loading
+// screen's beside "Press", the menus'): kLoadingCross texels square, the
+// button's cell (icon.ps, a face button's) less its first row and column
+// (the console's circle there is that cell's, a texel nearer the corner), a
+// key drawn in the square. False for a plate's cell.
 bool drawLoading(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Look &look = {});
 
 } // namespace rg::buttons::drawn

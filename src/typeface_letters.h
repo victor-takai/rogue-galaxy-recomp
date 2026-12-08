@@ -85,4 +85,9 @@ using KeptArtDrawer = void (*)(uint64_t clut, uint32_t x, uint32_t y, uint32_t w
                                uint32_t scale, const uint8_t *texels, std::vector<uint8_t> &under);
 void setKeptArtDrawer(KeptArtDrawer drawer);
 
+// Every picture made so far is forgotten: what the kept-art drawer paints
+// has changed (the controller's buttons). The caller has the renderer ask
+// again (rg::texturePack::refresh).
+void forgetDrawn();
+
 } // namespace rg::typeface

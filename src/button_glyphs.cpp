@@ -1003,6 +1003,15 @@ void nameTableRegisterImArchive(uint8_t *rdram, R5900Context *ctx, PS2Runtime *r
     g_registerArchiveOriginal(rdram, ctx, runtime);
 }
 
+// A button in a piece of a menu's picture: what it shows, its top-left texel
+// in the piece (a face button's circle, 20 texels square, or a plate), and
+// the colour behind it (r, g, b and the GS's alpha; 0 clear).
+struct Over
+{
+    drawn::Icon icon;
+    uint32_t x, y;
+    uint8_t ground[4];
+};
 // Above 1x: the cells' pictures drawn on a thread of their own (a plate at
 // 8x is some milliseconds), each asked by its signature, scale and region
 // size; the renderer draws a cell enlarged until its picture is made.
@@ -1016,6 +1025,8 @@ struct DrawJob
     // it; empty for a cell.
     std::vector<uint8_t> texels{};
     uint32_t buttonX = 0u, buttonY = 0u;
+    // A piece of a menu's picture (lookupPlaces): the buttons it holds.
+    std::vector<Over> overs{};
 };
 struct Drawing
 {
@@ -1028,6 +1039,14 @@ std::deque<DrawJob> g_drawQueue;
 std::unordered_set<uint64_t> g_drawAsked;
 std::unordered_map<uint64_t, Drawing> g_drawReady;
 constexpr size_t kDrawingsMost = 256u;
+// The same for their bytes (a piece of a menu's picture is kept whole).
+constexpr size_t kDrawingsBytes = 96u * 1024u * 1024u;
+size_t g_drawReadyBytes = 0u;
+// A menu's picture's button was handed to the renderer since setGlyphs last
+// had it ask again.
+std::atomic<bool> g_placesHanded{false};
+// installRenderer has run with the drawings on.
+std::atomic<bool> g_rendererInstalled{false};
 
 // `texels` (width x height, RGBA) enlarged `scale` times, each a block.
 std::vector<uint8_t> enlarged(const uint8_t *texels, uint32_t width, uint32_t height, uint32_t scale)
@@ -1070,6 +1089,76 @@ void drawButtonOver(const drawn::Icon &icon, uint32_t scale, uint32_t x, uint32_
     }
 }
 
+// A menu's picture's button drawn over `picture` (as drawButtonOver's). The
+// console's button goes first: every texel the game's own button covers
+// (its drawing, which is the console's shape) takes the colour behind it,
+// so a key, smaller than a circle or a plate, has none of it left around.
+// Then the button, laid over what is there (a bar, an arrow beside it).
+void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &picture, uint32_t pictureWidth)
+{
+    const bool face = over.icon.ps < 4;
+    drawn::Icon own;
+    own.ps = over.icon.ps;
+    std::vector<uint8_t> button, console;
+    if (!(face ? drawn::drawLoading(over.icon, scale, button) : drawn::draw(over.icon, scale, button)) ||
+        !(face ? drawn::drawLoading(own, scale, console) : drawn::draw(own, scale, console)))
+    {
+        return;
+    }
+    const uint32_t w = uint32_t(face ? kLoadingCross : kPlateWidth) * scale;
+    const uint32_t h = uint32_t(face ? kLoadingCross : kPlateHeight) * scale;
+    const auto at = [&](uint32_t row, uint32_t column) {
+        return &picture[(size_t(over.y * scale + row) * pictureWidth + over.x * scale + column) * 4u];
+    };
+    for (uint32_t ty = 0; ty < h; ty += scale)
+    {
+        for (uint32_t tx = 0; tx < w; tx += scale)
+        {
+            bool covered = false;
+            for (uint32_t row = ty; row < ty + scale && !covered; ++row)
+            {
+                for (uint32_t column = tx; column < tx + scale && !covered; ++column)
+                {
+                    covered = console[(size_t(row) * w + column) * 4u + 3u] != 0u;
+                }
+            }
+            if (!covered)
+            {
+                continue;
+            }
+            for (uint32_t row = ty; row < ty + scale; ++row)
+            {
+                for (uint32_t column = tx; column < tx + scale; ++column)
+                {
+                    std::memcpy(at(row, column), over.ground, 4u);
+                }
+            }
+        }
+    }
+    for (uint32_t row = 0; row < h; ++row)
+    {
+        for (uint32_t column = 0; column < w; ++column)
+        {
+            const uint8_t *from = &button[(size_t(row) * w + column) * 4u];
+            uint8_t *to = at(row, column);
+            // Straight alpha, 0 to 255: the button over the texel.
+            const uint32_t a = from[3];
+            const uint32_t under = std::min<uint32_t>(to[3], 128u) * 255u / 128u;
+            const uint32_t rest = under * (255u - a) / 255u;
+            const uint32_t alpha = a + rest;
+            if (alpha == 0u)
+            {
+                continue;
+            }
+            for (int c = 0; c < 3; ++c)
+            {
+                to[c] = uint8_t((uint32_t(from[c]) * a + uint32_t(to[c]) * rest + alpha / 2u) / alpha);
+            }
+            to[3] = uint8_t((alpha * 128u + 127u) / 255u);
+        }
+    }
+}
+
 void drawer()
 {
     for (;;)
@@ -1078,7 +1167,7 @@ void drawer()
         {
             std::unique_lock lock(g_drawMutex);
             g_drawWake.wait(lock, [] { return !g_drawQueue.empty(); });
-            job = g_drawQueue.front();
+            job = std::move(g_drawQueue.front());
             g_drawQueue.pop_front();
         }
         Drawing drawing;
@@ -1088,7 +1177,14 @@ void drawer()
             drawing.width = job.width * job.scale;
             drawing.height = job.height * job.scale;
             drawing.rgba = enlarged(job.texels.data(), job.width, job.height, job.scale);
-            drawButtonOver(job.icon, job.scale, job.buttonX, job.buttonY, drawing.rgba, drawing.width);
+            if (job.overs.empty())
+            {
+                drawButtonOver(job.icon, job.scale, job.buttonX, job.buttonY, drawing.rgba, drawing.width);
+            }
+            for (const Over &over : job.overs)
+            {
+                drawPlaceOver(over, job.scale, drawing.rgba, drawing.width);
+            }
         }
         else if (drawn::draw(job.icon, job.scale, cell))
         {
@@ -1115,12 +1211,14 @@ void drawer()
         }
         std::lock_guard lock(g_drawMutex);
         // Far more than the icons of a session at its scales: start over.
-        if (g_drawReady.size() >= kDrawingsMost)
+        if (g_drawReady.size() >= kDrawingsMost || g_drawReadyBytes + drawing.rgba.size() > kDrawingsBytes)
         {
             g_drawReady.clear();
             g_drawAsked.clear();
+            g_drawReadyBytes = 0u;
         }
         g_drawAsked.insert(job.key);
+        g_drawReadyBytes += drawing.rgba.size();
         g_drawReady[job.key] = std::move(drawing);
     }
 }
@@ -1247,18 +1345,161 @@ bool loadingIcon(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t
     return known;
 }
 
-// Typeface letters' piece with the loading screen's "Press" and its button
-// (rg::typeface::setKeptArtDrawer): the button drawn over the piece.
+// The buttons in the menus' own pictures, copies of the text's art (the
+// battle's suggestions, the pause screens' Triangle, the help lines of the
+// Factory, the Insectron, the shops, the save screens): each picture's
+// palette as the renderer names it, the button's top-left texel (a face
+// button's circle, or a plate), the button in the game's order, and the
+// colour behind it. tools/buttons/find_places.py makes the list from the
+// disc (the European languages' pictures too), in the palettes' order. A
+// picture is told by its palette alone: one put in its place by a mod with
+// the same colours and its buttons elsewhere would get them drawn here.
+struct Place
+{
+    uint64_t palette;
+    uint16_t x, y;
+    uint8_t button;
+    uint8_t ground[4];
+};
+constexpr Place kPlaces[] = {
+#include "button_places.inc"
+};
+
+// What the button `ps` shows now (as apply() chooses for the text's): the
+// controller's or the key's when it has one of that shape, else the game's.
+drawn::Icon placeIcon(size_t ps)
+{
+    drawn::Icon icon;
+    icon.ps = int(ps);
+    const Glyph glyph = glyphAt(g_wanted.load(std::memory_order_relaxed), ps);
+    const bool face = ps < 4u;
+    if ((face && faceGlyph(glyph)) || (!face && (plateGlyph(glyph) || ownPlateGlyph(glyph))))
+    {
+        icon.glyph = glyph;
+    }
+    else if (glyph == Glyph::Key)
+    {
+        icon.glyph = glyph;
+        std::lock_guard lock(g_labelsMutex);
+        icon.label = g_wantedLabels[ps];
+    }
+    return icon;
+}
+
+// The buttons a piece of a menu's picture holds whole (the piece at (x, y)
+// of the picture with palette `clut`), their places in the piece.
+bool placesIn(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height, uint32_t scale,
+              std::vector<Over> &overs)
+{
+    if (!g_drawn.load(std::memory_order_relaxed) || scale < 2u || scale > 8u)
+    {
+        return false;
+    }
+    const auto range = std::equal_range(std::begin(kPlaces), std::end(kPlaces), Place{clut, 0, 0, 0, {}},
+                                        [](const Place &a, const Place &b) { return a.palette < b.palette; });
+    for (auto place = range.first; place != range.second; ++place)
+    {
+        const uint32_t w = place->button < 4u ? uint32_t(kLoadingCross) : uint32_t(kPlateWidth);
+        const uint32_t h = place->button < 4u ? uint32_t(kLoadingCross) : uint32_t(kPlateHeight);
+        if (place->x >= x && place->y >= y && place->x + w <= x + width && place->y + h <= y + height)
+        {
+            Over over{placeIcon(place->button), place->x - x, place->y - y, {}};
+            std::memcpy(over.ground, place->ground, 4u);
+            overs.push_back(over);
+        }
+    }
+    if (g_drawTrace && range.first != range.second)
+    {
+        std::fprintf(stderr, "[buttons] piece %ux%u at %u,%u of a menu's picture (%016llX), %ux: %zu buttons\n",
+                     width, height, x, y, static_cast<unsigned long long>(clut), scale, overs.size());
+    }
+    if (!overs.empty())
+    {
+        g_placesHanded.store(true, std::memory_order_relaxed);
+    }
+    return !overs.empty();
+}
+
+// Typeface letters' piece with art it keeps (rg::typeface::setKeptArtDrawer):
+// the loading screen's button beside "Press", or a menu's picture's buttons,
+// drawn over the piece.
 void drawKeptArt(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height, uint32_t scale,
                  const uint8_t *texels, std::vector<uint8_t> &under)
 {
+    if (under.size() != size_t(width) * scale * height * scale * 4u)
+    {
+        return;
+    }
     drawn::Icon icon;
-    if (under.size() == size_t(width) * scale * height * scale * 4u &&
-        loadingIcon(clut, x, y, width, height, scale, texels, icon))
+    if (loadingIcon(clut, x, y, width, height, scale, texels, icon))
     {
         drawButtonOver(icon, scale, uint32_t(kLoadingCrossX) - x, uint32_t(kLoadingCrossY) - y, under,
                        width * scale);
+        return;
     }
+    std::vector<Over> overs;
+    if (placesIn(clut, x, y, width, height, scale, overs))
+    {
+        for (const Over &over : overs)
+        {
+            drawPlaceOver(over, scale, under, width * scale);
+        }
+    }
+}
+
+// A piece of a menu's picture holding buttons, when Typeface letters leaves
+// it: enlarged as the game shows it, its buttons drawn.
+int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
+                 std::vector<uint8_t> &rgba)
+{
+    std::vector<Over> overs;
+    if (request.whole || request.border || request.shadow || !request.full ||
+        !placesIn(request.clut, request.x, request.y, request.width, request.height, request.scale, overs))
+    {
+        return dq8::gfx::kRegionNone;
+    }
+    const size_t bytes = size_t(request.width) * request.height * 4u;
+    uint64_t key = 0xCBF29CE484222325ull;
+    const auto mix = [&key](uint64_t part) { key = (key ^ part) * 0x100000001B3ull; };
+    for (size_t i = 0; i < bytes; ++i)
+    {
+        mix(request.full[i]);
+    }
+    for (const uint64_t part : {uint64_t(request.clut), uint64_t(request.x), uint64_t(request.y),
+                                uint64_t(request.width), uint64_t(request.height), uint64_t(request.scale)})
+    {
+        mix(part);
+    }
+    for (const Over &over : overs)
+    {
+        mix(uint64_t(over.icon.ps));
+        mix(uint64_t(over.icon.glyph));
+        mix(uint64_t(over.icon.label.icon));
+        for (const char c : over.icon.label.text)
+        {
+            mix(uint64_t(uint8_t(c)));
+        }
+    }
+    return drawingFor(
+        key,
+        [&] {
+            DrawJob job{key, drawn::Icon{}, request.scale, request.width, request.height};
+            job.texels.assign(request.full, request.full + bytes);
+            job.overs = overs;
+            return job;
+        },
+        width, height, rgba);
+}
+
+bool wantedPlaces(uint64_t clut)
+{
+    if (!g_drawn.load(std::memory_order_relaxed))
+    {
+        return false;
+    }
+    const auto range = std::equal_range(std::begin(kPlaces), std::end(kPlaces), Place{clut, 0, 0, 0, {}},
+                                        [](const Place &a, const Place &b) { return a.palette < b.palette; });
+    return range.first != range.second;
 }
 
 // The loading screen's piece when Typeface letters leaves it (off, or a
@@ -1387,12 +1628,16 @@ void installRenderer()
         g_drawTrace = true;
     }
     std::thread(drawer).detach();
+    g_rendererInstalled = true;
     // The cells before Typeface letters (it draws the buttons' picture's
     // registered mark), the loading screen's piece after it (it draws the
     // "Press" there, the button through drawKeptArt); a texture pack's
     // picture of either goes before the drawing.
     rg::texturePack::addFirstSource(&lookupDrawn, &wantedPalette, true, true);
     rg::texturePack::addFirstSource(&lookupLoading, &wantedLoading, false, true);
+    // The menus' pictures' buttons the same: after Typeface letters, which
+    // draws a piece's word and hands its buttons to drawKeptArt.
+    rg::texturePack::addFirstSource(&lookupPlaces, &wantedPlaces, false, true);
     rg::typeface::setKeptArtDrawer(&drawKeptArt);
 }
 
@@ -1402,6 +1647,7 @@ void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels)
     {
         return;
     }
+    bool labelsChanged = false;
     {
         // The labels before the glyphs, so a Key glyph never shows the last
         // ones.
@@ -1410,9 +1656,22 @@ void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels)
         {
             g_wantedLabels = labels;
             g_labelsGeneration.fetch_add(1u, std::memory_order_relaxed);
+            labelsChanged = true;
         }
     }
-    g_wanted.store(pack(glyphs), std::memory_order_relaxed);
+    const uint32_t packed = pack(glyphs);
+    const bool changed = g_wanted.exchange(packed, std::memory_order_relaxed) != packed;
+    // The menus' pictures' buttons are drawn with what was wanted then: if
+    // any was handed over since the last time, the renderer asks again, and
+    // Typeface letters forgets its pieces (one with a word and a button was
+    // made with the old button). The text's follow the picture the game
+    // redraws.
+    if ((changed || labelsChanged) && g_rendererInstalled.load(std::memory_order_relaxed) &&
+        g_placesHanded.exchange(false, std::memory_order_relaxed))
+    {
+        rg::typeface::forgetDrawn();
+        rg::texturePack::refresh();
+    }
 }
 
 } // namespace rg::buttons

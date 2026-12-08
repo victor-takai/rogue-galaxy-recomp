@@ -900,10 +900,8 @@ bool drawLoading(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, c
         canvas.write(rgba);
         return true;
     }
-    Icon cross = icon;
-    cross.ps = 0;
     std::vector<uint8_t> cell;
-    if (!draw(cross, scale, cell, look))
+    if (icon.ps < 0 || icon.ps > 3 || !draw(icon, scale, cell, look))
     {
         return false;
     }

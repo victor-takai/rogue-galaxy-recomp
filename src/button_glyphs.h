@@ -81,6 +81,8 @@ using KeyLabels = std::array<KeyLabel, kButtons>;
 void install(PS2Runtime &runtime);
 
 // Before the game runs, after rg::typeface::installRenderer(): above 1x
+// the buttons in the menus' own pictures (src/button_places.inc) are drawn
+// the same way, showing what setGlyphs last asked, and
 // each button's cell is drawn at the internal resolution
 // (src/button_drawings.h) instead of enlarged, told by its colours (so a
 // cell drawn while the buttons change is never taken for another); the
