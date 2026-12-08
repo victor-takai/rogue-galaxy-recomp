@@ -170,7 +170,7 @@ def stroke_notes(strokes, Ps):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--font", default="normal", choices=sorted(sf.PROFILES), help="as stroke_fit.py's")
+    ap.add_argument("--font", default="normal", choices=sf.STROKE_FONTS, help="as stroke_fit.py's")
     ap.add_argument("--chars", default=None)
     ap.add_argument("--quiet", action="store_true", help="only the summary line")
     a = ap.parse_args()

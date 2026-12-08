@@ -104,7 +104,7 @@ Most of these set an option of the F1 menu for one run, without saving it.
 | `RG_MUTE=1` | No sound output (the IOP still runs) |
 | `RG_WIDESCREEN=1` | The game drawn for a wide screen of the window's shape (the menu's "Widescreen"; `src/widescreen.cpp`) |
 | `RG_MINIMAP_SIZE=N`, `RG_COMPASS_SIZE=N` | The field's minimap and compass, percent of the game's size, 50 to 100 (the menu's "Minimap size" and "Compass size"; `src/hud_size.h`) |
-| `RG_BUTTONS=xbox` | The game's text shows an Xbox controller's buttons whatever is connected (`src/button_glyphs.h`; the menu's "Buttons in the game's text" follows the controller in use); `RG_GAIJI_DUMP=FILE` writes the picture of special characters they are drawn in (gaiji2.img) as loaded |
+| `RG_BUTTONS=xbox` | The game's text shows an Xbox controller's buttons whatever is connected (`src/button_glyphs.h`; the menu's "Button icons" follows the controller in use); `RG_GAIJI_DUMP=FILE` writes the picture of special characters they are drawn in (gaiji2.img) as loaded |
 | `RG_SKIP_OPENING=1` | The logos at boot give way to the title screen (the menu's "Skip the opening") |
 | `RG_FIELD_OF_VIEW=N` | The camera's field of view in the field and in battle, degrees across a 4:3 picture (the menu's "Field of view"; the game's is 52) |
 | `RG_CAMERA_DISTANCE=N` | The camera's distance from the party, percent of the game's (the menu's "Camera distance") |
@@ -128,7 +128,7 @@ Most of these set an option of the F1 menu for one run, without saving it.
 | `RG_DIRECTOR_CUT_PARTY_AI=1` | The same release's party AI scripts (`chara\spt\c001.stb` to `c009`); `0` off (the menu's "Director's Cut party AI"), logged the same way |
 | `RG_FREE_CAMERA=1` | Starts with the free camera on (the menu's "Free camera"; `src/free_camera.h`) |
 | `RG_INSTANT_TEXT=1` | Text in the message windows a page at a time (the menu's "Instant text"; `src/instant_text.h`) |
-| `RG_TYPEFACE_LETTERS=1` | The game's Latin letters drawn from the typeface above 1x (`src/typeface_letters.h`): for now the one way to turn them on, as the menu's "Typeface letters" and F8 are held back (`kTypefaceLettersShown` in `src/graphics.cpp`); once they are shown, `0` keeps them off whatever the menu says |
+| `RG_TYPEFACE_LETTERS=1` | The game's Latin letters drawn from the typeface above 1x; `0` off whatever the menu says (the menu's "Typeface letters"; `src/typeface_letters.h`) |
 | `RG_INSTANT_RECAP=1` | The loading screen's story so far appears whole at once, then Press X (the menu's "Quick loading recap") |
 | `RG_VOICE_LANG=JA` | Voices (and the movies that differ) from `disc/JA`, whatever the menu's "Undub (Japanese voices)" says; any language of the game's table works for the voice token (`src/voice_language.h`). Logs `[rg] voice <path>` for each voice asked |
 | `RG_TEXT_LANG=FR` | The text in that language (FR, DE, ES, IT; EN for the game's), whatever the menu's "Text" says; needs `disc/EU/<LANG>.idx` from `setup.py extract-european` (`src/text_language.h`). Logs `[rg] text in FR`, and `[rg] in English: <path>` for a file the language has none of |
@@ -188,7 +188,8 @@ the project's fixes off to compare.
 | `RG_TYPEFACE_SHEET_SCALE=N` | The scale of those sheets, 2 to 8 (default 4) |
 | `RG_TYPEFACE_DRAWERS=N` | The threads that draw Typeface letters' glyphs, 1 to 16 (default a quarter of the processors, two to four), for comparing with `RG_TYPEFACE_TRACE=timing` |
 | `RG_TYPEFACE_AHEAD=0` | Typeface letters draws no glyphs ahead (by default, the first glyph of a font asked in a style queues the font's others in that style), for comparing with `RG_TYPEFACE_TRACE=timing` |
-| `RG_TYPEFACE_GAP=N` | Typeface letters draws each glyph as wide as the console's ink less N tenths of a console pixel (0 to 40; default 5), before the font's stroke growth, so the gaps between letters are even, for comparing (not the English dialogue's and names', Rogue Letters and Rogue Letters Names, whose glyphs keep their own widths, nor the European names', opened by 15 under their border, nor any font's "+", as wide as it is tall on the screen) |
+| `RG_TYPEFACE_SYSTEM_FONT=0` | Typeface letters does not look for Arial Black among the system's fonts: the main menu's and the transporter's words keep the fit with the project's own typefaces, as on a system without it (`src/typeface_letters.cpp`, `tools/typeface/system_words.py`) |
+| `RG_TYPEFACE_GAP=N` | Typeface letters draws each glyph as wide as the console's ink less N tenths of a console pixel (0 to 40; default 5), before the font's stroke growth, so the gaps between letters are even, for comparing (the digits of the menus' pictures, the money's and the damage's; not the dialogue's, menus' and names', Rogue Letters, Rogue Letters Menu and Rogue Letters Names, whose glyphs keep their own widths, nor any font's "+", as wide as it is tall on the screen) |
 | `RG_TEXTURE_DUMP_WHOLE=DIR` | Write each texture the game builds, whole, as `TEX0HASH-CLUTHASH-BITS.pam` ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)) |
 | `PS2X_AUDIO_DUMP=file` | Framework: copy of the audio output, raw 48 kHz s16 stereo |
 | `PS2_VU_PROGRAM_PROFILE=DIR` | Framework: records the VU1 programs that run on the interpreter into DIR; the next configure and build compile in what `build/vu1-profile` holds (`debug\RogueGalaxy-profile.bat` sets that folder; VU1 programs in [BUILDING.md](BUILDING.md)) |

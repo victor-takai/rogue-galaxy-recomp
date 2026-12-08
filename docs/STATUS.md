@@ -78,18 +78,17 @@ Windows, `install.sh` on Linux and the Steam Deck;
   - Typeface letters: the game's Latin letters drawn from a typeface above
     1x, begun after 0.3.0
     ([#83](https://github.com/victor-takai/rogue-galaxy-recomp/pull/83) and
-    the pull requests after it). Not finished: the title screen, the pause
-    and the Factory are still in pixels. Held back from 0.4.0
-    ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107)):
-    no menu row and no F8 for now; `RG_TYPEFACE_LETTERS=1` turns it on for
-    tests ([DEVELOPMENT.md](DEVELOPMENT.md)).
+    the pull requests after it). Not finished: the tutorial and help cards
+    are whole pictures and stay the console's, and some words of the menus'
+    pictures are still to be seen in the game. Held back from 0.4.0
+    ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107))
+    and back in the menu and on F8 after it, off by default.
 - Taken out at the user's request: the quick battle starts and ends, the
   quick map changes and Fast chests (2026-10-25 and 26), the menus in 4:3
   on a wide screen (2026-10-28, never committed), Save anywhere and Sharp
   letters (2026-10-30, 3b09797; the sources are at b55f0ea), and Fast
   Revelation Flow (2026-11-05,
   [#37](https://github.com/victor-takai/rogue-galaxy-recomp/pull/37)).
-  Typeface letters is held back until it is finished, not taken out.
 - Known issues: the CHANGELOG's list, the open questions at the end of
   this file and the
   [open issues](https://github.com/victor-takai/rogue-galaxy-recomp/issues).

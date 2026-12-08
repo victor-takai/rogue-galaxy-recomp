@@ -22,6 +22,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
 from pages import FONTS
 
 R = 8  # render scale
+GROW_LIMITS = (-2, 6)  # the stroke growth a fit may reach, in steps
 MISSING_PROBE = "\U0010FFFD"
 # The 16 alpha levels of the font pages (0-0x80), doubled as pages.py keeps them.
 QUANT = bytes(min(255, 2 * round(round(c * 15 / 255) * 0x80 / 15)) for c in range(256))
@@ -215,7 +216,7 @@ def descend(hr, target: Target, chars, p: Params, steps, sweeps):
                         continue
                     base = getattr(p, name)
                     v = base * o if name in ("sigma", "k") else base + o
-                    if name == "grow" and not -2 <= v <= 6:
+                    if name == "grow" and not GROW_LIMITS[0] <= v <= GROW_LIMITS[1]:
                         continue
                     q = Params(**{**asdict(p), name: v})
                 s = score(hr, target, q, chars)

@@ -163,7 +163,7 @@ void followQuickScenes()
 }
 
 // The game's text shows the buttons of the controller driving it (the menu's
-// "Buttons in the game's text").
+// "Button icons").
 std::atomic<bool> g_controllerButtons{true};
 
 // What a controller calls the button a PlayStation button is bound to, as a
@@ -574,13 +574,8 @@ std::atomic<unsigned> g_f10Presses{0u};
 std::atomic<unsigned> g_f7Presses{0u};
 // F6 turns the free camera on or off.
 std::atomic<unsigned> g_f6Presses{0u};
-// F8 turns the typeface letters on or off, while their switch is shown.
+// F8 turns the typeface letters on or off.
 std::atomic<unsigned> g_f8Presses{0u};
-// Typeface letters held back until its work is finished (2026-12-05): no
-// switch in F1, F8 does nothing and is not listed among the shortcuts, and a
-// switch saved on is not applied (the menu applies the switches it shows
-// alone). RG_TYPEFACE_LETTERS=1 still turns them on, for tests.
-constexpr bool kTypefaceLettersShown = false;
 // The longest gap between two pump() calls since the stats line last printed
 // it. The presenter loop calls pump several times a frame, so this is not the
 // frame time (the backend's "longest frame" is) but the longest the main
@@ -876,8 +871,7 @@ bool pump(void *userData)
     {
         rg::freecamera::setEnabled(!rg::freecamera::enabled());
     }
-    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && kTypefaceLettersShown &&
-        !boundToPad(padConfig, SDL_SCANCODE_F8))
+    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F8))
     {
         toggleTypefaceLetters();
     }
@@ -1023,13 +1017,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     host.version = RG_APP_VERSION;
     host.revision = RG_REVISION;
     host.steamDeck = onSteamDeck();
-    // The game's own keys (countMarkKeys), kept out of Controls: F6, and F8
-    // while the typeface letters' switch is shown, listed beside the menu's
-    // in the Shortcuts window; the diagnostics keys, which act in every run,
-    // not. F8 stays kept while held back, so no binding made meanwhile takes
-    // it from the shortcut when it comes back (boundToPad).
+    // The game's own keys (countMarkKeys), kept out of Controls: F6 and F8
+    // listed beside the menu's in the Shortcuts window; the diagnostics keys,
+    // which act in every run, not.
     host.gameShortcuts = {{SDL_SCANCODE_F6, "Free camera"},
-                          {SDL_SCANCODE_F8, "Typeface letters", kTypefaceLettersShown},
+                          {SDL_SCANCODE_F8, "Typeface letters"},
                           {SDL_SCANCODE_F7, "Frame capture and state report", false},
                           {SDL_SCANCODE_F9, "A mark in the log", false},
                           {SDL_SCANCODE_F10, "Stall report", false}};
@@ -1107,180 +1099,133 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     constexpr const char *kTimes = dq8::ui::kMultiplierFormat;
     host.gameOptions = {
         {"sixty_fps", "60 frames per second",
-         "The game runs at 60 frames a second instead of its own 30, its logic still at the PS2's pace; movies, "
-         "the loading screen and the Factory keep 30. Takes effect the next time the game starts.",
+         "Runs the game at 60 fps instead of 30. Cutscene movies stay at 30. Needs a restart.",
          true, 0, 0, 0, "", 1, true, true},
         {"widescreen", "Widescreen",
-         "The game draws a wider view, and the HUD over the scene and the movies fit it; with Display > Aspect "
-         "ratio on Auto the picture fills the window, whatever its shape, once a game is loaded.",
+         "A wider view of the game, with the HUD and the movies fitted to it.",
          false},
         {"minimap_size", "Minimap size",
-         "The map in the corner while exploring, against the game's size (1.0x); made smaller, it keeps to its "
-         "corner. The transporter menu's map stays as it is.",
+         "Size of the corner map while exploring (1.0x is the game's).",
          false, 50, 100, 100, kTimes, 5},
         {"compass_size", "Compass size",
-         "The compass in the corner while exploring, against the game's size (1.0x); made smaller, it keeps to "
-         "its corner.",
+         "Size of the corner compass while exploring (1.0x is the game's).",
          false, 50, 100, 100, kTimes, 5},
         {"field_of_view", "Field of view",
-         "How wide the camera sees while exploring and in battle, in degrees across a 4:3 picture (the game's is "
-         "52); a wide picture adds to it. Scenes keep their own camera.",
+         "How wide the camera sees, in degrees (the game's is 52). Scenes keep their own camera.",
          false, 40, 90, 52, "%d degrees", 2},
         {"camera_distance", "Camera distance",
-         "How far the camera stays from the party, against the game's (1.0x).",
+         "How far the camera stays from the party (1.0x is the game's).",
          false, 70, 160, 100, kTimes, 5},
         {"faster_camera", "Faster camera rotation",
-         "The stick turns the camera twice as fast, exploring, in battle and in the first-person view. Otherwise "
-         "it turns at the game's speed, at 60 frames a second as at 30.",
+         "The stick turns the camera twice as fast.",
          false},
         {"mouse_camera", "Mouse camera",
-         "The mouse turns and tilts the camera, exploring, in battle and in the first-person view: to the right "
-         "looks right and up looks up, whatever the game's camera options. Locked on a target in battle, it only "
-         "turns, as with the stick. Once you press one of the game's keys or click, the mouse stays in the window "
-         "with the cursor hidden; F1, the pause (F2), Alt+Tab or five seconds on the controller alone let it go.",
+         "The mouse turns and tilts the camera. F1, F2 or Alt+Tab frees the cursor.",
          true},
         {"mouse_sensitivity", "Mouse sensitivity",
-         "How far the mouse turns the camera: at 1.0x, an inch at 1,600 dpi turns it about 100 degrees.", false,
+         "How far the mouse turns the camera.", false,
          25, 400, 100, kTimes, 25},
-        {"mouse_invert_vertical", "Invert mouse up and down", "Moving the mouse up looks down.", false},
+        {"mouse_invert_vertical", "Invert mouse up and down",
+         "Moving the mouse up looks down.", false},
         {"draw_distance", "Draw distance",
-         "How far away the scenery and the objects are still drawn, against the game's (1.0x), the fog thinned "
-         "in step. Most of Salgin has no limit to raise; the open areas gain more. Takes effect from the next map loaded.",
+         "How far scenery and objects are drawn (1.0x is the game's). Applies from the next map.",
          false, 100, 400, 100, kTimes, 25},
         {"free_camera", "Free camera (F6)",
-         "The camera leaves the party, which stands still, and the controller moves it: the left stick moves the "
-         "point it looks at (Square held, faster; L2 held, up and down), the right stick turns it around that "
-         "point and tilts it (R2 held, nearer and farther). Start or F6 turns it off, as this switch does, to "
-         "play again. Off at every start.",
+         "Moves the camera freely while the party stands still: left stick moves, right stick turns. Start or F6 "
+         "ends it.",
          false, 0, 0, 0, "", 1, false},
-        {"controller_buttons", "Buttons in the game's text",
-         "The buttons shown in the game's text follow what you play with: an Xbox controller's A, B, X, Y, LB, "
-         "RB, LT and RT, or the keys and mouse buttons, as each button is bound in Controls. Off, or with a "
-         "PlayStation or Nintendo controller, the game's PlayStation buttons.",
+        {"controller_buttons", "Button icons",
+         "The game shows the buttons of what you play with: an Xbox controller's, or your keyboard's keys. Off: "
+         "PlayStation buttons.",
          true},
         {"typeface_letters", "Typeface letters (F8)",
-         "Above 1x, the game's Latin letters are drawn from typefaces made to look like them (Rogue Letters for "
-         "the English dialogue, Rogue Letters Names for the English names, Andika for the rest; SIL Open Font "
-         "License) at the internal resolution, in their own places and widths, instead of enlarged as blocks: "
-         "the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers "
-         "and the words of their pictures. With the text in French, German, Spanish or Italian too, accents "
-         "included, except the words of the menus' pictures. Each new letter shows in a frame or two. F8 turns "
-         "them on or off, as this switch does.",
+         "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
+         "pixels.",
          false},
         {"skip_opening", "Skip the opening",
-         "At boot, the Sony and Level-5 logos and the opening movie give way to the title screen at once.", false},
+         "Boots straight to the title screen, past the logos and the opening movie.", false},
         {"instant_loading_recap", "Quick loading recap",
-         "When a game loads, the story so far appears whole instead of line by line, and Press X comes as soon as "
-         "it has loaded.",
+         "The story recap on loading appears whole, not line by line.",
          false},
         {"instant_text", "Instant text",
-         "Dialogue and messages appear a page at a time instead of letter by letter, as the game itself does "
-         "where a scene asks for it; the pauses written into the text stay.",
+         "Dialogue appears a page at a time instead of letter by letter.",
          false},
         {"map_chests", "Chests on the map",
-         "The chests not yet opened show on the maps in the parts you have explored, as the game shows them once "
-         "every save point of a planet is activated. Only the map changes: nothing goes into your save, and "
-         "activating every save point still counts as before.",
+         "Unopened chests show on the maps in the parts you have explored. Nothing changes in your save.",
          false},
         {"fast_transporter", "Fast transporters",
-         "A transporter's warp plays at up to twice the speed. The music and the sounds keep their pace.", false},
+         "The transporter's warp plays at up to twice the speed.", false},
         {"check_updates", "Check for new versions",
-         "At each start the game asks GitHub for this project's releases (nothing is sent but the request) and, "
-         "when a newer one is out, says so and links to it from the menu's About window.",
+         "At each start, asks GitHub whether a newer release is out and says so in About.",
          true},
         {"full_bag_to_storage", "Full bag to storage",
-         "An item found when the bag has no room for it (no free space, or as many of that item as the bag "
-         "holds) goes to the transporter's item storage, instead of the overflow the game makes you sort out in "
-         "the item menu, or losing it when that is full too. Shops and the Factory still ask for room in the "
-         "bag.",
+         "An item found with the bag full goes to the transporter's storage.",
          false},
         {"stack_limit_99", "Item limit 99",
-         "Every item that stacks can be carried up to 99 in the bag. The game holds some to 20, 30 or 50, healing "
-         "items and boosts among them. Off again, nothing carried is lost; more just cannot be added.",
+         "Every stacking item can be carried up to 99 (the game holds some to 20, 30 or 50).",
          false},
         {"bigger_bag", "Seventh bag page",
-         "The bag gets a seventh page: 280 spaces instead of 240. The transporter's storage keeps its 320. A save "
-         "made with it still loads without it: the seventh page's items are kept, hidden, until it is on again. "
-         "Takes effect the next time the game starts.",
+         "The bag holds 280 items instead of 240. Needs a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"encounter_rate", "Encounter rate",
-         "How often random battles come, against the game's (1.0x); 0.0x turns them off. The story's battles stay.",
+         "How often random battles come (1.0x is the game's; 0.0x for none).",
          false, 0, 500, 100, kTimes, 25},
         {"challenge_chance", "Challenge chance",
-         "How often a random battle comes with a Challenge, against the game's (1.0x). Each area has a chance of "
-         "its own, from 0 to 100%: 10.0x makes 1% into 10% and 10% into 100%; 0.0x for none. As in the game, none "
-         "come before the story has shown them, nor while the party's level is above the area's, unless "
-         "Challenges at any level is on.",
+         "How often a random battle comes with a Challenge (1.0x is the game's; 0.0x for none).",
          false, 0, 1000, 100, kTimes, 25},
         {"challenges_any_level", "Challenges at any level",
-         "Random battles keep coming with Challenges once the party's average level is above the area's, where "
-         "the game stops them. They still wait for the story to show them.",
+         "Challenges keep coming when the party's level is above the area's.",
          false},
         {"battle_experience", "Experience from battles",
-         "The experience a won battle gives, against the game's (1.0x), up to the game's 9999 a battle.",
+         "Experience from won battles (1.0x is the game's).",
          false, 0, 500, 100, kTimes, 25},
         {"battle_money", "Money from battles",
-         "The money defeated enemies leave, against the game's (1.0x). Selling, chests and rewards stay as they are.",
+         "Money left by defeated enemies (1.0x is the game's).",
          false, 0, 500, 100, kTimes, 25},
         {"item_drops", "Item drops",
-         "How likely defeated enemies are to leave each of their items, against the game's (1.0x): most have a 2 "
-         "to 10% chance, which 10.0x makes 20 to 100%; 0.0x for none. A battle still gives three kinds of items "
-         "at most, as the game does.",
+         "How likely enemies are to leave items (1.0x is the game's; 0.0x for none).",
          false, 0, 1000, 100, kTimes, 25},
         {"weapon_growth", "Weapon growth",
-         "How fast weapons grow in won battles, against the game's (1.0x): each battle fills a weapon's gauge by "
-         "1 (15 to full), then raises one of its attributes by 1, which 3.0x makes 3.",
+         "How fast weapons grow in won battles (1.0x is the game's).",
          false, 100, 1000, 100, kTimes, 100},
         {"shop_prices", "Shop prices",
-         "What shops ask for their items, against the game's (1.0x), never more than 32,767 an item. Below 1.0x "
-         "nothing sells for more than it costs, so buying and selling back makes no money.",
+         "What shops ask for their items (1.0x is the game's).",
          false, 25, 500, 100, kTimes, 25},
         {"action_gauge", "Action gauge speed",
-         "How fast the party's action gauge fills again in battle, against the game's (1.0x).",
+         "How fast the action gauge refills in battle (1.0x is the game's).",
          false, 25, 500, 100, kTimes, 25},
         {"insects_never_escape", "Insects never escape",
-         "Every insect that comes to a trap is caught. In the game one can get away and leave the trap empty, "
-         "more often from a weaker trap or with a bait it does not like. For traps set while it is on; an insect "
-         "a trap cannot catch at all still never comes to it.",
+         "Every insect that comes to a trap is caught. For traps set while it is on.",
          false},
         {"director_cut_balance", "Director's Cut balance",
-         "Battles with the numbers of the Japanese Director's Cut: smaller enemy groups, more money, some enemies "
-         "weaker and the Area Masters stronger, bosses never knocked down. Needs your Japanese disc "
-         "(Install-Undub.bat). Takes effect the next time the game starts.",
+         "Battle numbers of the Japanese Director's Cut: smaller groups, more money, tougher Area Masters. Needs "
+         "your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"director_cut_enemies", "Director's Cut enemy behavior",
-         "The enemy attacks and AI of the Japanese Director's Cut: enemies face you before they attack, some attack "
-         "from farther away. Needs your Japanese disc (Install-Undub.bat). Takes effect the next time the game "
-         "starts.",
+         "Enemy attacks and AI of the Japanese Director's Cut. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"director_cut_party_ai", "Director's Cut party AI",
-         "The ally AI of the Japanese Director's Cut: an ally low on health sometimes falls back to the leader and "
-         "guards. Needs your Japanese disc (Install-Undub.bat). Takes effect the next time the game starts.",
+         "Ally AI of the Japanese Director's Cut. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"text_language", "Text",
-         "The game's text, menus and scenes, in one of the European release's languages. Needs your European disc "
-         "(SCES-54552, Install-European.bat); without it the text stays English. The voices stay as they are. "
-         "Takes effect the next time the game starts.",
+         "The game's text in a European language. Needs your European disc and a restart.",
          false, 0, 4, 0, "", 1, true, true, "language",
          {"English", "Fran\xC3\xA7" "ais", "Deutsch", "Espa\xC3\xB1" "ol", "Italiano"}},
         {"japanese_voices", "Undub (Japanese voices)",
-         "The voices in scenes and the movies come from your Japanese Director's Cut disc instead of the English "
-         "ones; the text stays as it is. Needs your Japanese disc (Install-Undub.bat); without it the voices "
-         "stay English. A few lines have no Japanese voice and play silent. Takes effect the next time the game "
-         "starts.",
+         "Japanese voices in scenes and movies. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true, "language"},
         {"native_renderer", "Native renderer",
-         "Experimental, for development: the work on drawing the game with the PC's renderer, instead of through "
-         "the emulation of the PS2's graphics chip, goes behind it. For now, most of the work the PS2's vector "
-         "unit did on the models is done on the PC and its graphics card; the models are still drawn through the "
-         "emulation. Takes effect the next time the game starts.",
+         "Experimental, for development: part of the drawing done by the PC's renderer. Needs a restart.",
          false, 0, 0, 0, "", 1, true, true},
+        // The one description that lists its buttons: nothing in the game
+        // says them (the user, 2026-12-07).
         {"dev_tools", "Developer tools",
-         "The tools the developers left in the game, switched off for release. Main menu: R3 shows every item's "
-         "icon, R1 + R3 a list of them, and Cross gives you one of the item picked. Help pages and info list: R1 "
-         "+ Select unlocks every entry. Bestiary: Select fills it. Revelation Flow: R2 + Triangle gives one of "
-         "each item the picked cell asks for. Paused in a scene: Triangle + R1 + R2 ends it, even one the game "
-         "does not let you skip; this can leave the story out of order.",
+         "The developers' leftover tools. Can leave the story out of order.\n"
+         "Main menu: R3 shows every item (R1 + R3 as a list), Cross gives one.\n"
+         "Help and info pages: R1 + Select unlocks all.\n"
+         "Bestiary: Select fills it.\n"
+         "Revelation Flow: R2 + Triangle gives a cell's items.\n"
+         "Paused scene: Triangle + R1 + R2 skips it.",
          false},
     };
     // One switch for each pack found, on a page of their own in the menu (F1 > Settings > Textures).
@@ -1298,11 +1243,6 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
                                    pack.enabled};
         option.page = "textures";
         host.gameOptions.push_back(std::move(option));
-    }
-    if (!kTypefaceLettersShown)
-    {
-        std::erase_if(host.gameOptions,
-                      [](const dq8::ui::GameOption &option) { return option.key == "typeface_letters"; });
     }
     host.gameSections = {
         {"sixty_fps", "Camera and view"},

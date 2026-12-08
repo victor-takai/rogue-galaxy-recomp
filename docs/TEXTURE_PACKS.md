@@ -46,8 +46,7 @@ console's 0x80 is opaque, written as 255). A picture the game fixes as it
 loads is collected fixed, under a new name: the Revelation menu's "Player"
 and "Party" labels without the disc's pink dots (`src/art_fixes.h`), so a
 picture of them collected before that fix needs collecting again (or an
-alias). With Typeface letters on (for now only by `RG_TYPEFACE_LETTERS=1`),
-the Latin letters it covers (the three fonts' glyphs, and the menus' grey
+alias). With the menu's Typeface letters on, the Latin letters it covers (the three fonts' glyphs, and the menus' grey
 letters, numbers and the words of their pictures) are drawn from the
 typeface, over a pack's pictures of them.
 

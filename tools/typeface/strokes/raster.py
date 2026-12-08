@@ -165,6 +165,26 @@ def measure(img, target):
     return float((blur(quantize(img)) - tb).abs().sum() / tb.sum())
 
 
+def console_glyphs(font):
+    """The console's glyphs of a game font the stroke tools draw: a font
+    page's (pages.FONTS), or letters cut out of the menus' picture words
+    (word_letters.SOURCES: the title screen's, the Factory's title)."""
+    import word_letters
+    if font in word_letters.SOURCES:
+        return word_letters.load(font, ROOT / "disc")
+    # The menu font's table is the message font's with two letters changed:
+    # in its cell, beside its page's glyphs.
+    font = {"menu": "normal"}.get(font, font)
+    return [g for g in pages.load_fonts(ROOT / "disc")[font] if g.char]
+
+
+def console_ref(font):
+    """The letter a font's height is taken from: H, or a word letters'
+    source's own (the title has no H)."""
+    import word_letters
+    return word_letters.SOURCES[font].ref if font in word_letters.SOURCES else "H"
+
+
 def remapped_copy(src: Path, dest: Path, cmap_for: dict):
     """A copy of a font whose cmap maps each character to the glyph named."""
     tt = TTFont(str(src))
