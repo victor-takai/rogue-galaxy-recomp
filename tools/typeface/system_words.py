@@ -12,7 +12,6 @@ the letters used are written down: the game uses a system file only when its
 units per em and those advances are the ones fitted here.
 """
 import argparse
-import os
 import site
 import sys
 from multiprocessing import Pool
@@ -65,7 +64,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "src/typeface_table_system.inc"))
     a = ap.parse_args()
     from fontTools.ttLib import TTFont
-    with Pool(int(os.environ.get("WA_POOL", "6"))) as pool:
+    with Pool(6) as pool:
         held = {}
         for group in ALIKE:
             alone = dict(pool.map(one, [(n, a.font, None, True) for n in group]))

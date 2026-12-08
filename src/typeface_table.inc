@@ -12224,7 +12224,7 @@ constexpr Piece kPieces[] = {
 // (above) and its glyphs; a shadowed word its shadow's offset (cell pixels across
 // and down), blur (sigma, cell pixels) and strength; a word on a button 1 last, on
 // a band 2, on art 3, on a plate 4 (0 none); then a shadowed word's dark edge as
-// well, its strength.
+// well, its strength; then the dark edge's width, of a cell pixel, where not one.
 constexpr PieceWord kWords[] = {
     {0x829BF24AC2EBA6CCull, 0xF19E0A782490BB09ull, 1, 46, 38, 16, 1, 37, 15, 0.250f, &kWord0Font, kWord0Glyphs, std::size(kWord0Glyphs)}, // Items
     {0x829BF24AC2EBA6CCull, 0x230D55665A81CE87ull, 1, 66, 39, 16, 1, 38, 15, 0.000f, &kWord1Font, kWord1Glyphs, std::size(kWord1Glyphs)}, // Allies
@@ -12311,7 +12311,7 @@ constexpr PieceWord kWords[] = {
     {0xAFC56569C1ECA66Aull, 0xF2FE9DD1D00C349Full, 1, 87, 130, 15, 1, 128, 12, 0.125f, &kWord82Font, kWord82Glyphs, std::size(kWord82Glyphs), 1, 1, 1.10f, 0.945f, 0, 1.000f}, // Ancient Key Pieces
     {0xAFC56569C1ECA66Aull, 0x5A951BFF2F516EA8ull, 2, 105, 130, 14, 1, 128, 10, -0.250f, &kWord83Font, kWord83Glyphs, std::size(kWord83Glyphs), 1, 1, 0.80f, 1.174f, 0, 1.000f}, // Power of the Heart
     {0x4037A6F534CC9FB7ull, 0xC639941F38FE65B7ull, 26, 1, 100, 25, 17, 83, 24, 0.750f, &kWord84Font, kWord84Glyphs, std::size(kWord84Glyphs), 0, 1, 3.00f, 0.264f, 0, 1.000f}, // Story
-    {0x4037A6F534CC9FB7ull, 0xB7B5E29558E5967Eull, 26, 43, 52, 19, 1, 51, 18, -0.250f, &kWord85Font, kWord85Glyphs, std::size(kWord85Glyphs)}, // Press
+    {0x4037A6F534CC9FB7ull, 0xB7B5E29558E5967Eull, 26, 43, 52, 19, 1, 51, 18, -0.250f, &kWord85Font, kWord85Glyphs, std::size(kWord85Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 0.700f}, // Press
     {0x965318A3D3241704ull, 0xD0AF7890D1E0F3C3ull, 170, 1, 43, 20, 3, 38, 15, -0.250f, &kWord86Font, kWord86Glyphs, std::size(kWord86Glyphs), 1, 1, 2.00f, 1.185f}, // Skills
     {0x965318A3D3241704ull, 0x384E31BAE0987329ull, 218, 1, 32, 22, 3, 27, 17, 0.125f, &kWord87Font, kWord87Glyphs, std::size(kWord87Glyphs), 2, 1, 2.00f, 1.001f}, // Exp
     {0x965318A3D3241704ull, 0x2882199D399133E7ull, 0, 65, 110, 21, 3, 105, 17, -0.375f, &kWord88Font, kWord88Glyphs, std::size(kWord88Glyphs), 1, 1, 2.00f, 1.108f}, // Acquired Items

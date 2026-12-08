@@ -78,8 +78,9 @@ Windows, `install.sh` on Linux and the Steam Deck;
   - Typeface letters: the game's Latin letters drawn from a typeface above
     1x, begun after 0.3.0
     ([#83](https://github.com/victor-takai/rogue-galaxy-recomp/pull/83) and
-    the pull requests after it). Not finished: the title screen, the pause
-    and the Factory are still in pixels. Held back from 0.4.0
+    the pull requests after it). Not finished: the tutorial and help cards
+    are whole pictures and stay the console's, and some words of the menus'
+    pictures are still to be seen in the game. Held back from 0.4.0
     ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107))
     and back in the menu and on F8 after it, off by default.
 - Taken out at the user's request: the quick battle starts and ends, the

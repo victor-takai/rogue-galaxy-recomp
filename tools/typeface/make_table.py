@@ -795,7 +795,7 @@ def main():
               "// (above) and its glyphs; a shadowed word its shadow's offset (cell pixels across",
               "// and down), blur (sigma, cell pixels) and strength; a word on a button 1 last, on",
               "// a band 2, on art 3, on a plate 4 (0 none); then a shadowed word's dark edge as",
-              "// well, its strength.",
+              "// well, its strength; then the dark edge's width, of a cell pixel, where not one.",
               "constexpr PieceWord kWords[] = {"]
     for n, w in enumerate(words):
         word = w["word"]
@@ -809,6 +809,14 @@ def main():
             shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 4" if word.plate else ", 3" if word.art else ", 2" if word.bar else ", 1")
         if word.edge:
             shadow += ("" if word.button or word.bar or word.art or word.plate else ", 0") + f", {word.edge:.3f}f"
+        if word.ring != 1.0:
+            # The fields before it, as PieceWord has them by default.
+            backed = word.button or word.bar or word.art or word.plate
+            if not shadow:
+                shadow = ", 0, 0, 0.00f, 0.000f"
+            if not word.edge:
+                shadow += ("" if backed else ", 0") + ", 0.000f"
+            shadow += f", {word.ring:.3f}f"
         lines.append(f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
                      f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
                      f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")

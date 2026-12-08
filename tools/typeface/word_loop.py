@@ -106,7 +106,10 @@ def run_game(a, sheet, name):
         raise SystemExit(f"not starting the game: {games.stdout.strip()}")
     env = dict(os.environ, RG_SETTINGS_FILE=str(Path(a.settings).resolve()), RG_MUTE="1",
                DQ8_GFX_HIDDEN_WINDOW="1", RG_MC0_DIR=str(Path(a.card).resolve()),
-               RG_INPUT=Path(a.input).read_text().strip(), RG_INPUT_CLOCK="pad", RG_TYPEFACE_SHEET=str(sheet))
+               RG_INPUT=Path(a.input).read_text().strip(), RG_INPUT_CLOCK="pad", RG_TYPEFACE_SHEET=str(sheet),
+               # The project's own typeface, the one fitted here: with the system's Arial Black the main menu's
+               # words would be drawn from it, and the page would not move with the font.
+               RG_TYPEFACE_SYSTEM_FONT="0")
     with open(sheet / "game.log", "w") as log:
         game = subprocess.Popen([str(ROOT / "build/game/src/roguegalaxy.exe"), "disc/SCUS_974.90"], cwd=ROOT,
                                 env=env, stdout=log, stderr=subprocess.STDOUT)

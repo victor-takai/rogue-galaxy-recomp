@@ -273,6 +273,6 @@ keeps Wayland, without the overlay.
 | `thirdparty/PS2Recomp` | Framework submodule; `patches/ps2recomp/` holds our changes to it, applied on configure ([`patches/README.md`](../patches/README.md)) |
 | `thirdparty/dq8-gfx` | SDL3 GPU GS backend and in-game menu from DQ8-Recompiled (GPL-3.0), see its README |
 | `thirdparty/imgui` | Dear ImGui submodule (MIT), which the menu draws with |
-| `thirdparty/fonts` | Andika and Rogue Letters (SIL Open Font License), built into the game for Typeface letters |
+| `thirdparty/fonts` | The typefaces of Typeface letters, each with its licence beside it: Rogue Letters and the fonts made from Michroma and Archivo Black (SIL Open Font License) and TeX Gyre Heros and the fonts made from TeX Gyre (GUST Font License) are built into the game; Andika is kept as the source Rogue Letters was drawn from |
 | `docs/` | Every page, by who it is for: [`docs/README.md`](README.md) |
 | `disc/` | Your extracted disc (gitignored) |

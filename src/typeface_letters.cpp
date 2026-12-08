@@ -212,6 +212,9 @@ struct PieceWord
     // shadow (the Battle Recorder's list words: a cell pixel of edge all
     // round, the shadow down and right of it): its strength, 0 none.
     float shadowEdge = 0.0f;
+    // The dark edge's width, of a cell pixel (the briefing's "Press": the
+    // console's is thinner than a pixel there).
+    float edgeWidth = 1.0f;
 };
 // kOnPlate: on a plate of the word's own colour (the Factory's Complete, gold
 // on a gold oval), its texels told by their lightness and the plate put back
@@ -2154,7 +2157,7 @@ Picture draw(const Job &job)
     if (job.piece && (!shadowed || job.word->shadowEdge > 0.0f))
     {
         edge = canvas;
-        ring(edge, width, height, float(r));
+        ring(edge, width, height, float(r) * (job.word ? job.word->edgeWidth : 1.0f));
     }
     else if (job.version == Version::Border)
     {

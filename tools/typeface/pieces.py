@@ -175,7 +175,8 @@ class PieceSet:
 # were straightened: no letter of theirs changed, and the fit moved),
 # "thin=N" its strokes N steps thinner than fitted (Word.thin),
 # "set=EM_X,EM_Y,SLANT" its size and lean held, each letter put on the
-# console's (Word.held).
+# console's (Word.held),
+# "ring=X" its dark edge X of a cell pixel wide (Word.ring).
 WORDS = [
     # The main menu's, the save menu's and the slots' words are one family on
     # the console, a condensed Helvetica Bold: all drawn with TeX Gyre Heros
@@ -242,7 +243,7 @@ WORDS = [
     # The story screen's title is a serif italic (a Times): drawn with Rogue
     # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
-        ("Story", 26, 0, 102, 27, "i shadow edge type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.75"), ("Press", 25, 41, 54, 22, "type=press")]),
+        ("Story", 26, 0, 102, 27, "i shadow edge type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.75"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
         ("Acquired Items", 0, 64, 112, 23, "shadow type=heroscolumn"),
@@ -357,6 +358,14 @@ class Word:
     # a pixel of edge all round, the shadow down and right of it): its
     # strength, 0 none.
     edge: float = 0.0
+    # The dark edge's width, of a cell pixel. The briefing's "Press": its
+    # console edge is thinner than a pixel, and with a whole one the holes of
+    # the e and the s closed (the user, 2026-12-07); measured in the game at
+    # 4x, 299 pixels of the word off at 1, 249 at 0.8, 233 at 0.7, 235 at
+    # 0.6. Not the same for every word: "Story" is nearest at 1 (117 off;
+    # 153 at 0.8) and the title's words change little (NEW GAME 180 at 1,
+    # 151 at 0.8, 215 at 0.7).
+    ring: float = 1.0
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -794,7 +803,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tuple(float(v) for v in named["place"].split(",")) if "place" in named else None,
                             int(named.get("thin", 0)),
                             tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
-                            "plate" in flags, 1.0 if "band" in named or ("shadow" in flags and "edge" in flags) else 0.0))
+                            "plate" in flags, 1.0 if "band" in named or ("shadow" in flags and "edge" in flags) else 0.0,
+                            float(named.get("ring", 1.0))))
     return out
 
 

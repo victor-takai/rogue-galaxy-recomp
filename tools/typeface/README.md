@@ -118,7 +118,8 @@ numbers, hashes and glyph indices.
   draws its menus' lists bold and the dialogue not, so the message font has
   a weight for each); a fit held as given (`HELD`: the menu font's); a
   word drawn steps thinner than it fits (`thin=N` in its style: the
-  Factory's).
+  Factory's); a word's dark edge narrower than a cell pixel (`ring=X` in
+  its style: the briefing's "Press").
 - **`+alt`** (`alternates.py`): a character may take one of the typeface's
   OpenType alternates (cvNN, ssNN, salt, aalt) where it is closer. Andika's
   give the console's straight-legged 9, tailed l, baseless 1 and straight
