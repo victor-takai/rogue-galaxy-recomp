@@ -1221,7 +1221,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         // says them (the user, 2026-12-07).
         {"dev_tools", "Developer tools",
          "The developers' leftover tools. Can leave the story out of order.\n"
-         "Main menu: R3 lists every item, Cross gives one.\n"
+         "Main menu: R3 shows every item (R1 + R3 as a list), Cross gives one.\n"
          "Help and info pages: R1 + Select unlocks all.\n"
          "Bestiary: Select fills it.\n"
          "Revelation Flow: R2 + Triangle gives a cell's items.\n"

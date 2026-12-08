@@ -20,8 +20,9 @@ bool segmented(const char *id, int *value, const char *const *labels, int count,
 
 void sectionHeader(const char *title);
 // A two-column table of settings: the label (with an optional chip such as
-// "Experimental" beside it, and help underneath) on the left, the control on
-// the right.
+// "Experimental" beside it) on the left, the control on the right, and the
+// help under both, across the table. A control is one line tall; what goes
+// under it is a settingNote, which is put under the help.
 bool beginSettings(const char *id);
 void settingRow(const char *label, const char *help = nullptr, const char *chipText = nullptr);
 // A line about the row's setting, after its control: under the row's help

@@ -2,6 +2,8 @@
 
 #include "ui/ui_style.h"
 
+#include <imgui_internal.h>
+
 #include <algorithm>
 #include <cctype>
 #include <cfloat>
@@ -133,15 +135,53 @@ void sectionHeader(const char *title) {
 }
 
 // The settings table's right edge on the screen: a row's help text runs to
-// it, under the row's control. And where the last row's help text ended: its
-// left, and the line under it (y 0: the row has none).
+// it, under the row's control. And whether the last row has a help text, and
+// where it ended: its left, and the line under it (on the screen: above 0
+// once the row has scrolled past the window's top).
 static float s_settingsRight = 0.0f;
+static bool s_helpShown = false;
 static ImVec2 s_helpEnd(0.0f, 0.0f);
+static float s_rowTop = 0.0f;
+static bool s_rowOpen = false;
+
+// The row just drawn, once its control and notes are in: when the keyboard
+// or the pad has its control picked and its help ends under the pane's
+// bottom, the pane scrolls until the help shows. The menu's own scrolling
+// stops at the control, and the help is under it (Developer tools, the last
+// row of its page, hid the six lines that say its buttons).
+static void showPickedRow() {
+    if (!s_rowOpen)
+        return;
+    s_rowOpen = false;
+    ImGuiContext &g = *GImGui;
+    ImGuiWindow *window = g.CurrentWindow;
+    if (!s_helpShown || !g.NavCursorVisible || g.NavId == 0 || g.NavWindow != window)
+        return;
+    const ImRect picked = ImGui::WindowRectRelToAbs(window, window->NavRectRel[g.NavLayer]);
+    if (picked.Min.y < s_rowTop || picked.Min.y >= s_helpEnd.y)
+        return;
+    const float under = s_helpEnd.y + em(0.3f) - window->InnerClipRect.Max.y;
+    // Never so far that the control itself leaves by the top.
+    if (under > 0.0f && picked.Min.y - under >= window->InnerClipRect.Min.y)
+        ImGui::SetScrollY(window->Scroll.y + under);
+}
+
+// A text that leaves its column: drawn on the table's background channel,
+// whose clip is the whole table's, so the columns keep their own for
+// everything else (a label wider than its column is still cut at it).
+static void acrossTable(ImU32 colour, const char *text) {
+    ImGui::PushTextWrapPos(s_settingsRight - ImGui::GetWindowPos().x + ImGui::GetScrollX());
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(colour));
+    ImGui::TablePushBackgroundChannel();
+    ImGui::TextUnformatted(text);
+    ImGui::TablePopBackgroundChannel();
+    ImGui::PopStyleColor();
+    ImGui::PopTextWrapPos();
+}
 
 bool beginSettings(const char *id) {
     s_settingsRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
-    // NoClip: the help text leaves the label's column.
-    if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_NoClip))
+    if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_None))
         return false;
     const float available = ImGui::GetContentRegionAvail().x;
     ImGui::TableSetupColumn("label", ImGuiTableColumnFlags_WidthFixed,
@@ -151,8 +191,11 @@ bool beginSettings(const char *id) {
 }
 
 void settingRow(const char *label, const char *help, const char *chipText) {
+    showPickedRow();
     ImGui::TableNextRow(ImGuiTableRowFlags_None, ImGui::GetFrameHeight() + em(0.35f));
     ImGui::TableNextColumn();
+    s_rowTop = ImGui::GetCursorScreenPos().y;
+    s_rowOpen = true;
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
     if (chipText) {
@@ -165,42 +208,40 @@ void settingRow(const char *label, const char *help, const char *chipText) {
         // the table's whole width (in the label's column alone a sentence
         // broke every three words; the user, 2026-12-07).
         ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase);
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(palette::kTextMuted));
-        ImGui::PushTextWrapPos(s_settingsRight - ImGui::GetWindowPos().x + ImGui::GetScrollX());
-        ImGui::TextUnformatted(help);
-        ImGui::PopTextWrapPos();
-        ImGui::PopStyleColor();
+        acrossTable(palette::kTextMuted, help);
         ImGui::PopFont();
+        s_helpShown = true;
         s_helpEnd = ImVec2(ImGui::GetItemRectMin().x, ImGui::GetCursorScreenPos().y);
         // Room under the help, before the next setting: the help read as
         // close to the label under it as to its own (the user, 2026-12-07).
         ImGui::Dummy(ImVec2(0.0f, em(0.6f)));
     } else {
-        s_helpEnd = ImVec2(0.0f, 0.0f);
+        s_helpShown = false;
     }
     ImGui::TableNextColumn();
     ImGui::SetNextItemWidth(-FLT_MIN);
 }
 
 void settingNote(ImU32 colour, const char *text) {
-    const bool under = s_helpEnd.y > 0.0f;
-    if (under) {
+    if (s_helpShown) {
         ImGui::SetCursorScreenPos(ImVec2(s_helpEnd.x, std::max(s_helpEnd.y, ImGui::GetCursorScreenPos().y)));
-        ImGui::PushTextWrapPos(s_settingsRight - ImGui::GetWindowPos().x + ImGui::GetScrollX());
+        acrossTable(colour, text);
+        s_helpEnd.y = ImGui::GetCursorScreenPos().y;
     } else {
         ImGui::PushTextWrapPos(0.0f);
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(colour));
+        ImGui::TextUnformatted(text);
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
     }
-    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(colour));
-    ImGui::TextUnformatted(text);
-    ImGui::PopStyleColor();
-    ImGui::PopTextWrapPos();
-    if (under) {
-        s_helpEnd.y = ImGui::GetCursorScreenPos().y;
-        ImGui::Dummy(ImVec2(0.0f, em(0.6f)));
-    }
+    // Room before the next setting, as under a help text.
+    ImGui::Dummy(ImVec2(0.0f, em(0.6f)));
 }
 
-void endSettings() { ImGui::EndTable(); }
+void endSettings() {
+    showPickedRow();
+    ImGui::EndTable();
+}
 
 bool navItem(const char *label, Icon kind, bool selected) {
     const float height = em(2.3f);
