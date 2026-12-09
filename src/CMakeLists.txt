@@ -125,6 +125,7 @@ add_executable(roguegalaxy
     debug/hw_watch.cpp
     debug/input_script.cpp
     debug/pos_trace.cpp
+    debug/burning_strike.cpp
     debug/challenge.cpp
     debug/encounter.cpp
     debug/force_return.cpp

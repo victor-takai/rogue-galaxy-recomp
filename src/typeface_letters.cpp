@@ -451,6 +451,8 @@ std::atomic<int> g_forced{-1};
 std::atomic<bool> g_trace{false};
 // setKeptArtDrawer's.
 std::atomic<KeptArtDrawer> g_keptArtDrawer{nullptr};
+// setPieceClaim's.
+std::atomic<PieceClaim> g_pieceClaim{nullptr};
 // RG_TYPEFACE_TRACE=palettes: every palette a glyph is drawn with is logged,
 // and all stay asked about (finding the palettes of coloured text).
 std::atomic<bool> g_tracePalettes{false};
@@ -3907,6 +3909,11 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     }
     if (const uint64_t clut = unaliased(request.clut); piecePalette(clut))
     {
+        if (const PieceClaim claim = g_pieceClaim.load(std::memory_order_relaxed);
+            claim && claim(request.clut, request.x, request.y, request.width, request.height))
+        {
+            return dq8::gfx::kRegionNone;
+        }
         return lookupPiece(request, clut, width, height, rgba);
     }
     // The border's version for the first of a glyph's marked border copies,
@@ -4140,6 +4147,16 @@ void notePaletteAlias(uint64_t changed, uint64_t original)
 void setKeptArtDrawer(KeptArtDrawer drawer)
 {
     g_keptArtDrawer.store(drawer, std::memory_order_relaxed);
+}
+
+void setPieceClaim(PieceClaim claim)
+{
+    g_pieceClaim.store(claim, std::memory_order_relaxed);
+}
+
+void forgetDrawn()
+{
+    forgetPictures();
 }
 
 void setEnabled(bool on)

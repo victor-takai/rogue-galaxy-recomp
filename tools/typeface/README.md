@@ -445,7 +445,7 @@ source and renames it:
   from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
   lighter level strokes and heavier upright ones, the small capitals the
   same letters smaller, the J under a bar, three letters from Andika and
-  two drawn after the console's. The
+  two drawn after the console's (the small m also its capital M). The
   table slants it and holds its size (`set=` in `pieces.WORDS`).
 
 `bar_i.py` gives the menu font (`build_font.py --font menu`) a plain I

@@ -16,7 +16,7 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersParty-Regular.ttf` (the members' names in the menus): Archivo
   Black's capitals with lighter level strokes and heavier upright ones, its
   small capitals the same letters smaller, three letters from Andika and
-  two drawn after the console's
+  two drawn after the console's (the small m also its capital M)
   (`party_font.py`); SIL Open Font License, the original and its licence in
   `../archivo-black`.
 - `RogueLettersDigits-Regular.ttf` (the menus' and the battle's digits):
