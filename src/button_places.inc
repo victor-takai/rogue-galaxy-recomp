@@ -2,7 +2,8 @@
 // tools/buttons/find_places.py from the disc, never edited by hand.
 // {the picture's palette, x, y, the button (the game's order; 8 and 9
 // the battle's analog stick, up and pressed; 10 to 12 the words' pieces
-// beside it and 13 and 14 the stick by them), the colour behind the button
+// beside it and 13 and 14 the stick by them; 15 to 18 the Burning Strike's
+// row of buttons and 19 to 22 its flying signs), the colour behind the button
 // (r, g, b, a; a 0 is clear)}.
 {0x008309413AAADBD0ull, 0, 198, 6, {0, 0, 0, 0}}, // L2: battle_menu_fix_b_IT.img #4
 {0x008309413AAADBD0ull, 5, 65, 3, {27, 34, 49, 128}}, // Triangle: battle_menu_fix_b_IT.img #4
@@ -11,6 +12,14 @@
 {0x008309413AAADBD0ull, 131, 45, 3, {0, 0, 0, 0}}, // Triangle: battle_menu_fix_b_IT.img #4
 {0x008309413AAADBD0ull, 220, 110, 8, {0, 0, 0, 0}}, // Stick: battle_menu_fix_b_IT.img #4
 {0x008309413AAADBD0ull, 220, 140, 9, {0, 0, 0, 0}}, // Stick pressed: battle_menu_fix_b_IT.img #4
+{0x08272A6F87879382ull, 0, 0, 16, {0, 0, 0, 0}}, // Burning Circle: DE:common.pac #0
+{0x08272A6F87879382ull, 0, 64, 20, {0, 0, 0, 0}}, // Burning Circle sign: DE:common.pac #0
+{0x08272A6F87879382ull, 34, 0, 15, {0, 0, 0, 0}}, // Burning Cross: DE:common.pac #0
+{0x08272A6F87879382ull, 64, 64, 19, {0, 0, 0, 0}}, // Burning Cross sign: DE:common.pac #0
+{0x08272A6F87879382ull, 68, 0, 18, {0, 0, 0, 0}}, // Burning Triangle: DE:common.pac #0
+{0x08272A6F87879382ull, 102, 0, 17, {0, 0, 0, 0}}, // Burning Square: DE:common.pac #0
+{0x08272A6F87879382ull, 128, 64, 22, {0, 0, 0, 0}}, // Burning Triangle sign: DE:common.pac #0
+{0x08272A6F87879382ull, 192, 64, 21, {0, 0, 0, 0}}, // Burning Square sign: DE:common.pac #0
 {0x0956260C752B0EFEull, 78, 358, 0, {27, 34, 49, 123}}, // Cross: ins_cap_DE.img #1, insect01_DE.img #1
 {0x0956260C752B0EFEull, 199, 53, 3, {0, 0, 0, 0}}, // Triangle: ins_cap_DE.img #1, insect01_DE.img #1
 {0x0956260C752B0EFEull, 221, 53, 2, {0, 0, 0, 0}}, // Square: ins_cap_DE.img #1, insect01_DE.img #1
@@ -45,12 +54,28 @@
 {0x3CC18AEAA9E1BF41ull, 131, 358, 0, {27, 34, 49, 127}}, // Cross: ins_cap_ES.img #1, insect01_ES.img #1
 {0x3CC18AEAA9E1BF41ull, 199, 53, 3, {0, 0, 0, 0}}, // Triangle: ins_cap_ES.img #1, insect01_ES.img #1
 {0x3CC18AEAA9E1BF41ull, 221, 53, 2, {0, 0, 0, 0}}, // Square: ins_cap_ES.img #1, insect01_ES.img #1
+{0x3D0C555E1724AA00ull, 0, 0, 16, {0, 0, 0, 0}}, // Burning Circle: ES:common.pac #0
+{0x3D0C555E1724AA00ull, 0, 64, 20, {0, 0, 0, 0}}, // Burning Circle sign: ES:common.pac #0
+{0x3D0C555E1724AA00ull, 34, 0, 15, {0, 0, 0, 0}}, // Burning Cross: ES:common.pac #0
+{0x3D0C555E1724AA00ull, 64, 64, 19, {0, 0, 0, 0}}, // Burning Cross sign: ES:common.pac #0
+{0x3D0C555E1724AA00ull, 68, 0, 18, {0, 0, 0, 0}}, // Burning Triangle: ES:common.pac #0
+{0x3D0C555E1724AA00ull, 102, 0, 17, {0, 0, 0, 0}}, // Burning Square: ES:common.pac #0
+{0x3D0C555E1724AA00ull, 128, 64, 22, {0, 0, 0, 0}}, // Burning Triangle sign: ES:common.pac #0
+{0x3D0C555E1724AA00ull, 192, 64, 21, {0, 0, 0, 0}}, // Burning Square sign: ES:common.pac #0
 {0x3DDD9992764F769Eull, 100, 118, 4, {0, 0, 0, 0}}, // L1: fac_menu_IT.img #5
 {0x3DDD9992764F769Eull, 101, 139, 1, {0, 0, 0, 0}}, // Circle: fac_menu_IT.img #5
 {0x3DDD9992764F769Eull, 123, 139, 0, {0, 0, 0, 0}}, // Cross: fac_menu_IT.img #5
 {0x3DDD9992764F769Eull, 132, 118, 5, {0, 0, 0, 0}}, // R1: fac_menu_IT.img #5
 {0x3DDD9992764F769Eull, 145, 139, 3, {0, 0, 0, 0}}, // Triangle: fac_menu_IT.img #5
 {0x3DDD9992764F769Eull, 165, 117, 2, {0, 0, 0, 0}}, // Square: fac_menu_IT.img #5
+{0x3E0D3615C87508E0ull, 0, 0, 16, {0, 0, 0, 0}}, // Burning Circle: FR:common.pac #0
+{0x3E0D3615C87508E0ull, 0, 64, 20, {0, 0, 0, 0}}, // Burning Circle sign: FR:common.pac #0
+{0x3E0D3615C87508E0ull, 34, 0, 15, {0, 0, 0, 0}}, // Burning Cross: FR:common.pac #0
+{0x3E0D3615C87508E0ull, 64, 64, 19, {0, 0, 0, 0}}, // Burning Cross sign: FR:common.pac #0
+{0x3E0D3615C87508E0ull, 68, 0, 18, {0, 0, 0, 0}}, // Burning Triangle: FR:common.pac #0
+{0x3E0D3615C87508E0ull, 102, 0, 17, {0, 0, 0, 0}}, // Burning Square: FR:common.pac #0
+{0x3E0D3615C87508E0ull, 128, 64, 22, {0, 0, 0, 0}}, // Burning Triangle sign: FR:common.pac #0
+{0x3E0D3615C87508E0ull, 192, 64, 21, {0, 0, 0, 0}}, // Burning Square sign: FR:common.pac #0
 {0x40E79A88F2A03DEEull, 0, 198, 6, {0, 0, 0, 0}}, // L2: battle_menu_fix_a_EN.img #4
 {0x40E79A88F2A03DEEull, 5, 65, 3, {27, 34, 49, 128}}, // Triangle: battle_menu_fix_a_EN.img #4
 {0x40E79A88F2A03DEEull, 32, 198, 4, {0, 0, 0, 0}}, // L1: battle_menu_fix_a_EN.img #4
@@ -93,6 +118,14 @@
 {0xA009A55F5E2CED16ull, 144, 37, 5, {0, 0, 0, 0}}, // R1: insect_vs_pw_EN.img #4
 {0xA119024E2F59D68Eull, 131, 8, 0, {27, 35, 50, 128}}, // Cross: fac_menu_ES.img #7
 {0xA5AA6AEF8DA81C02ull, 131, 8, 0, {27, 35, 50, 128}}, // Cross: fac_menu_IT.img #7
+{0xA68C8147D0EA49DBull, 0, 0, 16, {0, 0, 0, 0}}, // Burning Circle: IT:common.pac #0
+{0xA68C8147D0EA49DBull, 0, 64, 20, {0, 0, 0, 0}}, // Burning Circle sign: IT:common.pac #0
+{0xA68C8147D0EA49DBull, 34, 0, 15, {0, 0, 0, 0}}, // Burning Cross: IT:common.pac #0
+{0xA68C8147D0EA49DBull, 64, 64, 19, {0, 0, 0, 0}}, // Burning Cross sign: IT:common.pac #0
+{0xA68C8147D0EA49DBull, 68, 0, 18, {0, 0, 0, 0}}, // Burning Triangle: IT:common.pac #0
+{0xA68C8147D0EA49DBull, 102, 0, 17, {0, 0, 0, 0}}, // Burning Square: IT:common.pac #0
+{0xA68C8147D0EA49DBull, 128, 64, 22, {0, 0, 0, 0}}, // Burning Triangle sign: IT:common.pac #0
+{0xA68C8147D0EA49DBull, 192, 64, 21, {0, 0, 0, 0}}, // Burning Square sign: IT:common.pac #0
 {0xA8F8834343358334ull, 112, 37, 4, {0, 0, 0, 0}}, // L1: insect_vs_ES.img #4, tp_menu_load_ES.img #7, tp_menu_save_ES.img #1
 {0xA8F8834343358334ull, 144, 37, 5, {0, 0, 0, 0}}, // R1: insect_vs_ES.img #4, tp_menu_load_ES.img #7, tp_menu_save_ES.img #1
 {0xB1A8978B7A105276ull, 0, 0, 10, {0, 0, 0, 0}}, // L3 word: battle_menu_fix_b_EN.img #4
@@ -118,6 +151,14 @@
 {0xBAD97F18E00D1F23ull, 112, 37, 4, {0, 0, 0, 0}}, // L1: insect_vs_FR.img #4, tp_menu_load_FR.img #7, tp_menu_save_FR.img #1
 {0xBAD97F18E00D1F23ull, 144, 37, 5, {0, 0, 0, 0}}, // R1: insect_vs_FR.img #4, tp_menu_load_FR.img #7, tp_menu_save_FR.img #1
 {0xC4CB54B00771A01Bull, 158, 8, 0, {28, 35, 49, 128}}, // Cross: fac_menu_FR.img #7
+{0xCA737A8E4409D931ull, 0, 0, 16, {0, 0, 0, 0}}, // Burning Circle: common.pac #0
+{0xCA737A8E4409D931ull, 0, 64, 20, {0, 0, 0, 0}}, // Burning Circle sign: common.pac #0
+{0xCA737A8E4409D931ull, 34, 0, 15, {0, 0, 0, 0}}, // Burning Cross: common.pac #0
+{0xCA737A8E4409D931ull, 64, 64, 19, {0, 0, 0, 0}}, // Burning Cross sign: common.pac #0
+{0xCA737A8E4409D931ull, 68, 0, 18, {0, 0, 0, 0}}, // Burning Triangle: common.pac #0
+{0xCA737A8E4409D931ull, 102, 0, 17, {0, 0, 0, 0}}, // Burning Square: common.pac #0
+{0xCA737A8E4409D931ull, 128, 64, 22, {0, 0, 0, 0}}, // Burning Triangle sign: common.pac #0
+{0xCA737A8E4409D931ull, 192, 64, 21, {0, 0, 0, 0}}, // Burning Square sign: common.pac #0
 {0xCC23655E8B735539ull, 100, 118, 4, {0, 0, 0, 0}}, // L1: fac_menu_EN.img #5
 {0xCC23655E8B735539ull, 101, 139, 1, {0, 0, 0, 0}}, // Circle: fac_menu_EN.img #5
 {0xCC23655E8B735539ull, 123, 139, 0, {0, 0, 0, 0}}, // Cross: fac_menu_EN.img #5

@@ -763,7 +763,7 @@ void keyLetters(Canvas &canvas, const stbtt_fontinfo &info, const char *text, fl
 // colours of the game's plates, a grey body in a dark outline, its letters
 // white. A key the font has no glyph for is its blank key with the name in
 // the buttons' own letters. False if the keys' font cannot be read.
-bool key(Canvas &canvas, const stbtt_fontinfo &info, const Icon &icon, int width, int height)
+bool key(Canvas &canvas, const stbtt_fontinfo &info, const Icon &icon, int width, int height, bool toRight = false)
 {
     const stbtt_fontinfo *keys = keyFont();
     if (keys == nullptr)
@@ -771,7 +771,7 @@ bool key(Canvas &canvas, const stbtt_fontinfo &info, const Icon &icon, int width
         return false;
     }
     const KeyLabel &label = icon.label;
-    const Vec centre{float(width) * 0.5f, float(height) * 0.5f};
+    Vec centre{float(width) * 0.5f, float(height) * 0.5f};
     // The same size in a plate's cell and in a round button's.
     float side = float(art::kPlateHeight) * kKeySide;
     float scale = side / kKeyUnits;
@@ -794,6 +794,19 @@ bool key(Canvas &canvas, const stbtt_fontinfo &info, const Icon &icon, int width
         {
             side *= fit;
             scale *= fit;
+            glyph = keyGlyph(*keys, codepoint != 0 ? codepoint : 0xE0B3, scale, centre);
+            if (glyph.largest == nullptr)
+            {
+                return false;
+            }
+        }
+    }
+    if (toRight)
+    {
+        const float room = float(width) - 1.0f - (glyph.whole.hi.x + kKeyEdge);
+        if (room > 0.0f)
+        {
+            centre.x += room;
             glyph = keyGlyph(*keys, codepoint != 0 ? codepoint : 0xE0B3, scale, centre);
             if (glyph.largest == nullptr)
             {
@@ -835,22 +848,16 @@ int cellHeight(int ps)
     return isFace(ps) ? art::kFaceSize : art::kPlateHeight;
 }
 
-bool draw(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Look &look)
+namespace
 {
-    const stbtt_fontinfo *info = font();
-    if (info == nullptr || scale < 1u || scale > 8u)
-    {
-        return false;
-    }
-    if (icon.ps < 0 || icon.ps >= int(kButtons))
-    {
-        return false;
-    }
+
+// A button's cell (the text's: cellWidth by cellHeight texels) on a canvas.
+bool paintCell(Canvas &canvas, const stbtt_fontinfo *info, const Icon &icon, const Look &look)
+{
     const int ps = icon.ps;
-    Canvas canvas(cellWidth(ps) * int(scale), cellHeight(ps) * int(scale), float(scale));
     if (icon.glyph == Glyph::Key)
     {
-        if (!key(canvas, *info, icon, cellWidth(ps), cellHeight(ps)))
+        if (!key(canvas, *info, icon, cellWidth(ps), cellHeight(ps), look.keyToRight && !isFace(ps)))
         {
             return false;
         }
@@ -898,6 +905,68 @@ bool draw(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Lo
             plateLetters(canvas, *info, left ? 'L' : 'R', first ? '1' : '2', 11.2f, 20.8f, 9.6f, kPlateSlant,
                          art::kPlateWhite, art::kPlateEdge, look);
         }
+    }
+    return true;
+}
+
+} // namespace
+
+bool draw(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, const Look &look)
+{
+    const stbtt_fontinfo *info = font();
+    if (info == nullptr || scale < 1u || scale > 8u)
+    {
+        return false;
+    }
+    if (icon.ps < 0 || icon.ps >= int(kButtons))
+    {
+        return false;
+    }
+    const int ps = icon.ps;
+    Canvas canvas(cellWidth(ps) * int(scale), cellHeight(ps) * int(scale), float(scale));
+    if (!paintCell(canvas, info, icon, look))
+    {
+        return false;
+    }
+    canvas.write(rgba);
+    return true;
+}
+
+bool drawBurning(const Icon &icon, int side, bool sign, uint32_t scale, std::vector<uint8_t> &rgba)
+{
+    const stbtt_fontinfo *info = font();
+    if (info == nullptr || scale < 1u || scale > 8u || side < 1 || icon.ps < 0 || icon.ps > 3)
+    {
+        return false;
+    }
+    // A face button's cell, its texels as large as the box asks.
+    const int px = side * int(scale);
+    Canvas canvas(px, px, float(px) / float(art::kFaceSize));
+    const Look look{};
+    if (!sign)
+    {
+        if (!paintCell(canvas, info, icon, look))
+        {
+            return false;
+        }
+    }
+    else if (icon.glyph == Glyph::Key)
+    {
+        if (!key(canvas, *info, icon, art::kFaceSize, art::kFaceSize))
+        {
+            return false;
+        }
+    }
+    else if (const Glyph g = icon.glyph; g == Glyph::A || g == Glyph::B || g == Glyph::X || g == Glyph::Y)
+    {
+        const char c = g == Glyph::A ? 'A' : g == Glyph::B ? 'B' : g == Glyph::X ? 'X' : 'Y';
+        Outline o = letter(*info, c, 15.0f, 0.0f);
+        o.move({11.0f - (o.hi.x - o.lo.x) * 0.5f, 11.0f - (o.hi.y - o.lo.y) * 0.5f});
+        letters(canvas, {o}, art::faceColour(g), art::kLetterEdge, look);
+    }
+    else
+    {
+        return false;
     }
     canvas.write(rgba);
     return true;

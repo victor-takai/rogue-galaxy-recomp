@@ -37,6 +37,10 @@ struct Look
     float weight = 1.0f;
     // The dark edge around symbols and letters, in texels (the console's 1).
     float edge = 1.0f;
+    // A key narrower than a plate's cell at the cell's right end, a texel in,
+    // where the plate's own end is: in the text, what follows it ("R1 +")
+    // then sits as near as the console's. Centred otherwise.
+    bool keyToRight = false;
 };
 
 // The cell's size in texels: 22x22 for a face button, 32x20 for a plate.
@@ -62,6 +66,12 @@ bool drawLoading(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, c
 constexpr int kStickWidth = 36;
 constexpr int kStickHeight = 30;
 bool drawStick(bool pressed, uint32_t scale, std::vector<uint8_t> &rgba);
+
+// The Burning Strike's own buttons (chn/common.pac), `side` texels square:
+// a face button as the text's, larger (its row's, 34 texels), or with
+// `sign` what flies across the screen (64 texels): a controller's letter or
+// a key alone. False for the console's own sign, which stays the game's.
+bool drawBurning(const Icon &icon, int side, bool sign, uint32_t scale, std::vector<uint8_t> &rgba);
 // A keyboard's key (`icon.label`) in the middle of a box `width` by `height`
 // texels, as draw()'s; made smaller if the box is smaller than a key.
 bool drawKeyIn(const Icon &icon, int width, int height, uint32_t scale, std::vector<uint8_t> &rgba);

@@ -3,8 +3,9 @@
 ## Unreleased
 
 - Above 1x, the button icons in the game's text and in its menus (the
-  battle's suggestions, the pause screens) are drawn sharp instead of
-  enlarged as blocks: the PlayStation's and the Xbox's in the console's
+  battle's suggestions and Burning Strike, the pause screens) are drawn
+  sharp instead of enlarged as blocks: the PlayStation's and the Xbox's in
+  the console's
   design, the keyboard's and mouse's from Kenney's Input Prompts. A Steam
   Deck shows L1, R1, L2 and R2. With a keyboard, the battle's "L3 button"
   and the pause screens' "START button" show their keys.

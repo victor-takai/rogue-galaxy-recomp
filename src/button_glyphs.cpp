@@ -1022,6 +1022,12 @@ constexpr size_t kStickButtonWord = kButtons + 3u;
 constexpr size_t kStartWord = kButtons + 4u;
 constexpr size_t kStickUpWorded = kButtons + 5u;
 constexpr size_t kStickPressedWorded = kButtons + 6u;
+// The Burning Strike's own picture (chn/common.pac): its row's face buttons,
+// 34 texels square, then the signs that fly across the screen, 64 texels
+// square; each four in the text's order (Cross, Circle, Square, Triangle).
+constexpr size_t kBurningRow = kButtons + 7u;
+constexpr size_t kBurningSign = kButtons + 11u;
+constexpr size_t kPlaceKinds = kButtons + 15u;
 
 bool wordPlace(size_t button)
 {
@@ -1040,6 +1046,10 @@ void placeSize(size_t button, uint32_t &width, uint32_t &height)
     {
         width = 76u;
         height = 18u;
+    }
+    else if (button >= kBurningRow)
+    {
+        width = height = button >= kBurningSign ? 64u : 34u;
     }
     else if (button >= kStickUp)
     {
@@ -1060,7 +1070,8 @@ void placeSize(size_t button, uint32_t &width, uint32_t &height)
 struct Over
 {
     drawn::Icon icon;
-    uint32_t x, y;
+    // Signed: a piece may be a strip of the button's box, starting inside it.
+    int32_t x, y;
     uint8_t ground[4];
 };
 // Above 1x: the cells' pictures drawn on a thread of their own (a plate at
@@ -1140,12 +1151,76 @@ void drawButtonOver(const drawn::Icon &icon, uint32_t scale, uint32_t x, uint32_
     }
 }
 
+// The Burning Strike's buttons as drawn (drawn::drawBurning), kept: its
+// flying sign is drawn whole and then in slices of its trail, a new slice
+// each frame, and each needs the same drawing at once (lookupPlaces).
+std::mutex g_burningMutex;
+std::unordered_map<uint64_t, std::vector<uint8_t>> g_burning;
+
+uint64_t burningKey(const drawn::Icon &icon, uint32_t scale)
+{
+    uint64_t key = 0xCBF29CE484222325ull;
+    const auto mix = [&key](uint64_t part) { key = (key ^ part) * 0x100000001B3ull; };
+    mix(uint64_t(icon.ps));
+    mix(uint64_t(icon.glyph));
+    mix(uint64_t(icon.label.icon));
+    for (const char c : icon.label.text)
+    {
+        mix(uint64_t(uint8_t(c)));
+    }
+    mix(scale);
+    return key;
+}
+
+// The drawing of the place `icon` (ps kBurningRow and up) into `button`;
+// with `make` false only if it is kept already. False if there is none.
+bool burningArt(const drawn::Icon &icon, uint32_t scale, bool make, std::vector<uint8_t> &button)
+{
+    const size_t ps = size_t(icon.ps);
+    if (ps < kBurningRow || ps >= kPlaceKinds)
+    {
+        return false;
+    }
+    const uint64_t key = burningKey(icon, scale);
+    {
+        std::lock_guard lock(g_burningMutex);
+        if (const auto kept = g_burning.find(key); kept != g_burning.end())
+        {
+            button = kept->second;
+            return !button.empty();
+        }
+    }
+    if (!make)
+    {
+        return false;
+    }
+    drawn::Icon face = icon;
+    face.ps = int((ps - kBurningRow) % 4u);
+    uint32_t w = 0u, h = 0u;
+    placeSize(ps, w, h);
+    if (!drawn::drawBurning(face, int(w), ps >= kBurningSign, scale, button))
+    {
+        button.clear();
+    }
+    std::lock_guard lock(g_burningMutex);
+    // The eight of a device at a scale; far more is a session changing both.
+    if (g_burning.size() >= 64u)
+    {
+        g_burning.clear();
+    }
+    g_burning[key] = button;
+    return !button.empty();
+}
+
+drawn::Icon placeIcon(size_t ps);
+
 // A menu's picture's button drawn over `picture` (as drawButtonOver's). The
 // console's button goes first: every texel the game's own button covers
 // (its drawing, which is the console's shape) takes the colour behind it,
 // so a key, smaller than a circle or a plate, has none of it left around.
 // Then the button, laid over what is there (a bar, an arrow beside it).
-void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &picture, uint32_t pictureWidth)
+void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &picture, uint32_t pictureWidth,
+                   bool make = true)
 {
     const bool face = over.icon.ps < 4;
     const bool stick = over.icon.ps >= int(kStickUp);
@@ -1154,7 +1229,15 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
     std::vector<uint8_t> button, console;
     uint32_t w = 0u, h = 0u;
     placeSize(size_t(over.icon.ps), w, h);
-    if (stick)
+    if (const size_t ps = size_t(over.icon.ps); ps >= kBurningRow)
+    {
+        // The Burning Strike's: the console's is the whole box.
+        if (!burningArt(over.icon, scale, make, button))
+        {
+            return;
+        }
+    }
+    else if (stick)
     {
         // The analog stick and its words: the console's is the whole box.
         // What goes over it: the stick, a keyboard's key, or nothing.
@@ -1176,15 +1259,19 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
         }
         else if (ps == kStartWord)
         {
-            // In a square at the piece's right end.
+            // In a square at the piece's right end, a texel inside it: the
+            // key's dark edge at the piece's own edge is cut away on the
+            // screen (seen in play, 2026-12-09: Enter's key without it).
             std::vector<uint8_t> square;
-            if (drawn::drawKeyIn(over.icon, int(h), int(h), scale, square))
+            const uint32_t in = h - 2u;
+            if (drawn::drawKeyIn(over.icon, int(in), int(in), scale, square))
             {
-                const size_t side = size_t(h) * scale, row = size_t(w) * scale;
-                button.assign(row * side * 4u, 0u);
+                const size_t side = size_t(in) * scale, row = size_t(w) * scale, margin = scale;
+                button.assign(row * size_t(h) * scale * 4u, 0u);
                 for (size_t y = 0; y < side; ++y)
                 {
-                    std::memcpy(&button[(y * row + row - side) * 4u], &square[y * side * 4u], side * 4u);
+                    std::memcpy(&button[((y + margin) * row + row - side - margin) * 4u], &square[y * side * 4u],
+                                side * 4u);
                 }
                 drawn = true;
             }
@@ -1201,8 +1288,16 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
     }
     w *= scale;
     h *= scale;
-    const auto at = [&](uint32_t row, uint32_t column) {
-        return &picture[(size_t(over.y * scale + row) * pictureWidth + over.x * scale + column) * 4u];
+    // The texel of the picture under the button's (row, column), or null
+    // past the piece (a piece that cuts the button's box).
+    const int64_t pictureHeight = pictureWidth != 0u ? int64_t(picture.size() / 4u / pictureWidth) : 0;
+    const auto at = [&](uint32_t row, uint32_t column) -> uint8_t * {
+        const int64_t py = int64_t(over.y) * scale + row, px = int64_t(over.x) * scale + column;
+        if (py < 0 || px < 0 || py >= pictureHeight || px >= int64_t(pictureWidth))
+        {
+            return nullptr;
+        }
+        return &picture[(size_t(py) * pictureWidth + size_t(px)) * 4u];
     };
     for (uint32_t ty = 0; ty < h; ty += scale)
     {
@@ -1224,7 +1319,10 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
             {
                 for (uint32_t column = tx; column < tx + scale; ++column)
                 {
-                    std::memcpy(at(row, column), over.ground, 4u);
+                    if (uint8_t *to = at(row, column))
+                    {
+                        std::memcpy(to, over.ground, 4u);
+                    }
                 }
             }
         }
@@ -1235,6 +1333,10 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
         {
             const uint8_t *from = &button[(size_t(row) * w + column) * 4u];
             uint8_t *to = at(row, column);
+            if (to == nullptr)
+            {
+                continue;
+            }
             // Straight alpha, 0 to 255: the button over the texel.
             const uint32_t a = from[3];
             const uint32_t under = std::min<uint32_t>(to[3], 128u) * 255u / 128u;
@@ -1275,12 +1377,20 @@ void drawer()
             {
                 drawButtonOver(job.icon, job.scale, job.buttonX, job.buttonY, drawing.rgba, drawing.width);
             }
+            bool burning = false;
             for (const Over &over : job.overs)
             {
                 drawPlaceOver(over, job.scale, drawing.rgba, drawing.width);
+                burning = burning || size_t(over.icon.ps) >= kBurningRow;
+            }
+            // The Burning Strike's others too: ready when their turn comes.
+            for (size_t ps = kBurningRow; burning && ps < kPlaceKinds; ++ps)
+            {
+                std::vector<uint8_t> unused;
+                burningArt(placeIcon(ps), job.scale, true, unused);
             }
         }
-        else if (drawn::draw(job.icon, job.scale, cell))
+        else if (drawn::draw(job.icon, job.scale, cell, drawn::Look{.keyToRight = true}))
         {
             // The cell at the region's top-left (a region a texel wider or
             // taller than the cell has clear texels past it), its alpha the
@@ -1376,7 +1486,8 @@ int lookupDrawn(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_
     if (g_drawTrace)
     {
         std::fprintf(stderr, "[buttons] cell %zu asked, %ux%u at %u,%u, %ux: %s\n", cell, request.width,
-                     request.height, request.x, request.y, request.scale, known ? "drawn" : "colours not known");
+                     request.height, request.x, request.y, request.scale,
+                     known ? "drawn" : "colours not known");
     }
     if (!known)
     {
@@ -1444,7 +1555,8 @@ bool loadingIcon(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t
 // Factory, the Insectron, the shops, the save screens): each picture's
 // palette as the renderer names it, the button's top-left texel (a face
 // button's circle, or a plate), the button in the game's order (then the
-// battle's analog stick: kStickUp, kStickPressed), and the colour behind it. tools/buttons/find_places.py makes the list from the
+// battle's analog stick: kStickUp, kStickPressed), and the colour behind
+// it. tools/buttons/find_places.py makes the list from the
 // disc (the European languages' pictures too), in the palettes' order. A
 // picture is told by its palette alone: one put in its place by a mod with
 // the same colours and its buttons elsewhere would get them drawn here.
@@ -1463,6 +1575,13 @@ constexpr Place kPlaces[] = {
 // controller's or the key's when it has one of that shape, else the game's.
 drawn::Icon placeIcon(size_t ps)
 {
+    if (ps >= kBurningRow)
+    {
+        // The Burning Strike's: as the text's face button of its sign.
+        drawn::Icon icon = placeIcon((ps - kBurningRow) % 4u);
+        icon.ps = int(ps);
+        return icon;
+    }
     drawn::Icon icon;
     icon.ps = int(ps);
     if (ps >= kButtons)
@@ -1495,8 +1614,11 @@ drawn::Icon placeIcon(size_t ps)
     return icon;
 }
 
-// The buttons a piece of a menu's picture holds whole (the piece at (x, y)
-// of the picture with palette `clut`), their places in the piece.
+// The buttons a piece of a menu's picture holds (the piece at (x, y) of the
+// picture with palette `clut`), their places in the piece: a button whole,
+// or the piece a strip of one (the battle's second suggestion draws its L2
+// plate as three strips, 32x2, 32x14 and 32x3: seen in play, 2026-12-08),
+// which gets its part of the drawing.
 bool placesIn(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height, uint32_t scale,
               std::vector<Over> &overs)
 {
@@ -1517,9 +1639,19 @@ bool placesIn(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t he
         {
             continue;
         }
-        if (place->x >= x && place->y >= y && place->x + w <= x + width && place->y + h <= y + height)
+        // The Burning Strike's flying sign stays the game's for its own
+        // controller.
+        if (place->button >= kBurningSign && icon.glyph == Glyph::PlayStation)
         {
-            Over over{icon, place->x - x, place->y - y, {}};
+            continue;
+        }
+        const bool whole = place->x >= x && place->y >= y && place->x + w <= x + width && place->y + h <= y + height;
+        // A strip: inside the box, across its whole width or height.
+        const bool strip = !word && x >= place->x && y >= place->y && x + width <= place->x + w &&
+                           y + height <= place->y + h && (width == w || height == h);
+        if (whole || strip)
+        {
+            Over over{icon, int32_t(place->x) - int32_t(x), int32_t(place->y) - int32_t(y), {}};
             std::memcpy(over.ground, place->ground, 4u);
             overs.push_back(over);
         }
@@ -1573,6 +1705,29 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
         !placesIn(request.clut, request.x, request.y, request.width, request.height, request.scale, overs))
     {
         return dq8::gfx::kRegionNone;
+    }
+    // The Burning Strike's, their drawings kept: answered at once (a slice of
+    // the flying sign's trail is shown for a frame or two, and a drawing
+    // asked for then came after it had gone: the game's own sign flew by,
+    // seen in play 2026-12-09).
+    {
+        bool ready = true;
+        std::vector<uint8_t> unused;
+        for (const Over &over : overs)
+        {
+            ready = ready && size_t(over.icon.ps) >= kBurningRow && burningArt(over.icon, request.scale, false, unused);
+        }
+        if (ready)
+        {
+            width = request.width * request.scale;
+            height = request.height * request.scale;
+            rgba = enlarged(request.full, request.width, request.height, request.scale);
+            for (const Over &over : overs)
+            {
+                drawPlaceOver(over, request.scale, rgba, width, false);
+            }
+            return dq8::gfx::kRegionReady;
+        }
     }
     const size_t bytes = size_t(request.width) * request.height * 4u;
     uint64_t key = 0xCBF29CE484222325ull;
