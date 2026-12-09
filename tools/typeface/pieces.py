@@ -114,6 +114,11 @@ SETS = {
     # gaiji2.img (the buttons' picture, beside the fonts' pages), drawn 15x20.
     # The European text's own gaiji2.img has it in the same cell.
     "registered": SetSpec("meswin\\fontset_main_en.pak", "gaiji2.img", 0, 18, 236, 15, 15, 20, "®", ref="®"),
+    # In battle: the damage over the enemies and the party (orange, the
+    # party's tinted pink when drawn) and the suggestions' counter in its
+    # circle, large.
+    "battlebig": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, 0, 228, 24, 24, 28,
+                         "0123456789", italic=True),
 }
 
 
@@ -175,7 +180,8 @@ class PieceSet:
 # were straightened: no letter of theirs changed, and the fit moved),
 # "thin=N" its strokes N steps thinner than fitted (Word.thin),
 # "set=EM_X,EM_Y,SLANT" its size and lean held, each letter put on the
-# console's (Word.held),
+# console's (Word.held), "pens=NAME" with set=, the letters' places one from
+# the next those of strokes/letters_NAME.json (Word.pens),
 # "ring=X" its dark edge X of a cell pixel wide (Word.ring),
 # "shade=X" a shadowed word's dark edge at X of its full strength (Word.edge).
 WORDS = [
@@ -310,6 +316,21 @@ WORDS = [
     # outside the window), a shadow right of and under them.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("OPERATING", 8, 47, 144, 31, "shadow type=heroscn")]),
+    # The battle's words (2026-12-09). WARNING!!, ATTACK! and Abilities: faces
+    # of their own, the letters moved to the console's pixels
+    # (strokes/battle_font.py), each letter put on the console's at the size
+    # they were moved at (set=), at the weight they were drawn (grow=0); the
+    # rest provisional while measuring.
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
+        ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 pens=abilities set=15.4343,18.7119,0 shade=0.7"), ("No Damage", 24, 40, 66, 20, "shadow edge type=heroscn shade=0.7"),
+        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 shade=0.7"), ("STATUS", 63, 214, 56, 13, "shadow edge type=heros shade=0.7"),
+        ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 pens=warning set=25.5301,26.9342,0 shade=0.7")]),
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
+        ("Miss!", 92, 84, 72, 32, "i shadow edge type=heroscn shade=0.7")]),
+    ("chn\\common.pac", "common.img", 1, [
+        ("Hits!", 0, 0, 47, 22, "i shadow edge type=heroscn shade=0.7"), ("Damage", 0, 26, 70, 26, "i shadow edge type=heroscn shade=0.7")]),
+    ("chn\\common.pac", "common.img", 0, [
+        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=heroscn shade=0.7")]),
 ]
 
 
@@ -374,6 +395,12 @@ class Word:
     # 153 at 0.8) and the title's words change little (NEW GAME 180 at 1,
     # 151 at 0.8, 215 at 0.7).
     ring: float = 1.0
+    # With held (set=): the letters' places, one from the next, from a face's
+    # adapted letters (strokes/letters_NAME.json, adapt_word.py: each letter
+    # moved alone onto the console's pixels), not from the console word cut
+    # into its letters. ATTACK!'s A stands under its T's bar and the cut put
+    # them two pixels left (2026-12-09). None: cut.
+    pens: str | None = None
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -816,7 +843,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
                             "plate" in flags,
                             float(named.get("shade", 1.0)) if edged else 0.0,
-                            float(named.get("ring", 1.0))))
+                            float(named.get("ring", 1.0)), named.get("pens")))
     return out
 
 

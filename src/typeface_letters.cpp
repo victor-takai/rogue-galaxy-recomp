@@ -77,6 +77,14 @@ extern const unsigned char rg_typeface_rogue_letters_column_regular[];
 extern const size_t rg_typeface_rogue_letters_column_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_main_menu_regular[];
 extern const size_t rg_typeface_rogue_letters_main_menu_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_warning_regular[];
+extern const size_t rg_typeface_rogue_letters_warning_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_attack_regular[];
+extern const size_t rg_typeface_rogue_letters_attack_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_abilities_regular[];
+extern const size_t rg_typeface_rogue_letters_abilities_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
+extern const size_t rg_typeface_rogue_letters_big_digits_regular_size;
 
 namespace rg::typeface
 {
@@ -396,6 +404,15 @@ Typeface g_typefaces[] = {
     // Condensed Bold with their 24 letters redrawn after the console's, which
     // are heavier (tools/typeface/strokes/mainmenu_font.py).
     {"RogueLettersMainMenu-Regular.otf", rg_typeface_rogue_letters_main_menu_regular, &rg_typeface_rogue_letters_main_menu_regular_size},
+    // The battle's "WARNING!!", "ATTACK!" and "Abilities": Rogue Letters Main
+    // Menu (the first two) and TeX Gyre Heros Bold with the word's letters
+    // moved to the console's pixels (tools/typeface/strokes/battle_font.py).
+    {"RogueLettersWarning-Regular.otf", rg_typeface_rogue_letters_warning_regular, &rg_typeface_rogue_letters_warning_regular_size},
+    {"RogueLettersAttack-Regular.otf", rg_typeface_rogue_letters_attack_regular, &rg_typeface_rogue_letters_attack_regular_size},
+    {"RogueLettersAbilities-Regular.otf", rg_typeface_rogue_letters_abilities_regular, &rg_typeface_rogue_letters_abilities_regular_size},
+    // The battle's large orange digits (the suggestions' counter, the
+    // damage): TeX Gyre Heros Bold's, the 2 moved to the console's.
+    {"RogueLettersBigDigits-Regular.otf", rg_typeface_rogue_letters_big_digits_regular, &rg_typeface_rogue_letters_big_digits_regular_size},
     // Arial Black, where the system has it (kSystemWords): the main menu's
     // and the transporter's words, which the console set in it, squeezed.
     {"ariblk.ttf", nullptr, nullptr, false, true},
@@ -916,6 +933,9 @@ enum class Version : uint8_t
 // from top to bottom). The tallest piece: the Revelation Flow's title is
 // drawn with its frame's wood, 46 rows.
 constexpr uint32_t kPieceRows = 64u;
+// How much darker the big battle digits' core is along its lower edges (the
+// console's, its last row there: about half as light, draw()).
+constexpr float kDigitShade = 0.5f;
 // A word is redrawn in a piece up to this tall, but on art (the title's).
 constexpr uint32_t kWordRows = 32u;
 struct PieceColours
@@ -2278,6 +2298,28 @@ Picture draw(const Job &job)
         }
     }
     const float strength = shadowed ? 1.0f : job.colours.edgeAlpha / 128.0f;
+    // The big battle digits (the suggestions' counter, the damage) are
+    // shaded on the console: the core's last row above each lower edge about
+    // half as light as the row above it (its 3: 89 under 188 at the foot, 75
+    // under 154 below the middle bar, 58 under 118 below the top bar), and
+    // the dark edge two texels wide down and right, one up and left (the
+    // user, 2026-12-09: "faltando o sombreado"). Here the core darkens by
+    // how much of it is clear a cell pixel below, and the edge is copied a
+    // cell pixel down and right under itself.
+    const bool shaded = !job.word && job.font == &kBattlebigFont;
+    const int step = int(job.scale);
+    if (shaded)
+    {
+        const std::vector<float> ringed = edgeCover;
+        for (int y = step; y < oh; ++y)
+        {
+            for (int x = step; x < ow; ++x)
+            {
+                float &e = edgeCover[size_t(y) * ow + x];
+                e = std::max(e, ringed[size_t(y - step) * ow + x - step]);
+            }
+        }
+    }
     for (int y = 0; y < oh; ++y)
     {
         const float at = std::clamp((float(y) + 0.5f) / float(job.scale) - 0.5f, 0.0f, float(outH - 1u));
@@ -2300,11 +2342,17 @@ Picture draw(const Job &job)
             }
             uint8_t *out = &picture.rgba[i * 4u];
             const float share = edgeShare.empty() ? 1.0f : edgeShare[i];
+            float lit = 1.0f;
+            if (shaded && c > 0.0f)
+            {
+                const float below = y + step < oh ? std::min(1.0f, cover[i + size_t(step) * ow] / 255.0f) : 0.0f;
+                lit = 1.0f - kDigitShade * std::max(0.0f, c - below) / c;
+            }
             for (int k = 0; k < 3; ++k)
             {
                 const float dark =
                     float(job.colours.edge[k]) * share + float(job.colours.shadow[k]) * (1.0f - share);
-                out[k] = static_cast<uint8_t>(std::min(255.0f, (core[k] * c + dark * e) / a + 0.5f));
+                out[k] = static_cast<uint8_t>(std::min(255.0f, (core[k] * lit * c + dark * e) / a + 0.5f));
             }
             out[3] = static_cast<uint8_t>(std::min(128.0f, a * 128.0f + 0.5f));
         }
@@ -3715,6 +3763,43 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
             if (y != lightest)
             {
                 std::memcpy(colours.rows[y], colours.rows[lightest], 3u);
+            }
+        }
+    }
+    if (coloured && kPieceFonts[piece->set] == &kBattlebigFont)
+    {
+        // The big battle digits (the suggestions' counter): under the
+        // console's core are its dark edge and a grey shadow, three rows
+        // lighter than the edge, read as core rows; the digit drawn a texel
+        // lower than the console's core took their grey at its foot (the
+        // user, 2026-12-09: "uma sombra aparecendo na parte de baixo de
+        // alguns numeros"), and the 2 at its top. Past a sharp fall at
+        // either end (a row under 0.6 of the lift above the edge of the row
+        // inside it), the rows take the row inside's colour.
+        const auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
+        const float edge = light(colours.edge);
+        const auto lift = [&](uint32_t y) { return light(colours.rows[y]) - edge; };
+        const uint32_t rows = std::min<uint32_t>(request.height, kPieceRows);
+        for (uint32_t y = rows / 2u + 1u; y < rows; ++y)
+        {
+            if (lift(y) < 0.6f * lift(y - 1u))
+            {
+                for (uint32_t below = y; below < kPieceRows; ++below)
+                {
+                    std::memcpy(colours.rows[below], colours.rows[y - 1u], 3u);
+                }
+                break;
+            }
+        }
+        for (uint32_t y = rows / 2u; y-- > 0u;)
+        {
+            if (lift(y) < 0.6f * lift(y + 1u))
+            {
+                for (uint32_t above = 0u; above <= y; ++above)
+                {
+                    std::memcpy(colours.rows[above], colours.rows[y + 1u], 3u);
+                }
+                break;
             }
         }
     }

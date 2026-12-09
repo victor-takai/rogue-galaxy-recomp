@@ -81,6 +81,12 @@ def main():
                     help="the base font's units the word's ink box is tall: Story's S and its y's leg")
     ap.add_argument("--top", type=float, default=690, help="the base font's units from the baseline to the box's top")
     ap.add_argument("--wide", type=float, default=1.15, help="the start's width, of the height's")
+    # The battle's WARNING!! and ATTACK! (2026-12-09): spaced wider or
+    # narrower than the typeface's advances, their letters started from
+    # those advances slid onto their neighbours' pixels (WARNING!!'s I
+    # onto an N).
+    ap.add_argument("--lefts", help="each letter's first column of ink in the console's cell, by commas: "
+                                    "where the letters start, in place of the typeface's advances")
     a = ap.parse_args()
     if a.word != WORD and (a.base == ap.get_default("base") or a.out == ap.get_default("out")):
         ap.error("--word %s: give --base (its typeface) and --out (its letters' file); the defaults are Story's" % a.word)
@@ -106,6 +112,13 @@ def main():
     dy = torch.tensor(0.0, requires_grad=True)  # font units up
     slant = torch.tensor(0.0 if a.upright else 0.2, requires_grad=not a.upright)
     tx = torch.tensor(pens + x0 + 1.0, requires_grad=True)
+    if a.lefts:
+        lefts = [float(v) for v in a.lefts.split(",")]
+        if len(lefts) != len(WORD):
+            ap.error(f"--lefts: {len(lefts)} columns for the {len(WORD)} letters of {WORD!r}")
+        # A letter's pen is left of its ink by its outline's left side.
+        tx = torch.tensor([left - min(x for x, _ in letters[c].coords) * ras.sx for left, c in zip(lefts, WORD)],
+                          requires_grad=True)
 
     def placed(points, lk, dy, slant):
         k = torch.exp(lk)
