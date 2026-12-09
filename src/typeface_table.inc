@@ -1390,19 +1390,19 @@ constexpr TypefaceFont kWord45Font{"Zegram", 71, 16, "RogueLettersParty-Regular.
 
 // word 'Kisala' (menu_pt_b_EN.img#2, error 0.20)
 constexpr WordGlyph kWord46Glyphs[] = {{12, 0.000f}, {36, 11.818f}, {46, 16.986f}, {28, 26.482f}, {39, 37.195f}, {28, 47.240f}};
-constexpr TypefaceFont kWord46Font{"Kisala", 58, 16, "RogueLettersParty-Regular.ttf", 15.4000f, 19.9000f, 14.7455f, 1, 0.7847f, 1.0140f, 0.2950f, nullptr, 0};
+constexpr TypefaceFont kWord46Font{"Kisala", 58, 16, "RogueLettersParty-Regular.ttf", 15.4000f, 19.9000f, 14.8705f, 1, 0.7847f, 1.0140f, 0.2950f, nullptr, 0};
 
-// word 'Hooded Man' (menu_pt_b_EN.img#2, error 0.30)
-constexpr WordGlyph kWord47Glyphs[] = {{9, 0.000f}, {42, 8.502f}, {42, 15.706f}, {31, 22.909f}, {32, 29.659f}, {31, 35.954f}, {14, 46.078f}, {28, 55.748f}, {41, 62.563f}};
-constexpr TypefaceFont kWord47Font{"Hooded Man", 74, 17, "RogueLettersParty-Regular.ttf", 10.1891f, 19.2472f, 15.6205f, 3, 0.5192f, 0.9808f, 0.1906f, nullptr, 0};
+// word 'Hooded Man' (menu_pt_b_EN.img#2, error 0.20)
+constexpr WordGlyph kWord47Glyphs[] = {{9, 0.000f}, {42, 8.674f}, {42, 16.486f}, {31, 24.203f}, {32, 31.051f}, {31, 37.649f}, {14, 45.929f}, {28, 56.018f}, {41, 63.522f}};
+constexpr TypefaceFont kWord47Font{"Hooded Man", 74, 17, "RogueLettersParty-Regular.ttf", 9.6000f, 19.9000f, 15.8705f, 1, 0.4892f, 1.0140f, 0.2950f, nullptr, 0};
 
 // word 'Steve' (menu_pt_b_EN.img#2, error 0.16)
 constexpr WordGlyph kWord48Glyphs[] = {{20, 0.000f}, {47, 11.847f}, {32, 21.873f}, {49, 32.052f}, {32, 42.373f}};
 constexpr TypefaceFont kWord48Font{"Steve", 55, 16, "RogueLettersParty-Regular.ttf", 15.4000f, 19.9000f, 14.7500f, 1, 0.7847f, 1.0140f, 0.2950f, nullptr, 0};
 
-// word 'Hooded Man' (menu_pt_b_EN.img#2, error 0.30)
-constexpr WordGlyph kWord49Glyphs[] = {{9, 0.000f}, {42, 8.502f}, {42, 15.706f}, {31, 22.909f}, {32, 29.659f}, {31, 35.954f}, {14, 46.078f}, {28, 55.748f}, {41, 62.563f}};
-constexpr TypefaceFont kWord49Font{"Hooded Man", 74, 17, "RogueLettersParty-Regular.ttf", 10.1891f, 19.2472f, 15.6205f, 3, 0.5192f, 0.9808f, 0.1906f, nullptr, 0};
+// word 'Hooded Man' (menu_pt_b_EN.img#2, error 0.20)
+constexpr WordGlyph kWord49Glyphs[] = {{9, 0.000f}, {42, 8.674f}, {42, 16.486f}, {31, 24.203f}, {32, 31.051f}, {31, 37.649f}, {14, 45.929f}, {28, 56.018f}, {41, 63.522f}};
+constexpr TypefaceFont kWord49Font{"Hooded Man", 74, 17, "RogueLettersParty-Regular.ttf", 9.6000f, 19.9000f, 15.8705f, 1, 0.4892f, 1.0140f, 0.2950f, nullptr, 0};
 
 // word "'s Weapons" (menu_pt_b_EN.img#2, error 0.19)
 constexpr WordGlyph kWord50Glyphs[] = {{95, 0.000f}, {99, 3.357f}, {114, 15.241f}, {51, 28.668f}, {29, 36.561f}, {85, 44.453f}, {82, 53.162f}, {78, 61.872f}, {99, 70.581f}};
@@ -12277,9 +12277,9 @@ constexpr PieceWord kWords[] = {
     {0x6A3A505C67D05743ull, 0x27102BD2D7A14B82ull, 1, 37, 56, 16, 1, 55, 15, -0.250f, &kWord44Font, kWord44Glyphs, std::size(kWord44Glyphs)}, // Simon
     {0x6A3A505C67D05743ull, 0xE0CD203D5EEF1169ull, 77, 37, 71, 16, 1, 70, 15, 0.250f, &kWord45Font, kWord45Glyphs, std::size(kWord45Glyphs)}, // Zegram
     {0x6A3A505C67D05743ull, 0xEC415A49AF9A6D34ull, 1, 55, 58, 16, 1, 57, 15, 0.375f, &kWord46Font, kWord46Glyphs, std::size(kWord46Glyphs)}, // Kisala
-    {0x6A3A505C67D05743ull, 0xC465574C99C4D0FFull, 77, 54, 74, 17, 1, 73, 16, 0.125f, &kWord47Font, kWord47Glyphs, std::size(kWord47Glyphs)}, // Hooded Man
+    {0x6A3A505C67D05743ull, 0xC465574C99C4D0FFull, 77, 54, 74, 17, 1, 73, 16, 0.000f, &kWord47Font, kWord47Glyphs, std::size(kWord47Glyphs)}, // Hooded Man
     {0x6A3A505C67D05743ull, 0xE9F1A12341668C90ull, 1, 73, 55, 16, 1, 54, 15, 0.375f, &kWord48Font, kWord48Glyphs, std::size(kWord48Glyphs)}, // Steve
-    {0x6A3A505C67D05743ull, 0x7A56ADE54AD04711ull, 77, 72, 74, 17, 1, 73, 16, 0.125f, &kWord49Font, kWord49Glyphs, std::size(kWord49Glyphs)}, // Hooded Man
+    {0x6A3A505C67D05743ull, 0x7A56ADE54AD04711ull, 77, 72, 74, 17, 1, 73, 16, 0.000f, &kWord49Font, kWord49Glyphs, std::size(kWord49Glyphs)}, // Hooded Man
     {0x6A3A505C67D05743ull, 0x08DB5E08E3FEF111ull, 1, 91, 79, 16, 1, 78, 15, -0.250f, &kWord50Font, kWord50Glyphs, std::size(kWord50Glyphs)}, // 's Weapons
     {0x6A3A505C67D05743ull, 0xC53717DEE901EB3Eull, 2, 109, 11, 14, 1, 10, 13, 0.000f, &kWord51Font, kWord51Glyphs, std::size(kWord51Glyphs)}, // M
     {0x6A3A505C67D05743ull, 0x97F7AF62E8C89D58ull, 16, 109, 10, 14, 1, 9, 13, 0.125f, &kWord52Font, kWord52Glyphs, std::size(kWord52Glyphs)}, // S

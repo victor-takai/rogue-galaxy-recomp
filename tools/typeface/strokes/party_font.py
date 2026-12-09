@@ -12,7 +12,8 @@ by two weights, 0.69 and 0.70: ten rounds of letters redrawn by hand over
 Andika Bold never met the console's, the user, 2026-12-02). Its capitals
 with lighter level strokes and heavier upright ones, as the console's
 (THIN, WIDE); five letters kept from the font before it (K, and the small
-k, r, a and m: Andika Bold's K, k and r, the a and m drawn here); the small
+k, r, a and m: Andika Bold's K, k and r, the a and m drawn here), and the
+capital M that small m at the capitals' height; the small
 capitals (the lower-case letters' places: a name is
 written "Jaster") its capitals at 12/14 of their size, as the console's
 are; the J with a bar over its stem (BAR). Only the letters kept, renamed.
@@ -307,6 +308,14 @@ def p_rounded(path, share):
     return out
 
 
+def to_height(path, high):
+    """A path stretched or squeezed up and down to stand from the baseline
+    to `high`."""
+    _, y0, _, y1 = path.bounds
+    tall = high / (y1 - y0)
+    return path.transform(1, 0, 0, tall, 0, -y0 * tall)
+
+
 def polygons(contours):
     path = pathops.Path()
     for contour in contours:
@@ -398,21 +407,43 @@ def main():
             cmap[ord("r")]: (path_of(theirs, "r.sc"), andika["hmtx"]["r.sc"][0], small),
             cmap[ord("a")]: (polygons(SMALL_A), 1380, small),
             cmap[ord("m")]: (polygons(SMALL_M), 1720, small)}
+    made = {}
     for name, (path, advance, scale) in kept.items():
         path.simplify(fix_winding=True, keep_starting_points=False)
         wider, more = (A_WIDER, A_HEAVIER) if name == cmap[ord("a")] else (KEPT_WIDER, KEPT_HEAVIER)
         path = points_moved(path.transform(scale, 0, 0, scale, 0, 0), (wider + more) * cap, more * cap)
         if name == cmap[ord("r")]:
             path = points_moved(path, -R_HOLLOW * cap, -R_HOLLOW * cap, hollows=True)
+        if name != cmap[ord("a")]:
+            # As tall as the letters beside it, its foot on the baseline:
+            # made heavier all round, it reached 6 past their height above
+            # and below, a pixel at 4x (the M's first, "o M não tá alto
+            # demais?", then the K's, k's, r's and m's, the user,
+            # 2026-12-09). The small A, 3 past, is left as it was.
+            path = to_height(path, cap if name == cmap[ord("K")] else low)
+        made[name] = (path, advance * scale)
         glyf[name] = drawn(path)
         glyf[name].recalcBounds(glyf)
         hmtx[name] = (round(advance * scale), glyf[name].xMin)
+    # The capital M: the small one at the capitals' size, its V down near
+    # the foot as the console's capital's is ("o M do Hooded Man não é o
+    # mesmo M do Simon", then "o meio do M tá diferente", the user,
+    # 2026-12-09: Archivo Black's M, its V ending half way up, beside the
+    # small M drawn here). The same letter at two sizes, as the S's, as tall
+    # as the other capitals.
+    path, advance = made[cmap[ord("m")]]
+    path = to_height(path.transform(1 / SMALL, 0, 0, 1 / SMALL, 0, 0), cap)
+    upper = cmap[ord("M")]
+    glyf[upper] = drawn(path)
+    glyf[upper].recalcBounds(glyf)
+    hmtx[upper] = (round(advance / SMALL), glyf[upper].xMin)
     for table in ("fpgm", "prep", "cvt ", "hdmx", "VDMX", "LTSH", "DSIG", "gasp", "kern", "GPOS", "GSUB", "GDEF"):
         if table in font:
             del font[table]
     what = ("The members' names of Rogue Galaxy Recompiled's menus: Archivo Black's capitals, its small capitals "
             "those capitals smaller, its J under a bar, after the PlayStation 2 game's; its K and its small K and R "
-            "are Andika Bold's, Copyright (c) 2004-2022 SIL International, under the same licence. The original: "
+            "are Andika Bold's, Copyright (c) 2004-2022 SIL International, under the same licence; its small A and "
+            "M, and its capital M, are drawn after the game's. The original: "
             "Archivo Black, github.com/Omnibus-Type/ArchivoBlack")
     text = {1: FAMILY, 2: "Regular", 3: PS_NAME, 4: FAMILY, 6: PS_NAME, 16: FAMILY, 17: "Regular"}
     for record in font["name"].names:
