@@ -267,6 +267,7 @@ keeps Wayland, without the overlay.
 | `tools/vu1/` | Study of the VU1 programs: disassembler, census, captures, and the oracle the native ones are checked against ([VU1-NATIVE.md](VU1-NATIVE.md)) |
 | `tools/native-check.sh` | The native pipeline's pass criteria, read from a run's log ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)) |
 | `tools/assets/` | `hd6.py`: lists and extracts the files of a `DATA*.DAT` archive through its `.HD6` index; `scan_mds.py` and `scan_nodes.py`: scans of the archives' MDS data |
+| `tools/buttons/` | `find_places.py` finds the buttons in the menus' pictures on the disc and writes `src/button_places.inc` (palettes and places, no art; it needs numpy, and `disc/EU` for the European languages' pictures); run it again only if the list must change. `fit_stick.py` measures the battle's analog stick on the disc's picture and writes `src/button_stick.inc` (shapes and tones as numbers, no art) |
 | `tools/typeface/` | Fits the typefaces to the console's glyphs and writes `src/typeface_table.inc` ([its README](../tools/typeface/README.md)) |
 | `tools/texture_pack/` | Making the larger 2D art from what `debug\RogueGalaxy-collect.bat` collected (`make-pack.bat`), and checks of the game's zip and DDS readers ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)) |
 | `tools/release/` | `source_zip.py`: the release's source archive, with the submodules; `release_notes.py VERSION`: the release page's text, from that version's section of the CHANGELOG |

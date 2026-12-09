@@ -267,7 +267,9 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("button", 144, 142, 42, 16, "type=roguemenu grow=1"), ("START", 144, 158, 38, 17, "type=heros"),
         # A scene's pause screen: ":Skip", set as ":Continue" is.
-        (":Skip", 196, 20, 37, 18, "type=roguemenu set=12.0,17.7,0")]),
+        (":Skip", 196, 20, 37, 18, "type=roguemenu set=12.0,17.7,0"),
+        # The battle's "SKIP: L3 button", beside the analog stick's drawing.
+        ("L3", 0, 0, 17, 16, "type=heros")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
     # in capitals of their own design (Rogue Letters Title, strokes/).
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
