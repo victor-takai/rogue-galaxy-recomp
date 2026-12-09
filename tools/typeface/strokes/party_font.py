@@ -308,6 +308,14 @@ def p_rounded(path, share):
     return out
 
 
+def to_height(path, high):
+    """A path stretched or squeezed up and down to stand from the baseline
+    to `high`."""
+    _, y0, _, y1 = path.bounds
+    tall = high / (y1 - y0)
+    return path.transform(1, 0, 0, tall, 0, -y0 * tall)
+
+
 def polygons(contours):
     path = pathops.Path()
     for contour in contours:
@@ -406,6 +414,13 @@ def main():
         path = points_moved(path.transform(scale, 0, 0, scale, 0, 0), (wider + more) * cap, more * cap)
         if name == cmap[ord("r")]:
             path = points_moved(path, -R_HOLLOW * cap, -R_HOLLOW * cap, hollows=True)
+        if name != cmap[ord("a")]:
+            # As tall as the letters beside it, its foot on the baseline:
+            # made heavier all round, it reached 6 past their height above
+            # and below, a pixel at 4x (the M's first, "o M não tá alto
+            # demais?", then the K's, k's, r's and m's, the user,
+            # 2026-12-09). The small A, 3 past, is left as it was.
+            path = to_height(path, cap if name == cmap[ord("K")] else low)
         made[name] = (path, advance * scale)
         glyf[name] = drawn(path)
         glyf[name].recalcBounds(glyf)
@@ -414,16 +429,10 @@ def main():
     # the foot as the console's capital's is ("o M do Hooded Man não é o
     # mesmo M do Simon", then "o meio do M tá diferente", the user,
     # 2026-12-09: Archivo Black's M, its V ending half way up, beside the
-    # small M drawn here). The same letter at two sizes, as the S's.
-    # As tall as the other capitals, its foot on the baseline: the small m,
-    # made heavier all round (KEPT_HEAVIER), reaches past its height, and
-    # so 701 high, 6 under the baseline, it stood out ("o M não tá alto
-    # demais?", the user, 2026-12-09).
+    # small M drawn here). The same letter at two sizes, as the S's, as tall
+    # as the other capitals.
     path, advance = made[cmap[ord("m")]]
-    path = path.transform(1 / SMALL, 0, 0, 1 / SMALL, 0, 0)
-    _, y0, _, y1 = path.bounds
-    tall = cap / (y1 - y0)
-    path = path.transform(1, 0, 0, tall, 0, -y0 * tall)
+    path = to_height(path.transform(1 / SMALL, 0, 0, 1 / SMALL, 0, 0), cap)
     upper = cmap[ord("M")]
     glyf[upper] = drawn(path)
     glyf[upper].recalcBounds(glyf)
@@ -433,7 +442,8 @@ def main():
             del font[table]
     what = ("The members' names of Rogue Galaxy Recompiled's menus: Archivo Black's capitals, its small capitals "
             "those capitals smaller, its J under a bar, after the PlayStation 2 game's; its K and its small K and R "
-            "are Andika Bold's, Copyright (c) 2004-2022 SIL International, under the same licence. The original: "
+            "are Andika Bold's, Copyright (c) 2004-2022 SIL International, under the same licence; its small A and "
+            "M, and its capital M, are drawn after the game's. The original: "
             "Archivo Black, github.com/Omnibus-Type/ArchivoBlack")
     text = {1: FAMILY, 2: "Regular", 3: PS_NAME, 4: FAMILY, 6: PS_NAME, 16: FAMILY, 17: "Regular"}
     for record in font["name"].names:

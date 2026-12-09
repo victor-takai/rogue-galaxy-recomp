@@ -267,7 +267,8 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
 # (pieces.Word.held), in cell pixels: room for the dark edge between them (0.6 still read as
 # touching: the T, the I and the L of the names; 0.7 still close, "as letras
 # nao estão muito proximas?", the user, 2026-12-02; the names' letters were
-# made narrower with it, set=15.4, so a name stays as wide as the console's).
+# made narrower with it, set=15.4, so a name stays as wide as the console's;
+# Hooded Man, nine letters on a plate as wide, at 9.6: pieces.Word.held).
 HELD_CLEAR = 1.1
 
 

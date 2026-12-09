@@ -1390,7 +1390,7 @@ constexpr TypefaceFont kWord45Font{"Zegram", 71, 16, "RogueLettersParty-Regular.
 
 // word 'Kisala' (menu_pt_b_EN.img#2, error 0.20)
 constexpr WordGlyph kWord46Glyphs[] = {{12, 0.000f}, {36, 11.818f}, {46, 16.986f}, {28, 26.482f}, {39, 37.195f}, {28, 47.240f}};
-constexpr TypefaceFont kWord46Font{"Kisala", 58, 16, "RogueLettersParty-Regular.ttf", 15.4000f, 19.9000f, 14.7455f, 1, 0.7847f, 1.0140f, 0.2950f, nullptr, 0};
+constexpr TypefaceFont kWord46Font{"Kisala", 58, 16, "RogueLettersParty-Regular.ttf", 15.4000f, 19.9000f, 14.8705f, 1, 0.7847f, 1.0140f, 0.2950f, nullptr, 0};
 
 // word 'Hooded Man' (menu_pt_b_EN.img#2, error 0.20)
 constexpr WordGlyph kWord47Glyphs[] = {{9, 0.000f}, {42, 8.674f}, {42, 16.486f}, {31, 24.203f}, {32, 31.051f}, {31, 37.649f}, {14, 45.929f}, {28, 56.018f}, {41, 63.522f}};
