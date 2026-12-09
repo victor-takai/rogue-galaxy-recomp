@@ -211,8 +211,8 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
         ("Jaster", 0, 0, 64, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Lilika", 76, 0, 56, 18, "i type=party grow=1 set=15.4,19.9,0.295"),
         ("Deego", 0, 18, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Jupis", 76, 18, 53, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Simon", 0, 36, 58, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Zegram", 76, 36, 73, 18, "i type=party grow=1 set=15.4,19.9,0.295"),
-        ("Kisala", 0, 54, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 53, 75, 19, "i type=party"),
-        ("Steve", 0, 72, 57, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "i type=party"),
+        ("Kisala", 0, 54, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 53, 75, 19, "i type=party grow=1 set=9.6,19.9,0.295"),
+        ("Steve", 0, 72, 57, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "i type=party grow=1 set=9.6,19.9,0.295"),
         ("'s Weapons", 0, 90, 81, 18, "i type=heros"),
         # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece. Their size and the dash's are
         # held (set=, place=) below the freest fit's: beside the console's on the same screen the fitted letters stood
@@ -354,7 +354,13 @@ class Word:
     # em down, slant), as the table has them; each letter is then put on the
     # console's (the word leant back upright and cut into its letters). The members' names: each fitted
     # alone, one name's S came out narrower, heavier and more upright than
-    # another's (the user, 2026-12-02). None: fitted.
+    # another's (the user, 2026-12-02). Hooded Man, nine letters and a space
+    # on a plate as wide as the others' (the console squeezes it too), keeps
+    # their height, lean and growth step (grow=1), narrower: 9.6, the
+    # nearest the console's of the widths tried (8.7 to 12.6), its strokes
+    # narrower with it. Fitted free, it came out bolder and
+    # more upright than the other names (picked by the user from the game's
+    # drawing, 2026-12-09). None: fitted.
     held: tuple | None = None
     plate: bool = False  # printed on a plate of its own colour (as a button, told by lightness: plate_kind)
     # A shadowed word's dark edge as well (the Battle Recorder's list words:

@@ -12,7 +12,8 @@ by two weights, 0.69 and 0.70: ten rounds of letters redrawn by hand over
 Andika Bold never met the console's, the user, 2026-12-02). Its capitals
 with lighter level strokes and heavier upright ones, as the console's
 (THIN, WIDE); five letters kept from the font before it (K, and the small
-k, r, a and m: Andika Bold's K, k and r, the a and m drawn here); the small
+k, r, a and m: Andika Bold's K, k and r, the a and m drawn here), and the
+capital M that small m at the capitals' height; the small
 capitals (the lower-case letters' places: a name is
 written "Jaster") its capitals at 12/14 of their size, as the console's
 are; the J with a bar over its stem (BAR). Only the letters kept, renamed.
@@ -398,15 +399,35 @@ def main():
             cmap[ord("r")]: (path_of(theirs, "r.sc"), andika["hmtx"]["r.sc"][0], small),
             cmap[ord("a")]: (polygons(SMALL_A), 1380, small),
             cmap[ord("m")]: (polygons(SMALL_M), 1720, small)}
+    made = {}
     for name, (path, advance, scale) in kept.items():
         path.simplify(fix_winding=True, keep_starting_points=False)
         wider, more = (A_WIDER, A_HEAVIER) if name == cmap[ord("a")] else (KEPT_WIDER, KEPT_HEAVIER)
         path = points_moved(path.transform(scale, 0, 0, scale, 0, 0), (wider + more) * cap, more * cap)
         if name == cmap[ord("r")]:
             path = points_moved(path, -R_HOLLOW * cap, -R_HOLLOW * cap, hollows=True)
+        made[name] = (path, advance * scale)
         glyf[name] = drawn(path)
         glyf[name].recalcBounds(glyf)
         hmtx[name] = (round(advance * scale), glyf[name].xMin)
+    # The capital M: the small one at the capitals' size, its V down near
+    # the foot as the console's capital's is ("o M do Hooded Man não é o
+    # mesmo M do Simon", then "o meio do M tá diferente", the user,
+    # 2026-12-09: Archivo Black's M, its V ending half way up, beside the
+    # small M drawn here). The same letter at two sizes, as the S's.
+    # As tall as the other capitals, its foot on the baseline: the small m,
+    # made heavier all round (KEPT_HEAVIER), reaches past its height, and
+    # so 701 high, 6 under the baseline, it stood out ("o M não tá alto
+    # demais?", the user, 2026-12-09).
+    path, advance = made[cmap[ord("m")]]
+    path = path.transform(1 / SMALL, 0, 0, 1 / SMALL, 0, 0)
+    _, y0, _, y1 = path.bounds
+    tall = cap / (y1 - y0)
+    path = path.transform(1, 0, 0, tall, 0, -y0 * tall)
+    upper = cmap[ord("M")]
+    glyf[upper] = drawn(path)
+    glyf[upper].recalcBounds(glyf)
+    hmtx[upper] = (round(advance / SMALL), glyf[upper].xMin)
     for table in ("fpgm", "prep", "cvt ", "hdmx", "VDMX", "LTSH", "DSIG", "gasp", "kern", "GPOS", "GSUB", "GDEF"):
         if table in font:
             del font[table]
