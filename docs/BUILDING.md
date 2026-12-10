@@ -43,7 +43,11 @@ framework pins; configuring the recompiler downloads its libraries as their
 tags' archives (patch 0042; sse2neon, fetched on ARM only, is still a
 clone). `-DRG_GS_SDLGPU=OFF`
 at configure leaves out the GPU backend, and with it the menu: the game
-draws with the software GS.
+draws with the software GS. `-DRG_MEMORY_FAST_PATH=OFF` compiles the
+recompiled code's loads and stores with the full address check on every
+access, as before patch 0049, to compare the two; it rebuilds the generated
+code, and so does `-DRG_MEMORY_FAST_PATH=ON` to go back (the option stays in
+the build folder's cache).
 
 ```bash
 # 1. The recompiler: applies patches/ps2recomp to the pinned framework, then
