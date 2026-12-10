@@ -95,6 +95,11 @@ def main():
     torch.set_num_threads(8)
     WORD, OUT = a.word, Path(a.out)
     word = next(w for w in pieces.load_words(Path(a.disc)) if w.text == WORD)
+    # The letters without the word's spaces (the battle's "No Damage",
+    # 2026-12-09): a space has no outline to move, and the table puts the
+    # letters of a pens= word without its spaces (make_table.word_table).
+    # --lefts then names the letters' columns only.
+    WORD = WORD.replace(" ", "")
     T = torch.tensor(np.asarray(word.glyph.cell, dtype=np.float64) / 255.0)
     ch, cw = T.shape
     letters, upm = af.source_letters(Path(a.base), WORD)

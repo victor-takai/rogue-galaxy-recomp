@@ -1,7 +1,9 @@
-"""Rogue Letters Warning, Attack, Abilities and Big Digits: the letters of
-three of the battle's picture words (battle_menu_fix_b_EN.img), "WARNING!!"
-when a battle starts, "ATTACK!" over the field and the heading "Abilities"
-of the battle's ability list, and its large digits (the suggestions'
+"""Rogue Letters Warning, Attack, Abilities, Hits, Miss, Damage, No Damage,
+Push and Big Digits: the letters of the battle's picture words
+(battle_menu_fix_b_EN.img, common.img), "WARNING!!" when a battle starts,
+"ATTACK!" over the field, the heading "Abilities" of the battle's ability
+list, the Burning Strike's "Hits!", "Miss!" and "Damage", "No Damage", the
+attack chain's "PUSH!!", and the battle's large digits (the suggestions'
 counter, the damage). No typeface has the console's letters: against the faces we
 ship and commercial ones as rulers (Arial Bold and Black, Franklin Gothic,
 Segoe UI Black), letter by letter, the best changes from letter to letter
@@ -13,11 +15,16 @@ renamed as the GUST Font License asks:
 - WARNING!! and ATTACK!: Rogue Letters Main Menu (TeX Gyre Heros Condensed
   Bold with the main menu's heavier letters), the closest to both;
 - Abilities: TeX Gyre Heros Bold;
+- Hits!, Miss!, Damage, No Damage and PUSH!!: Rogue Letters Main Menu with
+  the word's letters traced from a sharp drawing of the console's word
+  (trace_word.py: Gemini's, which the user found closer than the letters
+  moved; 2026-12-09, of the Burning Strike's words: "as fontes nao estão
+  iguais, os ponto de exclamacao"), taken as they are;
 - the digits: TeX Gyre Heros Bold's as they are but the 2 (MOVED), which the
   user found good beside the console's and closer than the same digits moved
   toward the console's pixels (2026-12-09: "o C parece melhor").
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|bigdigits [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|bigdigits [--out FILE] [--letters FILE]
 
 Needs fontTools.
 """
@@ -51,6 +58,16 @@ FACES = {
     "attack": (MENU, "Attack", "ATTACK!", "battle word \"ATTACK!\"",
                "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
     "abilities": (HEROS, "Abilities", "Abilities", "battle heading \"Abilities\"", "TeX Gyre Heros Bold's"),
+    "hits": (MENU, "Hits", "Hits!", "Burning Strike's \"Hits!\"",
+             "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
+    "miss": (MENU, "Miss", "Miss!", "Burning Strike's \"Miss!\"",
+             "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
+    "damage": (MENU, "Damage", "Damage", "Burning Strike's \"Damage\"",
+               "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
+    "nodamage": (MENU, "NoDamage", "NoDamage", "battle's \"No Damage\"",
+                 "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
+    "push": (MENU, "Push", "PUSH!!", "attack chain's \"PUSH!!\"",
+             "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
     "bigdigits": (HEROS, "BigDigits", None, "battle's large digits", "TeX Gyre Heros Bold's"),
 }
 # The letters with flat feet and tops. adapt_word.py leaves them a few units
@@ -192,9 +209,12 @@ def main():
         adapted = json.loads(letters_file.read_text(encoding="utf-8"))
         if adapted["word"] != word:
             raise SystemExit(f"{letters_file}: the letters of {adapted['word']!r}, not of {word!r}")
-        if a.face in LEVEL:
-            print("level: baseline %d, cap line %d" % level(adapted, LEVEL[a.face]))
-        put_right(a.face, adapted)
+        # Letters traced from a drawing (trace_word.py: "source" names it)
+        # are the drawing's: none of the adapted letters' putting right.
+        if "source" not in adapted:
+            if a.face in LEVEL:
+                print("level: baseline %d, cap line %d" % level(adapted, LEVEL[a.face]))
+            put_right(a.face, adapted)
     font = TTFont(str(source), recalcTimestamp=False)
     # adapt_word.py names the letters by character.
     names = font.getBestCmap()
@@ -250,7 +270,8 @@ def main():
         font["hmtx"][glyph] = (width, font["hmtx"][glyph][1])
     cff.fontNames = [ps_name]
     top.FullName, top.FamilyName = family, family
-    how = ("the word's letters moved toward the PlayStation 2 game's and respaced" if adapted else
+    how = ("the word's letters traced from a drawing of the PlayStation 2 game's" if adapted and "source" in adapted
+           else "the word's letters moved toward the PlayStation 2 game's and respaced" if adapted else
            f"its {' and '.join(MOVED[a.face])} moved toward the PlayStation 2 game's")
     what = (f"The letters of Rogue Galaxy Recompiled's {what_word}: {what_source}, {how}. "
             "The original: TeX Gyre Heros, www.gust.org.pl")

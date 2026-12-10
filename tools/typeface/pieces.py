@@ -324,17 +324,23 @@ WORDS = [
     # they were moved at (set=), at the weight they were drawn (grow=0), with
     # a hard shadow and a whole dark edge a pixel and a half wide (the user
     # picked it, "E", from a sheet of edges beside the console's: band= with
-    # the measured offset, ring=1.5); the rest provisional while measuring.
+    # the measured offset, ring=1.5). The Burning Strike's Miss!, Hits! and
+    # Damage, the battle's No Damage and the attack chain's PUSH!!: a face
+    # each, the letters traced from a sharp drawing of the console's word
+    # (strokes/trace_word.py: Gemini's, which the user found closer than the
+    # letters moved), already slanted (set='s slant 0); edge E on all but
+    # PUSH!!, whose edge was left as it was (the user: "a firme faz mais
+    # sentido").
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
-        ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 pens=abilities set=15.4343,18.7119,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "shadow edge type=heroscn shade=0.7"),
+        ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 pens=abilities set=15.4343,18.7119,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "shadow edge type=nodamage grow=0 pens=nodamage set=16.7517,16.7517,0 band=1,2,0.30,4.0 ring=1.5"),
         ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=heros shade=0.7"),
         ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 pens=warning set=25.5301,26.9342,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
-        ("Miss!", 92, 84, 72, 32, "i shadow edge type=heroscn shade=0.7")]),
+        ("Miss!", 92, 84, 72, 32, "i shadow edge type=miss grow=0 pens=miss set=36.926,36.926,0 band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 1, [
-        ("Hits!", 0, 0, 47, 22, "i shadow edge type=heroscn shade=0.7"), ("Damage", 0, 26, 70, 26, "i shadow edge type=heroscn shade=0.7")]),
+        ("Hits!", 0, 0, 47, 22, "i shadow edge type=hits grow=0 pens=hits set=23.3606,23.3606,0 band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=damage grow=0 pens=damage set=23.7091,23.7091,0 band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 0, [
-        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=heroscn shade=0.7")]),
+        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=push grow=0 pens=push set=16.6667,16.6667,0 shade=0.7")]),
 ]
 
 

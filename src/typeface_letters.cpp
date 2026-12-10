@@ -83,6 +83,16 @@ extern const unsigned char rg_typeface_rogue_letters_attack_regular[];
 extern const size_t rg_typeface_rogue_letters_attack_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_abilities_regular[];
 extern const size_t rg_typeface_rogue_letters_abilities_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_hits_regular[];
+extern const size_t rg_typeface_rogue_letters_hits_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_miss_regular[];
+extern const size_t rg_typeface_rogue_letters_miss_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_damage_regular[];
+extern const size_t rg_typeface_rogue_letters_damage_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_no_damage_regular[];
+extern const size_t rg_typeface_rogue_letters_no_damage_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_push_regular[];
+extern const size_t rg_typeface_rogue_letters_push_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
 extern const size_t rg_typeface_rogue_letters_big_digits_regular_size;
 
@@ -410,6 +420,15 @@ Typeface g_typefaces[] = {
     {"RogueLettersWarning-Regular.otf", rg_typeface_rogue_letters_warning_regular, &rg_typeface_rogue_letters_warning_regular_size},
     {"RogueLettersAttack-Regular.otf", rg_typeface_rogue_letters_attack_regular, &rg_typeface_rogue_letters_attack_regular_size},
     {"RogueLettersAbilities-Regular.otf", rg_typeface_rogue_letters_abilities_regular, &rg_typeface_rogue_letters_abilities_regular_size},
+    // The Burning Strike's "Hits!", "Miss!" and "Damage", the battle's "No
+    // Damage" and the attack chain's "PUSH!!": a font each, the word's
+    // letters traced from a sharp drawing of the console's
+    // (tools/typeface/strokes/trace_word.py, battle_font.py).
+    {"RogueLettersHits-Regular.otf", rg_typeface_rogue_letters_hits_regular, &rg_typeface_rogue_letters_hits_regular_size},
+    {"RogueLettersMiss-Regular.otf", rg_typeface_rogue_letters_miss_regular, &rg_typeface_rogue_letters_miss_regular_size},
+    {"RogueLettersDamage-Regular.otf", rg_typeface_rogue_letters_damage_regular, &rg_typeface_rogue_letters_damage_regular_size},
+    {"RogueLettersNoDamage-Regular.otf", rg_typeface_rogue_letters_no_damage_regular, &rg_typeface_rogue_letters_no_damage_regular_size},
+    {"RogueLettersPush-Regular.otf", rg_typeface_rogue_letters_push_regular, &rg_typeface_rogue_letters_push_regular_size},
     // The battle's large orange digits (the suggestions' counter, the
     // damage): TeX Gyre Heros Bold's, the 2 moved to the console's.
     {"RogueLettersBigDigits-Regular.otf", rg_typeface_rogue_letters_big_digits_regular, &rg_typeface_rogue_letters_big_digits_regular_size},
