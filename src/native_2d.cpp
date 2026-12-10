@@ -12,9 +12,10 @@ namespace rg::native2d
 {
 namespace
 {
-std::vector<uint8_t> adPacket(const std::vector<std::pair<uint8_t, uint64_t>> &writes)
+// Into `packet`, every byte of it written.
+void adPacketInto(std::vector<uint8_t> &packet, const std::vector<std::pair<uint8_t, uint64_t>> &writes)
 {
-    std::vector<uint8_t> packet(16u + writes.size() * 16u);
+    packet.resize(16u + writes.size() * 16u);
     // NLOOP writes, EOP, PACKED, one register: A+D.
     const uint64_t tag[2] = {static_cast<uint64_t>(writes.size()) | (1ull << 15) | (1ull << 60), 0xEull};
     std::memcpy(packet.data(), tag, sizeof(tag));
@@ -23,6 +24,12 @@ std::vector<uint8_t> adPacket(const std::vector<std::pair<uint8_t, uint64_t>> &w
         const uint64_t pair[2] = {writes[i].second, writes[i].first};
         std::memcpy(packet.data() + 16u + i * 16u, pair, sizeof(pair));
     }
+}
+
+std::vector<uint8_t> adPacket(const std::vector<std::pair<uint8_t, uint64_t>> &writes)
+{
+    std::vector<uint8_t> packet;
+    adPacketInto(packet, writes);
     return packet;
 }
 
@@ -92,22 +99,32 @@ void observe(const uint8_t *data, uint32_t size)
 
 bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::string &why)
 {
-    // The last call's meshes' vertex storage, for this call's meshes: a
-    // packet's meshes would otherwise allocate and free it each time.
+    // The last call's meshes' vertex storage, for this call's meshes, and
+    // its register packets' for this call's: a packet's pieces would
+    // otherwise allocate and free them each time.
     thread_local std::vector<std::vector<GSNativeMesh::Vertex>> spare;
+    thread_local std::vector<std::vector<uint8_t>> sparePackets;
     for (Piece &old : out)
+    {
         if (old.mesh.vertices.capacity() != 0u && spare.size() < 64u)
         {
             old.mesh.vertices.clear();
             spare.push_back(std::move(old.mesh.vertices));
         }
+        if (old.packet.capacity() != 0u && sparePackets.size() < 64u)
+        {
+            old.packet.clear();
+            sparePackets.push_back(std::move(old.packet));
+        }
+    }
     out.clear();
     Carried &carried = t_carried;
     rg::gif::GifState &state = carried.state;
     std::vector<rg::gif::GifEvent> &queue = carried.queue;
     uint16_t &queuePrim = carried.queuePrim;
     thread_local std::vector<rg::gif::GifEvent> events;
-    std::vector<std::pair<uint8_t, uint64_t>> writes;
+    thread_local std::vector<std::pair<uint8_t, uint64_t>> writes;
+    writes.clear();
     Piece mesh;
     uint16_t meshPrim = 0xFFFFu;
 
@@ -144,8 +161,16 @@ bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::stri
             mesh.mesh.header.vertexCount = static_cast<uint32_t>(mesh.mesh.vertices.size());
             out.push_back(std::move(mesh));
         }
+        // An empty mesh keeps its storage for the next (every register write
+        // closes the mesh: replacing it freed a spare each time).
+        std::vector<GSNativeMesh::Vertex> kept;
+        kept.swap(mesh.mesh.vertices);
         mesh = Piece{};
-        if (!spare.empty())
+        if (kept.capacity() != 0u)
+        {
+            mesh.mesh.vertices.swap(kept);
+        }
+        else if (!spare.empty())
         {
             mesh.mesh.vertices = std::move(spare.back());
             spare.pop_back();
@@ -157,7 +182,12 @@ bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::stri
         {
             closeMesh();
             Piece piece;
-            piece.packet = adPacket(writes);
+            if (!sparePackets.empty())
+            {
+                piece.packet = std::move(sparePackets.back());
+                sparePackets.pop_back();
+            }
+            adPacketInto(piece.packet, writes);
             out.push_back(std::move(piece));
             writes.clear();
         }
@@ -399,6 +429,11 @@ bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::stri
     }
     flushWrites();
     closeMesh();
+    // The open (empty) mesh's storage, for the next call.
+    if (mesh.mesh.vertices.capacity() != 0u && spare.size() < 64u)
+    {
+        spare.push_back(std::move(mesh.mesh.vertices));
+    }
     return true;
 }
 

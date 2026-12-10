@@ -397,8 +397,11 @@ void skin(const VuData &vu, uint32_t weights, uint32_t bones, float position[3])
 
 void putQuad(std::vector<uint8_t> &packet, const void *bytes)
 {
-    const auto *b = static_cast<const uint8_t *>(bytes);
-    packet.insert(packet.end(), b, b + 16);
+    // A fixed 16-byte copy: the range insert's general path showed in the
+    // VIF1 thread's profile.
+    const size_t at = packet.size();
+    packet.resize(at + 16u);
+    std::memcpy(packet.data() + at, bytes, 16u);
 }
 
 void putWords(std::vector<uint8_t> &packet, uint32_t x, uint32_t y, uint32_t z, uint32_t w)
@@ -1961,9 +1964,50 @@ void boundsAfter(const Program &program, const uint8_t *data, uint32_t top, Vec4
     }
 }
 
+// boundsAfter's widening from a mesh already decoded from the same memory:
+// only the lanes it reads (gsNativeMeshPoint's px, py, pz and pf), by the
+// same operations in the same order, so the same bits.
+void widenBounds(const GSNativeMesh &mesh, Vec4 &least, Vec4 &most)
+{
+    const GSNativeMesh::Header &h = mesh.header;
+    const auto &m = h.matrix;
+    float *lo = &least.x, *hi = &most.x;
+    for (const GSNativeMesh::Vertex &v : mesh.vertices)
+    {
+        float clip[4];
+        for (int i = 0; i < 4; ++i)
+            clip[i] = v.x * m[0][i] + v.y * m[1][i] + v.z * m[2][i] + m[3][i];
+        const float q = gsNativeReciprocal(clip[3]);
+        const float z = clip[2] * q;
+        const float lanes[4] = {clip[0] * q, clip[1] * q, std::fmin(z * h.depthScale, h.depthMax),
+                                std::fmax(std::fmin(h.fog[0] + h.fog[3] * clip[3], h.fog[1]), h.fog[2])};
+        for (int i = 0; i < 4; ++i)
+        {
+            lo[i] = std::fmin(lo[i], lanes[i]);
+            hi[i] = std::fmax(hi[i], lanes[i]);
+        }
+    }
+}
+
+// The Z exactly as the program has it, in each vertex's depth (the GPU
+// rounds to nearest). In the caller's rounding.
+void fillDepth(GSNativeMesh &mesh)
+{
+    for (GSNativeMesh::Vertex &v : mesh.vertices)
+    {
+        v.depth = gsNativeMeshDepth(mesh.header, v);
+    }
+}
+
 } // namespace
 
-void applyMemoryEffects(const Program &program, uint8_t *data, uint32_t top)
+void setDepth(GSNativeMesh &mesh)
+{
+    const VuRounding rounding;
+    fillDepth(mesh);
+}
+
+void applyMemoryEffects(const Program &program, uint8_t *data, uint32_t top, const GSNativeMesh *decoded)
 {
     if (program.kind == Kind::Overlay)
     {
@@ -1990,7 +2034,20 @@ void applyMemoryEffects(const Program &program, uint8_t *data, uint32_t top)
     }
     const VuRounding rounding;
     Vec4 least, most;
-    boundsAfter(program, data, top, least, most);
+    // A strip's mesh just built from this memory (buildMesh: readChunk, and
+    // only the depths after it) holds what a second decode would; a
+    // projector's has been rewritten since.
+    if (decoded && program.kind == Kind::Strip && hasMesh(program))
+    {
+        const VuData vu(data);
+        least = vu.quad(98);
+        most = vu.quad(99);
+        widenBounds(*decoded, least, most);
+    }
+    else
+    {
+        boundsAfter(program, data, top, least, most);
+    }
     std::memcpy(data + 98u * 16u, &least, sizeof(least));
     std::memcpy(data + 99u * 16u, &most, sizeof(most));
 }
@@ -2057,7 +2114,10 @@ void buildChunk(const Program &program, const uint8_t *data, uint32_t top,
     }
     if (program.kind == Kind::Overlay)
     {
-        std::vector<uint8_t> copy(data, data + 1024u * 16u);
+        // Its run writes the memory it reads: a copy, in storage kept from
+        // one chunk to the next.
+        thread_local std::vector<uint8_t> copy;
+        copy.assign(data, data + 1024u * 16u);
         packets.clear();
         runOverlay(copy.data(), &packets);
         return;
@@ -2135,7 +2195,7 @@ void buildChunk(const Program &program, const uint8_t *data, uint32_t top,
 }
 
 void buildMesh(const Program &program, const uint8_t *data, uint32_t top,
-               std::vector<std::vector<uint8_t>> &packets, GSNativeMesh &mesh)
+               std::vector<std::vector<uint8_t>> &packets, GSNativeMesh &mesh, bool depth)
 {
     if (!hasMesh(program))
     {
@@ -2145,28 +2205,40 @@ void buildMesh(const Program &program, const uint8_t *data, uint32_t top,
         return;
     }
     const VuRounding rounding;
-    Chunk chunk;
+    // One chunk for every call, reset to what a fresh one holds: its
+    // vectors' storage, and the caller's (swapped with it below), is kept
+    // from one chunk to the next instead of three vectors allocated a chunk
+    // and the last chunk's freed.
+    thread_local Chunk chunk;
+    chunk.fog.clear();
+    std::memset(chunk.header, 0, sizeof(chunk.header));
+    chunk.mesh.header = GSNativeMesh::Header{};
+    chunk.mesh.vertices.clear();
     readChunk(program, VuData(data), top, chunk);
     if (program.kind == Kind::Projector)
     {
         projectorMesh(program, VuData(data), top, chunk.mesh);
     }
-    packets.clear();
-    packets.push_back(std::move(chunk.fog));
+    packets.resize(2u);
+    packets[0].swap(chunk.fog);
     // PRIM and PRMODE behind the program's GIF tag, made the packet's end.
-    std::vector<uint8_t> &state = packets.emplace_back();
+    std::vector<uint8_t> &state = packets[1];
+    state.clear();
+    // Its 48 bytes in one allocation where buildChunk let the storage go
+    // (it clears the packets).
+    state.reserve(48u);
     uint32_t tag[4];
     std::memcpy(tag, chunk.header[0], sizeof(tag));
     tag[0] |= 0x8000u;
     putQuad(state, tag);
     putQuad(state, chunk.header[1]);
     putQuad(state, chunk.header[2]);
-    // The Z exactly as the program has it: the GPU rounds to nearest.
-    for (GSNativeMesh::Vertex &v : chunk.mesh.vertices)
+    if (depth)
     {
-        v.depth = gsNativeMeshDepth(chunk.mesh.header, v);
+        fillDepth(chunk.mesh);
     }
-    mesh = std::move(chunk.mesh);
+    mesh.header = chunk.mesh.header;
+    mesh.vertices.swap(chunk.mesh.vertices);
 }
 
 Mode modeFromEnvironment()
@@ -2238,6 +2310,11 @@ const char *Monitor::check(const Program &program, const std::vector<std::vector
 
 void Monitor::tick()
 {
+    // The clock read every 64th call (each VU1 program start calls this).
+    if (++m_calls % 64u != 0u)
+    {
+        return;
+    }
     const int64_t now = std::chrono::duration_cast<std::chrono::seconds>(
                             std::chrono::steady_clock::now().time_since_epoch()).count();
     if (now < m_next)
@@ -2250,8 +2327,15 @@ void Monitor::tick()
         return;
     }
     m_next = now + 2;
+    // By name, in its order: two programs can share one (the float-skinning
+    // B pieces with and without the normals).
+    std::map<std::string, uint64_t> byName;
+    for (const auto &[program, count] : m_native)
+    {
+        byName[program->name] += count;
+    }
     std::string line;
-    for (const auto &[name, count] : m_native)
+    for (const auto &[name, count] : byName)
     {
         line += " " + name + "=" + std::to_string(count);
     }
