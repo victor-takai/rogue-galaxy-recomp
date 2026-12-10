@@ -52,7 +52,9 @@ python -I tools/typeface/make_table.py \
     words_miss=thirdparty/fonts/rogue-letters/RogueLettersMiss-Regular.otf \
     words_damage=thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf \
     words_nodamage=thirdparty/fonts/rogue-letters/RogueLettersNoDamage-Regular.otf \
-    words_push=thirdparty/fonts/rogue-letters/RogueLettersPush-Regular.otf
+    words_push=thirdparty/fonts/rogue-letters/RogueLettersPush-Regular.otf \
+    words_gameover=thirdparty/fonts/rogue-letters/RogueLettersGameOver-Regular.otf \
+    words_suggestions=thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -195,7 +197,17 @@ numbers, hashes and glyph indices.
   its oval, marked "plate") is told from the plate by lightness, and the
   plate is put back from its own shading: the colour at each distance from
   the piece's middle, read from the plate's clean texels, given to the
-  word's box and a margin round it, short of the rim. A word of a design of
+  word's box and a margin round it, short of the rim. A word printed on a
+  see-through panel inside a frame (the battle's "Suggestions" balloon,
+  marked "panel") keeps the frame's texels in its box (its light texels
+  joined to a light texel just outside the box: the balloon's curl), and
+  the rest of the console word, its edge and soft shadow take the panel's
+  colour (the box's commonest see-through dark colour). A word on one
+  colour filling a whole picture (the defeat's GAME OVER on black, 512x448,
+  marked "screen") has its box put back in that colour (the box's
+  commonest); it is the only kind of word looked for in a piece wider than
+  255 texels or taller than 64, and its colours are read from its box
+  alone. A word of a design of
   its own (the title screen's NEW GAME,
   CONTINUE, OPTIONS and INSECTRON; the Factory's title), marked
   `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
@@ -472,7 +484,11 @@ source and renames it:
   Push, the Burning Strike's "Hits!", "Miss!" and "Damage", the battle's
   "No Damage" and the attack chain's "PUSH!!": Rogue Letters Main Menu
   with the word's letters traced from a drawing (`letters_hits.json` and
-  the others, made by `trace_word.py`), taken as they are.
+  the others, made by `trace_word.py`), taken as they are. And Rogue
+  Letters Game Over, the defeat's "GAME OVER", and Rogue Letters
+  Suggestions, the battle's balloon "Suggestions": TeX Gyre Heros Regular
+  and Condensed Bold with the word's letters traced the same way
+  (`letters_gameover.json`, `letters_suggestions.json`).
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its
@@ -485,7 +501,10 @@ source and renames it:
   letters' file that `adapt_word.py` writes, with a `source`: the table
   places those letters as the console's (`pens=`), already slanted (`set=`
   with a slant of 0). Where a drawing measured worse than the moved
-  letters (ATTACK!, WARNING!!), the moved letters stayed.
+  letters (ATTACK!, WARNING!!), the moved letters stayed. Where its
+  letters stand elsewhere than the console's (the GAME OVER's GAME two or
+  three texels tighter), the row leaves `pens=` out and the table centres
+  each letter on the console's.
 
 `bar_i.py` gives the menu font (`build_font.py --font menu`) a plain I
 beside its own, `I.Bar` under the feature `cv01`, for a word whose I the

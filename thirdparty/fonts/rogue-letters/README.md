@@ -71,6 +71,13 @@ made for this project after the console's (`tools/typeface/strokes`):
   drawing not kept here (`trace_word.py`, `battle_font.py`,
   `letters_hits.json` and the others). The rest of each font is TeX Gyre
   Heros Condensed Bold's.
+- `RogueLettersGameOver-Regular.otf` (the defeat's "GAME OVER"): TeX Gyre
+  Heros Regular with the word's letters traced the same way from Gemini's
+  drawing of the console's (`trace_word.py`, `battle_font.py`,
+  `letters_gameover.json`).
+- `RogueLettersSuggestions-Regular.otf` (the battle's balloon
+  "Suggestions"): TeX Gyre Heros Condensed Bold with the word's letters
+  traced the same way (`letters_suggestions.json`).
 
-The last sixteen are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last eighteen are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

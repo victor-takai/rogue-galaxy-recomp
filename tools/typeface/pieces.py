@@ -20,6 +20,7 @@ memory; only numbers go into the table.
 import re
 import struct
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -268,7 +269,12 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (":Continue", 122, 76, 66, 17, "type=roguemenu set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=heroscn"),
         ("Continue", 127, 76, 61, 17, "type=roguemenu set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
-        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "type=heroscolumn")]),
+        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "type=heroscolumn"),
+        # The battle's "Suggestions" balloon: on its panel, a texel of it
+        # round the word (the frame's curl, kept, then stands apart from the S).
+        # Its letters traced from Gemini's drawing (2026-12-10; the fit's error
+        # 0.21, TeX Gyre Heros Condensed Bold's 0.30).
+        ("Suggestions", 52, 177, 60, 17, "panel type=suggestions grow=0 pens=suggestions set=17.334,17.334,0")]),
     # The pause screen's "START button": two words of the battle's picture.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("button", 144, 142, 42, 16, "type=roguemenu grow=1"), ("START", 144, 158, 38, 17, "type=heros"),
@@ -341,6 +347,15 @@ WORDS = [
         ("Hits!", 0, 0, 47, 22, "i shadow edge type=hits grow=0 pens=hits set=23.3606,23.3606,0 band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=damage grow=0 pens=damage set=23.7091,23.7091,0 band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 0, [
         ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=push grow=0 pens=push set=16.6667,16.6667,0 shade=0.7")]),
+    # The defeat's GAME OVER: its own picture, the whole screen, black with the
+    # word in the middle (drawn as one sprite, first red, then lilac, then
+    # blue: the game tints it); the box is the word's and its glow's, a texel
+    # round them. Its letters traced from Gemini's drawing (2026-12-10), each
+    # centred on the console's letter, not at the drawing's places (no
+    # pens=): the drawing's GAME stood two or three texels tighter (the fit's
+    # error 0.74 at its places, 0.25 so; TeX Gyre Heros Regular's 0.45).
+    ("event\\ev00\\ev00_gameover\\ga_last.img", "ga_last.img", 0, [
+        ("GAME OVER", 120, 212, 273, 26, "screen type=gameover grow=0 set=27.3569,27.3569,0")]),
 ]
 
 
@@ -417,6 +432,13 @@ class Word:
     # into its letters. ATTACK!'s A stands under its T's bar and the cut put
     # them two pixels left (2026-12-09). None: cut.
     pens: str | None = None
+    # Printed on a flat dark panel inside a frame (the battle's "Suggestions"
+    # balloon): the box's light texels joined to its border are the frame's
+    # (panel_frame), kept; the rest of its light texels the word's.
+    panel: bool = False
+    # Printed on one colour filling a whole picture (the GAME OVER, on black,
+    # 512x448): the box, the word's and its glow's, put back in that colour.
+    screen: bool = False
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -688,6 +710,36 @@ def plate_kind(t):
     return "edge" if light < 50 else "core" if light >= 131 else "fill"
 
 
+def panel_light(t):
+    """A light texel of a word on a panel (the battle's "Suggestions"
+    balloon): the word's grey core and bevel or the frame's, not the panel's
+    dark grey. typeface_letters.cpp's panelLight is the same."""
+    r, g, b, a = t
+    return a >= 0x40 and lightness(r, g, b) >= 70
+
+
+def panel_frame(rgba, w, x0, y0, bw, bh):
+    """The frame's texels in a panel word's box (as (x, y) in it): its light
+    texels joined, side by side, to a light texel just outside the box. The
+    word's letters can reach the box's edge (the g's tails its bottom row),
+    the frame's run on outside it (its top line, the curl).
+    typeface_letters.cpp's panelFrame is the same."""
+    h = len(rgba) // w
+    light = lambda x, y: 0 <= x < w and 0 <= y < h and panel_light(rgba[y * w + x])
+    frame = {(x, y) for y in range(bh) for x in range(bw)
+             if light(x0 + x, y0 + y) and ((x == 0 and light(x0 - 1, y0 + y)) or (x == bw - 1 and light(x0 + bw, y0 + y))
+                                           or (y == 0 and light(x0 + x, y0 - 1))
+                                           or (y == bh - 1 and light(x0 + x, y0 + bh)))}
+    todo = list(frame)
+    while todo:
+        x, y = todo.pop()
+        for n in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= n[0] < bw and 0 <= n[1] < bh and n not in frame and light(x0 + n[0], y0 + n[1]):
+                frame.add(n)
+                todo.append(n)
+    return frame
+
+
 def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
     """A shadowed word's core as coverage (rows), and its shadow fitted: the
     core is its light texels (their alpha, toward their row's lightest), the
@@ -816,6 +868,52 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                         if art_kind(rgba[y * w + x]) == "art":
                             cleared[y * w + x] = (0, 0, 0, 0)
                 core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "screen" in flags:
+                # Printed on one colour filling a whole picture (the GAME
+                # OVER's black): the box's commonest colour cleared out of it,
+                # and its other texels but the light ones of one colour, the
+                # rim's (those beside a light texel, as typeface_letters.cpp
+                # reads the edge's), so the core is the light texels alone:
+                # read against the rim and its glow, its blue half as light,
+                # it took a texel of rim round the letters for core (the ink
+                # 269x22, the light 267x20; 2026-12-10).
+                box_texels = [rgba[(y0 + y) * w + x0 + x] for y in range(bh) for x in range(bw)]
+                fill = Counter(box_texels).most_common(1)[0][0]
+                lit = {(x, y) for y in range(bh) for x in range(bw) if panel_light(rgba[(y0 + y) * w + x0 + x])}
+                rim = [rgba[(y0 + y) * w + x0 + x] for y in range(bh) for x in range(bw)
+                       if (x, y) not in lit and rgba[(y0 + y) * w + x0 + x] != fill
+                       and rgba[(y0 + y) * w + x0 + x][3] >= 0x40
+                       and any(n in lit for n in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))]
+                edge = tuple(int(sum(t[c] for t in rim) / len(rim) + 0.5) for c in range(3)) + (0x7F,)
+                cleared = list(rgba)
+                for y in range(bh):
+                    for x in range(bw):
+                        t = rgba[(y0 + y) * w + x0 + x]
+                        if t == fill:
+                            cleared[(y0 + y) * w + x0 + x] = (0, 0, 0, 0)
+                        elif (x, y) not in lit:
+                            cleared[(y0 + y) * w + x0 + x] = edge
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "panel" in flags:
+                # Printed on a panel: the frame's texels cleared out of the
+                # box, and its other texels but the word's light ones of one
+                # dark colour (its opaque dark texels' mean: alpha 0x78 and
+                # over, of the console's 0x80), so the core is
+                # read against its own edge as any word's (a row of the frame's
+                # line alone would read its darker texels as core).
+                frame = panel_frame(rgba, w, x0, y0, bw, bh)
+                dark = [rgba[(y0 + y) * w + x0 + x] for y in range(bh) for x in range(bw) if (x, y) not in frame
+                        and rgba[(y0 + y) * w + x0 + x][3] >= 0x78 and not panel_light(rgba[(y0 + y) * w + x0 + x])]
+                edge = tuple(int(sum(t[c] for t in dark) / len(dark) + 0.5) for c in range(3)) + (0x7F,)
+                cleared = list(rgba)
+                for y in range(bh):
+                    for x in range(bw):
+                        t = rgba[(y0 + y) * w + x0 + x]
+                        if (x, y) in frame:
+                            cleared[(y0 + y) * w + x0 + x] = (0, 0, 0, 0)
+                        elif t[3] and not panel_light(t):
+                            cleared[(y0 + y) * w + x0 + x] = edge
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
             elif "bar" in flags:
                 # Printed on a band: in the band's rows (opaque at both ends
                 # of the box) all but the word's core takes its edge's colour
@@ -859,7 +957,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
                             "plate" in flags,
                             float(named.get("shade", 1.0)) if edged else 0.0,
-                            float(named.get("ring", 1.0)), named.get("pens")))
+                            float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags))
     return out
 
 

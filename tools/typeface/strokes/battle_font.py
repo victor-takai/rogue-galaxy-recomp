@@ -1,9 +1,10 @@
 """Rogue Letters Warning, Attack, Abilities, Hits, Miss, Damage, No Damage,
-Push and Big Digits: the letters of the battle's picture words
-(battle_menu_fix_b_EN.img, common.img), "WARNING!!" when a battle starts,
-"ATTACK!" over the field, the heading "Abilities" of the battle's ability
-list, the Burning Strike's "Hits!", "Miss!" and "Damage", "No Damage", the
-attack chain's "PUSH!!", and the battle's large digits (the suggestions'
+Push, Game Over, Suggestions and Big Digits: the letters of the battle's picture words
+(battle_menu_fix_b_EN.img, common.img, ga_last.img), "WARNING!!" when a
+battle starts, "ATTACK!" over the field, the heading "Abilities" of the
+battle's ability list, the Burning Strike's "Hits!", "Miss!" and "Damage",
+"No Damage", the attack chain's "PUSH!!", the defeat's "GAME OVER", the
+balloon "Suggestions", and the battle's large digits (the suggestions'
 counter, the damage). No typeface has the console's letters: against the faces we
 ship and commercial ones as rulers (Arial Bold and Black, Franklin Gothic,
 Segoe UI Black), letter by letter, the best changes from letter to letter
@@ -20,11 +21,18 @@ renamed as the GUST Font License asks:
   (trace_word.py: Gemini's, which the user found closer than the letters
   moved; 2026-12-09, of the Burning Strike's words: "as fontes nao estão
   iguais, os ponto de exclamacao"), taken as they are;
+- GAME OVER: TeX Gyre Heros Regular with the word's letters traced from
+  Gemini's drawing of the console's thin light cores (the user,
+  2026-12-10, of the Heros Regular's G: "nao tem nada a ver");
+- Suggestions: TeX Gyre Heros Condensed Bold with the word's letters traced
+  the same way (the user, 2026-12-10: "ok, manda"; Rogue Letters Menu's e,
+  tried for the console's slanting bar, stood apart from the other letters:
+  "nao parece com as outras letras").
 - the digits: TeX Gyre Heros Bold's as they are but the 2 (MOVED), which the
   user found good beside the console's and closer than the same digits moved
   toward the console's pixels (2026-12-09: "o C parece melhor").
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|bigdigits [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|bigdigits [--out FILE] [--letters FILE]
 
 Needs fontTools.
 """
@@ -50,6 +58,8 @@ from press_font import quadratic  # noqa: E402
 ROOT = HERE.parents[2]
 MENU = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf"
 HEROS = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf"
+HEROSREG = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-regular.otf"
+HEROSCN = ROOT / "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf"
 PRESS = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf"
 MODIFIED = 3879662400  # 2026-12-09 12:00:00, seconds since 1904: the same source builds the same file
 FACES = {
@@ -68,6 +78,9 @@ FACES = {
                  "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
     "push": (MENU, "Push", "PUSH!!", "attack chain's \"PUSH!!\"",
              "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
+    "gameover": (HEROSREG, "GameOver", "GAMEOVER", "defeat's \"GAME OVER\"", "TeX Gyre Heros Regular's"),
+    "suggestions": (HEROSCN, "Suggestions", "Suggestions", "battle balloon \"Suggestions\"",
+                    "TeX Gyre Heros Condensed Bold's"),
     "bigdigits": (HEROS, "BigDigits", None, "battle's large digits", "TeX Gyre Heros Bold's"),
 }
 # The letters with flat feet and tops. adapt_word.py leaves them a few units

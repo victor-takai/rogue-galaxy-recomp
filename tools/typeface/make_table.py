@@ -817,7 +817,7 @@ def main():
               "// console word's ink in the box, its shift from the console's ink centre, its fit",
               "// (above) and its glyphs; a shadowed word its shadow's offset (cell pixels across",
               "// and down), blur (sigma, cell pixels) and strength; a word on a button 1 last, on",
-              "// a band 2, on art 3, on a plate 4 (0 none); then a shadowed word's dark edge as",
+              "// a band 2, on art 3, on a plate 4, on a panel 5, on a screen's fill 6 (0 none); then a shadowed word's dark edge as",
               "// well, its strength; then the dark edge's width, of a cell pixel, where not one.",
               "constexpr PieceWord kWords[] = {"]
     for n, w in enumerate(words):
@@ -827,14 +827,16 @@ def main():
         if word.shadow:
             dx, dy, sigma, strength = word.shadow
             shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f"
-        if word.button or word.bar or word.art or word.plate:
-            # On a button, a band or art: no shadow, and its backing (PieceWord).
-            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 4" if word.plate else ", 3" if word.art else ", 2" if word.bar else ", 1")
+        backed = word.button or word.bar or word.art or word.plate or word.panel or word.screen
+        if backed:
+            # On a button, a band, art, a plate, a panel or a screen's fill:
+            # its backing (PieceWord).
+            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 6" if word.screen else ", 5" if word.panel else ", 4" if word.plate
+                                                            else ", 3" if word.art else ", 2" if word.bar else ", 1")
         if word.edge:
-            shadow += ("" if word.button or word.bar or word.art or word.plate else ", 0") + f", {word.edge:.3f}f"
+            shadow += ("" if backed else ", 0") + f", {word.edge:.3f}f"
         if word.ring != 1.0:
             # The fields before it, as PieceWord has them by default.
-            backed = word.button or word.bar or word.art or word.plate
             if not shadow:
                 shadow = ", 0, 0, 0.00f, 0.000f"
             if not word.edge:
