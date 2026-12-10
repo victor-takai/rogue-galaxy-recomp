@@ -26,6 +26,7 @@ fontTools (pip install pillow fonttools). The console glyphs are read from
 the disc into memory; only numbers, hashes and glyph indices are written.
 """
 import argparse
+import json
 import site
 import sys
 from pathlib import Path
@@ -110,6 +111,14 @@ EXTRA_WIDE = {"normal": 1.08, "system": 1.18, "normal_eur": 1.08, "system_eur": 
 # down 17.764/19.184); with the US one as it was, they stood taller than
 # the console's (0.28 against 0.21, 2026-12-06).
 HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.2515, 17.7637, 17.0, 2)}
+# A set of pieces held at the fit of the typeface its font was made from,
+# with the lean (cell pixels across per pixel up): (the font's file, em
+# across, em down, baseline, growth, lean). The battle's large digits are
+# TeX Gyre Heros Bold's but the 2, redrawn after the console's (the user
+# took Heros Bold's, 2026-12-09: "o C parece melhor"); fitted again with
+# the new 2, the em across grew 0.7% and four digits moved an eighth to a
+# quarter of a pixel.
+HELD_SETS = {"battlebig": ("RogueLettersBigDigits-Regular.otf", 38.2481, 31.7830, 24.875, -1, 0.1925)}
 
 
 def blurred_error(img, o) -> float:
@@ -190,6 +199,10 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
     if rogue and font in HELD:
         em_x, em_y, baseline, grow = HELD[font]
         p = fit.Params(em_y * fit.R / size, em_x / em_y, baseline, grow, p.slant)
+    held = HELD_SETS.get(font)
+    if held and held[0] == path.name:
+        em_x, em_y, baseline, grow, lean = held[1:]
+        p = fit.Params(em_y * fit.R / size, em_x / em_y, baseline, grow, lean * em_y / em_x)
     # The fit's own scale across: the stroke growth's step and the lean keep it.
     fit_k = p.k
     tt = TTFont(str(path))
@@ -501,6 +514,14 @@ def word_table(word, path: Path, menu):
             centres.append(((cols[0] + cols[-1] + 1) / 2 - pad) / z if cols else (cuts[n] + cuts[n + 1]) / 2)
         mids = [(a0 + a1) / 2 for a0, a1 in inks]
         pens = [centres[n] - centres[0] - (mids[n] - mids[0]) for n in range(len(pens))]
+        if word.pens:
+            # The places adapt_word.py found, each letter alone on the
+            # console's pixels (pieces.Word.pens), at the size held.
+            adapted = json.loads((Path(__file__).resolve().parent / "strokes" / f"letters_{word.pens}.json").read_text(encoding="utf-8"))
+            if adapted["word"] != word.text.replace(" ", "") or abs(adapted["em"][0] - em_x) > 1e-3:
+                raise SystemExit(f"{word.text!r}: pens={word.pens} holds the letters of {adapted['word']!r} "
+                                 f"at {adapted['em'][0]} across, not at set='s {em_x}")
+            pens = [v - adapted["pens"][0] for v in adapted["pens"]]
         # Two neighbours stay HELD_CLEAR apart where their outlines come
         # closest, row by row (not their boxes: an A's foot stands under a
         # J's bar): the console's heavy letters touch, with a dark texel
@@ -514,7 +535,8 @@ def word_table(word, path: Path, menu):
                     out[y - g.ay] = ((xs[0] - g.ax) * to_cell, (xs[-1] + 1 - g.ax) * to_cell)
             return out
         edges = [sides(g) for g in hr]
-        for n in range(1, len(pens)):
+        # (Not for places adapted on the console's pixels: they are its gaps.)
+        for n in range(1, len(pens)) if not word.pens else ():
             rows = set(edges[n - 1]) & set(edges[n])
             if not rows:
                 continue
@@ -795,7 +817,7 @@ def main():
               "// console word's ink in the box, its shift from the console's ink centre, its fit",
               "// (above) and its glyphs; a shadowed word its shadow's offset (cell pixels across",
               "// and down), blur (sigma, cell pixels) and strength; a word on a button 1 last, on",
-              "// a band 2, on art 3, on a plate 4 (0 none); then a shadowed word's dark edge as",
+              "// a band 2, on art 3, on a plate 4, on a panel 5, on a screen's fill 6 (0 none); then a shadowed word's dark edge as",
               "// well, its strength; then the dark edge's width, of a cell pixel, where not one.",
               "constexpr PieceWord kWords[] = {"]
     for n, w in enumerate(words):
@@ -805,14 +827,16 @@ def main():
         if word.shadow:
             dx, dy, sigma, strength = word.shadow
             shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f"
-        if word.button or word.bar or word.art or word.plate:
-            # On a button, a band or art: no shadow, and its backing (PieceWord).
-            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 4" if word.plate else ", 3" if word.art else ", 2" if word.bar else ", 1")
+        backed = word.button or word.bar or word.art or word.plate or word.panel or word.screen
+        if backed:
+            # On a button, a band, art, a plate, a panel or a screen's fill:
+            # its backing (PieceWord).
+            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 6" if word.screen else ", 5" if word.panel else ", 4" if word.plate
+                                                            else ", 3" if word.art else ", 2" if word.bar else ", 1")
         if word.edge:
-            shadow += ("" if word.button or word.bar or word.art or word.plate else ", 0") + f", {word.edge:.3f}f"
+            shadow += ("" if backed else ", 0") + f", {word.edge:.3f}f"
         if word.ring != 1.0:
             # The fields before it, as PieceWord has them by default.
-            backed = word.button or word.bar or word.art or word.plate
             if not shadow:
                 shadow = ", 0, 0, 0.00f, 0.000f"
             if not word.edge:
