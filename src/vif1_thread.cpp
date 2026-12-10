@@ -1487,8 +1487,6 @@ bool absorbing()
     }();
     return on;
 }
-std::atomic<uint64_t> g_absorbedPackets{0u};
-
 void absorbRegister(uint8_t reg, uint64_t value)
 {
     GSRegisters *regs = g_runtime ? &g_runtime->memory().gs() : nullptr;
@@ -1525,7 +1523,6 @@ void absorbRegister(uint8_t reg, uint64_t value)
 // way to them), as the GS would take them.
 void absorb(const uint8_t *data, uint32_t size)
 {
-    g_absorbedPackets.fetch_add(1u, std::memory_order_relaxed);
     uint32_t pos = 0u;
     while (pos + 16u <= size)
     {
@@ -1645,6 +1642,40 @@ void deliverPiece(GS &gs, const rg::native2d::Piece &piece)
     meshToGs(gs, piece.mesh);
 }
 
+// A packet of register writes only, with no GS behind the pipeline
+// (absorbing): its writes into the draw-state mirror from the converter's
+// decode, which is all sendRaw would do with it, without its four walks of
+// the bytes (withholdUploads, watchTransfers, observe's decode, absorb).
+// Not while an upload is in flight (its data may start the packet, or a
+// tag go with the upload), nor with a transfer register or SIGNAL, FINISH
+// or LABEL among the writes, nor for bytes that do not end on a quadword
+// (the walks read tags eachPacket leaves out): those go through sendRaw.
+// Every VU1 mesh chunk sends two such packets (fog; PRIM and PRMODE).
+bool absorbRegisters(const std::vector<rg::native2d::Piece> &pieces, uint32_t size)
+{
+    if (!absorbing() || (size & 15u) != 0u || t_upload.imageBytes != 0u || t_upload.transferBytes != 0u ||
+        pieces.size() > 1u)
+        return false;
+    const uint8_t *pairs = nullptr;
+    uint32_t count = 0u;
+    if (!pieces.empty())
+    {
+        const rg::native2d::Piece &piece = pieces.front();
+        if (piece.view || piece.packet.size() < 16u)
+            return false;
+        pairs = piece.packet.data() + 16u;
+        count = static_cast<uint32_t>(piece.packet.size() - 16u) / 16u;
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            const uint8_t reg = pairs[i * 16u + 8u];
+            if ((reg >= 0x50u && reg <= 0x53u) || (reg >= 0x60u && reg <= 0x62u))
+                return false;
+        }
+    }
+    rg::drawstate::observeWrites(pairs, count);
+    return true;
+}
+
 // A packet on to the GS. Under the native pipeline's 2D its primitives
 // become the producer's draws and only the rest goes on (src/native_2d.h).
 void sendPacket(GS &gs, const uint8_t *data, uint32_t size)
@@ -1654,12 +1685,15 @@ void sendPacket(GS &gs, const uint8_t *data, uint32_t size)
         thread_local std::vector<rg::native2d::Piece> pieces;
         const rg::native2d::Span one{data, size};
         std::string why;
-        if (rg::native2d::build(&one, 1u, pieces, why))
+        bool vertices = true;
+        if (rg::native2d::build(&one, 1u, pieces, why, &vertices))
         {
             const bool anyMesh = std::any_of(pieces.begin(), pieces.end(),
                                              [](const rg::native2d::Piece &p) { return !p.isPacket(); });
             if (!anyMesh)
             {
+                if (!vertices && absorbRegisters(pieces, size))
+                    return;
                 sendRaw(gs, data, size); // the converter has seen it
                 return;
             }
@@ -2139,9 +2173,11 @@ void deliverPacket(GS &gs, const uint8_t *data, uint32_t size)
     rg::nativefx::Effect effect = rg::nativefx::Effect::None;
     uint32_t unit = 0u;
     const bool effects = nativeEffects() && t_onVif1Thread;
+    // The packet's place in the list, for the effects and the composites
+    // (which are on only with the effects).
+    const uint32_t address = effects ? listAddress(data) : ~0u;
     if (effects)
     {
-        const uint32_t address = listAddress(data);
         const rg::nativefx::Place place = address == ~0u ? rg::nativefx::Place{} : rg::nativefx::placeAt(address);
         effect = place.effect;
         unit = effect == rg::nativefx::Effect::ColorFilter ? place.unit : 0u;
@@ -2150,7 +2186,7 @@ void deliverPacket(GS &gs, const uint8_t *data, uint32_t size)
             flushEffect();
         }
     }
-    if (composites() && t_onVif1Thread && compositePacket(gs, data, size, listAddress(data)))
+    if (composites() && t_onVif1Thread && compositePacket(gs, data, size, address))
     {
         return;
     }

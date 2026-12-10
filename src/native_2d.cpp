@@ -97,7 +97,7 @@ void observe(const uint8_t *data, uint32_t size)
     });
 }
 
-bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::string &why)
+bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::string &why, bool *vertices)
 {
     // The last call's meshes' vertex storage, for this call's meshes, and
     // its register packets' for this call's: a packet's pieces would
@@ -129,6 +129,10 @@ bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::stri
     uint16_t meshPrim = 0xFFFFu;
 
     const auto closeMesh = [&] {
+        // Nothing open (every register write closes the mesh): it is as a
+        // close leaves it, unless it is to take a spare.
+        if (meshPrim == 0xFFFFu && (mesh.mesh.vertices.capacity() != 0u || spare.empty()))
+            return;
         if (!mesh.mesh.vertices.empty())
         {
             if (meshPrim != 0xFFFFu && (meshPrim & 0x20u))
@@ -434,6 +438,8 @@ bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::stri
     {
         spare.push_back(std::move(mesh.mesh.vertices));
     }
+    if (vertices)
+        *vertices = anyVertex;
     return true;
 }
 
