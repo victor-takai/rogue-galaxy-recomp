@@ -173,6 +173,14 @@ add_subdirectory(thirdparty/PS2Recomp "${CMAKE_BINARY_DIR}/ps2recomp" EXCLUDE_FR
 # fails; the generated code, most of the executable, is not LTO'd anyway.
 set_property(TARGET ps2_runtime PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
 
+# The recompiled code's loads and stores take an address in main RAM with
+# one compare (patch 0049). OFF compiles them with the full address check on
+# every access, as before, to compare the two in speed or in frames.
+option(RG_MEMORY_FAST_PATH "Guest loads and stores test for main RAM first" ON)
+if(NOT RG_MEMORY_FAST_PATH)
+    target_compile_definitions(ps2_runtime PUBLIC PS2_GUEST_ACCESS_CHECKED=1)
+endif()
+
 # The hardware GS backend (SDL3 GPU, from DQ8-Recompiled). Configuring
 # downloads and builds SDL3, and glslang when no GLSL compiler is installed.
 option(RG_GS_SDLGPU "Build the SDL3 GPU GS backend" ON)

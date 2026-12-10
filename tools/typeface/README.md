@@ -43,7 +43,19 @@ python -I tools/typeface/make_table.py \
     words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
     words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf \
     words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf \
-    words_heroscnmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf
+    words_heroscnmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
+    battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
+    words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
+    words_attack=thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf \
+    words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf \
+    words_hits=thirdparty/fonts/rogue-letters/RogueLettersHits-Regular.otf \
+    words_miss=thirdparty/fonts/rogue-letters/RogueLettersMiss-Regular.otf \
+    words_damage=thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf \
+    words_nodamage=thirdparty/fonts/rogue-letters/RogueLettersNoDamage-Regular.otf \
+    words_push=thirdparty/fonts/rogue-letters/RogueLettersPush-Regular.otf \
+    words_gameover=thirdparty/fonts/rogue-letters/RogueLettersGameOver-Regular.otf \
+    words_suggestions=thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf \
+    words_status=thirdparty/fonts/rogue-letters/RogueLettersStatus-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -132,7 +144,9 @@ numbers, hashes and glyph indices.
   the clock and play time; `status` and `statussmall`, the members' levels
   and attributes; `level`, the transporter's levels and the
   items' counts; `file`, the files' numbers; `money`; in battle `battle`
-  and `battlesmall`, the members' HP and AP, and `damage`; after a battle
+  and `battlesmall`, the members' HP and AP, `damage`, and `battlebig`, the
+  large orange digits of the suggestions' counter and the damage, shaded
+  as the console's (`draw()` in `src/typeface_letters.cpp`); after a battle
   `result` and `resultgold`), and the registered mark of the memory card's
   messages (`registered`, a special character of the text drawn from
   `gaiji2.img`, the buttons' picture, the European text's own copy too).
@@ -184,7 +198,17 @@ numbers, hashes and glyph indices.
   its oval, marked "plate") is told from the plate by lightness, and the
   plate is put back from its own shading: the colour at each distance from
   the piece's middle, read from the plate's clean texels, given to the
-  word's box and a margin round it, short of the rim. A word of a design of
+  word's box and a margin round it, short of the rim. A word printed on a
+  see-through panel inside a frame (the battle's "Suggestions" balloon,
+  marked "panel") keeps the frame's texels in its box (its light texels
+  joined to a light texel just outside the box: the balloon's curl), and
+  the rest of the console word, its edge and soft shadow take the panel's
+  colour (the box's commonest see-through dark colour). A word on one
+  colour filling a whole picture (the defeat's GAME OVER on black, 512x448,
+  marked "screen") has its box put back in that colour (the box's
+  commonest); it is the only kind of word looked for in a piece wider than
+  255 texels or taller than 64, and its colours are read from its box
+  alone. A word of a design of
   its own (the title screen's NEW GAME,
   CONTINUE, OPTIONS and INSECTRON; the Factory's title), marked
   `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
@@ -406,9 +430,9 @@ A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
 letters.
 
-### Fonts made from another's letters: Digits, Story, Press, Level, Recorder, Column, Party
+### Fonts made from another's letters: Digits, Story, Press, Level, Recorder, Column, Party, the battle's
 
-Seven small fonts are another typeface with a few glyphs changed to what
+Sixteen small fonts are another typeface with a few glyphs changed to what
 the console draws, each by a script that builds the same file from the same
 source and renames it:
 
@@ -447,6 +471,43 @@ source and renames it:
   same letters smaller, the J under a bar, three letters from Andika and
   two drawn after the console's (the small m also its capital M). The
   table slants it and holds its size (`set=` in `pieces.WORDS`).
+- `battle_font.py`: Rogue Letters Warning, Attack and Abilities, the
+  battle's "WARNING!!", "ATTACK!" and "Abilities", from Rogue Letters Main
+  Menu (the first two) and TeX Gyre Heros Bold: each word's letters moved
+  toward the console's pixels (`letters_warning.json`,
+  `letters_attack.json`, `letters_abilities.json`, made by `adapt_word.py`),
+  some put right by hand after them (`REDRAWN`, `AFTER`), Abilities' e
+  Rogue Letters Press's (`BORROWED`). The table puts each letter where its
+  file has it (`pens=` in `pieces.WORDS`). And Rogue Letters Big Digits,
+  the battle's large digits: TeX Gyre Heros Bold's with the 2 redrawn after
+  the console's (`MOVED`), held at Heros Bold's fit (`HELD_SETS` in
+  `make_table.py`). And Rogue Letters Hits, Miss, Damage, No Damage and
+  Push, the Burning Strike's "Hits!", "Miss!" and "Damage", the battle's
+  "No Damage" and the attack chain's "PUSH!!": Rogue Letters Main Menu
+  with the word's letters traced from a drawing (`letters_hits.json` and
+  the others, made by `trace_word.py`), taken as they are. And Rogue
+  Letters Game Over, the defeat's "GAME OVER", Rogue Letters
+  Suggestions, the battle's balloon "Suggestions", and Rogue Letters
+  Status, the "STATUS" over the battle menu's status balloon: TeX Gyre
+  Heros Regular, Condensed Bold and Bold with the word's letters traced
+  the same way (`letters_gameover.json`, `letters_suggestions.json`,
+  `letters_status.json`).
+- `trace_word.py`: a word's letters traced from a sharp drawing of the
+  console's word, white on black, in place of moving a typeface's
+  (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its
+  image generator), each made from the console's word enlarged and kept
+  out of the repository; the user found them closer to the console than
+  the letters moved (2026-12-09, the battle's words: in the game, 0.88 to
+  0.96 of the console's fill against 0.64 to 0.85). The script vectorizes
+  the drawing (potrace, the `potracer` package), keeps its proportions at
+  the console word's height, makes straight runs lines, and writes the
+  letters' file that `adapt_word.py` writes, with a `source`: the table
+  places those letters as the console's (`pens=`), already slanted (`set=`
+  with a slant of 0). Where a drawing measured worse than the moved
+  letters (ATTACK!, WARNING!!), the moved letters stayed. Where its
+  letters stand elsewhere than the console's (the GAME OVER's GAME two or
+  three texels tighter), the row leaves `pens=` out and the table centres
+  each letter on the console's.
 
 `bar_i.py` gives the menu font (`build_font.py --font menu`) a plain I
 beside its own, `I.Bar` under the feature `cv01`, for a word whose I the

@@ -46,6 +46,41 @@ made for this project after the console's (`tools/typeface/strokes`):
   those words redrawn after the console's, wider and lighter, the g with two
   bowls, the M with a thinner left stem and a short vertex
   (`column_font.py`, `column_letters.json`).
+- `RogueLettersMainMenu-Regular.otf` (the main menu's words: "Items",
+  "Allies", "Strategy"...): TeX Gyre Heros Condensed Bold's printable ASCII
+  with the 24 letters of those words redrawn after the console's, which
+  are heavier (`mainmenu_font.py`, `mainmenu_letters.json`).
+- `RogueLettersWarning-Regular.otf` and `RogueLettersAttack-Regular.otf`
+  (the battle's "WARNING!!" and "ATTACK!"): Rogue Letters Main Menu with
+  each word's letters moved toward the console's pixels, the exclamation
+  marks straight bars (`battle_font.py`, `letters_warning.json`,
+  `letters_attack.json`).
+- `RogueLettersAbilities-Regular.otf` (the battle's heading "Abilities"):
+  TeX Gyre Heros Bold with the word's letters moved toward the console's
+  pixels, its e Rogue Letters Press's (`battle_font.py`,
+  `letters_abilities.json`).
+- `RogueLettersBigDigits-Regular.otf` (the battle's large digits: the
+  suggestions' counter, the damage): TeX Gyre Heros Bold's printable ASCII
+  with the 2 redrawn after the console's (`battle_font.py`).
+- `RogueLettersHits-Regular.otf`, `RogueLettersMiss-Regular.otf`,
+  `RogueLettersDamage-Regular.otf`, `RogueLettersNoDamage-Regular.otf` and
+  `RogueLettersPush-Regular.otf` (the Burning Strike's "Hits!", "Miss!" and
+  "Damage", the battle's "No Damage", the attack chain's "PUSH!!"): Rogue
+  Letters Main Menu with the word's letters traced from a sharp drawing
+  that Gemini (Google's Antigravity) made of the console's word, the
+  drawing not kept here (`trace_word.py`, `battle_font.py`,
+  `letters_hits.json` and the others). The rest of each font is TeX Gyre
+  Heros Condensed Bold's.
+- `RogueLettersGameOver-Regular.otf` (the defeat's "GAME OVER"): TeX Gyre
+  Heros Regular with the word's letters traced the same way from Gemini's
+  drawing of the console's (`trace_word.py`, `battle_font.py`,
+  `letters_gameover.json`).
+- `RogueLettersSuggestions-Regular.otf` (the battle's balloon
+  "Suggestions"): TeX Gyre Heros Condensed Bold with the word's letters
+  traced the same way (`letters_suggestions.json`).
+- `RogueLettersStatus-Regular.otf` (the "STATUS" over the battle menu's
+  status balloon): TeX Gyre Heros Bold with the word's letters traced the
+  same way (`letters_status.json`).
 
-The last six are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last nineteen are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

@@ -1,0 +1,567 @@
+diff --git a/ps2xRuntime/include/ps2_runtime_macros.h b/ps2xRuntime/include/ps2_runtime_macros.h
+index 042b2ea..9c7669f 100644
+--- a/ps2xRuntime/include/ps2_runtime_macros.h
++++ b/ps2xRuntime/include/ps2_runtime_macros.h
+@@ -341,6 +341,18 @@ static inline void Ps2FastWrite128(uint8_t *rdram, uint32_t addr, __m128i value)
+ #define FAST_WRITE64(addr, val) Ps2FastWrite64(rdram, (uint32_t)(addr), (uint64_t)(val))
+ #define FAST_WRITE128(addr, val) Ps2FastWrite128(rdram, (uint32_t)(addr), (val))
+ 
++// Guest loads and stores of the generated code (Rogue Galaxy: patch 0049).
++// An access lying whole in main RAM below 32 MB takes one compare, and one
++// in the first 32 MB of the uncached mirrors (0x20000000 and 0x30000000,
++// where the game builds its draw lists) a second: no special range lies
++// there and the RAM mask gives the same offset, so the access is the one
++// the checked macros below make. Every other address (the special ranges,
++// the other aliases, an access across the end of RAM) goes to a shared
++// out-of-line helper per width and direction whose body is the checked
++// macro's. Defining PS2_GUEST_ACCESS_CHECKED compiles the checked macros
++// instead, to compare both.
++#if defined(PS2_GUEST_ACCESS_CHECKED)
++
+ #define READ8(addr) ([&]() -> uint8_t {                       \
+     uint32_t _addr = (uint32_t)(addr);                        \
+     return PS2Runtime::isSpecialAddress(_addr)                \
+@@ -439,6 +451,322 @@ static inline void Ps2FastWrite128(uint8_t *rdram, uint32_t addr, __m128i value)
+         }                                                                            \
+     } while (0)
+ 
++#else // the fast path
++
++#if defined(__clang__) || defined(__GNUC__)
++#define PS2_GUEST_ACCESS_INLINE static inline __attribute__((always_inline))
++#define PS2_GUEST_ACCESS_SLOW inline __attribute__((noinline, cold))
++#define PS2_GUEST_ACCESS_LIKELY(x) __builtin_expect(!!(x), 1)
++#elif defined(_MSC_VER)
++#define PS2_GUEST_ACCESS_INLINE static __forceinline
++#define PS2_GUEST_ACCESS_SLOW inline __declspec(noinline)
++#define PS2_GUEST_ACCESS_LIKELY(x) (x)
++#else
++#define PS2_GUEST_ACCESS_INLINE static inline
++#define PS2_GUEST_ACCESS_SLOW inline
++#define PS2_GUEST_ACCESS_LIKELY(x) (x)
++#endif
++
++// True when an access of `bytes` at `offset` lies whole in main RAM: the
++// compare Ps2FastRangeIsContiguous makes on the masked address.
++#define PS2_GUEST_IN_RAM(offset, bytes) ((offset) <= PS2_RAM_SIZE - (bytes))
++
++// The offset in RAM of an address in the first 32 MB of the uncached
++// (0x20000000) or uncached accelerated (0x30000000) mirror, where the game
++// builds its draw lists; any other address gives 32 MB or more. Neither
++// range holds a special address, and the RAM mask gives the same offset.
++static inline uint32_t ps2GuestMirrorOffset(uint32_t addr)
++{
++    return (addr & 0xEFFFFFFFu) - 0x20000000u;
++}
++
++// The slow paths: the checked macros' bodies, out of line.
++
++PS2_GUEST_ACCESS_SLOW uint8_t ps2GuestRead8Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    return PS2Runtime::isSpecialAddress(addr) ? runtime->Load8(rdram, ctx, addr) : Ps2FastRead8(rdram, addr);
++}
++
++PS2_GUEST_ACCESS_SLOW uint16_t ps2GuestRead16Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    return PS2Runtime::isSpecialAddress(addr) ? runtime->Load16(rdram, ctx, addr) : Ps2FastRead16(rdram, addr);
++}
++
++PS2_GUEST_ACCESS_SLOW uint32_t ps2GuestRead32Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    return PS2Runtime::isSpecialAddress(addr) ? runtime->Load32(rdram, ctx, addr) : Ps2FastRead32(rdram, addr);
++}
++
++PS2_GUEST_ACCESS_SLOW uint64_t ps2GuestRead64Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    return PS2Runtime::isSpecialAddress(addr) ? runtime->Load64(rdram, ctx, addr) : Ps2FastRead64(rdram, addr);
++}
++
++PS2_GUEST_ACCESS_SLOW __m128i ps2GuestRead128Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    return PS2Runtime::isSpecialAddress(addr) ? runtime->Load128(rdram, ctx, addr) : Ps2FastRead128(rdram, addr);
++}
++
++PS2_GUEST_ACCESS_SLOW void ps2GuestWrite8Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint8_t value)
++{
++    if (PS2Runtime::isSpecialAddress(addr))
++        runtime->Store8(rdram, ctx, addr, value);
++    else
++    {
++        ps2TraceGuestWrite(rdram, addr, 1u, value, 0u, "WRITE8", ctx);
++        Ps2FastWrite8(rdram, addr, value);
++    }
++}
++
++PS2_GUEST_ACCESS_SLOW void ps2GuestWrite16Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint16_t value)
++{
++    if (PS2Runtime::isSpecialAddress(addr))
++        runtime->Store16(rdram, ctx, addr, value);
++    else
++    {
++        ps2TraceGuestWrite(rdram, addr, 2u, value, 0u, "WRITE16", ctx);
++        Ps2FastWrite16(rdram, addr, value);
++    }
++}
++
++PS2_GUEST_ACCESS_SLOW void ps2GuestWrite32Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint32_t value)
++{
++    if (PS2Runtime::isSpecialAddress(addr))
++        runtime->Store32(rdram, ctx, addr, value);
++    else
++    {
++        ps2TraceGuestWrite(rdram, addr, 4u, value, 0u, "WRITE32", ctx);
++        Ps2FastWrite32(rdram, addr, value);
++    }
++}
++
++PS2_GUEST_ACCESS_SLOW void ps2GuestWrite64Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint64_t value)
++{
++    if (PS2Runtime::isSpecialAddress(addr))
++        runtime->Store64(rdram, ctx, addr, value);
++    else
++    {
++        ps2TraceGuestWrite(rdram, addr, 8u, value, 0u, "WRITE64", ctx);
++        Ps2FastWrite64(rdram, addr, value);
++    }
++}
++
++PS2_GUEST_ACCESS_SLOW void ps2GuestWrite128Slow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, __m128i value)
++{
++    if (PS2Runtime::isSpecialAddress(addr))
++        runtime->Store128(rdram, ctx, addr, value);
++    else
++    {
++        const uint64_t lo = static_cast<uint64_t>(PS2_EXTRACT_EPI64_0(value));
++        const uint64_t hi = static_cast<uint64_t>(PS2_EXTRACT_EPI64_1(value));
++        ps2TraceGuestWrite(rdram, addr, 16u, lo, hi, "WRITE128", ctx);
++        Ps2FastWrite128(rdram, addr, value);
++    }
++}
++
++// The fast paths, inline at every access: main RAM, then the mirrors, then
++// the slow path. memcpy keeps an access at an address that is not a
++// multiple of its width (the generated code passes the address as it is)
++// well defined; clang makes it one unaligned move. The address and the value
++// are evaluated once each, in an unspecified order, where the checked
++// WRITE8 to WRITE64 evaluated the address first and the value twice for
++// any address outside the special ranges: the recompiler passes registers
++// and locals, which read the same either way.
++
++PS2_GUEST_ACCESS_INLINE uint8_t ps2GuestRead8(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 1u)))
++    {
++        return rdram[addr];
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 1u))
++    {
++        return rdram[mirror];
++    }
++    return ps2GuestRead8Slow(rdram, ctx, runtime, addr);
++}
++
++PS2_GUEST_ACCESS_INLINE uint16_t ps2GuestRead16(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 2u)))
++    {
++        uint16_t value;
++        std::memcpy(&value, rdram + addr, sizeof(value));
++        return value;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 2u))
++    {
++        uint16_t value;
++        std::memcpy(&value, rdram + mirror, sizeof(value));
++        return value;
++    }
++    return ps2GuestRead16Slow(rdram, ctx, runtime, addr);
++}
++
++PS2_GUEST_ACCESS_INLINE uint32_t ps2GuestRead32(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 4u)))
++    {
++        uint32_t value;
++        std::memcpy(&value, rdram + addr, sizeof(value));
++        return value;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 4u))
++    {
++        uint32_t value;
++        std::memcpy(&value, rdram + mirror, sizeof(value));
++        return value;
++    }
++    return ps2GuestRead32Slow(rdram, ctx, runtime, addr);
++}
++
++PS2_GUEST_ACCESS_INLINE uint64_t ps2GuestRead64(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 8u)))
++    {
++        uint64_t value;
++        std::memcpy(&value, rdram + addr, sizeof(value));
++        return value;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 8u))
++    {
++        uint64_t value;
++        std::memcpy(&value, rdram + mirror, sizeof(value));
++        return value;
++    }
++    return ps2GuestRead64Slow(rdram, ctx, runtime, addr);
++}
++
++PS2_GUEST_ACCESS_INLINE __m128i ps2GuestRead128(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 16u)))
++    {
++        __m128i value;
++        std::memcpy(&value, rdram + addr, sizeof(value));
++        return value;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 16u))
++    {
++        __m128i value;
++        std::memcpy(&value, rdram + mirror, sizeof(value));
++        return value;
++    }
++    return ps2GuestRead128Slow(rdram, ctx, runtime, addr);
++}
++
++PS2_GUEST_ACCESS_INLINE void ps2GuestWrite8(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint8_t value)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 1u)))
++    {
++        ps2TraceGuestWrite(rdram, addr, 1u, value, 0u, "WRITE8", ctx);
++        rdram[addr] = value;
++        return;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 1u))
++    {
++        ps2TraceGuestWrite(rdram, addr, 1u, value, 0u, "WRITE8", ctx);
++        rdram[mirror] = value;
++        return;
++    }
++    ps2GuestWrite8Slow(rdram, ctx, runtime, addr, value);
++}
++
++PS2_GUEST_ACCESS_INLINE void ps2GuestWrite16(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint16_t value)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 2u)))
++    {
++        ps2TraceGuestWrite(rdram, addr, 2u, value, 0u, "WRITE16", ctx);
++        std::memcpy(rdram + addr, &value, sizeof(value));
++        return;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 2u))
++    {
++        ps2TraceGuestWrite(rdram, addr, 2u, value, 0u, "WRITE16", ctx);
++        std::memcpy(rdram + mirror, &value, sizeof(value));
++        return;
++    }
++    ps2GuestWrite16Slow(rdram, ctx, runtime, addr, value);
++}
++
++PS2_GUEST_ACCESS_INLINE void ps2GuestWrite32(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint32_t value)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 4u)))
++    {
++        ps2TraceGuestWrite(rdram, addr, 4u, value, 0u, "WRITE32", ctx);
++        std::memcpy(rdram + addr, &value, sizeof(value));
++        return;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 4u))
++    {
++        ps2TraceGuestWrite(rdram, addr, 4u, value, 0u, "WRITE32", ctx);
++        std::memcpy(rdram + mirror, &value, sizeof(value));
++        return;
++    }
++    ps2GuestWrite32Slow(rdram, ctx, runtime, addr, value);
++}
++
++PS2_GUEST_ACCESS_INLINE void ps2GuestWrite64(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint64_t value)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 8u)))
++    {
++        ps2TraceGuestWrite(rdram, addr, 8u, value, 0u, "WRITE64", ctx);
++        std::memcpy(rdram + addr, &value, sizeof(value));
++        return;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 8u))
++    {
++        ps2TraceGuestWrite(rdram, addr, 8u, value, 0u, "WRITE64", ctx);
++        std::memcpy(rdram + mirror, &value, sizeof(value));
++        return;
++    }
++    ps2GuestWrite64Slow(rdram, ctx, runtime, addr, value);
++}
++
++PS2_GUEST_ACCESS_INLINE void ps2GuestWrite128(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, __m128i value)
++{
++    if (PS2_GUEST_ACCESS_LIKELY(PS2_GUEST_IN_RAM(addr, 16u)))
++    {
++        const uint64_t lo = static_cast<uint64_t>(PS2_EXTRACT_EPI64_0(value));
++        const uint64_t hi = static_cast<uint64_t>(PS2_EXTRACT_EPI64_1(value));
++        ps2TraceGuestWrite(rdram, addr, 16u, lo, hi, "WRITE128", ctx);
++        std::memcpy(rdram + addr, &value, sizeof(value));
++        return;
++    }
++    const uint32_t mirror = ps2GuestMirrorOffset(addr);
++    if (PS2_GUEST_IN_RAM(mirror, 16u))
++    {
++        const uint64_t lo = static_cast<uint64_t>(PS2_EXTRACT_EPI64_0(value));
++        const uint64_t hi = static_cast<uint64_t>(PS2_EXTRACT_EPI64_1(value));
++        ps2TraceGuestWrite(rdram, addr, 16u, lo, hi, "WRITE128", ctx);
++        std::memcpy(rdram + mirror, &value, sizeof(value));
++        return;
++    }
++    ps2GuestWrite128Slow(rdram, ctx, runtime, addr, value);
++}
++
++#define READ8(addr) ps2GuestRead8(rdram, ctx, runtime, (uint32_t)(addr))
++#define READ16(addr) ps2GuestRead16(rdram, ctx, runtime, (uint32_t)(addr))
++#define READ32(addr) ps2GuestRead32(rdram, ctx, runtime, (uint32_t)(addr))
++#define READ64(addr) ps2GuestRead64(rdram, ctx, runtime, (uint32_t)(addr))
++#define READ128(addr) ps2GuestRead128(rdram, ctx, runtime, (uint32_t)(addr))
++
++#define WRITE8(addr, val) ps2GuestWrite8(rdram, ctx, runtime, (uint32_t)(addr), (uint8_t)(val))
++#define WRITE16(addr, val) ps2GuestWrite16(rdram, ctx, runtime, (uint32_t)(addr), (uint16_t)(val))
++#define WRITE32(addr, val) ps2GuestWrite32(rdram, ctx, runtime, (uint32_t)(addr), (uint32_t)(val))
++#define WRITE64(addr, val) ps2GuestWrite64(rdram, ctx, runtime, (uint32_t)(addr), (uint64_t)(val))
++#define WRITE128(addr, val) ps2GuestWrite128(rdram, ctx, runtime, (uint32_t)(addr), (val))
++
++#endif // PS2_GUEST_ACCESS_CHECKED
++
+ // Packed Compare Greater Than (PCGT)
+ #define PS2_PCGTW(a, b) _mm_cmpgt_epi32((__m128i)(a), (__m128i)(b))
+ #define PS2_PCGTH(a, b) _mm_cmpgt_epi16((__m128i)(a), (__m128i)(b))
+diff --git a/ps2xTest/src/ps2_memory_tests.cpp b/ps2xTest/src/ps2_memory_tests.cpp
+index 3cbad9c..3d63378 100644
+--- a/ps2xTest/src/ps2_memory_tests.cpp
++++ b/ps2xTest/src/ps2_memory_tests.cpp
+@@ -9,7 +9,10 @@
+ 
+ #include <algorithm>
+ #include <cstdint>
++#include <cstdio>
+ #include <cstring>
++#include <string>
++#include <type_traits>
+ #include <vector>
+ 
+ namespace
+@@ -153,6 +156,169 @@ namespace
+         appendU64(packet, 0u);
+     }
+ 
++    // Guest loads and stores (Rogue Galaxy: patch 0049). The reference is the
++    // checked READn/WRITEn macros' body as it was before the RAM fast path:
++    // the runtime for a special address, else the masked, wrapping access.
++    template <uint32_t Bytes>
++    using GuestAccessType =
++        std::conditional_t<Bytes == 1, uint8_t,
++        std::conditional_t<Bytes == 2, uint16_t,
++        std::conditional_t<Bytes == 4, uint32_t,
++        std::conditional_t<Bytes == 8, uint64_t, __m128i>>>>;
++
++    template <uint32_t Bytes>
++    GuestAccessType<Bytes> referenceGuestRead(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++    {
++        const bool special = PS2Runtime::isSpecialAddress(addr);
++        if constexpr (Bytes == 1)
++            return special ? runtime->Load8(rdram, ctx, addr) : Ps2FastRead8(rdram, addr);
++        else if constexpr (Bytes == 2)
++            return special ? runtime->Load16(rdram, ctx, addr) : Ps2FastRead16(rdram, addr);
++        else if constexpr (Bytes == 4)
++            return special ? runtime->Load32(rdram, ctx, addr) : Ps2FastRead32(rdram, addr);
++        else if constexpr (Bytes == 8)
++            return special ? runtime->Load64(rdram, ctx, addr) : Ps2FastRead64(rdram, addr);
++        else
++            return special ? runtime->Load128(rdram, ctx, addr) : Ps2FastRead128(rdram, addr);
++    }
++
++    template <uint32_t Bytes>
++    void referenceGuestWrite(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr,
++                             GuestAccessType<Bytes> value)
++    {
++        const bool special = PS2Runtime::isSpecialAddress(addr);
++        if constexpr (Bytes == 1)
++            special ? runtime->Store8(rdram, ctx, addr, value) : Ps2FastWrite8(rdram, addr, value);
++        else if constexpr (Bytes == 2)
++            special ? runtime->Store16(rdram, ctx, addr, value) : Ps2FastWrite16(rdram, addr, value);
++        else if constexpr (Bytes == 4)
++            special ? runtime->Store32(rdram, ctx, addr, value) : Ps2FastWrite32(rdram, addr, value);
++        else if constexpr (Bytes == 8)
++            special ? runtime->Store64(rdram, ctx, addr, value) : Ps2FastWrite64(rdram, addr, value);
++        else
++            special ? runtime->Store128(rdram, ctx, addr, value) : Ps2FastWrite128(rdram, addr, value);
++    }
++
++    // Through the macros, as the generated code calls them: rdram, ctx and
++    // runtime are taken from the scope.
++    template <uint32_t Bytes>
++    GuestAccessType<Bytes> macroGuestRead(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr)
++    {
++        if constexpr (Bytes == 1)
++            return READ8(addr);
++        else if constexpr (Bytes == 2)
++            return READ16(addr);
++        else if constexpr (Bytes == 4)
++            return READ32(addr);
++        else if constexpr (Bytes == 8)
++            return READ64(addr);
++        else
++            return READ128(addr);
++    }
++
++    // The value is wider than the access, which checks the macros' truncation.
++    template <uint32_t Bytes>
++    void macroGuestWrite(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr,
++                         uint64_t lo, uint64_t hi)
++    {
++        if constexpr (Bytes == 1)
++            WRITE8(addr, lo);
++        else if constexpr (Bytes == 2)
++            WRITE16(addr, lo);
++        else if constexpr (Bytes == 4)
++            WRITE32(addr, lo);
++        else if constexpr (Bytes == 8)
++            WRITE64(addr, lo);
++        else
++            WRITE128(addr, _mm_set_epi64x(static_cast<int64_t>(hi), static_cast<int64_t>(lo)));
++    }
++
++    template <uint32_t Bytes>
++    GuestAccessType<Bytes> truncatedGuestValue(uint64_t lo, uint64_t hi)
++    {
++        if constexpr (Bytes == 16)
++            return _mm_set_epi64x(static_cast<int64_t>(hi), static_cast<int64_t>(lo));
++        else
++            return static_cast<GuestAccessType<Bytes>>(lo);
++    }
++
++    struct GuestAccessProbe
++    {
++        uint32_t addr;
++        bool write; // false where a write has effects outside memory (I/O)
++    };
++
++    // One access of each kind at addr through the macros, into newRam and
++    // newCtx, and through the reference, into refRam and refCtx; both share
++    // the runtime, whose memory a special address reaches. Values, contexts
++    // and the whole of RAM must agree after each.
++    template <uint32_t Bytes>
++    void checkGuestAccess(TestCase &t, PS2Runtime &runtime, std::vector<uint8_t> &newRam,
++                          std::vector<uint8_t> &refRam, R5900Context &newCtx, R5900Context &refCtx,
++                          const GuestAccessProbe &probe, uint64_t &seed)
++    {
++        char where[64];
++        std::snprintf(where, sizeof(where), " (%u-bit at 0x%08X)", Bytes * 8u, probe.addr);
++
++        newCtx.pc = refCtx.pc = 0x00123450u;
++        const GuestAccessType<Bytes> got = macroGuestRead<Bytes>(newRam.data(), &newCtx, &runtime, probe.addr);
++        const GuestAccessType<Bytes> want = referenceGuestRead<Bytes>(refRam.data(), &refCtx, &runtime, probe.addr);
++        t.IsTrue(std::memcmp(&got, &want, Bytes) == 0, std::string("read value") + where);
++        t.IsTrue(std::memcmp(&newCtx, &refCtx, sizeof(R5900Context)) == 0, std::string("context after read") + where);
++        if (!probe.write)
++            return;
++
++        seed = seed * 6364136223846793005ull + 1442695040888963407ull;
++        const uint64_t lo = seed;
++        seed = seed * 6364136223846793005ull + 1442695040888963407ull;
++        const uint64_t hi = seed;
++
++        newCtx.pc = refCtx.pc = 0x00123460u;
++        macroGuestWrite<Bytes>(newRam.data(), &newCtx, &runtime, probe.addr, lo, hi);
++        // Read back before the reference repeats the store into the shared runtime.
++        const GuestAccessType<Bytes> back = macroGuestRead<Bytes>(newRam.data(), &newCtx, &runtime, probe.addr);
++        referenceGuestWrite<Bytes>(refRam.data(), &refCtx, &runtime, probe.addr, truncatedGuestValue<Bytes>(lo, hi));
++        const GuestAccessType<Bytes> refBack = referenceGuestRead<Bytes>(refRam.data(), &refCtx, &runtime, probe.addr);
++        t.IsTrue(std::memcmp(&back, &refBack, Bytes) == 0, std::string("value read back after a write") + where);
++        t.IsTrue(std::memcmp(&newCtx, &refCtx, sizeof(R5900Context)) == 0, std::string("context after write") + where);
++        t.IsTrue(std::memcmp(newRam.data(), refRam.data(), PS2_RAM_SIZE) == 0, std::string("RAM after write") + where);
++    }
++
++    template <uint32_t Bytes>
++    void checkGuestAccessWidth(TestCase &t, PS2Runtime &runtime, std::vector<uint8_t> &newRam,
++                               std::vector<uint8_t> &refRam, R5900Context &newCtx, R5900Context &refCtx)
++    {
++        static const GuestAccessProbe kProbes[] = {
++            // Main RAM, aligned and not (the generated code takes an address
++            // that is not a multiple of the width as it is).
++            {0x00000000u, true}, {0x00000001u, true}, {0x00001001u, true},
++            {0x00100000u, true}, {0x00100003u, true}, {0x01FFFFE0u, true},
++            // RAM aliases above 32 MB, masked into RAM.
++            {0x02000000u, true}, {0x02000001u, true}, {0x0FFFFFF0u, true}, {0x0FFFFFFFu, true},
++            // VU0 micro memory and VU1 data: not special, so RAM aliases too.
++            {0x11000000u, true}, {0x1100C000u, true},
++            // Special: VU0 data, the scratchpad (and a misaligned access there,
++            // an address error), the BIOS, INTC_MASK (read only), kseg2 (a TLB miss).
++            {0x11004000u, true}, {0x70000000u, true}, {0x70000001u, true}, {0x70003FF0u, true},
++            {0x1FC00000u, true}, {0x1000F010u, false}, {0xC0000000u, true},
++            // The uncached and accelerated mirrors (their first 32 MB, the end
++            // of it, and past it), kseg0 and kseg1.
++            {0x20000000u, true}, {0x20100000u, true}, {0x21FFFFF0u, true}, {0x21FFFFFFu, true},
++            {0x22000000u, true}, {0x2FFFFFF0u, true}, {0x30000000u, true}, {0x30100003u, true},
++            {0x31FFFFF8u, true}, {0x31FFFFFFu, true}, {0x32000000u, true}, {0x3FFFFFF0u, true},
++            {0x80100000u, true}, {0x81FFFFFFu, true}, {0xA0100000u, true}, {0xBFC00000u, true},
++        };
++        uint64_t seed = 0x9E3779B97F4A7C15ull ^ Bytes;
++        for (const GuestAccessProbe &probe : kProbes)
++            checkGuestAccess<Bytes>(t, runtime, newRam, refRam, newCtx, refCtx, probe, seed);
++        // The last bytes of RAM and of the two mirrors' first 32 MB: an access
++        // there that runs past the end wraps to address 0.
++        for (uint32_t base : {0x00000000u, 0x20000000u, 0x30000000u})
++            for (uint32_t back = 16u; back >= 1u; --back)
++                checkGuestAccess<Bytes>(t, runtime, newRam, refRam, newCtx, refCtx,
++                                        GuestAccessProbe{base + PS2_RAM_SIZE - back, true}, seed);
++    }
++
+ }
+ 
+ void register_ps2_memory_tests()
+@@ -380,6 +546,35 @@ void register_ps2_memory_tests()
+             t.Equals(static_cast<uint32_t>(rdram[3u]), 0x88u, "write byte 7 should wrap to address 3");
+         });
+ 
++        tc.Run("guest access macros match the checked path at every address class", [](TestCase &t)
++        {
++            PS2Runtime runtimeObject;
++            t.IsTrue(runtimeObject.memory().initialize(), "runtime memory initialize should succeed");
++
++            std::vector<uint8_t> newRam(PS2_RAM_SIZE);
++            // A byte that depends on every bit of its address, so a read at a
++            // wrong offset sees other bytes.
++            for (uint32_t i = 0; i < PS2_RAM_SIZE; ++i)
++                newRam[i] = static_cast<uint8_t>((i * 0x9E3779B1u) >> 24);
++            std::vector<uint8_t> refRam = newRam;
++            R5900Context newCtx{};
++            R5900Context refCtx{};
++
++            checkGuestAccessWidth<1>(t, runtimeObject, newRam, refRam, newCtx, refCtx);
++            checkGuestAccessWidth<2>(t, runtimeObject, newRam, refRam, newCtx, refCtx);
++            checkGuestAccessWidth<4>(t, runtimeObject, newRam, refRam, newCtx, refCtx);
++            checkGuestAccessWidth<8>(t, runtimeObject, newRam, refRam, newCtx, refCtx);
++            checkGuestAccessWidth<16>(t, runtimeObject, newRam, refRam, newCtx, refCtx);
++
++            // A store of a load, as an LW then an SW.
++            uint8_t *rdram = newRam.data();
++            R5900Context *ctx = &newCtx;
++            PS2Runtime *runtime = &runtimeObject;
++            WRITE32(0x00200000u, 0x11223344u);
++            WRITE32(0x00200004u, READ32(0x00200000u) + 1u);
++            t.Equals(READ32(0x00200004u), 0x11223345u, "a store of a load should see the load's value");
++        });
++
+         tc.Run("VIF MPG num zero uploads 256 instructions", [](TestCase &t)
+         {
+             PS2Memory mem;
