@@ -1,10 +1,11 @@
 """Rogue Letters Warning, Attack, Abilities, Hits, Miss, Damage, No Damage,
-Push, Game Over, Suggestions and Big Digits: the letters of the battle's picture words
+Push, Game Over, Suggestions, Status and Big Digits: the letters of the battle's picture words
 (battle_menu_fix_b_EN.img, common.img, ga_last.img), "WARNING!!" when a
 battle starts, "ATTACK!" over the field, the heading "Abilities" of the
 battle's ability list, the Burning Strike's "Hits!", "Miss!" and "Damage",
 "No Damage", the attack chain's "PUSH!!", the defeat's "GAME OVER", the
-balloon "Suggestions", and the battle's large digits (the suggestions'
+balloon "Suggestions", the "STATUS" over the battle menu's status balloon,
+and the battle's large digits (the suggestions'
 counter, the damage). No typeface has the console's letters: against the faces we
 ship and commercial ones as rulers (Arial Bold and Black, Franklin Gothic,
 Segoe UI Black), letter by letter, the best changes from letter to letter
@@ -27,12 +28,14 @@ renamed as the GUST Font License asks:
 - Suggestions: TeX Gyre Heros Condensed Bold with the word's letters traced
   the same way (the user, 2026-12-10: "ok, manda"; Rogue Letters Menu's e,
   tried for the console's slanting bar, stood apart from the other letters:
-  "nao parece com as outras letras").
+  "nao parece com as outras letras");
+- STATUS: TeX Gyre Heros Bold with the word's letters traced the same way
+  (the user, 2026-12-10: "belezA, PODE").
 - the digits: TeX Gyre Heros Bold's as they are but the 2 (MOVED), which the
   user found good beside the console's and closer than the same digits moved
   toward the console's pixels (2026-12-09: "o C parece melhor").
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|bigdigits [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|status|bigdigits [--out FILE] [--letters FILE]
 
 Needs fontTools.
 """
@@ -81,6 +84,7 @@ FACES = {
     "gameover": (HEROSREG, "GameOver", "GAMEOVER", "defeat's \"GAME OVER\"", "TeX Gyre Heros Regular's"),
     "suggestions": (HEROSCN, "Suggestions", "Suggestions", "battle balloon \"Suggestions\"",
                     "TeX Gyre Heros Condensed Bold's"),
+    "status": (HEROS, "Status", "STATUS", "battle menu's \"STATUS\"", "TeX Gyre Heros Bold's"),
     "bigdigits": (HEROS, "BigDigits", None, "battle's large digits", "TeX Gyre Heros Bold's"),
 }
 # The letters with flat feet and tops. adapt_word.py leaves them a few units
@@ -141,8 +145,20 @@ REDRAWN = {
 #   either side of the stem, with a dark column between them (columns 9 to
 #   16, 18 to 26); the adapted T, one shape for both, was 8.4 wide and the
 #   two bars ran into one (the user, 2026-12-09: "os dos T se juntando").
-# Points of a letter put elsewhere, by their number in the adapted file.
+# - STATUS's T and A: Gemini's drawing stood them on a line of their own,
+#   80 to 87 units above the S's and U's feet, so in the game their feet
+#   ended half a pixel above the others' (the user, 2026-12-10: "olha como
+#   o TAT não chega até a base das outras letras"); the console's four end
+#   on one row. Their feet brought down to the baseline: the T's straight
+#   down, each of the A's slid along its leg (the outer edge's slant, the
+#   inner corner along the inner edge's), the bar where it was.
+# Points of a letter put elsewhere, by their number in the adapted file (or
+# the traced one: the only putting right a traced letter takes).
 AFTER = {
+    "status": {"T": {0: (248, 9), 17: (395, 11), 18: (391, 6), 19: (349, 1), 20: (296, 0), 21: (252, 5)},
+               "A": {0: (-29, 0), 1: (-33, 4), 2: (-33, 18), 3: (-20, 55), 4: (-5, 94), 11: (704, 148),
+                     12: (723, 100), 13: (744, 45), 14: (752, 18), 15: (751, 9), 16: (748, 6), 17: (745, 3),
+                     18: (711, 0), 19: (664, 0), 20: (616, 2), 21: (583, 5), 22: (578, 8), 33: (133, 0)}},
     "attack": {"T": {0: (476, 599), 5: (21, 599), 6: (21, 721), 7: (476, 721)}},
     "warning": {"A": {8: (315, 442), 9: (253, 442), 10: (217, 294), 11: (354, 294)},
                 "R": {4: (282, 733), 5: (341, 733), 6: (482, 642), 7: (506, 535), 8: (508, 430), 9: (455, 340),
@@ -197,9 +213,9 @@ def moved(glyph, points):
     return out
 
 
-def put_right(face, adapted):
-    """REDRAWN and AFTER on the adapted letters."""
-    for c, g in REDRAWN.get(face, {}).items():
+def put_right(face, adapted, traced=False):
+    """REDRAWN and AFTER on the adapted letters; AFTER alone on traced ones."""
+    for c, g in REDRAWN.get(face, {}).items() if not traced else ():
         adapted["letters"][c] = {"coords": [list(p) for p in g["coords"]], "on": list(g["on"]),
                                  "ends": list(g["ends"])}
     for c, points in AFTER.get(face, {}).items():
@@ -223,11 +239,14 @@ def main():
         if adapted["word"] != word:
             raise SystemExit(f"{letters_file}: the letters of {adapted['word']!r}, not of {word!r}")
         # Letters traced from a drawing (trace_word.py: "source" names it)
-        # are the drawing's: none of the adapted letters' putting right.
+        # are the drawing's: none of the adapted letters' putting right but
+        # the points AFTER puts elsewhere.
         if "source" not in adapted:
             if a.face in LEVEL:
                 print("level: baseline %d, cap line %d" % level(adapted, LEVEL[a.face]))
             put_right(a.face, adapted)
+        else:
+            put_right(a.face, adapted, traced=True)
     font = TTFont(str(source), recalcTimestamp=False)
     # adapt_word.py names the letters by character.
     names = font.getBestCmap()

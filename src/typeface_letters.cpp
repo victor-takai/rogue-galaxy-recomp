@@ -97,6 +97,8 @@ extern const unsigned char rg_typeface_rogue_letters_game_over_regular[];
 extern const size_t rg_typeface_rogue_letters_game_over_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_suggestions_regular[];
 extern const size_t rg_typeface_rogue_letters_suggestions_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_status_regular[];
+extern const size_t rg_typeface_rogue_letters_status_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
 extern const size_t rg_typeface_rogue_letters_big_digits_regular_size;
 
@@ -503,6 +505,9 @@ Typeface g_typefaces[] = {
     // from a drawing of the console's.
     {"RogueLettersGameOver-Regular.otf", rg_typeface_rogue_letters_game_over_regular, &rg_typeface_rogue_letters_game_over_regular_size},
     {"RogueLettersSuggestions-Regular.otf", rg_typeface_rogue_letters_suggestions_regular, &rg_typeface_rogue_letters_suggestions_regular_size},
+    // The battle menu's "STATUS": TeX Gyre Heros Bold's, the word's letters
+    // traced from a drawing of the console's.
+    {"RogueLettersStatus-Regular.otf", rg_typeface_rogue_letters_status_regular, &rg_typeface_rogue_letters_status_regular_size},
     // The battle's large orange digits (the suggestions' counter, the
     // damage): TeX Gyre Heros Bold's, the 2 moved to the console's.
     {"RogueLettersBigDigits-Regular.otf", rg_typeface_rogue_letters_big_digits_regular, &rg_typeface_rogue_letters_big_digits_regular_size},
@@ -1095,6 +1100,12 @@ struct Job
     // A font's "+": the screen shape it is drawn for (g_shapeStep's steps);
     // 0 for every other glyph.
     int shapeStep = 0;
+    // A word on a whole picture's fill (kOnScreen: the GAME OVER, 512x448):
+    // drawn in a box of the picture around it (the region, at screenX,
+    // screenY), then put into the whole picture (screenWidth x screenHeight,
+    // its texels screen) as it is handed over (Picture::screen).
+    uint16_t screenWidth = 0u, screenHeight = 0u, screenX = 0u, screenY = 0u;
+    std::vector<uint8_t> screen;
 };
 
 // The screen shape a font's glyph is drawn for: the current one for the "+"
@@ -1116,6 +1127,14 @@ struct Picture
     uint64_t used = 0u;
     // Handed over at least once (drawn ahead, it may never be).
     bool handed = false;
+    // A word on a whole picture's fill (Job::screen): rgba is the word's box
+    // alone, at (screenX, screenY) in the picture; the picture's texels
+    // (screenWidth x screenHeight) are kept beside it, and the whole picture
+    // is put together only as it is handed over (answer). Kept whole, at 8x
+    // it would be 59 MB, past the budget: every other picture dropped.
+    std::vector<uint8_t> screen;
+    uint32_t screenWidth = 0u, screenHeight = 0u, screenX = 0u, screenY = 0u, scale = 0u;
+    size_t bytes() const { return rgba.size() + screen.size(); }
 };
 
 // The timing trace's sums since its last line (under g_jobsMutex): the jobs
@@ -1240,7 +1259,7 @@ void keepWithinBudget(size_t adding)
             break;
         }
         const auto found = g_ready.find(key);
-        g_readyBytes -= found->second.rgba.size();
+        g_readyBytes -= found->second.bytes();
         if (!found->second.handed)
         {
             g_notAhead.insert(key);
@@ -2710,6 +2729,19 @@ void drawer()
         {
             writePieceSheet(job, picture);
         }
+        if (job.screenWidth && !picture.rgba.empty() && picture.width == uint32_t(job.regionWidth) * job.scale &&
+            picture.height == uint32_t(job.regionHeight) * job.scale &&
+            job.screen.size() == size_t(job.screenWidth) * job.screenHeight * 4u)
+        {
+            // The word's box drawn: kept with the whole picture's texels, put
+            // together when handed over (Picture::screen).
+            picture.screen = std::move(job.screen);
+            picture.screenWidth = job.screenWidth;
+            picture.screenHeight = job.screenHeight;
+            picture.screenX = job.screenX;
+            picture.screenY = job.screenY;
+            picture.scale = job.scale;
+        }
         if (g_trace)
         {
             const TypefaceFont &font = *job.font;
@@ -2766,11 +2798,11 @@ void drawer()
             reportTiming(now);
         }
         g_asked.erase(job.key);
-        keepWithinBudget(picture.rgba.size());
+        keepWithinBudget(picture.bytes());
         picture.used = ++g_readyClock;
         Picture &kept = g_ready[job.key];
-        g_readyBytes -= kept.rgba.size();
-        g_readyBytes += picture.rgba.size();
+        g_readyBytes -= kept.bytes();
+        g_readyBytes += picture.bytes();
         kept = std::move(picture);
     }
 }
@@ -2852,7 +2884,29 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
         }
         width = picture.width;
         height = picture.height;
-        if (picture.coverage)
+        if (!picture.screen.empty())
+        {
+            // The whole picture: its texels enlarged (each texel a block),
+            // the word's box drawn over them.
+            const uint32_t s = picture.scale, w = picture.screenWidth * s, h = picture.screenHeight * s;
+            width = w;
+            height = h;
+            rgba.resize(size_t(w) * h * 4u);
+            for (uint32_t y = 0; y < h; ++y)
+            {
+                for (uint32_t x = 0; x < w; ++x)
+                {
+                    std::memcpy(&rgba[(size_t(y) * w + x) * 4u],
+                                &picture.screen[(size_t(y / s) * picture.screenWidth + x / s) * 4u], 4u);
+                }
+            }
+            for (uint32_t y = 0; y < picture.height; ++y)
+            {
+                std::memcpy(&rgba[(size_t(picture.screenY * s + y) * w + size_t(picture.screenX) * s) * 4u],
+                            &picture.rgba[size_t(y) * picture.width * 4u], size_t(picture.width) * 4u);
+            }
+        }
+        else if (picture.coverage)
         {
             rgba.resize(picture.rgba.size() * 4u);
             for (size_t i = 0; i < picture.rgba.size(); ++i)
@@ -3895,6 +3949,50 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     }
                 }
             }
+        }
+        if (word.backing == kOnScreen && whole)
+        {
+            // Drawn whole at kRender, the picture's canvas would be
+            // 16384x14336, over a gigabyte with the edge's and the ring's
+            // copies, for a word of 273x26: drawn in a box of kScreenRoom
+            // texels around the word instead, and put into the whole picture
+            // when handed over (Picture::screen). The colours' rows run from the
+            // word's top (PieceColours::rowsFrom), in the box now.
+            constexpr uint32_t kScreenRoom = 4u;
+            const uint32_t x0 = ox > kScreenRoom ? ox - kScreenRoom : 0u;
+            const uint32_t y0 = oy > kScreenRoom ? oy - kScreenRoom : 0u;
+            const uint32_t x1 = std::min<uint32_t>(request.width, ox + word.width + kScreenRoom);
+            const uint32_t y1 = std::min<uint32_t>(request.height, oy + word.height + kScreenRoom);
+            const auto cropped = [&](const std::vector<uint8_t> &from, uint32_t bytes) {
+                if (from.size() != size_t(request.width) * request.height * bytes)
+                {
+                    return from;
+                }
+                std::vector<uint8_t> out(size_t(x1 - x0) * (y1 - y0) * bytes);
+                for (uint32_t y = y0; y < y1; ++y)
+                {
+                    std::memcpy(&out[size_t(y - y0) * (x1 - x0) * bytes],
+                                &from[(size_t(y) * request.width + x0) * bytes], size_t(x1 - x0) * bytes);
+                }
+                return out;
+            };
+            job.screen.assign(request.full, request.full + size_t(request.width) * request.height * 4u);
+            job.screenWidth = static_cast<uint16_t>(request.width);
+            job.screenHeight = static_cast<uint16_t>(request.height);
+            job.screenX = static_cast<uint16_t>(x0);
+            job.screenY = static_cast<uint16_t>(y0);
+            job.console = cropped(job.console, 4u);
+            job.sheetConsole = cropped(job.sheetConsole, 4u);
+            job.glow = cropped(job.glow, 1u);
+            job.ink = Ink{static_cast<uint16_t>(job.ink.left - x0), static_cast<uint16_t>(job.ink.right - x0),
+                          static_cast<uint16_t>(job.ink.bottom - y0)};
+            job.offsetX = static_cast<uint16_t>(ox - x0);
+            job.offsetY = static_cast<uint16_t>(oy - y0);
+            job.regionWidth = static_cast<uint16_t>(x1 - x0);
+            job.regionHeight = static_cast<uint16_t>(y1 - y0);
+            job.regionX = request.x + x0;
+            job.regionY = request.y + y0;
+            job.colours.rowsFrom = job.offsetY;
         }
         return answer(job, width, height, rgba);
     }

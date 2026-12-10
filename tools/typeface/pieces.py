@@ -336,10 +336,14 @@ WORDS = [
     # (strokes/trace_word.py: Gemini's, which the user found closer than the
     # letters moved), already slanted (set='s slant 0); edge E on all but
     # PUSH!!, whose edge was left as it was (the user: "a firme faz mais
-    # sentido").
+    # sentido"). STATUS, over the battle menu's status balloon: traced the
+    # same way (2026-12-10, the fit's error 0.15, TeX Gyre Heros Bold's
+    # 0.28), held lower than drawn (set='s 11.4 down, 12.5 across: the
+    # user, "a altura das letras do gemini está incorreta"; its light
+    # letters then rows 2 to 10, as the console's), its edge as it was.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 pens=abilities set=15.4343,18.7119,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "shadow edge type=nodamage grow=0 pens=nodamage set=16.7517,16.7517,0 band=1,2,0.30,4.0 ring=1.5"),
-        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=heros shade=0.7"),
+        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
         ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 pens=warning set=25.5301,26.9342,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Miss!", 92, 84, 72, 32, "i shadow edge type=miss grow=0 pens=miss set=36.926,36.926,0 band=1,2,0.30,4.0 ring=1.5")]),

@@ -54,7 +54,8 @@ python -I tools/typeface/make_table.py \
     words_nodamage=thirdparty/fonts/rogue-letters/RogueLettersNoDamage-Regular.otf \
     words_push=thirdparty/fonts/rogue-letters/RogueLettersPush-Regular.otf \
     words_gameover=thirdparty/fonts/rogue-letters/RogueLettersGameOver-Regular.otf \
-    words_suggestions=thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf
+    words_suggestions=thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf \
+    words_status=thirdparty/fonts/rogue-letters/RogueLettersStatus-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -485,10 +486,12 @@ source and renames it:
   "No Damage" and the attack chain's "PUSH!!": Rogue Letters Main Menu
   with the word's letters traced from a drawing (`letters_hits.json` and
   the others, made by `trace_word.py`), taken as they are. And Rogue
-  Letters Game Over, the defeat's "GAME OVER", and Rogue Letters
-  Suggestions, the battle's balloon "Suggestions": TeX Gyre Heros Regular
-  and Condensed Bold with the word's letters traced the same way
-  (`letters_gameover.json`, `letters_suggestions.json`).
+  Letters Game Over, the defeat's "GAME OVER", Rogue Letters
+  Suggestions, the battle's balloon "Suggestions", and Rogue Letters
+  Status, the "STATUS" over the battle menu's status balloon: TeX Gyre
+  Heros Regular, Condensed Bold and Bold with the word's letters traced
+  the same way (`letters_gameover.json`, `letters_suggestions.json`,
+  `letters_status.json`).
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its

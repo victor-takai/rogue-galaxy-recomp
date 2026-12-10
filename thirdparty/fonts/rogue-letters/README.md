@@ -78,6 +78,9 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersSuggestions-Regular.otf` (the battle's balloon
   "Suggestions"): TeX Gyre Heros Condensed Bold with the word's letters
   traced the same way (`letters_suggestions.json`).
+- `RogueLettersStatus-Regular.otf` (the "STATUS" over the battle menu's
+  status balloon): TeX Gyre Heros Bold with the word's letters traced the
+  same way (`letters_status.json`).
 
-The last eighteen are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last nineteen are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.
