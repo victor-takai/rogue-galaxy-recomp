@@ -47,7 +47,14 @@ draws with the software GS. `-DRG_MEMORY_FAST_PATH=OFF` compiles the
 recompiled code's loads and stores with the full address check on every
 access, as before patch 0049, to compare the two; it rebuilds the generated
 code, and so does `-DRG_MEMORY_FAST_PATH=ON` to go back (the option stays in
-the build folder's cache).
+the build folder's cache). `-DRG_CALL_FAST_PATH=OFF` compiles the recompiled
+code's calls to its own functions as before patch 0050, with every call in
+the dispatch history that the freeze reports print; it rebuilds the runtime
+and its compiled VU code, not the generated code (the option stays in the
+cache too). `-DRG_EE_SAFE_POINT_CHECK=ON` builds a slow game that checks
+every safe point's short path (patch 0051) against the whole checkpoint and
+logs `[ckpt]` lines where they differ (the first 50), for a change to the
+scheduler or the EE timers; it rebuilds everything.
 
 ```bash
 # 1. The recompiler: applies patches/ps2recomp to the pinned framework, then
