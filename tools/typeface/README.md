@@ -21,7 +21,7 @@ python -I tools/typeface/make_table.py \
     statussmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     level=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     file=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
-    money=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
+    money=thirdparty/fonts/rogue-letters/RogueLettersMoney-Regular.otf \
     battle=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     battlesmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     damage=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
@@ -55,7 +55,16 @@ python -I tools/typeface/make_table.py \
     words_push=thirdparty/fonts/rogue-letters/RogueLettersPush-Regular.otf \
     words_gameover=thirdparty/fonts/rogue-letters/RogueLettersGameOver-Regular.otf \
     words_suggestions=thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf \
-    words_status=thirdparty/fonts/rogue-letters/RogueLettersStatus-Regular.otf
+    words_status=thirdparty/fonts/rogue-letters/RogueLettersStatus-Regular.otf \
+    words_down=thirdparty/fonts/rogue-letters/RogueLettersDown-Regular.otf \
+    words_shop=thirdparty/fonts/rogue-letters/RogueLettersShop-Regular.otf \
+    words_infinity=thirdparty/fonts/rogue-letters/RogueLettersInfinity-Regular.otf \
+    words_shoptitle=thirdparty/fonts/rogue-letters/RogueLettersShopTitle-Regular.otf \
+    words_buy=thirdparty/fonts/rogue-letters/RogueLettersBuy-Regular.otf \
+    words_sell=thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf \
+    words_itemlist=thirdparty/fonts/rogue-letters/RogueLettersItemList-Regular.otf \
+    words_price=thirdparty/fonts/rogue-letters/RogueLettersPrice-Regular.otf \
+    words_soldout=thirdparty/fonts/rogue-letters/RogueLettersSoldOut-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -208,7 +217,15 @@ numbers, hashes and glyph indices.
   marked "screen") has its box put back in that colour (the box's
   commonest); it is the only kind of word looked for in a piece wider than
   255 texels or taller than 64, and its colours are read from its box
-  alone. A word of a design of
+  alone. A word printed on its frame's metal (the shop's "Shop" title,
+  marked "frame") is its lilac core and the texels touching it darker than
+  the core (its bevel and black edge; the frame's light rail is as light
+  but grey), and the frame is put back under the new word as art is. A
+  word printed on a balloon of its own colour (the "SHOP" over the
+  shopkeeper, marked "balloon") is told from it by lightness, as on a
+  plate, its dark edge lighter, and the balloon is put back as a plate is,
+  by the distance from its oval's middle (the rows at least half as wide as
+  the widest, its tail left out). A word of a design of
   its own (the title screen's NEW GAME,
   CONTINUE, OPTIONS and INSECTRON; the Factory's title), marked
   `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
@@ -237,6 +254,33 @@ path.
 
 In the game, `RG_TYPEFACE_SHEET=DIR` writes each font's glyphs, the
 console's beside the typeface's, as the pages are read (docs/DEVELOPMENT.md).
+
+## The battle's team command panels
+
+The tactic's picture at the top of the screen in battle (four 64x22
+panels of battle_menu_fix_b's picture: arrows, heads, bolts, a hand behind
+an X) holds no letters; with Typeface letters, above 1x,
+`src/team_command.cpp` draws it from shapes instead of enlarging its
+texels. `team_command.py` measures the shapes on the console's texels
+(the arrows, heads, person and X as polygons, ellipses and rounded
+rectangles placed by a random search on their coverage; the bolts traced
+straight off the texels with potrace, straight segments only, so their
+points stay sharp; the hand's five fingers and palm read off the texels),
+takes the console's colours (the fills' bands, the arrows' from tail to
+tip, the heads' from the middle out) and writes them to
+`src/team_command.inc`, numbers only:
+
+```bash
+python -I tools/typeface/team_command.py [--disc disc] [--sheet sheet.png]
+```
+
+It needs numpy, Pillow and potracer (`pip install potracer`); `--sheet`
+writes each console panel beside its drawing (disc art: keep it out of
+git). The game draws a panel's 22 rows at 27.5 PS2 rows: the shapes are in
+the panel's shown units (64 x 27); `src/team_command.cpp` draws them
+squeezed onto the texture's rows, and the game's stretch makes them as the
+console shows them. A panel is known by a hash of its texels (`kPanels`): the English
+picture's only.
 
 ## Rogue Letters: drawing the glyphs
 

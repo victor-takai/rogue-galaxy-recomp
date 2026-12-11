@@ -81,6 +81,30 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersStatus-Regular.otf` (the "STATUS" over the battle menu's
   status balloon): TeX Gyre Heros Bold with the word's letters traced the
   same way (`letters_status.json`).
+- `RogueLettersDown-Regular.otf` (the battle's red "Down..." over a fallen
+  member's portrait): Rogue Letters Main Menu with the word's letters traced
+  the same way (`letters_down.json`).
+- `RogueLettersShop-Regular.otf` (the balloon "SHOP" over the shopkeeper):
+  TeX Gyre Heros Condensed Bold with the word's letters traced the same way
+  (`letters_shop.json`).
+- `RogueLettersInfinity-Regular.otf` (the shop's infinity sign): TeX Gyre
+  Heros Condensed Bold with its infinity sign redrawn as two rings crossing,
+  as the console's (`battle_font.py`'s DRAWN).
+- `RogueLettersMoney-Regular.otf` (the menus' money digits, 0 to 9): TeX
+  Gyre Heros Condensed Bold with its ten digits traced from a drawing of
+  the console's (`letters_money.json`).
+- `RogueLettersShopTitle-Regular.otf`, `RogueLettersBuy-Regular.otf` and
+  `RogueLettersSell-Regular.otf` (the shop's title "Shop" and its headings
+  "(Buy)" and "(Sell)"): TeX Gyre Heros Condensed Bold with each word's
+  letters traced from a drawing of the console's (`letters_shoptitle.json`,
+  `letters_buy.json`, `letters_sell.json`).
+- `RogueLettersItemList-Regular.otf` and `RogueLettersPrice-Regular.otf`
+  (the shop's columns "Item List" and "Price"): TeX Gyre Heros Bold with
+  each word's letters traced from a drawing of the console's
+  (`letters_itemlist.json`, `letters_price.json`).
+- `RogueLettersSoldOut-Regular.otf` (the "Sold-out" of the shop's list):
+  Rogue Letters Main Menu with the word's letters traced the same way
+  (`letters_soldout.json`).
 
-The last nineteen are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last twenty-nine are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.
