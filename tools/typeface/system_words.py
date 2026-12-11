@@ -22,13 +22,39 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 
-# The words' numbers in pieces.load_words: the main menu's, the transporter's,
-# the load screen's slots, MASTERED (the Battle Recorder's, the battle's end)
-# and the Factory's menu.
-WORDS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, 21, 22, 35, 36, 80, 90, 110, 111, 112, 113, 114, 115, 116, 117)
+# The words, by picture and text (their numbers in pieces.load_words move as
+# words are added): the main menu's, the transporter's, the load screen's
+# slots, MASTERED (the Battle Recorder's, the battle's end) and the Factory's
+# menu. Not the main menu's Sold-out: its own letters, traced from a drawing
+# of the console's word (Rogue Letters Sold Out), come closer than Arial
+# Black's (0.12 against 0.25).
+WORDS = (
+    ("main_menu_top_a2_EN.img#2", ("Items", "Allies", "Strategy", "Revelation", "Battle Recorder", "Frog Log",
+                                   "Factory", "System", "Settings", "Help")),
+    ("tp_menu_top_EN.img#2", ("Save", "Teleport", "Exchange Points", "Load", "Item Storage")),
+    ("tp_menu_save_EN.img#1", ("Slot 1", "Slot 2")),
+    ("menu_item_b_EN.img#2", ("MASTERED",)),
+    ("battle_menu_ed_EN.img#0", ("MASTERED",)),
+    ("fac_menu_EN.img#6", ("Blueprints", "Place", "Move", "Remove", "Set Material", "User's Manual", "Run",
+                           "Go Back")),
+)
 # Words of one size on the console, held to one fit: fitted alone first, then
 # again at the mean of their sizes and baselines.
-ALIKE = ((35, 36),)
+ALIKE = ((("tp_menu_save_EN.img#1", "Slot 1"), ("tp_menu_save_EN.img#1", "Slot 2")),)
+
+
+def numbers():
+    """WORDS' and ALIKE's numbers in pieces.load_words."""
+    import pieces
+    words = pieces.load_words(ROOT / "disc")
+
+    def number(picture, text):
+        found = [n for n, w in enumerate(words) if w.picture == picture and w.text == text]
+        if len(found) != 1:
+            raise SystemExit(f"{picture} {text!r}: {len(found)} words in pieces.py")
+        return found[0]
+    return ([number(picture, text) for picture, texts in WORDS for text in texts],
+            [tuple(number(*key) for key in group) for group in ALIKE])
 FILE = "ariblk.ttf"
 
 
@@ -64,14 +90,15 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "src/typeface_table_system.inc"))
     a = ap.parse_args()
     from fontTools.ttLib import TTFont
+    words, alike = numbers()
     with Pool(6) as pool:
         held = {}
-        for group in ALIKE:
+        for group in alike:
             alone = dict(pool.map(one, [(n, a.font, None, True) for n in group]))
             mean = lambda key: sum(w[key] for w in alone.values()) / len(alone)
             for n, w in alone.items():
                 held[n] = (mean("em_x"), mean("em_y"), mean("baseline"), w["slant"], w["shift"])
-        done = pool.map(one, [(n, a.font, held.get(n), False) for n in WORDS])
+        done = pool.map(one, [(n, a.font, held.get(n), False) for n in words])
     t = TTFont(a.font, lazy=True)
     cmap, hmtx = t.getBestCmap(), t["hmtx"]
     used = sorted(set().union(*(d[3] for d in done)))

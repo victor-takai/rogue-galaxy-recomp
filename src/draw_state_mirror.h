@@ -25,6 +25,10 @@ bool enabled();
 // the VIF1 thread and the game thread take turns (the VIF1 thread's lists
 // are drained before the game thread sends).
 void observe(const uint8_t *data, uint32_t size);
+// A packet's register writes already decoded (the native 2D converter's A+D
+// packet of them: `count` quadwords, each the value and then the register),
+// taken as observe would take the packet's.
+void observeWrites(const uint8_t *pairs, uint32_t count);
 
 // After something wrote the front end's registers without a packet (the
 // libgraph stubs): the mirror takes them from the front end.

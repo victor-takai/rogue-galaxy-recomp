@@ -1304,7 +1304,10 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
         h.guardBand = 0u;
     const uint32_t count = static_cast<uint32_t>(mesh.vertices.size());
 
+    // At most a triangle a vertex from the third on (a list's every third).
+    const size_t mostIndices = h.triangleList ? count / 3u * 3u : count >= 2u ? (count - 2u) * 3u : 0u;
     native::MeshDraw draw;
+    native::takeStorage(draw.vertices, draw.indices, count, mostIndices);
     draw.source = source;
     // The program scales its window depth and caps it (VU quad 87.z, quad
     // 1.y): decals at 1.01 and 1.02 sit in front of their surfaces.
@@ -1351,7 +1354,7 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
     const bool listCull = lists && h.backface;
     float winding = listCull ? -h.winding : h.winding;
     uint64_t skipped = 0u;
-    draw.indices.reserve(count >= 2u ? (count - 2u) * 3u : 0u);
+    draw.indices.reserve(mostIndices);
     for (uint32_t k = 1; k < count; ++k)
     {
         const bool judged = !listCull || k % 3u == 2u;
@@ -1388,11 +1391,12 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
         draw.indices.push_back(k);
     }
 
-    draw.vertices.resize(count);
+    // Each vertex written once (a resize wrote every one before the loop).
+    draw.vertices.reserve(count);
     for (uint32_t k = 0; k < count; ++k)
     {
         const GSNativeMesh::Vertex &in = mesh.vertices[k];
-        native::Vertex &out = draw.vertices[k];
+        native::Vertex &out = draw.vertices.emplace_back();
         out.position[0] = in.x;
         out.position[1] = in.y;
         out.position[2] = in.z;
@@ -1432,6 +1436,7 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
     if (!drawState)
     {
         ++s.counts.meshesNoState;
+        native::giveBack(draw.vertices, draw.indices);
         return false;
     }
     const GSContext &c = drawState->context;
@@ -1479,6 +1484,7 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
         // A buffer the game never named: the renderer has nowhere to draw
         // it, so the GS keeps it (review of #41).
         ++s.counts.targetMiss;
+        native::giveBack(draw.vertices, draw.indices);
         return false;
     }
     if (draw.material.depthTest != native::Compare::Always || draw.material.depthWrite)
@@ -1515,7 +1521,7 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
                      (unsigned long long)c.test, (unsigned long long)c.clamp, draw.vertices.size(),
                      m.known ? "" : " (unknown)");
     }
-    native::push(native::MeshDraw(std::move(draw)));
+    native::push(std::move(draw));
     return true;
 }
 
@@ -2099,6 +2105,7 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
         const float x1 = float(std::min<uint32_t>(std::max(c.frame.fbw, 1u) * 64u, c.scissor.x1 + 1u));
         const float y1 = float((c.scissor.y1 + 1u) / 2u); // the CT16 view is twice the 32-bit rows
         const float corners[4][2] = {{0.0f, 0.0f}, {x1, 0.0f}, {0.0f, y1}, {x1, y1}};
+        native::takeStorage(draw.vertices, draw.indices, 4u, 6u);
         draw.vertices.resize(4);
         for (int v = 0; v < 4; ++v)
         {
@@ -2114,7 +2121,7 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
         ++s.counts.piecesMade;
         ++s.counts.opsGreenToAlpha;
         s.drawnSeq[seqKey] = ++s.sequence;
-        native::push(native::MeshDraw(std::move(draw)));
+        native::push(std::move(draw));
         return true;
     }
     native::Material &m = draw.material;
@@ -2230,11 +2237,14 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
     }
     const float ofx = static_cast<float>(c.xyoffset.ofx) / 16.0f;
     const float ofy = static_cast<float>(c.xyoffset.ofy) / 16.0f;
-    draw.vertices.resize(mesh.vertices.size());
+    // Past every refusal: storage from a drawn frame, each vertex written
+    // once.
+    native::takeStorage(draw.vertices, draw.indices, mesh.vertices.size(), mesh.vertices.size() / 3u * 3u);
+    draw.vertices.reserve(mesh.vertices.size());
     for (size_t k = 0; k < mesh.vertices.size(); ++k)
     {
         const GSNativeMesh::Vertex &in = mesh.vertices[k];
-        native::Vertex &out = draw.vertices[k];
+        native::Vertex &out = draw.vertices.emplace_back();
         const float w = fogged && in.z != 0.0f ? in.z : 1.0f;
         out.position[0] = in.x / w - ofx;
         out.position[1] = in.y / w - ofy;
@@ -2250,9 +2260,9 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
             out.fog = std::clamp((w - 1.0f) * 255.0f - 0.25f, 0.0f, 255.0f);
     }
     const uint32_t count = static_cast<uint32_t>(draw.vertices.size()) / 3u * 3u;
-    draw.indices.resize(count);
+    draw.indices.reserve(count);
     for (uint32_t k = 0; k < count; ++k)
-        draw.indices[k] = k;
+        draw.indices.push_back(k);
     draw.scissor = {c.scissor.x0, c.scissor.y0, c.scissor.x1 + 1, c.scissor.y1 + 1};
     draw.fog[0] = draw.fog[1] = 255.0f; // a model's F: none (the vertices carry theirs)
     m.fog = fogged;
@@ -2278,7 +2288,7 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
     ++s.counts.piecesMade;
     if (draw.target != s.layer || s.layer == 0u) // a routed draw leaves the buffer as it was
         s.drawnSeq[seqKey] = ++s.sequence;
-    native::push(native::MeshDraw(std::move(draw)));
+    native::push(std::move(draw));
     return true;
 }
 
@@ -2334,6 +2344,7 @@ namespace
 native::MeshDraw rectDraw(native::Id target, const int32_t box[4], native::Id source)
 {
     native::MeshDraw draw;
+    native::takeStorage(draw.vertices, draw.indices, 4u, 6u);
     draw.target = target;
     native::Material &m = draw.material;
     if (source != 0u)
@@ -2386,7 +2397,7 @@ bool layerCommand(State &s, const GSNativeEffect &e)
         s.layerBox[2] = std::min<int32_t>(e.box[2], s.layerWidth);
         s.layerBox[3] = std::min<int32_t>(e.box[3], s.layerHeight);
         if (s.layerBox[2] > s.layerBox[0] && s.layerBox[3] > s.layerBox[1])
-            native::push(native::MeshDraw(rectDraw(layer, s.layerBox, 0u)));
+            native::push(rectDraw(layer, s.layerBox, 0u));
         s.routing = true;
         s.routeBase = base;
         ++s.counts.layersRouted;
@@ -2407,7 +2418,7 @@ bool layerCommand(State &s, const GSNativeEffect &e)
             const native::Id into = targetForUnrouted(s, base, s.layerWidth, s.layerHeight, 0u);
             if (into == 0u)
                 return false;
-            native::push(native::MeshDraw(rectDraw(into, s.layerBox, s.layer)));
+            native::push(rectDraw(into, s.layerBox, s.layer));
             s.drawnSeq[base] = ++s.sequence;
             ++s.counts.tailsBack;
         }
@@ -2471,6 +2482,7 @@ bool effect(const GSNativeEffect &e)
             return refuse(s.counts.opsNoTarget);
         const bool greenToAlpha = (op.flags & GSNativeEffect::kGreenToAlpha) != 0u;
         native::MeshDraw draw;
+        native::takeStorage(draw.vertices, draw.indices, 4u, 6u);
         draw.target = target;
         native::Material &m = draw.material;
         bool known = true;
@@ -2570,7 +2582,7 @@ bool effect(const GSNativeEffect &e)
     {
         if (made[k].target != s.layer || s.layer == 0u)
             s.drawnSeq[bases[k]] = ++s.sequence;
-        native::push(native::MeshDraw(std::move(made[k])));
+        native::push(std::move(made[k]));
     }
     ++s.counts.effectsMade;
     if (tail)

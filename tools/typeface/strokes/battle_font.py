@@ -1,12 +1,18 @@
 """Rogue Letters Warning, Attack, Abilities, Hits, Miss, Damage, No Damage,
-Push, Game Over, Suggestions, Status and Big Digits: the letters of the battle's picture words
+Push, Game Over, Suggestions, Status, Big Digits and Down, and the shop's
+Shop, Shop Title, Buy, Sell, Item List, Price, Sold Out, Money and
+Infinity: the letters of the battle's picture words
 (battle_menu_fix_b_EN.img, common.img, ga_last.img), "WARNING!!" when a
 battle starts, "ATTACK!" over the field, the heading "Abilities" of the
 battle's ability list, the Burning Strike's "Hits!", "Miss!" and "Damage",
 "No Damage", the attack chain's "PUSH!!", the defeat's "GAME OVER", the
 balloon "Suggestions", the "STATUS" over the battle menu's status balloon,
-and the battle's large digits (the suggestions'
-counter, the damage). No typeface has the console's letters: against the faces we
+the battle's large digits (the suggestions'
+counter, the damage) and the red "Down..." over a fallen member's
+portrait; and of the shop's pictures (shop_menu_rc_en.pac and the main
+menu's), the balloon "SHOP" over the shopkeeper, the title "Shop", the
+headings "(Buy)" and "(Sell)", the columns "Item List" and "Price",
+"Sold-out", the money's digits and the infinity sign. No typeface has the console's letters: against the faces we
 ship and commercial ones as rulers (Arial Bold and Black, Franklin Gothic,
 Segoe UI Black), letter by letter, the best changes from letter to letter
 (the user, 2026-12-09: "o warning principalmente é o que mais se diferente,
@@ -34,10 +40,19 @@ renamed as the GUST Font License asks:
 - the digits: TeX Gyre Heros Bold's as they are but the 2 (MOVED), which the
   user found good beside the console's and closer than the same digits moved
   toward the console's pixels (2026-12-09: "o C parece melhor").
+- Down...: Rogue Letters Main Menu with the word's letters traced from
+  Gemini's drawing (closer than the font's letters: 0.18 against 0.27);
+- the shop's words, each traced from Gemini's drawing of the console's
+  word: SHOP, Shop, (Buy), (Sell) and the money's digits on TeX Gyre Heros
+  Condensed Bold, Item List and Price on TeX Gyre Heros Bold, Sold-out on
+  Rogue Letters Main Menu (the user, 2026-12-11, of the balloon and the
+  digits: "ta bom");
+- the infinity sign: drawn here (DRAWN), two rings crossing, as the
+  console's.
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|status|bigdigits [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|status|bigdigits|down|shop|infinity|money|shoptitle|buy|sell|itemlist|price|soldout [--out FILE] [--letters FILE]
 
-Needs fontTools.
+Needs fontTools and skia-pathops (the infinity sign).
 """
 import argparse
 import json
@@ -53,6 +68,7 @@ from fontTools.pens.recordingPen import RecordingPen  # noqa: E402
 from fontTools.pens.t2CharStringPen import T2CharStringPen  # noqa: E402
 from fontTools.pens.transformPen import TransformPen  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
+import pathops  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -86,6 +102,18 @@ FACES = {
                     "TeX Gyre Heros Condensed Bold's"),
     "status": (HEROS, "Status", "STATUS", "battle menu's \"STATUS\"", "TeX Gyre Heros Bold's"),
     "bigdigits": (HEROS, "BigDigits", None, "battle's large digits", "TeX Gyre Heros Bold's"),
+    "down": (MENU, "Down", "Down...", "battle's \"Down...\"",
+             "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
+    "shop": (HEROSCN, "Shop", "SHOP", "balloon \"SHOP\" over the shopkeeper", "TeX Gyre Heros Condensed Bold's"),
+    "infinity": (HEROSCN, "Infinity", None, "shop's infinity sign", "TeX Gyre Heros Condensed Bold's"),
+    "money": (HEROSCN, "Money", "0123456789", "menus' money digits", "TeX Gyre Heros Condensed Bold's"),
+    "shoptitle": (HEROSCN, "ShopTitle", "Shop", "shop's title \"Shop\"", "TeX Gyre Heros Condensed Bold's"),
+    "buy": (HEROSCN, "Buy", "(Buy)", "shop's heading \"(Buy)\"", "TeX Gyre Heros Condensed Bold's"),
+    "sell": (HEROSCN, "Sell", "(Sell)", "shop's heading \"(Sell)\"", "TeX Gyre Heros Condensed Bold's"),
+    "itemlist": (HEROS, "ItemList", "ItemList", "shop's column \"Item List\"", "TeX Gyre Heros Bold's"),
+    "price": (HEROS, "Price", "Price", "shop's column \"Price\"", "TeX Gyre Heros Bold's"),
+    "soldout": (MENU, "SoldOut", "Sold-out", "main menu's \"Sold-out\"",
+                "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
 }
 # The letters with flat feet and tops. adapt_word.py leaves them a few units
 # off level, each foot its own way (WARNING!!'s W: -12 and -4, a fifth of a
@@ -194,6 +222,45 @@ MOVED = {
 }
 
 
+def rings(width, height, overlap, stroke, side=40):
+    """Two elliptic rings side by side, `overlap` units into each other (their
+    bands crossing in the middle), each `stroke` thick, on the baseline:
+    their outline as pen commands, and the advance."""
+    k = 0.5522847498  # a quarter ellipse as one cubic
+
+    def ellipse(cx, cy, rx, ry):
+        path = pathops.Path()
+        pen = path.getPen()
+        pen.moveTo((cx + rx, cy))
+        pen.curveTo((cx + rx, cy + k * ry), (cx + k * rx, cy + ry), (cx, cy + ry))
+        pen.curveTo((cx - k * rx, cy + ry), (cx - rx, cy + k * ry), (cx - rx, cy))
+        pen.curveTo((cx - rx, cy - k * ry), (cx - k * rx, cy - ry), (cx, cy - ry))
+        pen.curveTo((cx + k * rx, cy - ry), (cx + rx, cy - k * ry), (cx + rx, cy))
+        pen.closePath()
+        return path
+
+    across = (width + overlap) / 2
+    out = None
+    for left in (side, side + width - across):
+        cx, cy, rx, ry = left + across / 2, height / 2, across / 2, height / 2
+        ring = pathops.op(ellipse(cx, cy, rx, ry), ellipse(cx, cy, rx - stroke, ry - stroke),
+                          pathops.PathOp.DIFFERENCE)
+        out = ring if out is None else pathops.op(out, ring, pathops.PathOp.UNION)
+    rec = RecordingPen()
+    out.draw(rec)
+    return rec.value, int(round(width + 2 * side))
+
+
+# Signs drawn here, not a typeface's nor traced. The shop's infinity sign
+# (the stock of what never runs out, beside the main menu's Sold-out): on
+# the console two round rings crossing in the middle, 24 pixels by 14 with
+# their dark edge, the bands two to three pixels; a typeface's infinity sign
+# is a figure eight lying down, flatter, its holes drops (the user,
+# 2026-12-10, of two O's: "é só duas bolas, ta errado"; of the options
+# sheet: "o mais perto seria o f ou o b", f these rings).
+DRAWN = {"infinity": {"\u221e": rings(1200, 700, 75, 125)}}
+
+
 def moved(glyph, points):
     """The glyph's drawing with the points MOVED names put there."""
     rec = RecordingPen()
@@ -280,13 +347,16 @@ def main():
     options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 10, 13, 14, 16, 17]
     options.notdef_outline = True
     sub = subset.Subsetter(options)
-    sub.populate(unicodes=range(0x20, 0x7F))
+    sub.populate(unicodes=[*range(0x20, 0x7F), *(ord(c) for c in DRAWN.get(a.face, {}))])
     sub.subset(font)
     cff = font["CFF "].cff
     top = cff.topDictIndex[0]
     glyphs = font.getGlyphSet()
     for c, points in MOVED.get(a.face, {}).items():
         letters[names[ord(c)]] = moved(glyphs[names[ord(c)]], points)
+    for c, (commands, width) in DRAWN.get(a.face, {}).items():
+        letters[names[ord(c)]] = commands
+        widths[names[ord(c)]] = width
     for glyph, commands in letters.items():
         # A charstring holds its width less the font's nominal one.
         pen = T2CharStringPen(widths.get(glyph, glyphs[glyph].width) - top.Private.nominalWidthX, glyphs)
@@ -304,6 +374,7 @@ def main():
     top.FullName, top.FamilyName = family, family
     how = ("the word's letters traced from a drawing of the PlayStation 2 game's" if adapted and "source" in adapted
            else "the word's letters moved toward the PlayStation 2 game's and respaced" if adapted else
+           "its infinity sign redrawn as two rings crossing, as the PlayStation 2 game's" if a.face in DRAWN else
            f"its {' and '.join(MOVED[a.face])} moved toward the PlayStation 2 game's")
     what = (f"The letters of Rogue Galaxy Recompiled's {what_word}: {what_source}, {how}. "
             "The original: TeX Gyre Heros, www.gust.org.pl")

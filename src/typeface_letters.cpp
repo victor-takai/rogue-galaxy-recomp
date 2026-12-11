@@ -99,6 +99,26 @@ extern const unsigned char rg_typeface_rogue_letters_suggestions_regular[];
 extern const size_t rg_typeface_rogue_letters_suggestions_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_status_regular[];
 extern const size_t rg_typeface_rogue_letters_status_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_down_regular[];
+extern const size_t rg_typeface_rogue_letters_down_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_shop_regular[];
+extern const size_t rg_typeface_rogue_letters_shop_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_infinity_regular[];
+extern const size_t rg_typeface_rogue_letters_infinity_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_money_regular[];
+extern const size_t rg_typeface_rogue_letters_money_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_shop_title_regular[];
+extern const size_t rg_typeface_rogue_letters_shop_title_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_buy_regular[];
+extern const size_t rg_typeface_rogue_letters_buy_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_sell_regular[];
+extern const size_t rg_typeface_rogue_letters_sell_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_item_list_regular[];
+extern const size_t rg_typeface_rogue_letters_item_list_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_price_regular[];
+extern const size_t rg_typeface_rogue_letters_price_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_sold_out_regular[];
+extern const size_t rg_typeface_rogue_letters_sold_out_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
 extern const size_t rg_typeface_rogue_letters_big_digits_regular_size;
 
@@ -252,8 +272,17 @@ struct PieceWord
 // 512x448, drawn as one sprite): its texels of that colour are the fill, its
 // light ones the core and the rest its edge and glow; the box is put back
 // in the fill's colour. The only words looked for in a piece wider than 255
-// texels or taller than kPieceRows.
-constexpr uint8_t kOnButton = 1u, kOnBar = 2u, kOnArt = 3u, kOnPlate = 4u, kOnPanel = 5u, kOnScreen = 6u;
+// texels or taller than kPieceRows. kOnFrame: on its frame's metal (the
+// shop's "Shop" title, lilac on the bluish grey metal, its p's tail on the
+// frame's light rail): the word's texels its lilac core and those touching
+// it darker than it (frameWord), the frame put back under the new word as
+// art is. kOnBalloon: on a balloon of the word's own colour (the "SHOP"
+// over the shopkeeper, gold on a gold oval, a tail under it), its texels
+// told by their lightness (balloonTexel) and the balloon put back as a
+// plate is, the ellipse its oval's (the rows at least half as wide as the
+// widest), not the piece's.
+constexpr uint8_t kOnButton = 1u, kOnBar = 2u, kOnArt = 3u, kOnPlate = 4u, kOnPanel = 5u, kOnScreen = 6u,
+                  kOnFrame = 7u, kOnBalloon = 8u;
 
 // A texel of a word on a button (buttonWord): the word's grey core, its dark
 // edge, or the button's blue fill. tools/typeface/pieces.py button_kind is
@@ -304,6 +333,56 @@ ButtonTexel plateTexel(const uint8_t *t)
 {
     const float light = (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
     return light < 50.0f ? ButtonTexel::Edge : light >= 131.0f ? ButtonTexel::Core : ButtonTexel::Fill;
+}
+
+// A texel of a word printed on a balloon of its own colour (the "SHOP" over
+// the shopkeeper): the word's light gold core (131 and over), its dark edge
+// (under 75: lighter than the Factory's plate's, 42 to 68), or the balloon
+// (82 to 130 inside its rim, and the letters' shaded middles as dark).
+// tools/typeface/pieces.py balloon_kind is the same.
+ButtonTexel balloonTexel(const uint8_t *t)
+{
+    const float light = (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
+    return light < 75.0f ? ButtonTexel::Edge : light >= 131.0f ? ButtonTexel::Core : ButtonTexel::Fill;
+}
+
+// A texel of the lilac core of a word printed on its frame's metal (the
+// shop's "Shop" title): light and well bluer than red. The metal is as blue
+// but darker; the frame's light rail under the word is as light but grey.
+// tools/typeface/pieces.py frame_core is the same.
+bool frameCore(const uint8_t *t)
+{
+    return t[3] >= 0x40u && (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f >= 150.0f &&
+           int(t[2]) - int(t[0]) >= 30;
+}
+
+// A texel (`x`, `y`) of a word printed on its frame's metal, in the piece
+// `full`, `width` by `height`: its core, or a texel touching the core (eight
+// ways) darker than the core is, its bevel and its black edge (the rail's
+// light grey beside the p's tail is the frame's).
+// tools/typeface/pieces.py frame_word is the same.
+bool frameWord(const uint8_t *full, uint32_t width, uint32_t height, uint32_t x, uint32_t y)
+{
+    const uint8_t *t = full + (size_t(y) * width + x) * 4u;
+    if (frameCore(t))
+    {
+        return true;
+    }
+    if (t[3] < 0x40u || (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f >= 150.0f)
+    {
+        return false;
+    }
+    for (uint32_t ny = y > 0u ? y - 1u : 0u; ny <= y + 1u && ny < height; ++ny)
+    {
+        for (uint32_t nx = x > 0u ? x - 1u : 0u; nx <= x + 1u && nx < width; ++nx)
+        {
+            if (frameCore(full + (size_t(ny) * width + nx) * 4u))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // A light texel of a word on a panel (the "Suggestions" balloon): the word's
@@ -376,6 +455,7 @@ bool backingAt(uint8_t backing, const uint8_t *row, uint32_t width, uint32_t x)
     return backing == kOnBar   ? bandRow(row, width) && barTexel(t) != ButtonTexel::Core
            : backing == kOnArt ? !artWord(t)
            : backing == kOnPlate ? plateTexel(t) == ButtonTexel::Fill
+           : backing == kOnBalloon ? balloonTexel(t) == ButtonTexel::Fill
                                : buttonTexel(t) == ButtonTexel::Fill;
 }
 
@@ -387,10 +467,20 @@ ButtonTexel backingKind(uint8_t backing, const uint8_t *t)
     {
         return plateTexel(t);
     }
+    if (backing == kOnBalloon)
+    {
+        return balloonTexel(t);
+    }
     if (backing == kOnArt)
     {
         const float light = (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
         return !artWord(t) ? ButtonTexel::Fill : light < 45.0f ? ButtonTexel::Edge : ButtonTexel::Core;
+    }
+    if (backing == kOnFrame)
+    {
+        // Which texels are the frame's is told with their neighbours
+        // (frameWord); a texel alone tells only the word's edge from its core.
+        return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f < 45.0f ? ButtonTexel::Edge : ButtonTexel::Core;
     }
     return backing == kOnBar ? barTexel(t) : buttonTexel(t);
 }
@@ -508,6 +598,38 @@ Typeface g_typefaces[] = {
     // The battle menu's "STATUS": TeX Gyre Heros Bold's, the word's letters
     // traced from a drawing of the console's.
     {"RogueLettersStatus-Regular.otf", rg_typeface_rogue_letters_status_regular, &rg_typeface_rogue_letters_status_regular_size},
+    // The battle's red "Down..." over a fallen member's portrait: Rogue
+    // Letters Main Menu's, the word's letters traced from a drawing of the
+    // console's.
+    {"RogueLettersDown-Regular.otf", rg_typeface_rogue_letters_down_regular, &rg_typeface_rogue_letters_down_regular_size},
+    // The balloon "SHOP" over the shopkeeper: TeX Gyre Heros Condensed
+    // Bold's, the word's letters traced from a drawing of the console's.
+    {"RogueLettersShop-Regular.otf", rg_typeface_rogue_letters_shop_regular, &rg_typeface_rogue_letters_shop_regular_size},
+    // The shop's infinity sign: two rings crossing, drawn in the font.
+    {"RogueLettersInfinity-Regular.otf", rg_typeface_rogue_letters_infinity_regular,
+     &rg_typeface_rogue_letters_infinity_regular_size},
+    // The menus' money digits: TeX Gyre Heros Condensed Bold's, the ten
+    // digits traced from a drawing of the console's.
+    {"RogueLettersMoney-Regular.otf", rg_typeface_rogue_letters_money_regular,
+     &rg_typeface_rogue_letters_money_regular_size},
+    // The shop's title "Shop" and headings "(Buy)" and "(Sell)": TeX Gyre
+    // Heros Condensed Bold's, each word's letters traced from a drawing of
+    // the console's.
+    {"RogueLettersShopTitle-Regular.otf", rg_typeface_rogue_letters_shop_title_regular,
+     &rg_typeface_rogue_letters_shop_title_regular_size},
+    {"RogueLettersBuy-Regular.otf", rg_typeface_rogue_letters_buy_regular,
+     &rg_typeface_rogue_letters_buy_regular_size},
+    {"RogueLettersSell-Regular.otf", rg_typeface_rogue_letters_sell_regular,
+     &rg_typeface_rogue_letters_sell_regular_size},
+    // The shop's columns "Item List" and "Price" (TeX Gyre Heros Bold's)
+    // and the main menu's "Sold-out" (Rogue Letters Main Menu's), each
+    // word's letters traced from a drawing of the console's.
+    {"RogueLettersItemList-Regular.otf", rg_typeface_rogue_letters_item_list_regular,
+     &rg_typeface_rogue_letters_item_list_regular_size},
+    {"RogueLettersPrice-Regular.otf", rg_typeface_rogue_letters_price_regular,
+     &rg_typeface_rogue_letters_price_regular_size},
+    {"RogueLettersSoldOut-Regular.otf", rg_typeface_rogue_letters_sold_out_regular,
+     &rg_typeface_rogue_letters_sold_out_regular_size},
     // The battle's large orange digits (the suggestions' counter, the
     // damage): TeX Gyre Heros Bold's, the 2 moved to the console's.
     {"RogueLettersBigDigits-Regular.otf", rg_typeface_rogue_letters_big_digits_regular, &rg_typeface_rogue_letters_big_digits_regular_size},
@@ -3210,7 +3332,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
             (request.height > kWordRows && word.backing != kOnArt && word.backing != kOnPlate &&
-             word.backing != kOnScreen))
+             word.backing != kOnScreen && word.backing != kOnFrame && word.backing != kOnBalloon))
         {
             continue;
         }
@@ -3248,10 +3370,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         // back under the word from the texels left and right of the box. On
         // a band, the band put back from its own texels in the box; on art,
         // the art from beside each run of the word's texels.
-        const bool buttonLike = word.backing == kOnButton || word.backing == kOnPlate;
+        const bool buttonLike = word.backing == kOnButton || word.backing == kOnPlate || word.backing == kOnBalloon;
         const bool onButton = buttonLike && ox >= 1u && ox + word.width < request.width;
         const bool backed = onButton || word.backing == kOnBar || word.backing == kOnArt || word.backing == kOnPanel ||
-                            word.backing == kOnScreen;
+                            word.backing == kOnScreen || word.backing == kOnFrame;
         // On a panel: the frame's texels in the box and the panel's own
         // (see-through dark: the panel, and the console word's soft shadow on
         // it), left out of the word's colours; its opaque dark texels (alpha
@@ -3297,6 +3419,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         };
         const auto backingHere = [&](uint32_t x, uint32_t y) {
             const uint8_t *row = &box[size_t(y) * word.width * 4u];
+            if (word.backing == kOnFrame)
+            {
+                return !frameWord(request.full, request.width, request.height, ox + x, oy + y);
+            }
             return word.backing == kOnPanel || word.backing == kOnScreen
                        ? (word.backing == kOnPanel && frame[size_t(y) * word.width + x] != 0u) ||
                              kindHere(row + size_t(x) * 4u) == ButtonTexel::Fill
@@ -3648,21 +3774,77 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             // the rim. (Each row put back from the plate at its two ends, as
             // a button's fill, left bands across the oval and a lighter patch
             // under the word: "ainda tem, melhore", the user, 2026-12-02.)
-            if (word.backing == kOnPlate)
+            if (word.backing == kOnPlate || word.backing == kOnBalloon)
             {
                 constexpr int kBins = 32;
-                const float cx = float(request.width - 1u) / 2.0f, cy = float(request.height - 1u) / 2.0f;
-                const auto radiusAt = [&](int x, int y) {
-                    const float dx = (float(x) - cx) / (float(request.width) / 2.0f);
-                    const float dy = (float(y) - cy) / (float(request.height) / 2.0f);
-                    return std::sqrt(dx * dx + dy * dy);
-                };
+                const bool balloon = word.backing == kOnBalloon;
                 const auto texel = [&](int x, int y) {
                     return &request.full[(size_t(y) * request.width + uint32_t(x)) * 4u];
                 };
+                const auto kindOf = [&](const uint8_t *t) { return balloon ? balloonTexel(t) : plateTexel(t); };
+                // The ellipse: the piece's; a balloon's, its oval's, the rows
+                // at least half as wide (in opaque texels) as the widest, its
+                // tail left out. A side of the oval the piece cuts (opaque
+                // down a third of the oval's rows at the piece's edge): the
+                // other side's reach from the word's middle, both ways.
+                float cx = float(request.width - 1u) / 2.0f, cy = float(request.height - 1u) / 2.0f;
+                float rx = float(request.width) / 2.0f, ry = float(request.height) / 2.0f;
+                if (balloon)
+                {
+                    std::vector<uint32_t> widths(request.height, 0u);
+                    for (uint32_t y = 0; y < request.height; ++y)
+                    {
+                        for (uint32_t x = 0; x < request.width; ++x)
+                        {
+                            widths[y] += texel(int(x), int(y))[3] >= 0x40u ? 1u : 0u;
+                        }
+                    }
+                    const uint32_t widest = *std::max_element(widths.begin(), widths.end());
+                    int top = -1, bottom = -1, left = int(request.width), right = -1, cutLeft = 0, cutRight = 0;
+                    for (uint32_t y = 0; y < request.height && widest; ++y)
+                    {
+                        if (2u * widths[y] < widest)
+                        {
+                            continue;
+                        }
+                        top = top < 0 ? int(y) : top;
+                        bottom = int(y);
+                        for (uint32_t x = 0; x < request.width; ++x)
+                        {
+                            if (texel(int(x), int(y))[3] >= 0x40u)
+                            {
+                                left = std::min(left, int(x));
+                                right = std::max(right, int(x));
+                            }
+                        }
+                        cutLeft += texel(0, int(y))[3] >= 0x40u ? 1 : 0;
+                        cutRight += texel(int(request.width) - 1, int(y))[3] >= 0x40u ? 1 : 0;
+                    }
+                    if (top >= 0 && right >= left)
+                    {
+                        const int rows = bottom - top + 1;
+                        cy = float(top + bottom) / 2.0f;
+                        ry = float(rows) / 2.0f;
+                        cx = float(left + right) / 2.0f;
+                        rx = float(right - left + 1) / 2.0f;
+                        if (3 * cutLeft > rows || 3 * cutRight > rows)
+                        {
+                            const float middle = float(ox) + float(word.width - 1u) / 2.0f;
+                            const float reach = 3 * cutLeft > rows ? float(right) + 0.5f - middle
+                                                                   : middle - (float(left) - 0.5f);
+                            cx = middle;
+                            rx = std::max(1.0f, reach);
+                        }
+                    }
+                }
+                const auto radiusAt = [&](int x, int y) {
+                    const float dx = (float(x) - cx) / rx;
+                    const float dy = (float(y) - cy) / ry;
+                    return std::sqrt(dx * dx + dy * dy);
+                };
                 const auto plateAt = [&](int x, int y) {
                     return x >= 0 && y >= 0 && x < int(request.width) && y < int(request.height) &&
-                           texel(x, y)[3] >= 0x40u && plateTexel(texel(x, y)) == ButtonTexel::Fill;
+                           texel(x, y)[3] >= 0x40u && kindOf(texel(x, y)) == ButtonTexel::Fill;
                 };
                 float sums[kBins][4] = {};
                 uint32_t counts[kBins] = {};
@@ -3680,7 +3862,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     for (int x = 0; x < int(request.width); ++x)
                     {
                         const uint8_t *t = texel(x, y);
-                        if (t[3] >= 0x40u && !inMargin(x, y) && plateTexel(t) == ButtonTexel::Core)
+                        if (t[3] >= 0x40u && !inMargin(x, y) && kindOf(t) == ButtonTexel::Core)
                         {
                             rim = std::min(rim, radiusAt(x, y));
                         }
@@ -3757,22 +3939,24 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 }
             }
         }
-        else if (word.backing == kOnArt)
+        else if (word.backing == kOnArt || word.backing == kOnFrame)
         {
             // What is taken away: the word's texels, and its shadow, the dark
             // texels (lightness below 40, darker than the wood ever is away
             // from the letters) within two texels of them, in the box's rows
             // and the row below it (the shadow's alone there). Each run of it
             // in a row is filled from the texel left of it to the one right of
-            // it (the wood's grain runs along the rows), or from the one side
-            // that has art in the piece.
+            // it (the wood's grain runs along the rows; the frame's metal and
+            // rail run along them too), or from the one side that has art in
+            // the piece.
             const uint32_t rows = std::min(request.height, oy + word.height + 1u);
             const auto lightAt = [&](uint32_t x, uint32_t y) {
                 const uint8_t *t = &request.full[(size_t(y) * request.width + x) * 4u];
                 return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
             };
             const auto wordAt = [&](uint32_t x, uint32_t y) {
-                return artWord(&request.full[(size_t(y) * request.width + x) * 4u]);
+                return word.backing == kOnFrame ? frameWord(request.full, request.width, request.height, x, y)
+                                                : artWord(&request.full[(size_t(y) * request.width + x) * 4u]);
             };
             std::vector<uint8_t> taken(size_t(request.width) * rows, 0u);
             for (uint32_t y = oy; y < rows; ++y)
