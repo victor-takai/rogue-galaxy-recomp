@@ -14,7 +14,8 @@
   docs/OPTIONS.md. Buttons in the game's text is now Button icons.
 - Typeface letters in F1 > Settings > Game: above 1x, the game's letters
   drawn sharp from free typefaces made to look like them, instead of
-  enlarged blocks. F8 turns them on or off.
+  enlarged blocks; the battle's team command panels too. F8 turns them on
+  or off.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).

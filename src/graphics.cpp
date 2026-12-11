@@ -41,6 +41,7 @@
 #include "settings_pages.h"
 #include "shop_prices.h"
 #include "texture_pack.h"
+#include "team_command.h"
 #include "typeface_letters.h"
 #include "vif1_thread.h"
 #include "hud_size.h"
@@ -1417,6 +1418,7 @@ Setup::Setup(PS2Runtime &runtime)
         rg::texturePack::install(*sdl);
         rg::typeface::installRenderer(*sdl);
         rg::buttons::installRenderer();
+        rg::teamCommand::installRenderer();
         sdl->setSideImageLoader(&loadBorderImage);
         if (noWindow)
         {

@@ -184,18 +184,28 @@ class PieceSet:
 # console's (Word.held), "pens=NAME" with set=, the letters' places one from
 # the next those of strokes/letters_NAME.json (Word.pens),
 # "ring=X" its dark edge X of a cell pixel wide (Word.ring),
-# "shade=X" a shadowed word's dark edge at X of its full strength (Word.edge).
+# "shade=X" a shadowed word's dark edge at X of its full strength (Word.edge),
+# "frame" printed on its frame's metal (the shop's "Shop" title): its texels
+# its lilac core and those touching it, darker (frame_word), its box theirs,
+# the frame put back under the new word as art's is (Word.frame),
+# "balloon" printed on a balloon of its own colour (the "SHOP" over the
+# shopkeeper): as "plate", its dark edge lighter (balloon_kind), the balloon
+# put back by the distance from its oval's middle (Word.balloon).
 WORDS = [
     # The main menu's, the save menu's and the slots' words are one family on
     # the console, a condensed Helvetica Bold: all drawn with TeX Gyre Heros
     # Condensed Bold, a step thinner than they fit (the user, 2026-12-01:
     # Andika's Revelation and Battle Recorder stood out among them, and the
-    # fit's weight read fatter than the console's).
+    # fit's weight read fatter than the console's). But Sold-out (the shop's
+    # list): its letters traced from Gemini's drawing of the console's (the
+    # agent Gemini 4 Neon XHigh, 2026-12-11), fitted freely: the error 0.12
+    # (Rogue Letters Main Menu 0.26), and not taken over by the system's
+    # Arial Black, as the main menu's other words are (system_words.py).
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("Items", 0, 45, 40, 18, "type=heroscnmenu grow=0"), ("Allies", 0, 65, 41, 18, "type=heroscnmenu grow=0"), ("Strategy", 0, 84, 60, 20, "type=heroscnmenu grow=0"),
         ("Revelation", 0, 105, 73, 18, "type=heroscnmenu grow=0"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscnmenu grow=0"), ("Frog Log", 86, 64, 62, 20, "type=heroscnmenu grow=0"),
         ("Factory", 86, 84, 53, 20, "type=heroscnmenu grow=0"), ("System", 86, 104, 51, 20, "type=heroscnmenu grow=0"), ("Settings", 172, 84, 59, 20, "type=heroscnmenu grow=0"),
-        ("Help", 172, 104, 33, 20, "type=heroscnmenu grow=0"), ("Sold-out", 204, 64, 48, 16, "type=heroscnmenu grow=0"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
+        ("Help", 172, 104, 33, 20, "type=heroscnmenu grow=0"), ("Sold-out", 204, 64, 48, 16, "type=soldout"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
         ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue place=15.9572,17.1080,12.1274,0,0.5"), ("AP", 238, 28, 18, 13, "type=heros"),
         ("Lv", 238, 42, 15, 13, "type=rogue place=11.7189,12.5031,10.0,0,0.25")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
@@ -360,6 +370,62 @@ WORDS = [
     # error 0.74 at its places, 0.25 so; TeX Gyre Heros Regular's 0.45).
     ("event\\ev00\\ev00_gameover\\ga_last.img", "ga_last.img", 0, [
         ("GAME OVER", 120, 212, 273, 26, "screen type=gameover grow=0 set=27.3569,27.3569,0")]),
+    # The shop's words, each drawn with the typeface of its family on the
+    # console (2026-12-10, the fit's error beside the other typefaces'):
+    # the Buy and Sell buttons the main menu's (0.16, 0.18), held a step
+    # thinner as those are; the dimmed Sell a condensed Helvetica (0.20);
+    # the list's Item List, Stock and Price the column headings' (0.19,
+    # 0.18, 0.19). The headings (Buy) and (Sell): their letters traced from
+    # Gemini's drawings of the console's (the agent Gemini 4 Neon XHigh,
+    # 2026-12-11; the user, of TeX Gyre Heros Condensed Bold's: "ainda ta
+    # com as fontes erradas"), fitted freely: the error 0.10 and 0.18
+    # (Heros Cn 0.27 and 0.23; each letter at the drawing's place 0.41 and
+    # 0.65). The list's Item List and Price the same way (2026-12-11): the
+    # error 0.13 and 0.12 (Rogue Letters Column 0.19 and 0.19), Item List
+    # at the drawing's places a step bolder (fitted freely 0.32: the space
+    # between its words; each letter on the console's 0.15; the user chose
+    # the drawing's places from an options sheet beside the Column's). Stock stays: two drawings of it measured below
+    # its letters (0.62 and 0.64 of the console's fill against 0.79), the
+    # first's letters squared. Plain edges: a shadow fitted worse on each.
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
+        ("Buy", 0, 0, 30, 21, "type=heroscnmenu grow=0"), ("Sell", 0, 23, 30, 20, "type=heroscnmenu grow=0")]),
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("(Buy)", 159, 156, 48, 24, "shadow edge shade=0.7 type=buy"), ("(Sell)", 208, 156, 47, 24, "shadow edge shade=0.7 type=sell"),
+        ("Sell", 70, 180, 28, 16, "type=heroscn"), ("Item List", 98, 180, 62, 16, "type=itemlist grow=1 pens=itemlist set=12.5,12.5,0"),
+        ("Stock", 174, 180, 42, 15, "type=heroscolumn"), ("Price", 216, 180, 38, 15, "type=price")]),
+    # The battle's "Down..." over a fallen member's portrait, slanted, red:
+    # its letters traced from Gemini's drawing of the console's, at their
+    # places in the drawing (2026-12-10: the fit's error 0.18; Rogue Letters
+    # Menu, the closest of our typefaces, 0.27; the letters each centred on
+    # the console's, 0.50).
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("Down...", 95, 223, 78, 29, "type=down grow=0 pens=down set=31.0432,31.0432,0")]),
+    # The shop's title "Shop", printed on the frame's metal beside "(Buy)"
+    # and "(Sell)" and of their typeface on the console: its letters traced
+    # from Gemini's drawing of the console's, as theirs (2026-12-11),
+    # fitted freely: the error 0.11 (TeX Gyre Heros Condensed Bold 0.20,
+    # Heros Bold 0.20, Rogue Letters Main Menu 0.28).
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.53 shade=0.7 type=shoptitle")]),
+    # The balloon "SHOP" over the shopkeeper: its letters traced from
+    # Gemini's third drawing (the agent Gemini 4 Neon XHigh, told the
+    # console's letters are embossed and to draw them solid, the S's spine
+    # slanting; 2026-12-10). The console's are a light rim round a darker
+    # middle, which the first two drawings took for outline letters (0.005
+    # and 0.46 of its fill) and the first's traced S for a 5 (a flat
+    # middle bar). Fitted freely: the error 0.30 (TeX Gyre Heros Condensed
+    # Bold 0.39, narrowed for room between the letters 0.42), the gaps two
+    # pixels each (the user, of Heros Cn's: "um pouquinho mais de espaço
+    # entre as letras"; its were 1.5, 1.75 and 1.5).
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("SHOP", 205, 263, 41, 16, "balloon type=shop")]),
+    # The shop's infinity sign (the stock of what never runs out), beside
+    # the main menu's Sold-out: two round rings crossing on the console,
+    # drawn so in Rogue Letters Infinity (two O's of Rogue Letters Menu, a
+    # gap between them, were "só duas bolas", the user, 2026-12-10; a
+    # typeface's infinity sign is flatter, its holes drops).
+    ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
+        ("\u221e", 202, 47, 30, 18, "type=infinity")]),
 ]
 
 
@@ -443,6 +509,18 @@ class Word:
     # Printed on one colour filling a whole picture (the GAME OVER, on black,
     # 512x448): the box, the word's and its glow's, put back in that colour.
     screen: bool = False
+    # Printed on its frame's metal (the shop's "Shop" title): its texels
+    # told from the frame's by its lilac core and what touches it
+    # (frame_word), the frame put back under the new word as art's is.
+    frame: bool = False
+    # Printed on a balloon of its own colour (the "SHOP" over the
+    # shopkeeper, 2026-12-10): as on a plate, told by lightness (balloon_kind:
+    # its dark edge lighter than the Factory's plate's), the balloon put back
+    # from its shading by the distance from the oval's middle, the oval the
+    # piece's rows at least half as wide as its widest (the tail left out).
+    # Put in the game for the user to judge by eye, its letters' fit below
+    # the other words' (Gemini's drawing 0.54 of the console's fill).
+    balloon: bool = False
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -714,6 +792,41 @@ def plate_kind(t):
     return "edge" if light < 50 else "core" if light >= 131 else "fill"
 
 
+def balloon_kind(t):
+    """A texel of a word printed on a balloon of its own colour (the "SHOP"
+    over the shopkeeper, gold on a gold oval): "core" (the word's light gold,
+    131 and over), "edge" (its dark edge, under 75: lighter than the
+    Factory's plate's, 42 to 68) or "fill" (the balloon inside its rim, 82 to
+    130, and the letters' shaded middles as dark as it).
+    typeface_letters.cpp's balloonTexel is the same."""
+    r, g, b, _ = t
+    light = lightness(r, g, b)
+    return "edge" if light < 75 else "core" if light >= 131 else "fill"
+
+
+def frame_core(t):
+    """A texel of the lilac core of a word printed on its frame's metal (the
+    shop's "Shop" title): light and well bluer than red. The metal is as
+    blue but darker; the frame's light rail under the word is as light but
+    grey. typeface_letters.cpp's frameCore is the same."""
+    r, g, b, a = t
+    return a >= 0x40 and lightness(r, g, b) >= 150 and b - r >= 30
+
+
+def frame_word(rgba, w, h, x, y):
+    """A texel of a word printed on its frame's metal: its core, or a texel
+    touching the core (eight ways) darker than the core is, its bevel and
+    its black edge (the rail's light grey beside the p's tail is the
+    frame's). typeface_letters.cpp's frameWord is the same."""
+    t = rgba[y * w + x]
+    if frame_core(t):
+        return True
+    if t[3] < 0x40 or lightness(t[0], t[1], t[2]) >= 150:
+        return False
+    return any(frame_core(rgba[ny * w + nx]) for ny in range(max(0, y - 1), min(h, y + 2))
+               for nx in range(max(0, x - 1), min(w, x + 2)))
+
+
 def panel_light(t):
     """A light texel of a word on a panel (the battle's "Suggestions"
     balloon): the word's grey core and bevel or the frame's, not the panel's
@@ -833,9 +946,14 @@ def load_words(disc_folder: Path = ROOT / "disc"):
         palette = palette_hash(pal, 16 if len(pal) <= 16 else 256)
         for text, wx, wy, ww, wh, *style in words:
             flags = style[0].split() if style else []
+            backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon"} & set(flags)
+            if len(backings) > 1 and backings & {"frame", "balloon"}:
+                raise ValueError(f"{entry}#{tim}: {text!r}: one backing, not {sorted(backings)}")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
-                   and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")]
+                   and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
+                   and ("balloon" not in flags or balloon_kind(rgba[y * w + x]) == "core")
+                   and ("frame" not in flags or frame_word(rgba, w, h, x, y))]
             if not ink:
                 raise ValueError(f"{entry}#{tim}: no ink for {text!r}")
             x0, y0 = min(x for x, _ in ink), min(y for _, y in ink)
@@ -853,16 +971,27 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                         if button_kind(rgba[y * w + x]) == "fill":
                             cleared[y * w + x] = (0, 0, 0, 0)
                 core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
-            elif "plate" in flags:
-                # Printed on a plate: the plate cleared out of the box, and
-                # the core read flat (it shades down to near the plate's own
-                # lightness, which would read as a lighter stroke).
+            elif "plate" in flags or "balloon" in flags:
+                # Printed on a plate (or a balloon): the plate cleared out of
+                # the box, and the core read flat (it shades down to near the
+                # plate's own lightness, which would read as a lighter stroke).
+                cleared = list(rgba)
+                kind_of = balloon_kind if "balloon" in flags else plate_kind
+                for y in range(y0, y0 + bh):
+                    for x in range(x0, x0 + bw):
+                        kind = kind_of(rgba[y * w + x])
+                        cleared[y * w + x] = ((0, 0, 0, 0) if kind == "fill" else (230, 230, 230, 0x7F) if kind == "core"
+                                              else rgba[y * w + x])
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "frame" in flags:
+                # Printed on its frame's metal: the frame's texels (all but
+                # the word's core and what touches it, darker) cleared out of
+                # the box.
                 cleared = list(rgba)
                 for y in range(y0, y0 + bh):
                     for x in range(x0, x0 + bw):
-                        kind = plate_kind(rgba[y * w + x])
-                        cleared[y * w + x] = ((0, 0, 0, 0) if kind == "fill" else (230, 230, 230, 0x7F) if kind == "core"
-                                              else rgba[y * w + x])
+                        if not frame_word(rgba, w, h, x, y):
+                            cleared[y * w + x] = (0, 0, 0, 0)
                 core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
             elif "art" in flags:
                 # Printed on art: the art's texels cleared out of the box.
@@ -961,7 +1090,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
                             "plate" in flags,
                             float(named.get("shade", 1.0)) if edged else 0.0,
-                            float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags))
+                            float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
+                            "frame" in flags, "balloon" in flags))
     return out
 
 

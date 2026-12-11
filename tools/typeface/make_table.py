@@ -623,6 +623,9 @@ def c_char(c):
 
 
 def main():
+    # A word's sign the console cannot print (the shop's infinity sign, on a
+    # Windows console or a log redirected there): an escape in its place.
+    sys.stdout.reconfigure(errors="backslashreplace")
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("fonts", nargs="+", help="GAME_FONT=TYPEFACE_FILE[+alt]")
     ap.add_argument("--disc", default="disc")
@@ -827,12 +830,16 @@ def main():
         if word.shadow:
             dx, dy, sigma, strength = word.shadow
             shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f"
-        backed = word.button or word.bar or word.art or word.plate or word.panel or word.screen
+        backed = (word.button or word.bar or word.art or word.plate or word.panel or word.screen or word.frame
+                  or word.balloon)
         if backed:
-            # On a button, a band, art, a plate, a panel or a screen's fill:
-            # its backing (PieceWord).
-            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 6" if word.screen else ", 5" if word.panel else ", 4" if word.plate
-                                                            else ", 3" if word.art else ", 2" if word.bar else ", 1")
+            # On a button, a band, art, a plate, a panel, a screen's fill, a
+            # frame's metal or a balloon: its backing (PieceWord).
+            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 8" if word.balloon else ", 7" if word.frame
+                                                            else ", 6" if word.screen
+                                                            else ", 5" if word.panel
+                                                            else ", 4" if word.plate else ", 3" if word.art
+                                                            else ", 2" if word.bar else ", 1")
         if word.edge:
             shadow += ("" if backed else ", 0") + f", {word.edge:.3f}f"
         if word.ring != 1.0:
