@@ -1,6 +1,7 @@
 #include "draw_state_mirror.h"
 
 #include <algorithm>
+#include <cstring>
 #include <mutex>
 #include <vector>
 
@@ -183,6 +184,19 @@ void observe(const uint8_t *data, uint32_t size)
     for (const rg::gif::GifEvent &e : events)
         if (e.kind == rg::gif::GifEvent::Kind::Register)
             write(g_mirror, e.reg, e.value);
+}
+
+void observeWrites(const uint8_t *pairs, uint32_t count)
+{
+    if (!enabled() || !pairs || count == 0u)
+        return;
+    std::lock_guard lock(g_mirror.mutex);
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        uint64_t value = 0u;
+        std::memcpy(&value, pairs + i * 16u, sizeof(value));
+        write(g_mirror, pairs[i * 16u + 8u], value);
+    }
 }
 
 void readBack(const GS &gs)

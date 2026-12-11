@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -88,6 +89,9 @@ struct Range
 };
 std::mutex g_mutex;
 std::vector<Range> g_ranges;
+// Bumped under g_mutex by every change to g_ranges: placeAt's per-thread
+// answers hold while it stays.
+std::atomic<uint64_t> g_rangesGeneration{0u};
 
 // The ranges `start`-`end` overlaps go: the memory is something else's now.
 void dropRangesLocked(uint32_t start, uint32_t end)
@@ -106,6 +110,8 @@ void addRange(uint32_t start, uint32_t end, Effect effect, uint32_t unit = 0u)
         return;
     }
     std::lock_guard lock(g_mutex);
+    // First, so that the answers placeAt kept go even if the insert throws.
+    g_rangesGeneration.fetch_add(1u, std::memory_order_release);
     dropRangesLocked(start, end);
     const Range range{start, end, Place{effect, unit}};
     g_ranges.insert(std::upper_bound(g_ranges.begin(), g_ranges.end(), range,
@@ -122,6 +128,7 @@ void dropRanges(uint32_t start, uint32_t end)
     end = physical(end);
     std::lock_guard lock(g_mutex);
     dropRangesLocked(start, end);
+    g_rangesGeneration.fetch_add(1u, std::memory_order_release);
 }
 
 PS2Runtime::RecompiledFunction g_frameBeginOriginal = nullptr;
@@ -1270,16 +1277,56 @@ bool flipPacket(const uint8_t *data, uint32_t size, GSNativeEffect &out,
     return built;
 }
 
+namespace
+{
+// The place of `address` (physical), and the stretch around it with the
+// same answer: its range, or the gap between two. Under g_mutex.
+Place placeLocked(uint32_t address, uint32_t &from, uint32_t &to)
+{
+    auto it = std::upper_bound(g_ranges.begin(), g_ranges.end(), address,
+                               [](uint32_t value, const Range &range) { return value < range.start; });
+    to = it == g_ranges.end() ? PS2_RAM_SIZE : it->start;
+    if (it == g_ranges.begin())
+    {
+        from = 0u;
+        return Place{};
+    }
+    --it;
+    if (address < it->end)
+    {
+        from = it->start;
+        to = std::min(to, it->end);
+        return it->place;
+    }
+    from = it->end;
+    return Place{};
+}
+} // namespace
+
 Place placeAt(uint32_t address)
 {
     address = physical(address);
+    // The VIF1 thread asks for every packet, mostly where it asked last (a
+    // list's packets, or the VU1 program's MSCAL): two answers per thread,
+    // kept while the ranges stay as they were, spare it the lock.
+    struct Known
+    {
+        uint64_t generation = 0u;
+        uint32_t from = 0u, to = 0u; // empty: never matches
+        Place place;
+    };
+    thread_local Known known[2];
+    thread_local uint32_t replace = 0u;
+    const uint64_t generation = g_rangesGeneration.load(std::memory_order_acquire);
+    for (const Known &k : known)
+        if (k.generation == generation && address >= k.from && address < k.to)
+            return k.place;
     std::lock_guard lock(g_mutex);
-    auto it = std::upper_bound(g_ranges.begin(), g_ranges.end(), address,
-                               [](uint32_t value, const Range &range) { return value < range.start; });
-    if (it == g_ranges.begin())
-        return Place{};
-    --it;
-    return address < it->end ? it->place : Place{};
+    Known &k = known[replace];
+    replace ^= 1u;
+    k.generation = g_rangesGeneration.load(std::memory_order_relaxed);
+    k.place = placeLocked(address, k.from, k.to);
+    return k.place;
 }
 
 Effect effectAt(uint32_t address)

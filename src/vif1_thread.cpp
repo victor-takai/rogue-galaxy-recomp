@@ -560,6 +560,14 @@ void deliverPacket(GS &gs, const uint8_t *data, uint32_t size);
 // data memory a program's mesh was built from, for the native pipeline's
 // mesh draw (rg::nativeproducer::mesh); null for others.
 void deliverMesh(GS &gs, const GSNativeMesh &mesh, const uint8_t *vu1Data = nullptr);
+// Whether deliverMesh gives a VU1 program's mesh to the native pipeline's
+// producer, whose draw never reads the vertices' depth: runVu1 then builds
+// the mesh without it, and deliverMesh fills it in for one that goes on to
+// the GS after all.
+bool meshesToProducer()
+{
+    return rg::drawstate::enabled();
+}
 // An effect's packets held on the VIF1 thread go on, as the renderer's
 // effect or as they are (below).
 void flushEffect();
@@ -805,7 +813,8 @@ public:
                     native = m_nativeProgram;
                     if (gpu)
                     {
-                        rg::vu1native::buildMesh(*native, memory.getVU1Data(), top, m_nativePackets, m_nativeMesh);
+                        rg::vu1native::buildMesh(*native, memory.getVU1Data(), top, m_nativePackets, m_nativeMesh,
+                                                 !meshesToProducer());
                     }
                     else
                     {
@@ -879,10 +888,14 @@ public:
                 {
                     deliverMesh(m_runtime.gs(), m_nativeMesh, memory.getVU1Data());
                 }
-                // What the VU1 would have left in its memory, where it did not run.
+                // What the VU1 would have left in its memory, where it did not
+                // run; from the mesh just built, when there is one.
                 if (nativeMode() != rg::vu1native::Mode::Replace)
                 {
-                    rg::vu1native::applyMemoryEffects(*native, memory.getVU1Data(), top);
+                    const bool built =
+                        nativeMode() == rg::vu1native::Mode::Gpu && rg::vu1native::hasMesh(*native);
+                    rg::vu1native::applyMemoryEffects(*native, memory.getVU1Data(), top,
+                                                      built ? &m_nativeMesh : nullptr);
                 }
             }
         }
@@ -1204,6 +1217,14 @@ bool withholdUploads(const uint8_t *data, uint32_t size, std::vector<uint8_t> &k
         changed = true;
         producer::noteContinuedInPacket();
     }
+    // The blocks that go on as they are, from `pending` to `pos`, are copied
+    // into `kept` only once something is dropped (most packets drop
+    // nothing, and then `kept` is not used).
+    uint32_t pending = pos;
+    const auto copyPending = [&] {
+        kept.insert(kept.end(), data + pending, data + pos);
+        pending = pos;
+    };
     while (pos + 16u <= size)
     {
         uint64_t lo = 0u, hi = 0u;
@@ -1268,6 +1289,7 @@ bool withholdUploads(const uint8_t *data, uint32_t size, std::vector<uint8_t> &k
                     if (others != 0u)
                     {
                         // The block's other registers, as a block of their own.
+                        copyPending();
                         const uint64_t tag = (lo & ~uint64_t(0x7FFFu)) | others;
                         const size_t at = kept.size();
                         kept.resize(at + 16u);
@@ -1293,13 +1315,18 @@ bool withholdUploads(const uint8_t *data, uint32_t size, std::vector<uint8_t> &k
                 producer::noteWithheld(t_upload.palette, taken);
         }
         if (drop)
+        {
+            copyPending();
             changed = true;
-        else
-            kept.insert(kept.end(), data + pos, data + end);
+            pending = end;
+        }
         pos = end;
     }
-    if (changed && pos < size)
-        kept.insert(kept.end(), data + pos, data + size);
+    if (changed)
+    {
+        pos = size;
+        copyPending();
+    }
     return changed;
 }
 
@@ -1460,8 +1487,6 @@ bool absorbing()
     }();
     return on;
 }
-std::atomic<uint64_t> g_absorbedPackets{0u};
-
 void absorbRegister(uint8_t reg, uint64_t value)
 {
     GSRegisters *regs = g_runtime ? &g_runtime->memory().gs() : nullptr;
@@ -1498,7 +1523,6 @@ void absorbRegister(uint8_t reg, uint64_t value)
 // way to them), as the GS would take them.
 void absorb(const uint8_t *data, uint32_t size)
 {
-    g_absorbedPackets.fetch_add(1u, std::memory_order_relaxed);
     uint32_t pos = 0u;
     while (pos + 16u <= size)
     {
@@ -1618,6 +1642,40 @@ void deliverPiece(GS &gs, const rg::native2d::Piece &piece)
     meshToGs(gs, piece.mesh);
 }
 
+// A packet of register writes only, with no GS behind the pipeline
+// (absorbing): its writes into the draw-state mirror from the converter's
+// decode, which is all sendRaw would do with it, without its four walks of
+// the bytes (withholdUploads, watchTransfers, observe's decode, absorb).
+// Not while an upload is in flight (its data may start the packet, or a
+// tag go with the upload), nor with a transfer register or SIGNAL, FINISH
+// or LABEL among the writes, nor for bytes that do not end on a quadword
+// (the walks read tags eachPacket leaves out): those go through sendRaw.
+// Every VU1 mesh chunk sends two such packets (fog; PRIM and PRMODE).
+bool absorbRegisters(const std::vector<rg::native2d::Piece> &pieces, uint32_t size)
+{
+    if (!absorbing() || (size & 15u) != 0u || t_upload.imageBytes != 0u || t_upload.transferBytes != 0u ||
+        pieces.size() > 1u)
+        return false;
+    const uint8_t *pairs = nullptr;
+    uint32_t count = 0u;
+    if (!pieces.empty())
+    {
+        const rg::native2d::Piece &piece = pieces.front();
+        if (piece.view || piece.packet.size() < 16u)
+            return false;
+        pairs = piece.packet.data() + 16u;
+        count = static_cast<uint32_t>(piece.packet.size() - 16u) / 16u;
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            const uint8_t reg = pairs[i * 16u + 8u];
+            if ((reg >= 0x50u && reg <= 0x53u) || (reg >= 0x60u && reg <= 0x62u))
+                return false;
+        }
+    }
+    rg::drawstate::observeWrites(pairs, count);
+    return true;
+}
+
 // A packet on to the GS. Under the native pipeline's 2D its primitives
 // become the producer's draws and only the rest goes on (src/native_2d.h).
 void sendPacket(GS &gs, const uint8_t *data, uint32_t size)
@@ -1627,12 +1685,15 @@ void sendPacket(GS &gs, const uint8_t *data, uint32_t size)
         thread_local std::vector<rg::native2d::Piece> pieces;
         const rg::native2d::Span one{data, size};
         std::string why;
-        if (rg::native2d::build(&one, 1u, pieces, why))
+        bool vertices = true;
+        if (rg::native2d::build(&one, 1u, pieces, why, &vertices))
         {
             const bool anyMesh = std::any_of(pieces.begin(), pieces.end(),
                                              [](const rg::native2d::Piece &p) { return !p.isPacket(); });
             if (!anyMesh)
             {
+                if (!vertices && absorbRegisters(pieces, size))
+                    return;
                 sendRaw(gs, data, size); // the converter has seen it
                 return;
             }
@@ -2112,9 +2173,11 @@ void deliverPacket(GS &gs, const uint8_t *data, uint32_t size)
     rg::nativefx::Effect effect = rg::nativefx::Effect::None;
     uint32_t unit = 0u;
     const bool effects = nativeEffects() && t_onVif1Thread;
+    // The packet's place in the list, for the effects and the composites
+    // (which are on only with the effects).
+    const uint32_t address = effects ? listAddress(data) : ~0u;
     if (effects)
     {
-        const uint32_t address = listAddress(data);
         const rg::nativefx::Place place = address == ~0u ? rg::nativefx::Place{} : rg::nativefx::placeAt(address);
         effect = place.effect;
         unit = effect == rg::nativefx::Effect::ColorFilter ? place.unit : 0u;
@@ -2123,7 +2186,7 @@ void deliverPacket(GS &gs, const uint8_t *data, uint32_t size)
             flushEffect();
         }
     }
-    if (composites() && t_onVif1Thread && compositePacket(gs, data, size, listAddress(data)))
+    if (composites() && t_onVif1Thread && compositePacket(gs, data, size, address))
     {
         return;
     }
@@ -2195,7 +2258,7 @@ void deliverMesh(GS &gs, const GSNativeMesh &mesh, const uint8_t *vu1Data)
     // Steps 4a and 4c of docs/NATIVE-PIPELINE.md: a VU1 program's mesh as a
     // native mesh draw, under the draw state the GS would draw it with; made
     // one, it does not go to the GS at all.
-    if (vu1Data && rg::drawstate::enabled())
+    if (vu1Data && meshesToProducer())
     {
         if (g_stage && !t_onVif1Thread)
             g_thread->drain();
@@ -2207,6 +2270,12 @@ void deliverMesh(GS &gs, const GSNativeMesh &mesh, const uint8_t *vu1Data)
         // so it goes where the absorbed packets go, not to the tripwire.
         if (absorbing())
             return;
+        // runVu1 built it without its vertices' depth, which the GS takes.
+        thread_local GSNativeMesh withDepth;
+        withDepth = mesh;
+        rg::vu1native::setDepth(withDepth);
+        meshToGs(gs, withDepth);
+        return;
     }
     meshToGs(gs, mesh);
 }

@@ -15,6 +15,7 @@
 #include <cstring>
 #include <mutex>
 #include <type_traits>
+#include <utility>
 
 namespace dq8::gfx::native
 {
@@ -22,17 +23,198 @@ namespace
 {
 std::atomic<bool (*)()> g_outer{nullptr};
 
+// Kept storage goes by size class: capacities of 64, 128, ... 8192
+// elements. A draw takes from its count's class, and new storage is
+// allocated at the class's size, so a kept vector always fits the draw
+// that takes it and is never more than twice what it holds.
+constexpr int kSizeClasses = 8;
+constexpr size_t classSize(int c)
+{
+    return size_t(64) << c;
+}
+// The class of a draw of `n` elements: the smallest that holds it, or -1.
+int classFor(size_t n)
+{
+    for (int c = 0; c < kSizeClasses; ++c)
+        if (n <= classSize(c))
+            return c;
+    return -1;
+}
+// The class a vector of `capacity` serves: the largest it holds whole, or -1.
+int classOf(size_t capacity)
+{
+    for (int c = kSizeClasses - 1; c >= 0; --c)
+        if (capacity >= classSize(c))
+            return c;
+    return -1;
+}
+
+// Drawn frames' storage of one kind, empty, by size class, for the
+// producers' next draws (takeStorage), with its capacity in bytes and its
+// number of vectors. Each kind has its own limits: vertices never crowd
+// out indices.
+template <typename T> struct Spare
+{
+    std::vector<std::vector<T>> pool[kSizeClasses];
+    size_t bytes = 0u, count = 0u;
+};
+
 struct Queue
 {
     std::mutex mutex;
     std::vector<Record> records;
     std::vector<Id> evicted;
+    // Whether `evicted` holds any, read without the lock: producers ask for
+    // every draw, and the renderer evicts rarely.
+    std::atomic<bool> anyEvicted{false};
     std::function<std::string()> producerStats;
+    // The last drawn frame's vertex and index storage (Renderer::giveStorage).
+    Spare<Vertex> spareVertices;
+    Spare<uint32_t> spareIndices;
+    // Since the last stats line: the vectors a draw took from a drawn frame
+    // and those allocated anew (under the lock), and those the renderer
+    // freed instead of keeping.
+    uint64_t reused = 0u, fresh = 0u;
+    std::atomic<uint64_t> dropped{0u};
 };
+
 Queue &queue()
 {
-    static Queue instance;
-    return instance;
+    // Never destroyed: a thread still pushing at exit finds it whole.
+    static Queue *instance = new Queue;
+    return *instance;
+}
+
+// The storage kept from one frame for the next, of each kind: past these,
+// a draw's vectors are freed as before. Only a vector of a class's size is
+// kept (takeOne's), so none is more than twice what the draw that takes it
+// can hold (a culled mesh may hold less).
+constexpr size_t kSpareVectorBytes = 32u << 10;
+constexpr size_t kSpareBytes = 32u << 20;
+constexpr size_t kSpareCount = 8192u;
+template <typename T> bool worthKeeping(const std::vector<T> &v)
+{
+    const size_t capacity = v.capacity();
+    const int c = classOf(capacity);
+    return c >= 0 && capacity == classSize(c) && capacity * sizeof(T) <= kSpareVectorBytes;
+}
+
+// The storage this thread's next draws take (takeStorage), one vector a
+// class, refilled from the queue's at each push.
+struct NextStorage
+{
+    std::vector<Vertex> vertices[kSizeClasses];
+    std::vector<uint32_t> indices[kSizeClasses];
+    // Since this thread's last push: vectors taken from kept storage and
+    // new ones, added to the queue's in push, under the lock it holds.
+    uint64_t reused = 0u, fresh = 0u;
+};
+thread_local NextStorage t_next;
+
+// `into` (empty, without storage) given storage for `want` elements: this
+// thread's kept vector of that class, or a new one of the class's size.
+// 1 when kept storage was taken, 0 when the storage is new (allocated
+// here, or by the draw's own reserve when too big to keep), -1 when none
+// is needed.
+template <typename T> int takeOne(std::vector<T> &into, std::vector<T> (&slots)[kSizeClasses], size_t want)
+{
+    if (into.capacity() != 0u || want == 0u)
+        return -1;
+    const int c = classFor(want);
+    if (c < 0 || classSize(c) * sizeof(T) > kSpareVectorBytes)
+        return 0;
+    if (slots[c].capacity() != 0u)
+    {
+        into.swap(slots[c]);
+        return 1;
+    }
+    into.reserve(classSize(c));
+    return 0;
+}
+
+// `v`, a draw's that was never pushed, back into this thread's empty slot
+// of its class, when it is one to keep.
+template <typename T> void putBack(std::vector<T> &v, std::vector<T> (&slots)[kSizeClasses])
+{
+    if (!worthKeeping(v))
+        return;
+    std::vector<T> &slot = slots[classOf(v.capacity())];
+    if (slot.capacity() == 0u)
+    {
+        v.clear();
+        slot.swap(v);
+    }
+}
+
+template <typename T> void refill(std::vector<T> (&slots)[kSizeClasses], Spare<T> &spare)
+{
+    for (int c = 0; c < kSizeClasses; ++c)
+        if (slots[c].capacity() == 0u && !spare.pool[c].empty())
+        {
+            slots[c].swap(spare.pool[c].back());
+            spare.pool[c].pop_back();
+            spare.bytes -= slots[c].capacity() * sizeof(T);
+            --spare.count;
+        }
+}
+
+// `from`'s vectors into `into`'s classes, up to the limits; the number
+// past them (left in `from`). Each class gets room for twice its vectors,
+// so that keepLeftovers adds to it without allocating under the lock.
+template <typename T> uint64_t sortInto(std::vector<std::vector<T>> &from, Spare<T> &into)
+{
+    size_t counts[kSizeClasses] = {};
+    for (const std::vector<T> &v : from)
+    {
+        const int c = classOf(v.capacity());
+        if (c >= 0)
+            ++counts[c];
+    }
+    for (int c = 0; c < kSizeClasses; ++c)
+        into.pool[c].reserve(2u * counts[c]);
+    uint64_t past = 0u;
+    for (std::vector<T> &v : from)
+    {
+        const size_t b = v.capacity() * sizeof(T);
+        const int c = classOf(v.capacity());
+        if (c < 0 || into.count >= kSpareCount || into.bytes + b > kSpareBytes)
+        {
+            ++past;
+            continue;
+        }
+        into.bytes += b;
+        ++into.count;
+        into.pool[c].push_back(std::move(v));
+    }
+    return past;
+}
+
+// From `left` (the storage the producers left untaken since the last
+// frame's was given) into `into` (this frame's), at most as many of a
+// class as this frame gave back of it, within the limits and the room
+// sortInto made: what the producers did not take is more than they use,
+// and pools that only grew filled to their limits with the busiest
+// frames' storage and turned away what is drawn now. The rest stays in
+// `left`. Under the queue's lock: moves only.
+template <typename T> void keepLeftovers(Spare<T> &left, Spare<T> &into)
+{
+    for (int c = 0; c < kSizeClasses; ++c)
+    {
+        std::vector<std::vector<T>> &from = left.pool[c], &to = into.pool[c];
+        const size_t most = std::min(to.size(), to.capacity() - to.size());
+        for (size_t n = 0; n < most && !from.empty(); ++n)
+        {
+            const size_t b = from.back().capacity() * sizeof(T);
+            if (into.count >= kSpareCount || into.bytes + b > kSpareBytes)
+                return;
+            to.push_back(std::move(from.back()));
+            from.pop_back();
+            into.bytes += b;
+            ++into.count;
+            left.bytes -= b;
+            --left.count;
+        }
+    }
 }
 
 // The scene target until a producer declares one (the game's frame size).
@@ -200,12 +382,94 @@ void push(Record &&record)
     q.records.push_back(std::move(record));
 }
 
+void push(MeshDraw &&draw)
+{
+    if (!enabled())
+        return;
+    Queue &q = queue();
+    std::lock_guard lock(q.mutex);
+    q.records.emplace_back(std::in_place_type<MeshDraw>, std::move(draw));
+    q.reused += t_next.reused;
+    q.fresh += t_next.fresh;
+    t_next.reused = t_next.fresh = 0u;
+    // Storage for this thread's next draws, while the lock is held.
+    refill(t_next.vertices, q.spareVertices);
+    refill(t_next.indices, q.spareIndices);
+}
+
+void takeStorage(std::vector<Vertex> &vertices, std::vector<uint32_t> &indices, size_t vertexCount,
+                 size_t indexCount)
+{
+    const int v = takeOne(vertices, t_next.vertices, vertexCount);
+    const int i = takeOne(indices, t_next.indices, indexCount);
+    t_next.reused += (v == 1) + (i == 1);
+    t_next.fresh += (v == 0) + (i == 0);
+}
+
+void giveBack(std::vector<Vertex> &vertices, std::vector<uint32_t> &indices)
+{
+    putBack(vertices, t_next.vertices);
+    putBack(indices, t_next.indices);
+}
+
+void Renderer::keepStorage(std::vector<MeshDraw> &draws)
+{
+    uint64_t dropped = 0u;
+    for (MeshDraw &draw : draws)
+    {
+        if (worthKeeping(draw.vertices) && m_spareVertices.size() < kSpareCount)
+        {
+            draw.vertices.clear();
+            m_spareVertices.push_back(std::move(draw.vertices));
+        }
+        else
+            dropped += draw.vertices.capacity() != 0u;
+        if (worthKeeping(draw.indices) && m_spareIndices.size() < kSpareCount)
+        {
+            draw.indices.clear();
+            m_spareIndices.push_back(std::move(draw.indices));
+        }
+        else
+            dropped += draw.indices.capacity() != 0u;
+    }
+    if (dropped)
+        queue().dropped.fetch_add(dropped, std::memory_order_relaxed);
+}
+
+void Renderer::giveStorage()
+{
+    if (m_spareVertices.empty() && m_spareIndices.empty())
+        return;
+    // This frame's storage, sorted here, takes the place of the last
+    // frame's, with some of what the producers left of it (keepLeftovers);
+    // the rest is freed below, outside the lock.
+    Spare<Vertex> vertices;
+    Spare<uint32_t> indices;
+    uint64_t freed = sortInto(m_spareVertices, vertices) + sortInto(m_spareIndices, indices);
+    Queue &q = queue();
+    {
+        std::lock_guard lock(q.mutex);
+        keepLeftovers(q.spareVertices, vertices);
+        keepLeftovers(q.spareIndices, indices);
+        std::swap(q.spareVertices, vertices);
+        std::swap(q.spareIndices, indices);
+    }
+    freed += vertices.count + indices.count;
+    if (freed)
+        q.dropped.fetch_add(freed, std::memory_order_relaxed);
+    m_spareVertices.clear();
+    m_spareIndices.clear();
+}
+
 std::vector<Id> takeEvicted()
 {
     Queue &q = queue();
-    std::lock_guard lock(q.mutex);
     std::vector<Id> out;
+    if (!q.anyEvicted.load(std::memory_order_acquire))
+        return out;
+    std::lock_guard lock(q.mutex);
     out.swap(q.evicted);
+    q.anyEvicted.store(false, std::memory_order_relaxed);
     return out;
 }
 
@@ -282,6 +546,7 @@ void Renderer::apply(SDL_GPUDevice *device, Record &record, std::string &error)
                 // The draws since the last one are a frame; a frame not yet
                 // drawn when the next closes is dropped (the newest shows).
                 m_frameMeshes.swap(m_meshes);
+                keepStorage(m_meshes);
                 m_meshes.clear();
                 m_frameReady = true;
                 ++m_meshCounts.frames;
@@ -413,6 +678,7 @@ void Renderer::evict(SDL_GPUDevice *device)
     Queue &q = queue();
     std::lock_guard lock(q.mutex);
     q.evicted.insert(q.evicted.end(), gone.begin(), gone.end());
+    q.anyEvicted.store(true, std::memory_order_release);
 }
 
 bool Renderer::ensureView(SDL_GPUDevice *device, std::string &error)
@@ -554,6 +820,7 @@ bool Renderer::render(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, uin
         }
     }
     m_drained.clear();
+    giveStorage();
     std::string meshError;
     const bool meshes = ensureMeshes(device, meshError);
     static bool toldMeshes = false;
@@ -673,6 +940,20 @@ std::string Renderer::statsLine()
     line += " | held: textures " + std::to_string(m_images.size()) + " (" + std::to_string(m_imageBytes >> 20) +
             " MiB), palettes " + std::to_string(m_palettes.size()) + ", evicted " + d(m_evicted, m_evictedReported) +
             ", refused " + d(m_refused, m_refusedReported);
+    {
+        Queue &q = queue();
+        size_t spare = 0u;
+        uint64_t reused = 0u, fresh = 0u;
+        {
+            std::lock_guard lock(q.mutex);
+            spare = q.spareVertices.bytes + q.spareIndices.bytes;
+            reused = std::exchange(q.reused, 0u);
+            fresh = std::exchange(q.fresh, 0u);
+        }
+        line += ", draw vectors reused " + std::to_string(reused) + " new " + std::to_string(fresh) + " given up " +
+                std::to_string(q.dropped.exchange(0u, std::memory_order_relaxed)) + " (kept " +
+                std::to_string(spare >> 20) + " MiB)";
+    }
     m_evictedReported = m_evicted;
     m_refusedReported = m_refused;
     const Readiness &now = m_readiness, &was = m_readinessReported;
