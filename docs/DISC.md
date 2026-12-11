@@ -3,7 +3,9 @@
 ## Supported dump
 
 Only the NTSC-U release is supported for now. The Japanese Director's Cut
-can add its voices and movies to it ([below](#the-japanese-disc-undub)).
+can add its voices, movies and battle changes to it
+([below](#the-japanese-disc-undub)), and the European release its texts
+([below](#the-european-disc-texts)).
 
 | | |
 |---|---|
@@ -42,11 +44,12 @@ Japanese numbers and the US strings, and `tables.txt`, which names the US
 table each replaces; and the 76 enemy files (`chara\mob\*.chr`) and 98 AI
 scripts (`chara\spt\*.stb`) that release changed, as they are, checked
 against `balance_files` and packed into `files.dat` (about 20 MiB) with
-their list, `files.idx` ([OPTIONS.md](OPTIONS.md#game-options), "Director's
-Cut balance", "enemy behavior" and "party AI"; `src/dc_balance.h`). Run again, it copies only the voices and
-movies not already there. `setup.py install` (so `Update.bat` too) makes the
-balance's files for an undub installed without them, from the image
-`disc/JA/manifest.json` names, when it is still there.
+their list, `files.idx` (what each part changes:
+[DIRECTORS-CUT.md](DIRECTORS-CUT.md); `src/dc_balance.h`). Run again, it
+copies only the voices and movies not already there. `setup.py install`
+(so `Update.bat` too) makes the balance's files for an undub installed
+without them, from the image `disc/JA/manifest.json` names, when it is
+still there.
 
 A European text in `disc/EU` has tables of its own (the US numbers with its
 names), so the same step also writes, for each language there, the Japanese
@@ -73,8 +76,11 @@ from the US file with the European words put in: the lines of scenes and
 menus by their labels, the strings of the game's tables (names,
 descriptions) record by record, the pictures with words and, where those
 moved in their atlas, the layouts' rectangles for them, the room the
-layouts give a line of text (the European words are longer), and the
-message font. The European executable breaks a line too long for its
+layouts give a line of text (the European words are longer), the
+message font, and the font of the place names shown on entering an area
+(the European code draws an accented letter as the letter and the mark;
+each one the names use gets a cell of its own, as drawn there). The
+European executable breaks a line too long for its
 window itself, and the US one draws it past the screen's edges, so lines
 wider than the US English ever writes in that window (scene subtitles,
 talk windows, menu messages) get breaks, measured with the US font's
@@ -121,7 +127,8 @@ RGSYS.DAT, RGDMY.DAT), so one merged tree describes the disc.
 
 `python setup.py extract --iso <image>` writes every file once into `disc/`
 (gitignored), hashing as it copies. The runtime boots `disc/SCUS_974.90` and
-serves `cdrom0:` from that folder.
+serves `cdrom0:` and `cdrom1:` from that folder: from chapter 8 the game
+loads its code overlays from the second layer as `cdrom1:`.
 
 `disc/manifest.json` records, for every file, its SHA-256 and the absolute and
 layer-relative start sector of each copy. Those are the values the real

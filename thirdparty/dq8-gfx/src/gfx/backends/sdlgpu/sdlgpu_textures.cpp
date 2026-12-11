@@ -332,7 +332,7 @@ GsTextureIdentity GsTextureCache::regionIdentity(const GSDrawState &state, const
 
 SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRegion &region, const GsRegion &sampled,
                                             uint32_t wantedScale, bool border, bool shadow, bool bold,
-                                            uint32_t &scale, bool &nearest, std::string &error) {
+                                            bool overBlack, uint32_t &scale, bool &nearest, std::string &error) {
     if (!m_regionLookup || region.empty())
         return nullptr;
     syncRegionGeneration();
@@ -352,8 +352,8 @@ SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRe
     const uint64_t texels = expand(key, region, true);
     uint64_t id = kHashSeed;
     for (const uint64_t value : {texels, clut, uint64_t(region.width()) << 32u | region.height(),
-                                 uint64_t(wantedScale) << 3u | (shadow ? 4u : 0u) | (border ? 2u : 0u) |
-                                     (bold ? 1u : 0u),
+                                 uint64_t(wantedScale) << 4u | (overBlack ? 8u : 0u) | (shadow ? 4u : 0u) |
+                                     (border ? 2u : 0u) | (bold ? 1u : 0u),
                                  uint64_t(sampled.x0) << 48u | uint64_t(sampled.y0) << 32u |
                                      uint64_t(sampled.x1) << 16u | sampled.y1}) {
         id ^= value;
@@ -388,6 +388,7 @@ SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRe
     request.border = border;
     request.shadow = shadow;
     request.bold = bold;
+    request.overBlack = overBlack;
     uint32_t width = 0u, height = 0u;
     const int reply = m_regionLookup(request, width, height, m_regionPixels);
     const int answer = reply & ~kRegionNearest;
@@ -412,6 +413,27 @@ SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRe
                 if (tx < sampled.x0 || tx >= sampled.x1 || ty < sampled.y0 || ty >= sampled.y1)
                     m_regionPixels[(size_t(y) * width + x) * 4u + 3u] = 0u;
             }
+        // A sprite run past its texture's edge under CLAMP (the backend's
+        // spriteTexelRect) shows the region's last column or row again across
+        // the overrun: where the console's is clear, the host's is cleared
+        // too, or any edge of the host's there would be drawn across it. Only
+        // the console's shown texels count (m_staging has the others clear):
+        // the row or column a sprite spans past its pixels may hold other art.
+        const auto clearLast = [&](bool column) {
+            const uint32_t count = column ? region.height() : region.width();
+            for (uint32_t i = 0u; i < count; ++i) {
+                const uint32_t x = column ? region.width() - 1u : i, y = column ? i : region.height() - 1u;
+                if (m_staging[(size_t(y) * region.width() + x) * 4u + 3u] != 0u)
+                    return;
+            }
+            for (uint32_t y = column ? 0u : height - factor; y < height; ++y)
+                for (uint32_t x = column ? width - factor : 0u; x < width; ++x)
+                    m_regionPixels[(size_t(y) * width + x) * 4u + 3u] = 0u;
+        };
+        if (sampled.x1 > region.x1)
+            clearLast(true);
+        if (sampled.y1 > region.y1)
+            clearLast(false);
     }
     nearest = (reply & kRegionNearest) != 0;
     SDL_GPUTexture *texture = storeLarger(id, factor, nearest, width, height, error);
@@ -512,11 +534,11 @@ uint64_t GsTextureCache::pcsx2TexelHash(const GsTextureKey &key) {
     for (uint32_t y = 0u; y < height; ++y) {
         uint8_t *row = m_wholeBlocks.data() + size_t(y) * width;
         if (psm == GS_PSM_T8) {
-            GSMem::ReadRowP8(m_vram.data(), key.tbp0, key.tbw, 0u, y, width, row);
+            m_vram.readRowT8(key.tbp0, key.tbw, 0u, y, width, row);
         } else if (four) {
             m_vram.readRowT4(key.tbp0, key.tbw, 0u, y, width, row);
         } else {
-            GSMem::ReadRowCT32(m_vram.data(), key.tbp0, key.tbw, 0u, y, width, m_rawRow.data());
+            m_vram.readRowCT32(key.tbp0, key.tbw, 0u, y, width, m_rawRow.data());
             for (uint32_t x = 0u; x < width; ++x) {
                 uint32_t word;
                 std::memcpy(&word, m_rawRow.data() + size_t(x) * 4u, sizeof(word));
@@ -758,15 +780,17 @@ uint64_t GsTextureCache::expand(const GsTextureKey &key, const GsRegion &region,
         case GS_PSM_CT32:
         case GS_PSM_Z32: {
             // The raw word is the RGBA byte sequence; TEXA does not apply.
-            const auto readRow = psm == GS_PSM_Z32 ? GSMem::ReadRowZ32 : GSMem::ReadRowCT32;
             uint8_t *out = hashOnly ? m_rawRow.data() : row;
-            readRow(m_vram.data(), key.tbp0, key.tbw, region.x0, y, regionWidth, out);
+            if (psm == GS_PSM_Z32)
+                m_vram.readRowZ32(key.tbp0, key.tbw, region.x0, y, regionWidth, out);
+            else
+                m_vram.readRowCT32(key.tbp0, key.tbw, region.x0, y, regionWidth, out);
             texelHash = hashBytes(texelHash, out, static_cast<size_t>(regionWidth) * 4u);
             continue;
         }
         case GS_PSM_T8: {
             uint8_t *raw = m_rawRow.data();
-            GSMem::ReadRowP8(m_vram.data(), key.tbp0, key.tbw, region.x0, y,
+            m_vram.readRowT8(key.tbp0, key.tbw, region.x0, y,
                              regionWidth, raw);
             texelHash = hashBytes(texelHash, raw, regionWidth);
             if (hashOnly)
@@ -801,7 +825,7 @@ uint64_t GsTextureCache::expand(const GsTextureKey &key, const GsRegion &region,
             // not needed here.
             uint32_t *words = reinterpret_cast<uint32_t *>(m_rawRow.data());
             uint8_t *raw = m_idxRow.data();
-            GSMem::ReadRowCT32(m_vram.data(), key.tbp0, key.tbw, region.x0, y,
+            m_vram.readRowCT32(key.tbp0, key.tbw, region.x0, y,
                                regionWidth, reinterpret_cast<uint8_t *>(words));
             const uint32_t shift = psm == GS_PSM_T4HH ? 28u : 24u;
             const uint32_t mask = psm == GS_PSM_T8H ? 0xffu : 0x0fu;

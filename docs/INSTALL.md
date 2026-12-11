@@ -1,7 +1,15 @@
 # Installing and updating
 
-Everything about getting the game on your PC and keeping it up to date. The
-short version is on the [README](../README.md#install-windows).
+Everything about getting the game on a Windows PC and keeping it up to
+date. The short version is on the [README](../README.md#install-windows).
+
+On Linux and the Steam Deck, the install and the update are on the
+[README](../README.md#install-linux-and-steam-deck). The undub, the
+European texts and saves from PCSX2 work the same, with
+`python3 setup.py extract-japanese --iso FILE` and
+`python3 setup.py extract-european --iso FILE` in the game's folder in
+place of the batch files (on a Steam Deck, in the build container, as the
+README says). These two commands have not been tried on Linux yet.
 
 - [Install (Windows)](#install-windows)
 - [Undub (optional)](#undub-optional)
@@ -24,17 +32,33 @@ Then:
 1. Download `RogueGalaxy-<version>.zip` from the
    [releases](https://github.com/victor-takai/rogue-galaxy-recomp/releases)
    page (not "Source code").
-2. Extract it to a short path, such as `C:\`. You get `C:\RogueGalaxy`,
-   your game folder.
+2. Extract it to a folder on this PC, outside OneDrive, such as `C:\`.
+   You get `C:\RogueGalaxy`, your game folder.
 3. Double-click `Install.bat` and choose your disc image.
 4. Wait about 20 minutes on a fast PC, up to an hour on a slower one. It
    downloads the build tools (about 300 MB) into the folder, extracts the
    disc and builds the game. Nothing is installed in Windows.
-5. Play with `Rogue Galaxy.exe`.
+5. Play with `Rogue Galaxy.exe`. The install offers to start the game at
+   the end; its window then closes when the game does.
 
 If it stops, `install.log` says why; run `Install.bat` again to continue
-where it stopped. If an antivirus removes the compiler, restore it and run
-`Install.bat` again.
+where it stopped (`Rogue Galaxy.exe` offers it too). If an antivirus
+removes the compiler, restore it and run `Install.bat` again.
+
+A long path, or one with spaces or letters of any language (accents,
+Cyrillic, Japanese; letters your Windows' language lacks need Windows 10
+version 1903 or later), is fine: while it builds, the build tools see the
+folder by a short name in `C:\RogueGalaxyBuild` (on the drive Windows is
+on), which leads to the folder and is removed when the install ends; an
+install closed before then leaves it until the next one.
+
+In a launcher that installs into its own folder, such as QuiverLauncher,
+Play installs the game the first time, in a window of its own, and starts
+it from then on. If the install stops halfway, Play offers to go on with
+it; if it stops in its first minutes, before `Rogue Galaxy.exe` is made,
+Play may open a build tool instead: run `Install.bat` from the game's
+folder then. After an update, Play offers to build the new version
+([Update](#in-quiverlauncher-or-a-zip-extracted-over-the-folder)).
 
 ## Undub (optional)
 
@@ -50,6 +74,11 @@ Director's Cut (SCPS-17013).
 
 The text stays in its language: English, or one of the
 [European texts](#european-texts-optional) with the Japanese voices.
+
+`Install-Undub.bat` also reads what the Director's Cut changed in
+battles, which the US release did not get. Three options in
+F1 > Settings > Game turn it on, each part on its own
+([DIRECTORS-CUT.md](DIRECTORS-CUT.md)). The voices can stay English.
 
 ## European texts (optional)
 
@@ -72,13 +101,6 @@ something looks wrong (text, a menu, the picture), open an
 screenshot and the game's log. Picking English again brings the game back as
 it was.
 
-The same step reads what the Director's Cut changed in battles, which the
-US release did not get: smaller groups of enemies, more money, some enemies
-weaker and others stronger, and that release's enemy attacks and AI. Three
-options in F1 > Settings > Game turn it on, each part on its own:
-[Director's Cut balance, enemy behavior and party AI](OPTIONS.md#game-options).
-The voices can stay English.
-
 ## Update
 
 The game tells you at start when a new version is out, and F1 > Rogue
@@ -88,7 +110,8 @@ To update, double-click `Update.bat`. It downloads the newest release,
 replaces only the files that changed and rebuilds what depends on them.
 That takes a few minutes, or about as long as the first install when the
 new version changes how the game's code is translated. The build tools
-stay unless the new version needs newer ones.
+stay unless the new version needs newer ones. The first update from 0.3.0
+or earlier builds the whole game again.
 
 What is kept: your disc, saves (`disc\mc0`), settings
 (`%APPDATA%\RogueGalaxy\Recompiled`), textures, the undub's files
@@ -98,6 +121,25 @@ What is kept: your disc, saves (`disc\mc0`), settings
 A zip downloaded by hand from the
 [releases](https://github.com/victor-takai/rogue-galaxy-recomp/releases)
 page can be dropped onto `Update.bat` instead.
+
+### In QuiverLauncher, or a zip extracted over the folder
+
+A launcher such as QuiverLauncher updates by extracting the new zip over
+the game's folder, which keeps the game built before. Play then asks
+whether to build the new version: Yes runs `Install.bat` in a window of
+its own, which removes the files the new version no longer has and builds
+the whole game again (about as long as the first install); No starts the
+game built before. A zip extracted over the folder by hand works the same
+way, with `Install.bat`.
+
+Over a folder of 0.3.0 or earlier, `Rogue Galaxy.exe` stays as it was (the
+zip has none) and starts the old game without asking: run `Install.bat` or
+`Update.bat` once after extracting.
+
+QuiverLauncher backs up your saves after you play and before an update,
+but it does not know where this game keeps them. On the game's Saves tab,
+press Choose folder and pick `disc\mc0` in the game's folder; otherwise
+its backups may hold other files instead of your saves.
 
 ### From 0.1.0
 
@@ -135,6 +177,12 @@ Only saves from the USA release work (their folders start with
 
 ## Uninstall
 
-Delete the game folder (your saves are in `disc\mc0`) and
-`%APPDATA%\RogueGalaxy\Recompiled`, which holds the settings and
-screenshots.
+Delete the game folder (your saves are in `disc\mc0`), the desktop
+shortcut if you made one, and `%APPDATA%\RogueGalaxy\Recompiled`, which
+holds the settings and screenshots.
+
+On Linux, delete the game folder, `~/.local/share/RogueGalaxy/Recompiled`
+(the settings and screenshots), the menu entry
+`~/.local/share/applications/rogue-galaxy.desktop` and its icon
+`~/.local/share/icons/hicolor/256x256/apps/rogue-galaxy.png`. Where the
+build ran in a container, also remove it with `distrobox rm rg-build`.

@@ -2,7 +2,8 @@
 
 class PS2Runtime;
 
-// How often random battles come, and what they pay.
+// How often random battles come, with a Challenge or not, what they pay, and
+// whether insects get away from traps.
 //
 // Encounters come by distance: each frame TaskAddEncountDist (0x1F6D90)
 // hands the distance the party leader walked to CharaSysEncounterDistTick
@@ -40,6 +41,24 @@ class PS2Runtime;
 // for what the character is doing times the step. `action_gauge` scales the
 // step for the members of the party fighting (in the battle bench, the only
 // ones it ran for).
+//
+// As a random battle is set up (CharaSysEncounterSetupMaybe, 0x3A4440), the
+// game draws whether it comes with a Challenge: a chance in percent from a
+// table (0, 1, 10, 50 or 100), picked by the area's encounter record, 0 when
+// the party's average level is above the record's or before the story has
+// shown Challenges (flag 0x3E9). `challenge_chance` divides the draw (the
+// RandFloat returning to 0x3A4E78), multiplying the chance as `item_drops`
+// does; `challenges_any_level` puts the table's chance back at the flag's
+// test (StateFlagTest, from 0x3A4E64), after the level's, so the party's
+// level stops mattering and the flag still does.
+//
+// Setting a trap (CageRecRollCatchesMaybe, 0x3E8510) decides then which
+// insects come to it and when; each one is caught when 100 times a
+// RandFloat (the call returning to 0x3E89F4) is at most its chance for that
+// trap, less 30 for a bait it does not like, and otherwise gets away,
+// leaving the trap empty. `insects_never_escape` makes that draw 0: every
+// insect that comes is caught, on traps set from then on. An insect the
+// trap cannot catch at all (a chance of 0) still never comes.
 namespace rg::battlerates
 {
 
@@ -53,5 +72,9 @@ void setMoney(int percent);
 void setActionGauge(int percent);
 void setItemDrops(int percent);
 void setWeaponGrowth(int percent);
+void setChallengeChance(int percent);
+
+void setChallengesAnyLevel(bool on);
+void setInsectsNeverEscape(bool on);
 
 } // namespace rg::battlerates

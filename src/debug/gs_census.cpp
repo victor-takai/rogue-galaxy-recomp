@@ -201,6 +201,10 @@ public:
     {
         return m_inner->DisplayPreparedPresentation(ticket);
     }
+    bool IsPresentationReady(const GSPresentationTicket &ticket) const override
+    {
+        return m_inner->IsPresentationReady(ticket);
+    }
     void CancelPreparedPresentations() noexcept override { m_inner->CancelPreparedPresentations(); }
 
 private:

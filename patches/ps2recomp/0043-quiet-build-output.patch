@@ -1,0 +1,35 @@
+diff --git a/ps2xRuntime/CMakeLists.txt b/ps2xRuntime/CMakeLists.txt
+index 1ac4535..e36279d 100644
+--- a/ps2xRuntime/CMakeLists.txt
++++ b/ps2xRuntime/CMakeLists.txt
+@@ -397,6 +397,15 @@ elseif(PS2X_FFMPEG_BUNDLE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+         # folder apart from it when the path holds a blank (a game folder
+         # with a space in its name).
+         BUILD_IN_SOURCE TRUE
++        # Its configure, make and install write some 550 lines, compiler
++        # warnings among them, into the build's window: into log files
++        # instead (ffmpeg_external-stamp/ffmpeg_external-*.log), printed
++        # whole when a step fails.
++        LOG_CONFIGURE TRUE
++        LOG_BUILD TRUE
++        LOG_INSTALL TRUE
++        LOG_MERGED_STDOUTERR TRUE
++        LOG_OUTPUT_ON_FAILURE TRUE
+         CONFIGURE_COMMAND <SOURCE_DIR>/configure
+             --prefix=${FFMPEG_INSTALL_DIR}
+             --cc=${CMAKE_C_COMPILER}
+diff --git a/ps2xRuntime/include/runtime/gs/ps2_gs_memory.h b/ps2xRuntime/include/runtime/gs/ps2_gs_memory.h
+index e4c5873..bfec38e 100644
+--- a/ps2xRuntime/include/runtime/gs/ps2_gs_memory.h
++++ b/ps2xRuntime/include/runtime/gs/ps2_gs_memory.h
+@@ -1,4 +1,10 @@
+ #pragma once
++// Read as a system header, so that its warnings stay out of the game's
++// build: clang's -Wswitch about switches that leave modes to the return
++// after them, three or four in each file that includes it.
++#if defined(__GNUC__) || defined(__clang__)
++#pragma GCC system_header
++#endif
+ 
+ #include <cstdint>
+ #include <cstring>

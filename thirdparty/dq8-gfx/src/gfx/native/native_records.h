@@ -166,8 +166,8 @@ struct Material
     bool clampV = true;
     // The GS's CLAMP per axis: 0 repeat, 1 clamp, 2 region clamp (to
     // [region[0], region[1]]), 3 region repeat ((t & region[0]) |
-    // region[1]); in the texture's texels. Regions are fetched, not
-    // filtered (a texture's, not a target's).
+    // region[1]); in the texture's texels. Regions are fetched by hand (a
+    // texture's, not a target's) and filtered after the fetch when linear.
     uint8_t wrapU = 0, wrapV = 0;
     uint16_t regionU[2] = {0, 0}, regionV[2] = {0, 0};
     TextureFunction function = TextureFunction::Modulate;
@@ -238,6 +238,13 @@ struct MeshDraw
     uint8_t fogColor[3] = {};
     uint32_t pass = 0;   // the game's pass, for grouping
     uint32_t source = 0; // what made it (a VU1 program, a hook), for profiles
+    // With hasModel: the program's window depth is the camera's, times
+    // depthScale, capped at depthMax per vertex (Z = min(Zwin * depthScale,
+    // depthMax), the game's integer Z). The game draws decals (lights on
+    // walls, layers on the ground) at a depthScale a little over 1 so they
+    // sit in front of the surface they lie on.
+    float depthScale = 1.0f;
+    float depthMax = 3.402823466e38f;
 };
 
 struct SpriteDraw

@@ -1,0 +1,1116 @@
+"""The digits of the menus' pictures, read from the extracted disc: the game
+draws a menu's numbers (the clock, the files' numbers, the money, the
+levels) a digit at a time, each from its cell of a row of digits in one of
+the menus' pictures (TIM2s in menu\\rc\\*_en.pac). Each set here is one such
+row: where it lies, its cell, its characters and whether it slants.
+
+A digit is drawn as a light core inside a dark edge (a pixel wide), the
+core often shaded from top to bottom. For the fit, each cell's core is
+taken as coverage: how far each opaque texel's lightness goes from the
+edge's to its row's lightest (the edge's own texels count none).
+
+For the game to know a digit when it is drawn, each cell's texels are
+hashed as the renderer hands them over (RGBA, the GS's alpha), at the
+sizes a draw may sample (up to two texels less or one more across, a texel
+less or more down: the battle's small slash is drawn 8x12 of its 10x13),
+with the
+hash of the picture's palette as dq8-gfx makes it. Everything is read into
+memory; only numbers go into the table.
+"""
+import re
+import struct
+import sys
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "disc"))
+import european  # noqa: E402
+
+import pages  # noqa: E402
+from pages import Glyph  # noqa: E402
+
+
+@dataclass
+class SetSpec:
+    pack: str
+    entry: str
+    tim: int  # which TIM2 of the entry, from 0
+    x0: int
+    y0: int
+    pitch: int
+    cw: int
+    ch: int
+    chars: str
+    italic: bool = False
+    # A font of the menus laid out by a setting text (pack, entry): line 1
+    # its characters, line 2 its cell width and height, the page's width,
+    # then each character's width, as UiGlyphTableBuild reads it. Character
+    # n is then at its cell (cells row by row) and drawn its width wide.
+    setting: tuple | None = None
+    ref: str = "0"  # the character the fit takes the height from
+    # Signs in the cells after `chars` (the attributes' slash): placed on
+    # the console's, without weighing in the set's fit.
+    signs: str = ""
+    # Which text's pictures hold it: "all" (the digits: the European text's
+    # pictures hold them in the same cells, in palettes of their own), "en"
+    # (the English menu font) or "eur" (the European one).
+    text: str = "all"
+
+
+# The European languages: each has its copy of the menus' pictures (the same
+# cells, its own palettes), disc/EU/<LANG>.DAT.
+EUR_LANGS = ("FR", "DE", "ES", "IT")
+
+# The sets, by the name the table gives them.
+SETS = {
+    # The menus' own font (item commands, Allies, shops): letters drawn one
+    # by one from menu_font_EN.img, as the digits are from their pictures.
+    "menu": SetSpec("menu\\rc\\menu_static_img_en.pac", "menu_font_EN.img", 0, 0, 0, 0, 0, 0, "",
+                    setting=("menu\\rc\\menu_static_res_en.pac", "menu_font_setting_EN.txt"), ref="H", text="en"),
+    # The European text's menu font: the same page in the four languages,
+    # its setting listing the accents as bytes 0xA0 on (pages.EUR_ACCENTS).
+    "menu_eur": SetSpec("menu\\rc\\menu_static_img_en.pac", "menu_font_EN.img", 0, 0, 0, 0, 0, 0, "",
+                        setting=("menu\\rc\\menu_static_res_en.pac", "menu_font_setting_EN.txt"), ref="H",
+                        text="eur"),
+    # The clock and the play time (the main and load menus, the transporter),
+    # and the row's letters after it: the Battle Recorder's points ("P");
+    # the dot between (a space here) is left as it is.
+    "clock": SetSpec("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, 0, 0, 12, 12, 16,
+                     "0123456789/: zPX"),
+    # The members' levels and attributes (Allies), large and small, and the
+    # slash between the HP and AP and their most (the small one drawn from
+    # a sprite inside its cell, 8x10 two texels in).
+    "status": SetSpec("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, 0, 16, 12, 12, 15,
+                      "0123456789", signs="/:"),
+    "statussmall": SetSpec("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, 0, 32, 10, 10, 12,
+                           "0123456789", signs="/"),
+    # The small digits beside "Lv" (the transporter's list of members).
+    "level": SetSpec("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, 0, 0, 12, 12, 14,
+                     "0123456789"),
+    # The files' numbers (FILE 01 in the load and save menus).
+    "file": SetSpec("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, 0, 0, 14, 14, 20,
+                    "0123456789"),
+    # The money, slanted (the items menu).
+    "money": SetSpec("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, 0, 106, 14, 14, 22,
+                     "0123456789", italic=True),
+    # In battle: the members' HP and AP, large and small.
+    "battle": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, 0, 83, 12, 12, 15,
+                      "0123456789", italic=True),
+    "battlesmall": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, 0, 98, 10, 10, 13,
+                           "0123456789/", italic=True),
+    # In battle: the damage dealt, in chrome.
+    "damage": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, 1, 0, 20, 19, 25,
+                      "0123456789/", italic=True),
+    # After a battle: the experience and money won, and the levels (gold).
+    "result": SetSpec("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, 0, 4, 14, 14, 18,
+                      "0123456789/", italic=True),
+    "resultgold": SetSpec("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, 0, 22, 14, 14, 18,
+                          "0123456789", italic=True),
+    # The registered mark of the memory card's messages ("PlayStation®2"): a
+    # special character of the text, its picture the smaller of the two in
+    # gaiji2.img (the buttons' picture, beside the fonts' pages), drawn 15x20.
+    # The European text's own gaiji2.img has it in the same cell.
+    "registered": SetSpec("meswin\\fontset_main_en.pak", "gaiji2.img", 0, 18, 236, 15, 15, 20, "®", ref="®"),
+    # In battle: the damage over the enemies and the party (orange, the
+    # party's tinted pink when drawn) and the suggestions' counter in its
+    # circle, large.
+    "battlebig": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, 0, 228, 24, 24, 28,
+                         "0123456789", italic=True),
+}
+
+
+@dataclass
+class PieceSet:
+    name: str
+    spec: SetSpec
+    glyphs: list  # [Glyph], the core as the cell
+    palette: int  # dq8-gfx's hash of the picture's palette
+    # char -> [(width, height, hash of the RGBA, x and y of the sprite in the cell)]
+    variants: dict = field(default_factory=dict)
+
+
+# The words of the menus' pictures (step 3 of the menus' letters): a picture
+# (pack, entry, TIM2), and per word its text and a window around it in the
+# picture; the word's box is the texels with ink inside the window. The game
+# draws a word as a piece holding it and nothing else (a clear background
+# around it), and redraws are made for such pieces, other art two texels or
+# more away kept; a word printed on a button's fill only when marked
+# "button" (its fill put back under it). Typed by hand from the
+# pictures: only places and words, no image. A sixth field, when there,
+# holds the word's style: "i" slanted, "sc" its lower-case letters drawn
+# as the typeface's small capitals (the members' names), "C=GLYPH" the
+# character C drawn as the typeface's glyph GLYPH: an alternate (the names'
+# J with its bar on top, which the fit alone does not pick) or C's default
+# glyph where the menu font took an alternate (the story title's y with its
+# tail, like the console's italic y), "shadow" a soft dark
+# shadow under it instead of an edge (the battle's end: Exp, Skills),
+# "shadow edge" the shadow and a dark edge as well (the Battle Recorder's
+# list words),
+# "band=DX,DY,BLUR,STRENGTH" a dark edge and a shadow held as given, the
+# word fitted as an edged one (LEVEL UP !: a hard black band two texels
+# under each letter, which the shadow's fit, a soft one, does not reach),
+# "grow=N" its strokes' growth held at N eighths of a texel a side (the fit
+# alone drew Acquired Items bolder than Exp and Skills beside it), "button"
+# printed on a button's fill (the framed Player): the word told from the
+# fill by colour (button_kind), the fill put back under the new word,
+# "bar" printed on a band of colour across its whole box (the items' MAX on
+# its blue bar): a row of the box opaque at both ends is the band's, and its
+# texels but the word's core (bar_kind) are the band, put back under the new
+# word from one end of the row to the other, "art" printed on art (the
+# Revelation Flow's title on the frame's wood): its texels told from the
+# art's by colour (art_kind), its box theirs, and the art put back under the
+# new word, each run of the word's texels in a row filled from the art left
+# and right of it, "plate" printed on a plate of the word's own colour (the
+# Factory's Complete, gold on a gold oval): the word's texels told from the
+# plate's by their lightness (plate_kind), and the plate put back from its
+# own shading, the colour at each distance from the piece's middle,
+# "scale=X" its letters' horizontal scale held at X (a word whose letters
+# stand far apart would be stretched to them), "spaced" its size held at the
+# console letters' height and its letters spread to the console word's width,
+# "face=NAME" drawn with a typeface of its own design (make_table.py's
+# words_NAME=: the title screen's capitals, the Factory's title), each letter
+# where the console's is (letter_runs),
+# "type=NAME" fitted as any word, with another typeface (make_table.py's
+# words_NAME=: the console's word is of another family than the menu font's),
+# "place=EM_X,EM_Y,BASELINE,SLANT,SHIFT" its fit held whole (Word.place;
+# the three Lv, High and Off hold theirs since the a, c, e, o of their font
+# were straightened: no letter of theirs changed, and the fit moved),
+# "thin=N" its strokes N steps thinner than fitted (Word.thin),
+# "set=EM_X,EM_Y,SLANT" its size and lean held, each letter put on the
+# console's (Word.held), "pens=NAME" with set=, the letters' places one from
+# the next those of strokes/letters_NAME.json (Word.pens),
+# "ring=X" its dark edge X of a cell pixel wide (Word.ring),
+# "shade=X" a shadowed word's dark edge at X of its full strength (Word.edge),
+# "frame" printed on its frame's metal (the shop's "Shop" title): its texels
+# its lilac core and those touching it, darker (frame_word), its box theirs,
+# the frame put back under the new word as art's is (Word.frame),
+# "balloon" printed on a balloon of its own colour (the "SHOP" over the
+# shopkeeper): as "plate", its dark edge lighter (balloon_kind), the balloon
+# put back by the distance from its oval's middle (Word.balloon).
+WORDS = [
+    # The main menu's, the save menu's and the slots' words are one family on
+    # the console, a condensed Helvetica Bold: all drawn with TeX Gyre Heros
+    # Condensed Bold, a step thinner than they fit (the user, 2026-12-01:
+    # Andika's Revelation and Battle Recorder stood out among them, and the
+    # fit's weight read fatter than the console's). But Sold-out (the shop's
+    # list): its letters traced from Gemini's drawing of the console's (the
+    # agent Gemini 4 Neon XHigh, 2026-12-11), fitted freely: the error 0.12
+    # (Rogue Letters Main Menu 0.26), and not taken over by the system's
+    # Arial Black, as the main menu's other words are (system_words.py).
+    ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
+        ("Items", 0, 45, 40, 18, "type=heroscnmenu grow=0"), ("Allies", 0, 65, 41, 18, "type=heroscnmenu grow=0"), ("Strategy", 0, 84, 60, 20, "type=heroscnmenu grow=0"),
+        ("Revelation", 0, 105, 73, 18, "type=heroscnmenu grow=0"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscnmenu grow=0"), ("Frog Log", 86, 64, 62, 20, "type=heroscnmenu grow=0"),
+        ("Factory", 86, 84, 53, 20, "type=heroscnmenu grow=0"), ("System", 86, 104, 51, 20, "type=heroscnmenu grow=0"), ("Settings", 172, 84, 59, 20, "type=heroscnmenu grow=0"),
+        ("Help", 172, 104, 33, 20, "type=heroscnmenu grow=0"), ("Sold-out", 204, 64, 48, 16, "type=soldout"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
+        ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue place=15.9572,17.1080,12.1274,0,0.5"), ("AP", 238, 28, 18, 13, "type=heros"),
+        ("Lv", 238, 42, 15, 13, "type=rogue place=11.7189,12.5031,10.0,0,0.25")]),
+    ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
+        ("Save", 0, 14, 86, 20, "type=heroscnmenu grow=0"), ("Teleport", 0, 34, 86, 20, "type=heroscnmenu grow=0"), ("Exchange Points", 86, 14, 86, 20, "type=heroscnmenu grow=0"),
+        ("Load", 172, 14, 84, 20, "type=heroscnmenu grow=0"), ("Item Storage", 86, 34, 86, 20, "type=heroscnmenu grow=0"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
+    ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("On", 87, 38, 25, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue shade=0.7"),
+        ("Normal", 4, 74, 52, 18, "shadow edge type=rogue shade=0.7"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
+        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
+    ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
+        ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.5"), ("Slot 2", 56, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.75")]),
+    ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
+        ("Player", 2, 0, 44, 16, "shadow edge type=heroscn"), ("Party", 5, 17, 39, 15, "shadow edge type=heroscn"),
+        # The framed button with Player printed on its fill (Allies, Strategy):
+        # the box is the word and its edge, the fill left and right of it. Its
+        # letters are a wide Helvetica Bold's (the P 11 pixels across and 10
+        # tall): fitted whole with TeX Gyre Heros Bold, which the fit
+        # stretches across.
+        ("Player", 19, 70, 58, 12, "button band=1,1,0.30,4.0 type=heros")]),
+    ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
+        ("Jaster", 0, 0, 64, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Lilika", 76, 0, 56, 18, "i type=party grow=1 set=15.4,19.9,0.295"),
+        ("Deego", 0, 18, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Jupis", 76, 18, 53, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Simon", 0, 36, 58, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Zegram", 76, 36, 73, 18, "i type=party grow=1 set=15.4,19.9,0.295"),
+        ("Kisala", 0, 54, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 53, 75, 19, "i type=party grow=1 set=9.6,19.9,0.295"),
+        ("Steve", 0, 72, 57, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "i type=party grow=1 set=9.6,19.9,0.295"),
+        ("'s Weapons", 0, 90, 81, 18, "i type=heros"),
+        # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece. Their size and the dash's are
+        # held (set=, place=) below the freest fit's: beside the console's on the same screen the fitted letters stood
+        # taller and the dash shorter (the user, 2026-12-07).
+        ("M", 1, 107, 13, 17, "type=heros grow=1 set=12.6,14.9,0"), ("S", 15, 107, 12, 17, "type=heros grow=1 set=11.4,14.9,0"), ("W", 27, 107, 16, 17, "type=heros grow=1 set=12.4,14.9,0"),
+        ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
+        ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),
+        ("Ability List", 152, 53, 80, 18, "type=heros thin=2"), ("Equipped", 152, 72, 92, 18, "type=heroscn")]),
+    ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Suggestion Settings", 0, 60, 128, 17, "shadow edge type=heroscolumn grow=0 shade=0.7")]),
+    # The Revelation Flow's title, printed on the wood of its frame.
+    ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
+    ("menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
+        ("Hunter", 164, 0, 49, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Name", 164, 16, 41, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Points", 164, 32, 46, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"),
+        ("Monster", 164, 48, 57, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Target", 164, 64, 48, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("List", 164, 80, 29, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"),
+        ("Total", 164, 96, 39, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Rank", 164, 112, 37, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Hunted", 164, 128, 51, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"),
+        ("Quarries", 13, 129, 64, 19, "type=herosrecorder thin=2"), ("Hunting Record", 2, 149, 86, 19, "type=herosrecorder thin=4"), ("Ranking", 15, 169, 60, 19, "type=herosrecorder thin=2"),
+        ("Hunter Points", 162, 184, 94, 19, "type=roguemenu set=14.2,19.5,0")]),
+    ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
+        ("Power", 0, 0, 47, 16, "type=rogue"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "type=heros"), ("P", 52, 16, 12, 16, "type=heros")]),
+    # A weapon's Skills when they are all learned (MAX, its letters apart on
+    # a blue band) and when mastered.
+    ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
+        ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscnmenu grow=0")]),
+    ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
+        ("Rare Items", 160, 70, 75, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=heroscolumn grow=0 shade=0.7"),
+        ("Power of the Heart", 1, 104, 132, 16, "shadow edge type=heroscolumn grow=0 shade=0.7")]),
+    # The story screen's title is a serif italic (a Times): drawn with Rogue
+    # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
+    ("rc\\loading2_en.img", "loading2_en.img", 0, [
+        ("Story", 26, 0, 102, 27, "i shadow edge type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.75"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
+    ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
+        ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
+        ("Acquired Items", 0, 64, 112, 23, "shadow type=heroscolumn"),
+        ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=heroscnmenu grow=0"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
+        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
+    # The pause screen's lines are a narrow, tall bold of their own on the
+    # console (a single-storey a as the game's font, but a plain cross for t,
+    # a straight l, an upright e): no typeface here is it. Drawn with Rogue
+    # Letters, a step bolder than drawn, the closest the user found
+    # (2026-12-01: Andika's G and C were wrong, a Helvetica "very different");
+    # a face of their own is still to draw.
+    # The pause screen's lines are drawn with the colon before them (its
+    # piece holds both, a texel apart): the colon is the word's, listed
+    # before the word alone.
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        (":Continue", 122, 76, 66, 17, "type=roguemenu set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=heroscn"),
+        ("Continue", 127, 76, 61, 17, "type=roguemenu set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
+        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "type=heroscolumn"),
+        # The battle's "Suggestions" balloon: on its panel, a texel of it
+        # round the word (the frame's curl, kept, then stands apart from the S).
+        # Its letters traced from Gemini's drawing (2026-12-10; the fit's error
+        # 0.21, TeX Gyre Heros Condensed Bold's 0.30).
+        ("Suggestions", 52, 177, 60, 17, "panel type=suggestions grow=0 pens=suggestions set=17.334,17.334,0")]),
+    # The pause screen's "START button": two words of the battle's picture.
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
+        ("button", 144, 142, 42, 16, "type=roguemenu grow=1"), ("START", 144, 158, 38, 17, "type=heros"),
+        # A scene's pause screen: ":Skip", set as ":Continue" is.
+        (":Skip", 196, 20, 37, 18, "type=roguemenu set=12.0,17.7,0"),
+        # The battle's "SKIP: L3 button", beside the analog stick's drawing.
+        ("L3", 0, 0, 17, 16, "type=heros")]),
+    # The title screen's choices (the same picture in the TGS demo's pack),
+    # in capitals of their own design (Rogue Letters Title, strokes/).
+    ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NEW GAME", 20, 0, 104, 15, "face=title"), ("CONTINUE", 19, 16, 105, 15, "face=title"),
+        ("OPTIONS", 26, 32, 91, 15, "face=title"), ("INSECTRON", 13, 48, 116, 15, "face=title"),
+        ("Press the START button", 140, 0, 187, 17, "type=heros")]),
+    # The Factory's commands and its materials' kinds. The game draws each
+    # command from an 86x20 piece: Run's R starts two columns before its
+    # piece (its dark edge, under User's Manual's button bracket), so User's
+    # Manual's box takes those two columns and Run's starts after them. Its
+    # apostrophe straight, as the console's (the fit took the curly one).
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("Blueprints", 0, 0, 80, 20, "type=heroscnmenu grow=0"), ("Place", 84, 0, 42, 20, "type=heroscnmenu grow=0"), ("Move", 170, 0, 42, 20, "type=heroscnmenu grow=0"),
+        ("Remove", 254, 0, 58, 20, "type=heroscnmenu grow=0"), ("Set Material", 0, 20, 85, 19, "type=heroscnmenu grow=0"),
+        ("User's Manual", 86, 20, 86, 19, "'=quotesingle type=heroscnmenu grow=0"),
+        ("Run", 172, 20, 30, 19, "type=heroscnmenu grow=0"), ("Go Back", 254, 20, 61, 19, "type=heroscnmenu grow=0"), ("Metal", 0, 213, 43, 21, "type=heros thin=1"),
+        ("Mecha", 51, 213, 46, 21, "type=heros thin=1"), ("Circuit", 103, 213, 47, 21, "type=heros thin=1"), ("Gem", 155, 213, 36, 21, "type=heros thin=1"),
+        ("Alchemy", 206, 213, 54, 21, "type=heros thin=1")]),
+    # The Factory's title, printed on its frame's metal, in letters of their
+    # own design (Rogue Letters Factory, strokes/), as heavy as they were
+    # fitted (the word's fit took a step thinner, lighter than the console's).
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 5, [
+        ("Factory", 50, 16, 106, 22, "art face=factory grow=0")]),
+    # The battle's end: a weapon's Skills all learned (MAX on its blue band,
+    # as the items screen's).
+    ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
+        ("MAX", 84, 85, 64, 16, "bar spaced type=heroscn")]),
+    # A Blueprint's plans all met: gold letters on the gold oval they light
+    # (the oval's rim outside the window).
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("Complete", 254, 50, 71, 18, "plate type=heroscolumn")]),
+    # A Blueprint not yet met: grey letters on a slate box, as a button's
+    # (the box's pale frame outside the window).
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
+        ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=roguemenu set=14.5,18.7,0")]),
+    # A material kind not found yet, after the kinds' names and as they are.
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("? ? ?", 262, 213, 46, 21, "type=heros thin=1")]),
+    # The Factory running: green letters inside a green frame (the frame
+    # outside the window), a shadow right of and under them.
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("OPERATING", 8, 47, 144, 31, "shadow type=heroscn")]),
+    # The battle's words (2026-12-09). WARNING!!, ATTACK! and Abilities: faces
+    # of their own, the letters moved to the console's pixels
+    # (strokes/battle_font.py), each letter put on the console's at the size
+    # they were moved at (set=), at the weight they were drawn (grow=0), with
+    # a hard shadow and a whole dark edge a pixel and a half wide (the user
+    # picked it, "E", from a sheet of edges beside the console's: band= with
+    # the measured offset, ring=1.5). The Burning Strike's Miss!, Hits! and
+    # Damage, the battle's No Damage and the attack chain's PUSH!!: a face
+    # each, the letters traced from a sharp drawing of the console's word
+    # (strokes/trace_word.py: Gemini's, which the user found closer than the
+    # letters moved), already slanted (set='s slant 0); edge E on all but
+    # PUSH!!, whose edge was left as it was (the user: "a firme faz mais
+    # sentido"). STATUS, over the battle menu's status balloon: traced the
+    # same way (2026-12-10, the fit's error 0.15, TeX Gyre Heros Bold's
+    # 0.28), held lower than drawn (set='s 11.4 down, 12.5 across: the
+    # user, "a altura das letras do gemini está incorreta"; its light
+    # letters then rows 2 to 10, as the console's), its edge as it was.
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
+        ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 pens=abilities set=15.4343,18.7119,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "shadow edge type=nodamage grow=0 pens=nodamage set=16.7517,16.7517,0 band=1,2,0.30,4.0 ring=1.5"),
+        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
+        ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 pens=warning set=25.5301,26.9342,0 band=2,2,0.30,4.0 ring=1.5")]),
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
+        ("Miss!", 92, 84, 72, 32, "i shadow edge type=miss grow=0 pens=miss set=36.926,36.926,0 band=1,2,0.30,4.0 ring=1.5")]),
+    ("chn\\common.pac", "common.img", 1, [
+        ("Hits!", 0, 0, 47, 22, "i shadow edge type=hits grow=0 pens=hits set=23.3606,23.3606,0 band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=damage grow=0 pens=damage set=23.7091,23.7091,0 band=1,2,0.30,4.0 ring=1.5")]),
+    ("chn\\common.pac", "common.img", 0, [
+        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=push grow=0 pens=push set=16.6667,16.6667,0 shade=0.7")]),
+    # The defeat's GAME OVER: its own picture, the whole screen, black with the
+    # word in the middle (drawn as one sprite, first red, then lilac, then
+    # blue: the game tints it); the box is the word's and its glow's, a texel
+    # round them. Its letters traced from Gemini's drawing (2026-12-10), each
+    # centred on the console's letter, not at the drawing's places (no
+    # pens=): the drawing's GAME stood two or three texels tighter (the fit's
+    # error 0.74 at its places, 0.25 so; TeX Gyre Heros Regular's 0.45).
+    ("event\\ev00\\ev00_gameover\\ga_last.img", "ga_last.img", 0, [
+        ("GAME OVER", 120, 212, 273, 26, "screen type=gameover grow=0 set=27.3569,27.3569,0")]),
+    # The shop's words, each drawn with the typeface of its family on the
+    # console (2026-12-10, the fit's error beside the other typefaces'):
+    # the Buy and Sell buttons the main menu's (0.16, 0.18), held a step
+    # thinner as those are; the dimmed Sell a condensed Helvetica (0.20);
+    # the list's Item List, Stock and Price the column headings' (0.19,
+    # 0.18, 0.19). The headings (Buy) and (Sell): their letters traced from
+    # Gemini's drawings of the console's (the agent Gemini 4 Neon XHigh,
+    # 2026-12-11; the user, of TeX Gyre Heros Condensed Bold's: "ainda ta
+    # com as fontes erradas"), fitted freely: the error 0.10 and 0.18
+    # (Heros Cn 0.27 and 0.23; each letter at the drawing's place 0.41 and
+    # 0.65). The list's Item List and Price the same way (2026-12-11): the
+    # error 0.13 and 0.12 (Rogue Letters Column 0.19 and 0.19), Item List
+    # at the drawing's places a step bolder (fitted freely 0.32: the space
+    # between its words; each letter on the console's 0.15; the user chose
+    # the drawing's places from an options sheet beside the Column's). Stock stays: two drawings of it measured below
+    # its letters (0.62 and 0.64 of the console's fill against 0.79), the
+    # first's letters squared. Plain edges: a shadow fitted worse on each.
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
+        ("Buy", 0, 0, 30, 21, "type=heroscnmenu grow=0"), ("Sell", 0, 23, 30, 20, "type=heroscnmenu grow=0")]),
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("(Buy)", 159, 156, 48, 24, "shadow edge shade=0.7 type=buy"), ("(Sell)", 208, 156, 47, 24, "shadow edge shade=0.7 type=sell"),
+        ("Sell", 70, 180, 28, 16, "type=heroscn"), ("Item List", 98, 180, 62, 16, "type=itemlist grow=1 pens=itemlist set=12.5,12.5,0"),
+        ("Stock", 174, 180, 42, 15, "type=heroscolumn"), ("Price", 216, 180, 38, 15, "type=price")]),
+    # The battle's "Down..." over a fallen member's portrait, slanted, red:
+    # its letters traced from Gemini's drawing of the console's, at their
+    # places in the drawing (2026-12-10: the fit's error 0.18; Rogue Letters
+    # Menu, the closest of our typefaces, 0.27; the letters each centred on
+    # the console's, 0.50).
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("Down...", 95, 223, 78, 29, "type=down grow=0 pens=down set=31.0432,31.0432,0")]),
+    # The shop's title "Shop", printed on the frame's metal beside "(Buy)"
+    # and "(Sell)" and of their typeface on the console: its letters traced
+    # from Gemini's drawing of the console's, as theirs (2026-12-11),
+    # fitted freely: the error 0.11 (TeX Gyre Heros Condensed Bold 0.20,
+    # Heros Bold 0.20, Rogue Letters Main Menu 0.28).
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.53 shade=0.7 type=shoptitle")]),
+    # The balloon "SHOP" over the shopkeeper: its letters traced from
+    # Gemini's third drawing (the agent Gemini 4 Neon XHigh, told the
+    # console's letters are embossed and to draw them solid, the S's spine
+    # slanting; 2026-12-10). The console's are a light rim round a darker
+    # middle, which the first two drawings took for outline letters (0.005
+    # and 0.46 of its fill) and the first's traced S for a 5 (a flat
+    # middle bar). Fitted freely: the error 0.30 (TeX Gyre Heros Condensed
+    # Bold 0.39, narrowed for room between the letters 0.42), the gaps two
+    # pixels each (the user, of Heros Cn's: "um pouquinho mais de espaço
+    # entre as letras"; its were 1.5, 1.75 and 1.5).
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("SHOP", 205, 263, 41, 16, "balloon type=shop")]),
+    # The shop's infinity sign (the stock of what never runs out), beside
+    # the main menu's Sold-out: two round rings crossing on the console,
+    # drawn so in Rogue Letters Infinity (two O's of Rogue Letters Menu, a
+    # gap between them, were "só duas bolas", the user, 2026-12-10; a
+    # typeface's infinity sign is flatter, its holes drops).
+    ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
+        ("\u221e", 202, 47, 30, 18, "type=infinity")]),
+]
+
+
+@dataclass
+class Word:
+    text: str
+    picture: str
+    box: tuple  # (x, y, w, h) in the picture
+    palette: int
+    hash: int  # hash_rgba of the box's texels
+    glyph: Glyph  # the core, the box as its cell
+    italic: bool = False
+    small_caps: bool = False
+    alternates: dict = field(default_factory=dict)  # character -> the typeface's glyph name
+    # A soft shadow's offset (cell pixels across and down), blur (its
+    # Gaussian's sigma in cell pixels) and strength (0-1); None: an edge.
+    shadow: tuple | None = None
+    grow: int | None = None  # the strokes' growth held (fit.Params.grow); None: fitted
+    button: bool = False  # printed on a button's fill (its box is the word's and the fill's)
+    k: float | None = None  # the extra horizontal scale held (fit.Params.k); None: fitted
+    spaced: bool = False  # its letters stand far apart: size held, pens spread to the console word's width
+    bar: bool = False  # printed on a flat band of colour (its box is the word's and the band's)
+    art: bool = False  # printed on art (its box is its own texels', the art's in between)
+    # Drawn with a typeface of its own (make_table.py's words_FACE=), its
+    # letters each where the console's is (letter_runs); None: the menu font's.
+    face: str | None = None
+    # Fitted as any word, with another typeface (make_table.py's
+    # words_TYPE=); None: the menu font's.
+    type: str | None = None
+    # The fit held whole: (em across, em down, baseline, slant, shift), as
+    # the table has them. For a word whose letters were then moved by hand
+    # against the game's own picture (story_font.py's AFTER): fitted again,
+    # the word lands elsewhere and those moves no longer meet the console's
+    # pixels. None: fitted.
+    place: tuple | None = None
+    # Steps taken off the fitted stroke growth: the Factory's words came out
+    # fuller than the console's (the user, 2026-12-01), two steps less by eye.
+    thin: int = 0
+    # The size and the lean held, the same in a family of words: (em across,
+    # em down, slant), as the table has them; each letter is then put on the
+    # console's (the word leant back upright and cut into its letters). The members' names: each fitted
+    # alone, one name's S came out narrower, heavier and more upright than
+    # another's (the user, 2026-12-02). Hooded Man, nine letters and a space
+    # on a plate as wide as the others' (the console squeezes it too), keeps
+    # their height, lean and growth step (grow=1), narrower: 9.6, the
+    # nearest the console's of the widths tried (8.7 to 12.6), its strokes
+    # narrower with it. Fitted free, it came out bolder and
+    # more upright than the other names (picked by the user from the game's
+    # drawing, 2026-12-09). None: fitted.
+    held: tuple | None = None
+    plate: bool = False  # printed on a plate of its own colour (as a button, told by lightness: plate_kind)
+    # A shadowed word's dark edge as well (the Battle Recorder's list words:
+    # a pixel of edge all round, the shadow down and right of it): its
+    # strength, 0 none. The rare items' three headings ("Rare Items") are at
+    # 0.7: at 1 the edge was heavier than the console's (the user,
+    # 2026-12-07; "Rare Items" in the game at 4x is also the nearest to the
+    # console there; the other two were not seen in the game). So are the
+    # Battle Recorder's list words, "Suggestion Settings", and the
+    # Settings' heading and values (the user, 2026-12-08, from the game at
+    # 4x beside the console's: each nearer at 0.7; Hunted and Active were
+    # not seen). "Story" stays whole: 1206 pixels off at 1, 1290 at 0.7.
+    edge: float = 0.0
+    # The dark edge's width, of a cell pixel. The briefing's "Press": its
+    # console edge is thinner than a pixel, and with a whole one the holes of
+    # the e and the s closed (the user, 2026-12-07); measured in the game at
+    # 4x, 299 pixels of the word off at 1, 249 at 0.8, 233 at 0.7, 235 at
+    # 0.6. Not the same for every word: "Story" is nearest at 1 (117 off;
+    # 153 at 0.8) and the title's words change little (NEW GAME 180 at 1,
+    # 151 at 0.8, 215 at 0.7).
+    ring: float = 1.0
+    # With held (set=): the letters' places, one from the next, from a face's
+    # adapted letters (strokes/letters_NAME.json, adapt_word.py: each letter
+    # moved alone onto the console's pixels), not from the console word cut
+    # into its letters. ATTACK!'s A stands under its T's bar and the cut put
+    # them two pixels left (2026-12-09). None: cut.
+    pens: str | None = None
+    # Printed on a flat dark panel inside a frame (the battle's "Suggestions"
+    # balloon): the box's light texels joined to its border are the frame's
+    # (panel_frame), kept; the rest of its light texels the word's.
+    panel: bool = False
+    # Printed on one colour filling a whole picture (the GAME OVER, on black,
+    # 512x448): the box, the word's and its glow's, put back in that colour.
+    screen: bool = False
+    # Printed on its frame's metal (the shop's "Shop" title): its texels
+    # told from the frame's by its lilac core and what touches it
+    # (frame_word), the frame put back under the new word as art's is.
+    frame: bool = False
+    # Printed on a balloon of its own colour (the "SHOP" over the
+    # shopkeeper, 2026-12-10): as on a plate, told by lightness (balloon_kind:
+    # its dark edge lighter than the Factory's plate's), the balloon put back
+    # from its shading by the distance from the oval's middle, the oval the
+    # piece's rows at least half as wide as its widest (the tail left out).
+    # Put in the game for the user to judge by eye, its letters' fit below
+    # the other words' (Gemini's drawing 0.54 of the console's fill).
+    balloon: bool = False
+
+
+def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
+    """PSMT8 texels from the PSMCT32-swizzled order some TIM2s keep."""
+    out = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            block = (y & ~0xF) * width + (x & ~0xF) * 2
+            swap = (((y + 2) >> 2) & 1) * 4
+            row = (((y & ~3) >> 1) + (y & 1)) & 7
+            column = row * width * 2 + ((x + swap) & 7) * 4
+            at = block + column + ((y >> 1) & 1) + ((x >> 2) & 2)
+            out[y * width + x] = buf[at] if at < len(buf) else 0
+    return out
+
+
+def roughness(idx, width: int) -> int:
+    """How many texels differ from the one to their right."""
+    return sum(1 for i in range(len(idx) - 1) if (i + 1) % width and idx[i] != idx[i + 1])
+
+
+def tim2(d: bytes, at: int):
+    """(width, height, indices, palette as [(r, g, b, a)] in index order) of
+    the 4- or 8-bit TIM2 at `at`."""
+    if d[at:at + 4] != b"TIM2":
+        raise ValueError("not a TIM2")
+    pic = at + (0x80 if d[at + 5] == 1 else 0x10)
+    _total, clut_size, image_size, head, _colours = struct.unpack_from("<IIIHH", d, pic)
+    clut_type, img_type = d[pic + 0x12], d[pic + 0x13]
+    w, h = struct.unpack_from("<HH", d, pic + 0x14)
+    pixels = d[pic + head:pic + head + image_size]
+    clut = d[pic + head + image_size:pic + head + image_size + clut_size]
+    if img_type == 4:
+        idx = bytearray(w * h)
+        for i, b in enumerate(pixels[:w * h // 2]):
+            idx[2 * i] = b & 0xF
+            idx[2 * i + 1] = b >> 4
+    elif img_type == 5:
+        idx = bytearray(pixels[:w * h])
+        # Some are kept in the GS's order (always those with format byte 5,
+        # some others too, with nothing in the header to say so): the order
+        # whose neighbouring texels differ less is the picture.
+        swizzled = unswizzle8(idx, w, h)
+        if d[pic + 0x10] == 5 or roughness(swizzled, w) < roughness(idx, w):
+            idx = swizzled
+    else:
+        raise ValueError(f"image type {img_type}")
+    pal = [tuple(clut[4 * i:4 * i + 4]) for i in range(clut_size // 4)]
+    if img_type == 5 and (clut_type & 0x80) == 0 and len(pal) == 256:
+        # The 8-bit palettes are stored in the GS's order (blocks of 8 swapped).
+        pal = [pal[(i & ~0x18) | ((i & 0x08) << 1) | ((i & 0x10) >> 1)] for i in range(256)]
+    return w, h, bytes(idx), pal
+
+
+#: Slips in the pictures that the game fixes as it registers them
+#: (src/art_fixes.cpp), so the hashes here are of what it draws: (entry, TIM2
+#: number) -> (the indices replaced, the index they take, how many texels).
+#: Pty_02's "Player" and "Party" have opaque magenta at their edges' outer
+#: corners, the clear index taken instead.
+ART_FIXES = {
+    ("menu_pt_b_EN.img", 1): ((74, 83, 90), 98, 14),
+}
+
+
+def fix_art(entry: str, tim: int, idx: bytes) -> bytes:
+    """`idx` (a TIM2's indices) as the game draws them: ART_FIXES applied."""
+    fix = ART_FIXES.get((entry, tim))
+    if fix is None:
+        return idx
+    slips, clear, count = fix
+    found = sum(1 for v in idx if v in slips)
+    if found != count:
+        raise ValueError(f"{entry}#{tim}: {found} texels of {slips}, not the {count} src/art_fixes.cpp clears")
+    return bytes(clear if v in slips else v for v in idx)
+
+
+FNV_SEED, FNV_PRIME, MASK = 0xCBF29CE484222325, 0x100000001B3, (1 << 64) - 1
+
+
+def hash_rgba(data: bytes) -> int:
+    """FNV-1a over the bytes, as src/typeface_letters.cpp's hashRgba."""
+    h = FNV_SEED
+    for b in data:
+        h = ((h ^ b) * FNV_PRIME) & MASK
+    return h
+
+
+def palette_hash(pal, entries: int) -> int:
+    """dq8-gfx's GsTextureCache::hashClutWindow for a CT32 palette (CSM1)."""
+    h = 1469598103934665603
+
+    def step(h, value):
+        for byte in range(8):
+            h = ((h ^ ((value >> (byte * 8)) & 0xFF)) * 1099511628211) & MASK
+        return h
+
+    h = step(step(h, 0), 0)
+    for i in range(entries):
+        r, g, b, a = pal[i] if i < len(pal) else (0, 0, 0, 0)
+        h = step(h, r | g << 8 | b << 16 | a << 24)
+    return h
+
+
+def lightness(r, g, b):
+    return (3 * r + 6 * g + b) / 10
+
+
+def core_cells(rgba, w, cw, ch, origins):
+    """Each cell's core as coverage 0-1 (a list of rows), by the set's edge
+    colour and each row's lightest opaque texel."""
+    cells = [[[rgba[(y0 + y) * w + x0 + x] for x in range(cw)] for y in range(ch)] for x0, y0 in origins]
+    # The edge: the opaque texels next to a clear one, their mean lightness.
+    edge = []
+    for cell in cells:
+        for y, row in enumerate(cell):
+            for x, (r, g, b, a) in enumerate(row):
+                if a < 0x40:
+                    continue
+                near = [cell[yy][xx][3] for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1))
+                        if 0 <= yy < ch and 0 <= xx < cw]
+                if len(near) < 4 or min(near) < 0x20:
+                    edge.append(lightness(r, g, b))
+    dark = sum(edge) / len(edge) if edge else 0.0
+    light = [max([lightness(*t[:3]) for cell in cells for t in cell[y] if t[3] >= 0x70] or [dark])
+             for y in range(ch)]
+    out = []
+    for cell in cells:
+        cov = []
+        for y, row in enumerate(cell):
+            span = light[y] - dark
+            cov.append([0.0 if a < 0x70 or span < 24 else
+                        max(0.0, min(1.0, (lightness(r, g, b) - dark) / (0.65 * span)))
+                        for r, g, b, a in row])
+        out.append(cov)
+    return out
+
+
+def pack_reader(disc_folder: Path, lang: str | None):
+    """pack -> {entry: data}: the US disc's, or a European language's
+    (disc/EU), its pack and entries named by their US names."""
+    if lang is None:
+        disc = european.disc_from_folder(disc_folder)
+        return lambda pack: {e.name: e.data for e in european.pac_read(disc.read(pack))}
+
+    def read(pack):
+        name = re.sub(r"_en(?=\.pa[ck]$)", f"_{lang.lower()}", pack, flags=re.IGNORECASE)
+        entries = european.pac_read(pages.eur_read(disc_folder, lang, name))
+        return {re.sub(r"_" + lang + r"(?=[._])", "_EN", e.name, flags=re.IGNORECASE): e.data for e in entries}
+    return read
+
+
+def load_pieces(disc_folder: Path = ROOT / "disc", names=None, lang: str | None = None):
+    """{set name: PieceSet} for the sets asked (all by default), from the US
+    pictures, or with `lang` a European language's (the sets its text has).
+    A European set alone (menu_eur) is read from the first European language."""
+    readers = {}
+    packs = {}
+    out = {}
+    for name, spec in SETS.items():
+        if names is not None and name not in names:
+            continue
+        if lang is not None and spec.text == "en":
+            continue
+        used = lang if lang is not None else (EUR_LANGS[0] if spec.text == "eur" else None)
+        if used not in readers:
+            readers[used] = pack_reader(disc_folder, used)
+        if (used, spec.pack) not in packs:
+            packs[(used, spec.pack)] = readers[used](spec.pack)
+        d = packs[(used, spec.pack)][spec.entry]
+        at = d.find(b"TIM2")
+        for _ in range(spec.tim):
+            at = d.find(b"TIM2", at + 4)
+        w, h, idx, pal = tim2(d, at)
+        if used is None:
+            idx = fix_art(spec.entry, spec.tim, idx)
+        rgba = [pal[i] if i < len(pal) else (0, 0, 0, 0) for i in idx]
+        chars, cw, ch = spec.chars, spec.cw, spec.ch
+        if spec.setting:
+            pack, entry = spec.setting
+            if (used, pack) not in packs:
+                packs[(used, pack)] = readers[used](pack)
+            lines = packs[(used, pack)][entry].decode("latin-1").splitlines()
+            numbers = [int(v) for v in lines[1].split(",") if v.strip()]
+            chars, (cw, ch, page) = lines[0], numbers[:3]
+            if used is not None:
+                # The European setting's accents, one byte each from 0xA0.
+                chars = "".join(pages.EUR_ACCENTS[ord(c) - 0xA0] if 0xA0 <= ord(c) < 0xA0 + len(pages.EUR_ACCENTS)
+                                else c for c in chars)
+            per_row = page // cw
+            origins = [((n % per_row) * cw, (n // per_row) * ch) for n in range(len(chars))]
+            widths = numbers[3:3 + len(chars)]
+            spec = SetSpec(spec.pack, spec.entry, spec.tim, 0, 0, cw, cw, ch, chars, spec.italic, spec.setting,
+                           spec.ref, text=spec.text)
+        else:
+            origins = [(spec.x0 + n * spec.pitch, spec.y0) for n in range(len(chars) + len(spec.signs))]
+            widths = [cw] * len(origins)
+        # The characters' cores as the set alone gives them (the edge's and
+        # the rows' lightness from its cells), the signs' after.
+        cores = core_cells(rgba, w, cw, ch, origins[:len(chars)])
+        if spec.signs:
+            cores += core_cells(rgba, w, cw, ch, origins)[len(chars):]
+        chars += spec.signs
+        glyphs, variants = [], {}
+        for n, c in enumerate(chars):
+            img = Image.new("L", (cw, ch))
+            img.putdata([int(round(v * 255)) for row in cores[n] for v in row])
+            box = img.point(lambda v: 255 if v >= 64 else 0).getbbox()
+            ink = (box[0], box[1], box[2] - 1, box[3] - 1) if box else None
+            glyphs.append(Glyph(n, c, widths[n], img, ink))
+            x0, y0 = origins[n]
+            # (width, height, hash, x and y of its corner in the cell): the
+            # cell's corner, and for a sign a sprite starting inside the cell
+            # too (the small slash, two texels in and one down).
+            sizes = [(0, 0, rw, rh) for rw in (widths[n] - 2, widths[n] - 1, widths[n], widths[n] + 1)
+                     for rh in (ch - 1, ch, ch + 1)]
+            if c in spec.signs:
+                sizes += [(ox, oy, cw - ox - dw, ch - oy - dh) for ox, oy in ((1, 0), (2, 0), (0, 1), (1, 1), (2, 1))
+                          for dw in (0, 1, 2) for dh in (0, 1, 2)]
+            seen = []
+            for ox, oy, rw, rh in sizes:
+                if rw <= 0 or rh <= 0 or x0 + ox + rw > w or y0 + oy + rh > h:
+                    continue
+                data = bytes(v for y in range(rh) for x in range(rw)
+                             for v in rgba[(y0 + oy + y) * w + x0 + ox + x])
+                seen.append((rw, rh, hash_rgba(data), ox, oy))
+            variants[c] = seen
+        out[name] = PieceSet(name, spec, glyphs, palette_hash(pal, 16 if len(pal) <= 16 else 256), variants)
+    return out
+
+
+def button_kind(t):
+    """A texel of a word printed on a button: "core" (the word's grey),
+    "edge" (its dark edge) or "fill" (the button's blue). typeface_letters.cpp's
+    buttonTexel is the same."""
+    r, g, b, _ = t
+    light = lightness(r, g, b)
+    if light < 45:
+        return "edge"
+    return "core" if b - r < 0x38 and light > 90 else "fill"
+
+
+def bar_kind(t):
+    """A texel of a word printed on a band (the items' MAX): "core" (the
+    word's pale blue), "edge" (its dark blue edge, and the band's) or "fill"
+    (the band's saturated blue). typeface_letters.cpp's barTexel is the same."""
+    r, g, b, _ = t
+    light = lightness(r, g, b)
+    if light < 70:
+        return "edge"
+    return "fill" if b - r > 110 and light < 115 else "core"
+
+
+def art_kind(t):
+    """A texel of a word printed on art (the Revelation Flow's title on the
+    frame's wood): "word" (its lavender core, grey bevel, black edge: blue as
+    much as red or more) or "art" (the wood and the frame, red well above
+    blue). typeface_letters.cpp's artTexel is the same."""
+    r, g, b, a = t
+    return "word" if a >= 0x40 and b + 4 >= r else "art"
+
+
+def plate_kind(t):
+    """A texel of a word printed on a plate of its own colour (the Factory's
+    Complete on its gold oval): "core" (the word's light gold, 131 and over;
+    the oval inside its rim is 70 to 129), "edge" (its dark edge, under 50)
+    or "fill" (the plate). typeface_letters.cpp's plateTexel is the same."""
+    r, g, b, _ = t
+    light = lightness(r, g, b)
+    return "edge" if light < 50 else "core" if light >= 131 else "fill"
+
+
+def balloon_kind(t):
+    """A texel of a word printed on a balloon of its own colour (the "SHOP"
+    over the shopkeeper, gold on a gold oval): "core" (the word's light gold,
+    131 and over), "edge" (its dark edge, under 75: lighter than the
+    Factory's plate's, 42 to 68) or "fill" (the balloon inside its rim, 82 to
+    130, and the letters' shaded middles as dark as it).
+    typeface_letters.cpp's balloonTexel is the same."""
+    r, g, b, _ = t
+    light = lightness(r, g, b)
+    return "edge" if light < 75 else "core" if light >= 131 else "fill"
+
+
+def frame_core(t):
+    """A texel of the lilac core of a word printed on its frame's metal (the
+    shop's "Shop" title): light and well bluer than red. The metal is as
+    blue but darker; the frame's light rail under the word is as light but
+    grey. typeface_letters.cpp's frameCore is the same."""
+    r, g, b, a = t
+    return a >= 0x40 and lightness(r, g, b) >= 150 and b - r >= 30
+
+
+def frame_word(rgba, w, h, x, y):
+    """A texel of a word printed on its frame's metal: its core, or a texel
+    touching the core (eight ways) darker than the core is, its bevel and
+    its black edge (the rail's light grey beside the p's tail is the
+    frame's). typeface_letters.cpp's frameWord is the same."""
+    t = rgba[y * w + x]
+    if frame_core(t):
+        return True
+    if t[3] < 0x40 or lightness(t[0], t[1], t[2]) >= 150:
+        return False
+    return any(frame_core(rgba[ny * w + nx]) for ny in range(max(0, y - 1), min(h, y + 2))
+               for nx in range(max(0, x - 1), min(w, x + 2)))
+
+
+def panel_light(t):
+    """A light texel of a word on a panel (the battle's "Suggestions"
+    balloon): the word's grey core and bevel or the frame's, not the panel's
+    dark grey. typeface_letters.cpp's panelLight is the same."""
+    r, g, b, a = t
+    return a >= 0x40 and lightness(r, g, b) >= 70
+
+
+def panel_frame(rgba, w, x0, y0, bw, bh):
+    """The frame's texels in a panel word's box (as (x, y) in it): its light
+    texels joined, side by side, to a light texel just outside the box. The
+    word's letters can reach the box's edge (the g's tails its bottom row),
+    the frame's run on outside it (its top line, the curl).
+    typeface_letters.cpp's panelFrame is the same."""
+    h = len(rgba) // w
+    light = lambda x, y: 0 <= x < w and 0 <= y < h and panel_light(rgba[y * w + x])
+    frame = {(x, y) for y in range(bh) for x in range(bw)
+             if light(x0 + x, y0 + y) and ((x == 0 and light(x0 - 1, y0 + y)) or (x == bw - 1 and light(x0 + bw, y0 + y))
+                                           or (y == 0 and light(x0 + x, y0 - 1))
+                                           or (y == bh - 1 and light(x0 + x, y0 + bh)))}
+    todo = list(frame)
+    while todo:
+        x, y = todo.pop()
+        for n in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= n[0] < bw and 0 <= n[1] < bh and n not in frame and light(x0 + n[0], y0 + n[1]):
+                frame.add(n)
+                todo.append(n)
+    return frame
+
+
+def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
+    """A shadowed word's core as coverage (rows), and its shadow fitted: the
+    core is its light texels (their alpha, toward their row's lightest), the
+    shadow its dark ones; the shadow taken as the core blurred, moved and
+    faded, (dx, dy, sigma, strength) the closest. With an edge as well, the
+    shadow is fitted to the dark texels the edge (a pixel round the core)
+    does not reach."""
+    from PIL import ImageFilter
+    cell = [[rgba[(y0 + y) * w + x0 + x] for x in range(bw)] for y in range(bh)]
+    top = max(lightness(*t[:3]) for row in cell for t in row if t[3])
+    dark = [[t[3] / 128 if t[3] and lightness(*t[:3]) < 0.35 * top else 0.0 for t in row] for row in cell]
+    rows_light = [max([lightness(*t[:3]) for t in row if t[3] >= 0x70] or [top]) for row in cell]
+    core = [[min(1.0, t[3] / 127) * max(0.0, min(1.0, (lightness(*t[:3]) - 0.35 * top)
+                                                     / max(1.0, 0.5 * (light - 0.35 * top))))
+             if t[3] else 0.0 for t in row] for row, light in zip(cell, rows_light)]
+    img = Image.new("L", (bw, bh))
+    img.putdata([int(round(v * 255)) for row in core for v in row])
+    ring = list(img.filter(ImageFilter.MaxFilter(3)).getdata()) if edge else None
+    best = None
+    for sigma in (0.5, 0.8, 1.1, 1.5, 2.0, 2.5, 3.0):
+        blurred = img.filter(ImageFilter.GaussianBlur(sigma))
+        b = list(blurred.getdata())
+        for dy in (0, 1, 2):
+            for dx in (0, 1, 2):
+                pairs = []
+                for y in range(bh):
+                    for x in range(bw):
+                        if core[y][x] >= 0.3 or (ring and ring[y * bw + x] >= 128):
+                            continue
+                        sx, sy = x - dx, y - dy
+                        value = b[sy * bw + sx] / 255 if 0 <= sx < bw and 0 <= sy < bh else 0.0
+                        pairs.append((value, dark[y][x]))
+                den = sum(v * v for v, _ in pairs)
+                k = max(0.0, min(2.0, sum(v * s for v, s in pairs) / den)) if den else 0.0
+                err = sum((k * v - s) ** 2 for v, s in pairs)
+                if best is None or err < best[0]:
+                    best = (err, (dx, dy, sigma, k))
+    return core, best[1]
+
+
+def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
+    """{palette hash: picture} of a European language's copies of the WORDS
+    pictures (a picture the language has no copy of left out)."""
+    read = pack_reader(disc_folder, lang)
+    packs = {}
+    out = {}
+    for pack, entry, tim, _words in WORDS:
+        try:
+            if pack not in packs and pack.lower().endswith(".img"):
+                name = re.sub(r"_en(?=\.img$)", f"_{lang.lower()}", pack, flags=re.IGNORECASE)
+                packs[pack] = {entry: pages.eur_read(disc_folder, lang, name)}
+            elif pack not in packs:
+                packs[pack] = read(pack)
+        except ValueError:
+            packs[pack] = {}
+        d = packs[pack].get(entry)
+        if d is None:
+            continue
+        at = d.find(b"TIM2")
+        for _ in range(tim):
+            at = d.find(b"TIM2", at + 4)
+        _w, _h, _idx, pal = tim2(d, at)
+        out[palette_hash(pal, 16 if len(pal) <= 16 else 256)] = f"{lang} {entry}#{tim}"
+    return out
+
+
+def load_words(disc_folder: Path = ROOT / "disc"):
+    """[Word] of WORDS: each word's box (the texels with ink in its window),
+    the hash of the box's texels, its core (as core_cells takes it, from the
+    word's own edge and rows) and the picture's palette hash."""
+    disc = european.disc_from_folder(disc_folder)
+    packs = {}
+    out = []
+    for pack, entry, tim, words in WORDS:
+        if pack not in packs and pack.lower().endswith(".img"):
+            # A loose picture file (an IM3), its entry its own name.
+            packs[pack] = {entry: disc.read(pack)}
+        elif pack not in packs:
+            packs[pack] = {e.name: e.data for e in european.pac_read(disc.read(pack))}
+        d = packs[pack][entry]
+        at = d.find(b"TIM2")
+        for _ in range(tim):
+            at = d.find(b"TIM2", at + 4)
+        w, h, idx, pal = tim2(d, at)
+        idx = fix_art(entry, tim, idx)
+        rgba = [pal[i] if i < len(pal) else (0, 0, 0, 0) for i in idx]
+        palette = palette_hash(pal, 16 if len(pal) <= 16 else 256)
+        for text, wx, wy, ww, wh, *style in words:
+            flags = style[0].split() if style else []
+            backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon"} & set(flags)
+            if len(backings) > 1 and backings & {"frame", "balloon"}:
+                raise ValueError(f"{entry}#{tim}: {text!r}: one backing, not {sorted(backings)}")
+            ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
+                   if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
+                   and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
+                   and ("balloon" not in flags or balloon_kind(rgba[y * w + x]) == "core")
+                   and ("frame" not in flags or frame_word(rgba, w, h, x, y))]
+            if not ink:
+                raise ValueError(f"{entry}#{tim}: no ink for {text!r}")
+            x0, y0 = min(x for x, _ in ink), min(y for _, y in ink)
+            bw, bh = max(x for x, _ in ink) - x0 + 1, max(y for _, y in ink) - y0 + 1
+            data = bytes(v for y in range(bh) for x in range(bw) for v in rgba[(y0 + y) * w + x0 + x])
+            shadow = None
+            if "shadow" in flags:
+                core, shadow = shadow_core(rgba, w, x0, y0, bw, bh, "edge" in flags)
+            elif "button" in flags:
+                # Printed on a button: the button's fill cleared out of the
+                # box first, the word's core then read as any word's.
+                cleared = list(rgba)
+                for y in range(y0, y0 + bh):
+                    for x in range(x0, x0 + bw):
+                        if button_kind(rgba[y * w + x]) == "fill":
+                            cleared[y * w + x] = (0, 0, 0, 0)
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "plate" in flags or "balloon" in flags:
+                # Printed on a plate (or a balloon): the plate cleared out of
+                # the box, and the core read flat (it shades down to near the
+                # plate's own lightness, which would read as a lighter stroke).
+                cleared = list(rgba)
+                kind_of = balloon_kind if "balloon" in flags else plate_kind
+                for y in range(y0, y0 + bh):
+                    for x in range(x0, x0 + bw):
+                        kind = kind_of(rgba[y * w + x])
+                        cleared[y * w + x] = ((0, 0, 0, 0) if kind == "fill" else (230, 230, 230, 0x7F) if kind == "core"
+                                              else rgba[y * w + x])
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "frame" in flags:
+                # Printed on its frame's metal: the frame's texels (all but
+                # the word's core and what touches it, darker) cleared out of
+                # the box.
+                cleared = list(rgba)
+                for y in range(y0, y0 + bh):
+                    for x in range(x0, x0 + bw):
+                        if not frame_word(rgba, w, h, x, y):
+                            cleared[y * w + x] = (0, 0, 0, 0)
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "art" in flags:
+                # Printed on art: the art's texels cleared out of the box.
+                cleared = list(rgba)
+                for y in range(y0, y0 + bh):
+                    for x in range(x0, x0 + bw):
+                        if art_kind(rgba[y * w + x]) == "art":
+                            cleared[y * w + x] = (0, 0, 0, 0)
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "screen" in flags:
+                # Printed on one colour filling a whole picture (the GAME
+                # OVER's black): the box's commonest colour cleared out of it,
+                # and its other texels but the light ones of one colour, the
+                # rim's (those beside a light texel, as typeface_letters.cpp
+                # reads the edge's), so the core is the light texels alone:
+                # read against the rim and its glow, its blue half as light,
+                # it took a texel of rim round the letters for core (the ink
+                # 269x22, the light 267x20; 2026-12-10).
+                box_texels = [rgba[(y0 + y) * w + x0 + x] for y in range(bh) for x in range(bw)]
+                fill = Counter(box_texels).most_common(1)[0][0]
+                lit = {(x, y) for y in range(bh) for x in range(bw) if panel_light(rgba[(y0 + y) * w + x0 + x])}
+                rim = [rgba[(y0 + y) * w + x0 + x] for y in range(bh) for x in range(bw)
+                       if (x, y) not in lit and rgba[(y0 + y) * w + x0 + x] != fill
+                       and rgba[(y0 + y) * w + x0 + x][3] >= 0x40
+                       and any(n in lit for n in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))]
+                edge = tuple(int(sum(t[c] for t in rim) / len(rim) + 0.5) for c in range(3)) + (0x7F,)
+                cleared = list(rgba)
+                for y in range(bh):
+                    for x in range(bw):
+                        t = rgba[(y0 + y) * w + x0 + x]
+                        if t == fill:
+                            cleared[(y0 + y) * w + x0 + x] = (0, 0, 0, 0)
+                        elif (x, y) not in lit:
+                            cleared[(y0 + y) * w + x0 + x] = edge
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "panel" in flags:
+                # Printed on a panel: the frame's texels cleared out of the
+                # box, and its other texels but the word's light ones of one
+                # dark colour (its opaque dark texels' mean: alpha 0x78 and
+                # over, of the console's 0x80), so the core is
+                # read against its own edge as any word's (a row of the frame's
+                # line alone would read its darker texels as core).
+                frame = panel_frame(rgba, w, x0, y0, bw, bh)
+                dark = [rgba[(y0 + y) * w + x0 + x] for y in range(bh) for x in range(bw) if (x, y) not in frame
+                        and rgba[(y0 + y) * w + x0 + x][3] >= 0x78 and not panel_light(rgba[(y0 + y) * w + x0 + x])]
+                edge = tuple(int(sum(t[c] for t in dark) / len(dark) + 0.5) for c in range(3)) + (0x7F,)
+                cleared = list(rgba)
+                for y in range(bh):
+                    for x in range(bw):
+                        t = rgba[(y0 + y) * w + x0 + x]
+                        if (x, y) in frame:
+                            cleared[(y0 + y) * w + x0 + x] = (0, 0, 0, 0)
+                        elif t[3] and not panel_light(t):
+                            cleared[(y0 + y) * w + x0 + x] = edge
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "bar" in flags:
+                # Printed on a band: in the band's rows (opaque at both ends
+                # of the box) all but the word's core takes its edge's colour
+                # (the mean of its edge in the other rows), so the core is read
+                # against its own edge as any word's.
+                rows = [y for y in range(y0, y0 + bh)
+                        if rgba[y * w + x0][3] >= 0x40 and rgba[y * w + x0 + bw - 1][3] >= 0x40]
+                edges = [rgba[y * w + x] for y in range(y0, y0 + bh) if y not in rows for x in range(x0, x0 + bw)
+                         if rgba[y * w + x][3] >= 0x40 and bar_kind(rgba[y * w + x]) == "edge"]
+                if not edges:
+                    raise ValueError(f"{entry}#{tim}: {text!r} has no edge outside its band's rows")
+                # Rounded as typeface_letters.cpp rounds it (halves up).
+                edge = tuple(int(sum(t[c] for t in edges) / len(edges) + 0.5) for c in range(3)) + (0x7F,)
+                cleared = list(rgba)
+                for y in rows:
+                    for x in range(x0, x0 + bw):
+                        if bar_kind(rgba[y * w + x]) != "core":
+                            cleared[y * w + x] = edge
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            else:
+                core = core_cells(rgba, w, bw, bh, [(x0, y0)])[0]
+            img = Image.new("L", (bw, bh))
+            img.putdata([int(round(v * 255)) for row in core for v in row])
+            box = img.point(lambda v: 255 if v >= 64 else 0).getbbox()
+            core_ink = (box[0], box[1], box[2] - 1, box[3] - 1) if box else None
+            named = dict(f.split("=", 1) for f in flags if "=" in f)
+            if "band" in named:
+                dx, dy, blur, strength = named["band"].split(",")
+                shadow = (int(dx), int(dy), float(blur), float(strength))
+            edged = "band" in named or ("shadow" in flags and "edge" in flags)
+            if "shade" in named and not (edged and 0.0 < float(named["shade"]) <= 1.0):
+                raise ValueError(f"{text}: shade= is for a shadowed word's edge (\"shadow edge\" or band=), over 0 up to 1")
+            out.append(Word(text, f"{entry}#{tim}", (x0, y0, bw, bh), palette, hash_rgba(data),
+                            Glyph(0, text, bw, img, core_ink), "i" in flags, "sc" in flags,
+                            {c: g for c, g in named.items() if len(c) == 1}, shadow,
+                            int(named["grow"]) if "grow" in named else None, "button" in flags,
+                            float(named["scale"]) if "scale" in named else None, "spaced" in flags,
+                            "bar" in flags, "art" in flags, named.get("face"), named.get("type"),
+                            tuple(float(v) for v in named["place"].split(",")) if "place" in named else None,
+                            int(named.get("thin", 0)),
+                            tuple(float(v) for v in named["set"].split(",")) if "set" in named else None,
+                            "plate" in flags,
+                            float(named.get("shade", 1.0)) if edged else 0.0,
+                            float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
+                            "frame" in flags, "balloon" in flags))
+    return out
+
+
+def letter_runs(word: Word, core: int = 64):
+    """[(char, x0, x1)]: each letter of a word and its core's columns
+    (inclusive, at `core` alpha or more), from the runs of inked columns; a
+    word whose runs are not its letters (letters touching) stops the tools."""
+    cell = word.glyph.cell
+    cols = [any(cell.getpixel((x, y)) >= core for y in range(cell.height)) for x in range(cell.width)]
+    runs, x = [], 0
+    while x < len(cols):
+        if cols[x]:
+            s = x
+            while x < len(cols) and cols[x]:
+                x += 1
+            runs.append((s, x - 1))
+        else:
+            x += 1
+    letters = word.text.replace(" ", "")
+    if len(runs) != len(letters):
+        raise SystemExit(f"{word.text!r} ({word.picture}): {len(runs)} runs of ink for {len(letters)} letters")
+    return [(c, x0, x1) for c, (x0, x1) in zip(letters, runs)]

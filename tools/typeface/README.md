@@ -1,0 +1,588 @@
+# The typeface letters' table
+
+`src/typeface_letters.cpp` (the menu's "Typeface letters") draws the game's
+Latin letters from a free typeface above 1x. Which glyph of the typeface
+each character takes, at what size and where in its cell, comes from
+`src/typeface_table.inc`, which `make_table.py` writes by fitting the
+typeface to the console's glyphs:
+
+```
+python -I tools/typeface/make_table.py \
+    normal=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    system=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    name=thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf \
+    normal_eur=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    system_eur=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    name_eur=thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf \
+    menu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
+    menu_eur=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
+    clock=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    status=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    statussmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    level=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    file=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    money=thirdparty/fonts/rogue-letters/RogueLettersMoney-Regular.otf \
+    battle=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    battlesmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    damage=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
+    result=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    resultgold=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    registered=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
+    words_menu=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
+    words=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
+    words_title=thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf \
+    words_factory=thirdparty/fonts/rogue-letters/RogueLettersFactory-Regular.ttf \
+    words_story=thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf \
+    words_press=thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf \
+    words_rogue=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
+    words_party=thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf \
+    words_roguemenu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
+    words_heros=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
+    words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
+    words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
+    words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
+    words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf \
+    words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf \
+    words_heroscnmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
+    battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
+    words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
+    words_attack=thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf \
+    words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf \
+    words_hits=thirdparty/fonts/rogue-letters/RogueLettersHits-Regular.otf \
+    words_miss=thirdparty/fonts/rogue-letters/RogueLettersMiss-Regular.otf \
+    words_damage=thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf \
+    words_nodamage=thirdparty/fonts/rogue-letters/RogueLettersNoDamage-Regular.otf \
+    words_push=thirdparty/fonts/rogue-letters/RogueLettersPush-Regular.otf \
+    words_gameover=thirdparty/fonts/rogue-letters/RogueLettersGameOver-Regular.otf \
+    words_suggestions=thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf \
+    words_status=thirdparty/fonts/rogue-letters/RogueLettersStatus-Regular.otf \
+    words_down=thirdparty/fonts/rogue-letters/RogueLettersDown-Regular.otf \
+    words_shop=thirdparty/fonts/rogue-letters/RogueLettersShop-Regular.otf \
+    words_infinity=thirdparty/fonts/rogue-letters/RogueLettersInfinity-Regular.otf \
+    words_shoptitle=thirdparty/fonts/rogue-letters/RogueLettersShopTitle-Regular.otf \
+    words_buy=thirdparty/fonts/rogue-letters/RogueLettersBuy-Regular.otf \
+    words_sell=thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf \
+    words_itemlist=thirdparty/fonts/rogue-letters/RogueLettersItemList-Regular.otf \
+    words_price=thirdparty/fonts/rogue-letters/RogueLettersPrice-Regular.otf \
+    words_soldout=thirdparty/fonts/rogue-letters/RogueLettersSoldOut-Regular.otf
+```
+
+The whole run takes about twelve minutes and writes the table as it is in
+the repository (checked 2026-12-06). Every word of `pieces.WORDS` names its
+face (`type=` or `face=`): `words=` and `words_menu=` still name Andika,
+which the game no longer holds, and a word without a face is refused.
+
+It needs the disc extracted (`disc/`), the European text built
+(`setup.py extract-european`, `disc/EU/`) for the `_eur` fonts, Pillow and
+fontTools (`pip install pillow fonttools`). The
+console's glyphs are read from the disc into memory; the table holds only
+numbers, hashes and glyph indices.
+
+- **The fonts.** `normal` (dialogue and messages, 18x22 cells), `system`
+  (menus, the same design narrowed, 16x20) and `name` (names over heads,
+  16x18; the game draws them a row short): the pages
+  `FontTex_<font>_EN_0.tm2` of `meswin\fontset_main_EN.pak`, glyph code n
+  in cell n, and the characters and widths of the executable's table at
+  0x44E850 (`pages.py`). The table names the game's symbols 0; plus-minus,
+  times, middle dot and reference mark (`pages.SYMBOLS`) are drawn too,
+  found by their code, and placed without weighing in the font's fit (the
+  times sign may take the typeface's x, raised: the console's is a large
+  x); the arrows stay the game's (Andika's are hairlines).
+- **The message font's own typeface** (`normal`): Rogue Letters
+  (`thirdparty/fonts/rogue-letters`, the SIL Open Font License, made from
+  Andika). Each of its 93 characters is drawn as a few pen strokes whose
+  nodes and pen width were fitted to the console's glyph; the comma (the
+  apostrophe, the semicolon's and the quotes' too) is drawn, a round head
+  and a tail. It has no
+  alternates (no `+alt`), and its glyphs are already as wide as the
+  console's ink, so the game keeps their widths (`drawnAfterConsole` in
+  `typeface_letters.cpp`) where it evens the gaps of Andika's. It is drawn
+  with the tools in `strokes/` (below). The system font (`system`) and
+  the menus' own font (`menu`) are drawn from it too, and the European fonts
+  with them: the accented letters and marks of the European text are drawn
+  with the same pen (`strokes/accents.py`, below).
+- **The names font's own typeface** (`name`): Rogue Letters Names, drawn
+  the same way from the console's names font, another design than the
+  message font's (below), and drawn the same way in the game (its widths
+  kept). The European names font is the same font, with its accents.
+- **The European fonts** (`normal_eur`, `system_eur`, `name_eur`): the European
+  text's pages, `FontTex_<font>_EUR_0.tm2` of the language's
+  `meswin\fontset_main_<lang>.pak` in `disc/EU` (one pack for the four
+  languages, `--eur-lang` picks whose). Their glyphs are redrawn (other alpha
+  levels), so they get fits of their own; the names' cells are 16x22. Codes
+  0-95 are the US pages', 96-106 the symbols in another order, 107-170 the accents
+  and marks of `src/text_language.cpp`'s kAccentTags (`pages.EUR_FONTS`). The
+  table finds their glyphs by code, every row holding it. A font is fitted on
+  its ASCII characters; the symbols and accents are placed. The menus'
+  pictures have a copy in each language too (`pieces.pack_reader`): the digits
+  in the same cells, in palettes of their own, so the table gets their hashes
+  as more rows of the same glyphs; and a menu font of their own, the same page
+  in the four languages with the accents after the ASCII (`menu_eur`, its
+  setting's bytes from 0xA0 being `pages.EUR_ACCENTS`). Their words are the
+  language's and stay the game's.
+- **The fit** (`fit.py`). Each candidate glyph is drawn at 8 times the
+  game's size, box-filtered into the game's cell and quantized to its 16
+  alpha levels; the score is its difference with the console's glyph over
+  the ink. The typeface's size, an extra horizontal scale, the baseline and
+  a growth of the strokes in eighths of a pixel are fitted for the whole
+  font; each glyph then gets its horizontal place, and a sign (`:` `*`
+  `_`...) also its height, where the console's sits. The message fonts are
+  then drawn two steps bolder than their fit (`EXTRA_GROW`): enlarged, the
+  console's glyph shows its soft edge texels as whole blocks and reads
+  fuller than its 1x weight.
+- **Picked by eye over the fit**, each with its reason and date in
+  `make_table.py`: steps of growth added or taken (`EXTRA_GROW`; a step is
+  about a tenth of a cell pixel a side, so one or two do not show); a font
+  drawn wider than it fits (`EXTRA_WIDE`: Rogue Letters' letters are
+  narrower than the console's, which opened gaps inside the words); the
+  steps a bold draw adds, where not the game's one (`BOLDER`: the game
+  draws its menus' lists bold and the dialogue not, so the message font has
+  a weight for each); a fit held as given (`HELD`: the menu font's); a
+  word drawn steps thinner than it fits (`thin=N` in its style: the
+  Factory's); a word's dark edge narrower than a cell pixel (`ring=X` in
+  its style: the briefing's "Press"); a shadowed word's dark edge fainter
+  than whole (`shade=X` in its style: the rare items' headings, the Battle
+  Recorder's list words, the Settings' heading and values).
+- **`+alt`** (`alternates.py`): a character may take one of the typeface's
+  OpenType alternates (cvNN, ssNN, salt, aalt) where it is closer. Andika's
+  give the console's straight-legged 9, tailed l, baseless 1 and straight
+  y. The curly apostrophe and quotes are candidates too.
+- **The menus' digits** (`pieces.py`). The menus' words and numbers are
+  pictures, not a font: the game draws a number a digit at a time, each
+  from its cell of a row of digits in one of the menus' pictures (`clock`,
+  the clock and play time; `status` and `statussmall`, the members' levels
+  and attributes; `level`, the transporter's levels and the
+  items' counts; `file`, the files' numbers; `money`; in battle `battle`
+  and `battlesmall`, the members' HP and AP, `damage`, and `battlebig`, the
+  large orange digits of the suggestions' counter and the damage, shaded
+  as the console's (`draw()` in `src/typeface_letters.cpp`); after a battle
+  `result` and `resultgold`), and the registered mark of the memory card's
+  messages (`registered`, a special character of the text drawn from
+  `gaiji2.img`, the buttons' picture, the European text's own copy too).
+  The menus' own font (`menu`: item commands,
+  Allies, shops) is drawn the same way, a letter at a time from
+  `menu_font_EN.img`, each its width (from `menu_font_setting_EN.txt`)
+  wide. Each set is fitted as a font, on the
+  digits' light core (typeface_letters.cpp draws the dark edge around the
+  typeface's glyph, in the colours read from the piece), with a slant for
+  the slanted ones. The table also gets each
+  digit's hash as the renderer hands it over (`hash_rgba`, at the cell's
+  size, up to two texels narrower or one wider, and a row less or more) and
+  the hash of each picture's palette as dq8-gfx makes it, so the game knows
+  the digits when they are drawn (two characters with the same texels stop
+  the tool); the
+  colours come from the digit itself in the game. A sign among the digits
+  (the clock's colon) is centred on the console's; a small capital among
+  them (the clock row's P) may take the typeface's small capital.
+- **The menus' words** (`pieces.WORDS`, `words=`): the words of the
+  pictures (Items, Save, FILE, Equipment, the Battle Recorder's...), listed
+  by hand as a window around each in its picture (places and words only).
+  Each is fitted whole (size, width, baseline, growth) on its core, drawn
+  with the menu font's glyph choices, a letter taking another drawing (an
+  alternate, or the default one) where the word comes closer, and the table
+  gets its box, the hash
+  of the box's texels and each glyph's pen position. A word's style may
+  be slanted, in small capitals (the members' names), with a letter's
+  drawing named (their J with its bar; the story title's y with its tail,
+  where the menu font takes the straight one), or shadowed: a soft dark shadow
+  instead of an edge (Exp, Skills), whose offset, blur and
+  strength the tool fits on the console word (with a dark edge as well
+  where the console has both: the Battle Recorder's list words). Its stroke growth may be held
+  where the fit alone draws it bolder than the words beside it (Acquired
+  Items). The game redraws a word
+  when the piece it draws holds that word on a clear background, other art
+  two texels or more away being kept as the game draws it (the story
+  screen's "Press" and its button). A word printed on a button's fill (the
+  framed Player, marked "button" in the list) is redrawn with the fill put
+  back under it, each row from the fill left of the word to the fill right
+  of it. A word printed on a band of colour across its box (the items'
+  MAX, marked "bar") is redrawn with the band put back: a row of the box
+  opaque at both ends is the band's, all of it but the word's core. A word
+  printed on art (the Revelation Flow's title on its frame's wood, marked
+  "art") is told from the art by colour (the word's texels are as blue as
+  red or more, the wood's red well above blue), and the art is put back
+  under the new word, each run of the word's texels in a row filled from
+  the art left of it to the art right of it (the wood's grain runs along
+  the rows). A word printed on a shaded plate (the Factory's "Complete" on
+  its oval, marked "plate") is told from the plate by lightness, and the
+  plate is put back from its own shading: the colour at each distance from
+  the piece's middle, read from the plate's clean texels, given to the
+  word's box and a margin round it, short of the rim. A word printed on a
+  see-through panel inside a frame (the battle's "Suggestions" balloon,
+  marked "panel") keeps the frame's texels in its box (its light texels
+  joined to a light texel just outside the box: the balloon's curl), and
+  the rest of the console word, its edge and soft shadow take the panel's
+  colour (the box's commonest see-through dark colour). A word on one
+  colour filling a whole picture (the defeat's GAME OVER on black, 512x448,
+  marked "screen") has its box put back in that colour (the box's
+  commonest); it is the only kind of word looked for in a piece wider than
+  255 texels or taller than 64, and its colours are read from its box
+  alone. A word printed on its frame's metal (the shop's "Shop" title,
+  marked "frame") is its lilac core and the texels touching it darker than
+  the core (its bevel and black edge; the frame's light rail is as light
+  but grey), and the frame is put back under the new word as art is. A
+  word printed on a balloon of its own colour (the "SHOP" over the
+  shopkeeper, marked "balloon") is told from it by lightness, as on a
+  plate, its dark edge lighter, and the balloon is put back as a plate is,
+  by the distance from its oval's middle (the rows at least half as wide as
+  the widest, its tail left out). A word of a design of
+  its own (the title screen's NEW GAME,
+  CONTINUE, OPTIONS and INSECTRON; the Factory's title), marked
+  `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
+  for it with `strokes/`, below), at the size its letters were drawn at,
+  the same in every word (`strokes/profiles.py`'s `design_em`), and each of
+  its letters is put where the console's is: alone on the console letter (a
+  run of inked columns of the word's core), where it comes closest. A word
+  of another family than the menu font's (the Helvetica of Allies or
+  Items, marked `type=NAME`) is fitted as any word, with the typeface given
+  as `words_NAME=`. `words_menu=` names the typeface the menu font is
+  fitted with for the words' glyph choices, where `menu=` is another than
+  the words'.
+- **Pictures the game fixes** (`pieces.ART_FIXES`): a slip that
+  `src/art_fixes.cpp` mends in a picture as the game registers it (the
+  magenta at the corners of Pty_02's Player and Party) is mended here too
+  as the picture is read, so the words' hashes and fits are of what the
+  game draws.
+
+The choice of Andika, and the search over Google Fonts' sans-serif families
+it came from, are in the research notes of the work
+(`build/research/font-replacement`, outside the repository). Another
+typeface goes the same way: its file (under a licence that allows it) in
+`thirdparty/fonts`, embedded by `src/CMakeLists.txt`, named in
+`g_typefaces` in `src/typeface_letters.cpp`, and this command with its
+path.
+
+In the game, `RG_TYPEFACE_SHEET=DIR` writes each font's glyphs, the
+console's beside the typeface's, as the pages are read (docs/DEVELOPMENT.md).
+
+## The battle's team command panels
+
+The tactic's picture at the top of the screen in battle (four 64x22
+panels of battle_menu_fix_b's picture: arrows, heads, bolts, a hand behind
+an X) holds no letters; with Typeface letters, above 1x,
+`src/team_command.cpp` draws it from shapes instead of enlarging its
+texels. `team_command.py` measures the shapes on the console's texels
+(the arrows, heads, person and X as polygons, ellipses and rounded
+rectangles placed by a random search on their coverage; the bolts traced
+straight off the texels with potrace, straight segments only, so their
+points stay sharp; the hand's five fingers and palm read off the texels),
+takes the console's colours (the fills' bands, the arrows' from tail to
+tip, the heads' from the middle out) and writes them to
+`src/team_command.inc`, numbers only:
+
+```bash
+python -I tools/typeface/team_command.py [--disc disc] [--sheet sheet.png]
+```
+
+It needs numpy, Pillow and potracer (`pip install potracer`); `--sheet`
+writes each console panel beside its drawing (disc art: keep it out of
+git). The game draws a panel's 22 rows at 27.5 PS2 rows: the shapes are in
+the panel's shown units (64 x 27); `src/team_command.cpp` draws them
+squeezed onto the texture's rows, and the game's stretch makes them as the
+console shows them. A panel is known by a hash of its texels (`kPanels`): the English
+picture's only.
+
+## Rogue Letters: drawing the glyphs
+
+`strokes/` draws Rogue Letters, the message font's typeface: each character
+is a few pen strokes whose nodes and pen are fitted to the console's glyph.
+It needs the disc extracted (`disc/`) and, besides Pillow and fontTools,
+numpy, skia-pathops and PyTorch (the CPU build is enough), best in a virtual
+environment under `build/`:
+
+```
+python -m venv build/venv
+build/venv/Scripts/python -m pip install numpy pillow fonttools skia-pathops
+build/venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+```
+
+(`build/venv/bin/python` on Linux.) The commands below are run from the
+repository's root with that Python.
+
+The a, c, e and o of `strokes.json` and `strokes_menu.json`, and the
+copies of them in `accents.json` (the œ's two halves, the ª's bowl, the
+º), are not the fit's as it left them: the console's pixels fall unevenly
+on these round letters and the fitted strokes leaned, so each stroke's
+nodes were moved down by 0.11 of their distance right of the letter's
+middle (the a's stem kept; the user's pick, 2026-12-06). Fitting one of
+them again brings the lean back: apply the same move after it.
+
+- **`skeletons.py`**: each character's strokes, as nodes in its 18x22 cell
+  where the fit starts them: lines and curves (corners, smooth nodes, ends
+  cut level), dots, and the comma as drawn (`stroke_fit.COMMA`, which the
+  fit leaves as it is; the apostrophe, the semicolon and the quotes use it
+  too). Its docstring has the notation;
+  `dump_cells.py CHARS` prints the console's cells to read nodes from.
+- **`strokes.json`**: where the fit left each glyph's nodes, and its pen
+  (an ellipse, cell pixels across and down), with the skeleton's form they
+  were fitted to (its strokes' and nodes' kinds; a skeleton changed in
+  form, or its comma moved, has to be fitted again before assembling). The
+  font is built from it, so a glyph fitted again shows in a diff as its
+  line.
+- **`andika_fit.json`**: `make_table.py`'s fit of Andika Regular (with its
+  alternates) to the message font, which Rogue Letters started from: the em
+  in cell pixels the strokes are drawn in, and for each character the
+  Andika glyph whose place in the font its strokes take. `stroke_fit.py
+  --base` writes it again (a few minutes); with `--font` another font's
+  (`andika_fit_title.json`, `andika_fit_factory.json`: Andika Bold fitted
+  to the letters cut out of the words).
+- **`stroke_fit.py`**: fits glyphs and writes each into `strokes.json`
+  (`--chars ",;'"`; all of them with neither `--chars` nor `--part`: about
+  three quarters of an hour with four runs side by side, `--part 0/4` to
+  `--part 3/4`), then assembles (`--assemble` alone): every glyph stroked
+  into outlines with skia, merged and put in a copy of Andika, into
+  `build/typeface/strokes/Fitted-Regular.ttf`, with `fit_report.json`
+  (each glyph's difference with the console's: Andika's, the fit's and the
+  outline's as written). Three terms keep the drawing a type designer's,
+  not a copy of the console's pixel steps; each font has its weights in
+  `profiles.py`: on for the names' font, off for the message font's, whose
+  table was fitted before them, so a glyph of it fits again as its
+  neighbours did:
+  - a guard (`--fair`; `FAIR_SPACING`, `FAIR_TURN`): two neighbouring nodes
+    stay at least half as far apart as the skeleton sets them, and a smooth
+    node turns little more sharply than in the skeleton (else a dent; a
+    glyph still breaking it is marked `KINKS` in the fit's line);
+  - fair curves (`--smooth`, the names' 0.2): the change of curvature along each
+    stroke weighs in, within its pieces and across its smooth nodes (else
+    the bend gathers at the nodes, flat between them: a polygon with
+    rounded corners at 4x);
+  - joins (`--join`): an end marked `j` in the skeleton stays on the centre
+    line of the stroke it joins, near its place there, and is drawn round
+    (else it stands out of that stem, a blot).
+- **`check_glyphs.py`**: checks the assembled glyphs as they come out
+  large: blots out of the console's ink, counters (the holes of a, e, o,
+  8) as many as the console's, uneven curves, bends tighter than the pen,
+  joins off their stroke and ends touching a stroke without `j`; into
+  `check.json` beside the font. A round is shown only once it lists none.
+- **`review_page.py`**: a page a round
+  (`build/typeface/strokes/.../review/round-N/index.html`, for a browser):
+  each glyph numbered, the console's at 4x beside ours at 4x and ours big,
+  with the checks' notes and a mark on the glyphs changed since the round
+  before, and names set in both, a dark ring around (`--lang pt` writes it
+  in Portuguese). It holds the console's glyphs: never for the
+  repository.
+- **`build_font.py`**: the repository's font from that copy:
+  `thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf` (the message
+  font's characters only, no hinting nor layout tables, Rogue Letters'
+  names, a fixed date, so the same table builds the same file) and its
+  `OFL.txt`.
+- **`preview_sheet.py`** (`--chars`, `--scale`): a sheet of the console's
+  glyphs beside Andika's and the strokes', drawn as the game draws them
+  but placed as the table placed Andika (a mark can sit up to half a pixel
+  off the game's);
+  **`overlay_strokes.py --chars`**: the outline over the console's pixels,
+  enlarged. Both write into `build/typeface/strokes`: they hold the
+  console's glyphs, never for the repository.
+
+- **`accents.py`** (`--font normal` or `name`, `--sheet OUT.png`): the
+  European text's 64 characters (`pages.EUR_ACCENTS`), fitted to the console's
+  European page. An accented letter is its base letter's strokes and a mark's
+  (one drawing a mark for the small letters, one for the capitals, each letter
+  keeping where its mark sits across); the console's European letters are
+  lower than the US page's, and a capital of the message font under a mark
+  lower still (0.91), which the fit finds and the glyph keeps. The dashes,
+  guillemets and ring are drawn whole; the sharp s too, its drawing held
+  and only its box and pen fitted (fitted node by node it came out lumpy
+  under the names' heavy pen); the inverted marks and
+  opening quotes are the font's own turned round; the joined OE and oe are
+  the font's own two letters squeezed across, the first's right side on the
+  second's left, and the ordinals its own a and o, small with a lighter pen
+  (drawn free, they came out as a C joined to an E and a crooked a).
+  Its tables are `accents.json` (the message font's and, the same, the
+  menus') and `accents_name.json`; `stroke_fit.py --assemble` draws them
+  into the font and `build_font.py` keeps them. About a quarter of an hour
+  a font.
+
+Redrawing a glyph: change its skeleton, fit it, look, then build the font
+and the table again (the table's places come from the font):
+
+```
+build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --chars ","
+build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --assemble
+build/venv/Scripts/python -I tools/typeface/strokes/preview_sheet.py --chars ",;'"
+build/venv/Scripts/python -I tools/typeface/strokes/build_font.py
+build/venv/Scripts/python -I tools/typeface/make_table.py normal=... (the command above)
+```
+
+`stroke_fit.py --assemble` and `build_font.py` with the table as it is
+give back the font in the repository byte for byte.
+
+### The names' font: Rogue Letters Names
+
+The console's names font (`name`: the speaker's name over the dialogue
+box, the names over heads) is another design, not the message font made
+smaller: heavier and narrower, with a two-storey a, a 4 closed at the top,
+a 9 whose stem curves round, a J with a bar on top, an M with upright legs.
+It gets a typeface of its own, Rogue Letters Names
+(`thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf`), drawn the
+same way with `--font name` on every tool (`profiles.py` lists the fonts):
+its skeletons in `skeletons_name.py` (its 16x18 cell; `dump_cells.py CHARS
+--font name`), its fit in `strokes_name.json`, Andika's fit to it in
+`andika_fit_name.json`, its files in `build/typeface/strokes/name`. Its
+comma, apostrophe and quotes are the message font's drawn "9".
+
+Its skeletons' module holds more than the message font's:
+- `MIRROR`: a glyph drawn as another's mirror image, not fitted on its own
+  (`]` from `[`, `)`, `}`, `>`): the other's fitted nodes reflected across
+  their console ink's centres of mass, the same pen. Fit the other first;
+  a fit of every glyph does.
+- `PULL_FOR` may give one weight a stroke: the a's stem and foot held to
+  their drawing, its bowl free.
+- `ACCEPT`: a check of `check_glyphs.py` a glyph is let off where the user
+  chose a drawing the console's does not have (the @'s ring left open).
+- Where the user wanted a glyph unlike the console's (the t's and a's ends
+  turned up, the ±'s plus on its bars' middle, the l's shorter foot), its
+  nodes are held (`PULL_FOR`), or the fit draws it back to the console's.
+
+A round of work: fit, assemble, check, look at every glyph big, then the
+review page for the user; the font and the table once it is approved.
+
+```
+build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --font name --chars "a9"
+build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --font name --assemble
+build/venv/Scripts/python -I tools/typeface/strokes/check_glyphs.py --font name
+build/venv/Scripts/python -I tools/typeface/strokes/review_page.py --font name
+build/venv/Scripts/python -I tools/typeface/strokes/build_font.py --font name
+build/venv/Scripts/python -I tools/typeface/make_table.py name=... (the command above)
+```
+
+### The title's letters: Rogue Letters Title
+
+The title screen's choices (NEW GAME, CONTINUE, OPTIONS, INSECTRON) are
+wide capitals, as square as round, a picture and not a font of the game.
+They get a typeface of their own, Rogue Letters Title
+(`thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf`), drawn the
+same way with `--font title`, from letters cut out of those words
+(`word_letters.py`): each run of inked columns of a word's core
+(`pieces.load_words`) is a letter, put in a cell of its own, and a letter
+met in several words is taken where it is nearest the others. Its
+skeletons are in `skeletons_title.py` (a 20x15 cell), in Andika Bold's
+places (the words show Andika Bold today); `build_font.py` spaces their
+letters by the console's mean gap between two letters, half each side, and
+a space by the gap across it, so a word's fit lays them out about as the
+console's (the game then puts each letter where the console's is). The
+review page sets the words themselves.
+
+```
+build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --font title --base
+build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --font title --pen 2.4,2.0
+build/venv/Scripts/python -I tools/typeface/strokes/build_font.py --font title
+build/venv/Scripts/python -I tools/typeface/make_table.py ... words_title=... (the command above)
+```
+
+A font built again can number its glyphs otherwise, and the table holds
+those numbers: make the table again after it, or the game draws the wrong
+letters.
+
+### Fonts made from another's letters: Digits, Story, Press, Level, Recorder, Column, Party, the battle's
+
+Sixteen small fonts are another typeface with a few glyphs changed to what
+the console draws, each by a script that builds the same file from the same
+source and renames it:
+
+- `digits_font.py`: Rogue Letters Digits, from Michroma Regular
+  (`thirdparty/fonts/michroma`): the 1 without its foot, the upright
+  strokes wider (the table draws these digits squeezed across), and the P
+  a small capital (the P after the Battle Recorder's points, the only
+  letter drawn from the digits' rows).
+- `story_font.py`: Rogue Letters Story, from TeX Gyre Termes Regular: the
+  S, r and y of the briefing screen's "Story" as the console drew them
+  small (`letters_story.json`).
+- `press_font.py`: Rogue Letters Press, from TeX Gyre Heros Condensed Bold:
+  the P, r, e and s of the briefing screen's "Press" moved toward the
+  console's pixels (`letters_press.json`, made by `adapt_word.py`), the e
+  and the r with points put by hand after them.
+- `level_font.py`: Rogue Letters Level, from TeX Gyre Heros Regular: the
+  exclamation mark of "LEVEL UP !", a straight bar over its dot.
+- `recorder_font.py`: Rogue Letters Recorder, from TeX Gyre Heros Condensed
+  Bold: the Q, the R and the r of the Battle Recorder's "Quarries",
+  "Hunting Record" and "Ranking", their measures the ones nearest to the
+  console's pixels: the Q narrow, its short tail under its oval, the R
+  narrow with a straight leg, the r's arm shorter (needs skia-pathops).
+- `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold: the 21
+  letters of the Battle Recorder's list words ("Hunter", "Name", "Points",
+  "Monster", "Target", "List", "Total", "Rank", "Hunted"). No typeface
+  measured is the console's there (letter by letter another came nearest,
+  and its g has two bowls), so the outlines in `column_letters.json` are
+  the typeface's moved to the console's pixels, every word modelled whole
+  and a letter one shape in all its words; the g, R, r, M and m are simple
+  shapes drawn for it. The file is the source: the script builds the font
+  from it, each letter's side room from the words' letter places (needs
+  numpy and skia-pathops).
+- `party_font.py`: Rogue Letters Party, the members' names in the menus,
+  from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
+  lighter level strokes and heavier upright ones, the small capitals the
+  same letters smaller, the J under a bar, three letters from Andika and
+  two drawn after the console's (the small m also its capital M). The
+  table slants it and holds its size (`set=` in `pieces.WORDS`).
+- `battle_font.py`: Rogue Letters Warning, Attack and Abilities, the
+  battle's "WARNING!!", "ATTACK!" and "Abilities", from Rogue Letters Main
+  Menu (the first two) and TeX Gyre Heros Bold: each word's letters moved
+  toward the console's pixels (`letters_warning.json`,
+  `letters_attack.json`, `letters_abilities.json`, made by `adapt_word.py`),
+  some put right by hand after them (`REDRAWN`, `AFTER`), Abilities' e
+  Rogue Letters Press's (`BORROWED`). The table puts each letter where its
+  file has it (`pens=` in `pieces.WORDS`). And Rogue Letters Big Digits,
+  the battle's large digits: TeX Gyre Heros Bold's with the 2 redrawn after
+  the console's (`MOVED`), held at Heros Bold's fit (`HELD_SETS` in
+  `make_table.py`). And Rogue Letters Hits, Miss, Damage, No Damage and
+  Push, the Burning Strike's "Hits!", "Miss!" and "Damage", the battle's
+  "No Damage" and the attack chain's "PUSH!!": Rogue Letters Main Menu
+  with the word's letters traced from a drawing (`letters_hits.json` and
+  the others, made by `trace_word.py`), taken as they are. And Rogue
+  Letters Game Over, the defeat's "GAME OVER", Rogue Letters
+  Suggestions, the battle's balloon "Suggestions", and Rogue Letters
+  Status, the "STATUS" over the battle menu's status balloon: TeX Gyre
+  Heros Regular, Condensed Bold and Bold with the word's letters traced
+  the same way (`letters_gameover.json`, `letters_suggestions.json`,
+  `letters_status.json`).
+- `trace_word.py`: a word's letters traced from a sharp drawing of the
+  console's word, white on black, in place of moving a typeface's
+  (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its
+  image generator), each made from the console's word enlarged and kept
+  out of the repository; the user found them closer to the console than
+  the letters moved (2026-12-09, the battle's words: in the game, 0.88 to
+  0.96 of the console's fill against 0.64 to 0.85). The script vectorizes
+  the drawing (potrace, the `potracer` package), keeps its proportions at
+  the console word's height, makes straight runs lines, and writes the
+  letters' file that `adapt_word.py` writes, with a `source`: the table
+  places those letters as the console's (`pens=`), already slanted (`set=`
+  with a slant of 0). Where a drawing measured worse than the moved
+  letters (ATTACK!, WARNING!!), the moved letters stayed. Where its
+  letters stand elsewhere than the console's (the GAME OVER's GAME two or
+  three texels tighter), the row leaves `pens=` out and the table centres
+  each letter on the console's.
+
+`bar_i.py` gives the menu font (`build_font.py --font menu`) a plain I
+beside its own, `I.Bar` under the feature `cv01`, for a word whose I the
+console drew without serifs (the Factory's "Incomplete": `I=I.Bar` in
+`pieces.WORDS`). `tilde.py` gives it a "~": the console's menu font has
+one and its message font, which the strokes were fitted to, has none, so
+it is a wave of one pen drawn to the menu font's cell. It holds its own
+copy of the menu font's em and baseline (`make_table.HELD["menu"]`): change
+both together.
+
+Make the table again after building one.
+
+### The Factory's letters: Rogue Letters Factory, from TeX Gyre Heros
+
+The Factory's title is Helvetica Bold: TeX Gyre Heros Bold's letters (a
+free Helvetica, `thirdparty/fonts/tex-gyre`), placed on the console's with
+one scale across and one down for all seven, fit them about as well as
+each with its own. So Rogue Letters Factory is not pen strokes but those
+letters, cut out of the word the same way (`word_letters.py`, a 20x19
+cell) and changed only where the console's differ: `adapt_font.py` moves
+each letter's outline points toward the console's pixels, held to the
+design (a point moves with its neighbours and little, upright and level
+lines stay so, smooth joins stay smooth, every bend stays as it was; freer,
+the c's counter came out wavy), into `letters_factory.json`; `build_font.py
+--font factory` makes the font from them, with its letters spaced as the
+title's, renamed as the GUST Font License asks, what changed and where the
+original is in its names, and the licence beside it.
+
+```
+build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --font factory --base
+build/venv/Scripts/python -I tools/typeface/strokes/adapt_font.py
+build/venv/Scripts/python -I tools/typeface/strokes/build_font.py --font factory
+build/venv/Scripts/python -I tools/typeface/make_table.py ... words_factory=... (the command above)
+```

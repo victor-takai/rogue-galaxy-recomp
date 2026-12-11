@@ -16,16 +16,21 @@ The Japanese voices and movies, as the undub. `Install-Undub.bat` (through
 It checks that the image is the Japanese Director's Cut by its two voice
 indexes (`config/SCUS_974.90/japanese.json`), then copies the voice archives
 (`DATA0_1`, `DATA1_1`) and every movie whose bytes differ from the US one
-into `disc/JA`, about 3 GB. The menu's Settings > Language > "Undub
-(Japanese voices)" turns it on at the next start ([OPTIONS.md](OPTIONS.md)).
-`src/voice_language.cpp` then does what section 8 describes: the voice token
-reads `JA`, the voice archives are read from `JA/`, and a movie with a copy
-in `disc/JA/MOVIE` plays from there. The European text is done too, though
-not the way section 10 first planned: the PAL disc's files do not work in
-the US executable as they are, so `setup.py extract-european` builds US
-files with the PAL words in them ([DISC.md](DISC.md#the-european-disc-texts),
-`tools/disc/european.py`, `src/text_language.h`). The rest of this file is
-the study.
+into `disc/JA`, about 3 GB. The same run writes the Director's Cut's battle
+balance into `disc/JA/balance`, for the three Director's Cut options
+([DIRECTORS-CUT.md](DIRECTORS-CUT.md)). The menu's Settings > Language >
+"Undub (Japanese voices)" turns the undub on at the next start
+([OPTIONS.md](OPTIONS.md)). `src/voice_language.cpp` then does what
+section 8 describes: the voice token reads `JA`, the voice archives are read
+from `JA/`, and a movie with a copy in `disc/JA/MOVIE` plays from there. The
+European text is done too, though not the way section 8 first planned: the
+PAL disc's files do not work in the US executable as they are, so
+`setup.py extract-european` builds US files with the PAL words in them
+([DISC.md](DISC.md#the-european-disc-texts), `tools/disc/european.py`,
+`src/text_language.h`). `Install-European.bat` (through
+`tools/install/install-european.ps1`) runs it, which writes
+`disc/EU/<LANG>.DAT` and `.idx`, and the menu's Settings > Language > Text
+picks the language at the next start. The rest of this file is the study.
 
 ## 1. Two language tokens in every path
 
@@ -258,10 +263,14 @@ them: a movie carries its own sound.
 
 - Text overflow: how window width and line count are fixed per style, and how
   the longer European lines fit (the one scene text sampled was 11% longer in
-  French than in English).
+  French than in English). (Later: the US executable does not break a line
+  too long for its window, the PAL one does; `extract-european` adds breaks
+  to the lines wider than the US English's, `tools/disc/european.py`.)
 - Whether the `.stb` scripts address texts by the same labels in every
   language (the labels in the sample did) and what else differs between the US
-  and PAL scripts.
+  and PAL scripts. (Later: the PAL scripts are compiled for 236 script
+  commands against the US engine's 233, so the US scripts stay; the labels
+  match in 242 of 248 scenes, section 8.)
 - Which sound a movie plays: whether the game picks the file by name only, so a
   Japanese `.MVI` can be handed over by the file layer (not tried). (Later:
   done where the game queues the file, `SoundStreamQueueOpen` (0x1C0360), in

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -16,6 +17,7 @@
 #include "debug/stall_watch.h"
 #include "depth_reads.h"
 #include "flip_pacing.h"
+#include "gs_tripwire.h"
 #include "battle_rates.h"
 #include "button_glyphs.h"
 #include "update_check.h"
@@ -33,10 +35,14 @@
 #include "loading_screen.h"
 #include "opening.h"
 #include "quick_scenes.h"
+// RG_REVISION, written by the build (src/CMakeLists.txt).
+#include "rg_revision.h"
 #include "scene_timing.h"
 #include "settings_pages.h"
 #include "shop_prices.h"
 #include "texture_pack.h"
+#include "team_command.h"
+#include "typeface_letters.h"
 #include "vif1_thread.h"
 #include "hud_size.h"
 #include "inventory.h"
@@ -53,12 +59,14 @@
 
 #include "gfx/backends/sdlgpu/sdlgpu_backend.h"
 #include "gfx/native/native_pipeline.h"
+#include "ps2_host_present.h"
 #include "runtime/ee_scheduler.h"
 #include "runtime/ps2_native_iop.h"
 #include "runtime/ps2_pad_host.h"
 #include "ui/ui_overlay.h"
 
 #include <cctype>
+#include <cmath>
 #include <filesystem>
 #include <vector>
 
@@ -76,6 +84,27 @@ std::string env(const char *name, const char *fallback)
 {
     const char *value = std::getenv(name);
     return (value && *value) ? value : fallback;
+}
+
+// A Steam Deck: Steam sets SteamDeck=1 in Game Mode (natively and under
+// Proton); desktop mode does not, but the machine says what it is.
+bool onSteamDeck()
+{
+    if (env("SteamDeck", "0") == "1")
+    {
+        return true;
+    }
+#if defined(__linux__)
+    std::FILE *file = std::fopen("/sys/class/dmi/id/product_name", "r");
+    if (file)
+    {
+        char name[64] = {};
+        std::fgets(name, sizeof name, file);
+        std::fclose(file);
+        return std::strncmp(name, "Jupiter", 7) == 0 || std::strncmp(name, "Galileo", 7) == 0;
+    }
+#endif
+    return false;
 }
 
 #if defined(RG_HAS_SDLGPU)
@@ -99,10 +128,14 @@ void applySpeed()
     }
 }
 
-// RG_SPEED (createMenu): set once its pad read comes.
-double g_scriptedSpeed = 1.0;
-uint64_t g_scriptedSpeedFrom = 0u;
-bool g_scriptedSpeedPending = false;
+// RG_SPEED (createMenu): each speed set once its pad read comes, in order.
+struct ScriptedSpeed
+{
+    double value;
+    uint64_t from;
+};
+std::vector<ScriptedSpeed> g_scriptedSpeeds;
+size_t g_scriptedSpeedNext = 0u;
 
 void followQuickScenes()
 {
@@ -110,13 +143,17 @@ void followQuickScenes()
     {
         return;
     }
-    // Pad reads, the clock RG_INPUT_CLOCK=pad scripts count, not vsyncs.
-    if (g_scriptedSpeedPending &&
-        ps2_stubs::getPadDebugSnapshot().ports[0][0].readCount >= g_scriptedSpeedFrom)
+    // Pad reads, the clock RG_INPUT_CLOCK=pad scripts count, not vsyncs; read
+    // only while a step is left, since the snapshot takes the pad's locks.
+    // Checked once a present, so unpaced a step lands a few reads late.
+    if (g_scriptedSpeedNext < g_scriptedSpeeds.size())
     {
-        g_scriptedSpeedPending = false;
-        g_menuSpeed = g_scriptedSpeed;
-        applySpeed();
+        const uint64_t reads = ps2_stubs::getPadDebugSnapshot().ports[0][0].readCount;
+        while (g_scriptedSpeedNext < g_scriptedSpeeds.size() && reads >= g_scriptedSpeeds[g_scriptedSpeedNext].from)
+        {
+            g_menuSpeed = g_scriptedSpeeds[g_scriptedSpeedNext++].value;
+            applySpeed();
+        }
     }
     const double scene = rg::quickscenes::speed(g_runtime->memory().getRDRAM());
     if (scene != g_sceneSpeed)
@@ -127,21 +164,23 @@ void followQuickScenes()
 }
 
 // The game's text shows the buttons of the controller driving it (the menu's
-// "Controller's buttons").
+// "Button icons").
 std::atomic<bool> g_controllerButtons{true};
 
 // What a controller calls the button a PlayStation button is bound to, as a
 // picture the game's text can show: an Xbox pad's (or a pad SDL does not
-// know, taken as one); a PlayStation or Nintendo pad keeps the game's.
-rg::buttons::Glyph glyphFor(const dq8::gfx::PadBinding &binding, SDL_GamepadType type)
+// know, taken as one), on a Steam Deck with its own names for the shoulders
+// and triggers (L1, R1, L2, R2); a PlayStation or Nintendo pad keeps the
+// game's.
+rg::buttons::Glyph glyphFor(const dq8::gfx::PadBinding &binding, SDL_GamepadType type, bool deck)
 {
     using rg::buttons::Glyph;
     if (binding.kind == dq8::gfx::PadBinding::Kind::Axis)
     {
         if (binding.code == SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
-            return Glyph::LT;
+            return deck ? Glyph::L2 : Glyph::LT;
         if (binding.code == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
-            return Glyph::RT;
+            return deck ? Glyph::R2 : Glyph::RT;
         return Glyph::PlayStation;
     }
     if (binding.kind != dq8::gfx::PadBinding::Kind::Button)
@@ -150,9 +189,9 @@ rg::buttons::Glyph glyphFor(const dq8::gfx::PadBinding &binding, SDL_GamepadType
     switch (button)
     {
     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
-        return Glyph::LB;
+        return deck ? Glyph::L1 : Glyph::LB;
     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER:
-        return Glyph::RB;
+        return deck ? Glyph::R1 : Glyph::RB;
     case SDL_GAMEPAD_BUTTON_SOUTH:
         return Glyph::A;
     case SDL_GAMEPAD_BUTTON_EAST:
@@ -306,6 +345,7 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
     last = now;
     rg::buttons::Glyphs glyphs{};
     rg::buttons::KeyLabels labels{};
+    rg::buttons::KeyLabel stickKey{}, startKey{};
     if (g_controllerButtons.load(std::memory_order_relaxed))
     {
         using dq8::gfx::PadInput;
@@ -339,23 +379,38 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
                     }
                 }
             }
+            // The battle's "SKIP: L3 button" and the pause screens' "START
+            // button": their keys.
+            const auto first = [&](PadInput input, rg::buttons::KeyLabel &label) {
+                for (const dq8::gfx::PadBinding &binding : pad.config().slots(input, true))
+                {
+                    if (binding.bound())
+                    {
+                        label = keyLabelFor(binding);
+                        return;
+                    }
+                }
+            };
+            first(PadInput::L3, stickKey);
+            first(PadInput::Start, startKey);
         }
         else if (active && xboxLike(type))
         {
+            static const bool deck = onSteamDeck();
             for (size_t i = 0; i < rg::buttons::kButtons; ++i)
             {
                 for (const dq8::gfx::PadBinding &binding : pad.config().slots(kInputs[i], false))
                 {
                     if (binding.bound())
                     {
-                        glyphs[i] = glyphFor(binding, type);
+                        glyphs[i] = glyphFor(binding, type, deck);
                         break;
                     }
                 }
             }
         }
     }
-    rg::buttons::setGlyphs(glyphs, labels);
+    rg::buttons::setGlyphs(glyphs, labels, stickKey, startKey);
 }
 
 // What the menu's game options switch, and the game's Settings screen's
@@ -377,6 +432,8 @@ void applyGameOption(const std::string &key, bool on)
         rg::loading::setInstantRecap(on);
     else if (key == "instant_text")
         rg::instanttext::setEnabled(on);
+    else if (key == "typeface_letters")
+        rg::typeface::setEnabled(on);
     else if (key.rfind("texture_pack_", 0) == 0)
         rg::texturePack::setPackEnabled(key.substr(13), on);
     else if (key == "japanese_voices")
@@ -409,6 +466,10 @@ void applyGameOption(const std::string &key, bool on)
         rg::mousecamera::setInvertVertical(on);
     else if (key == "fast_transporter")
         rg::quickscenes::setFastTransporter(on);
+    else if (key == "challenges_any_level")
+        rg::battlerates::setChallengesAnyLevel(on);
+    else if (key == "insects_never_escape")
+        rg::battlerates::setInsectsNeverEscape(on);
 }
 
 void applyGameNumber(const std::string &key, int value)
@@ -428,6 +489,8 @@ void applyGameNumber(const std::string &key, int value)
         rg::hudsize::setCompassSize(value);
     else if (key == "encounter_rate")
         rg::battlerates::setEncounterRate(value);
+    else if (key == "challenge_chance")
+        rg::battlerates::setChallengeChance(value);
     else if (key == "battle_experience")
         rg::battlerates::setExperience(value);
     else if (key == "battle_money")
@@ -530,6 +593,8 @@ std::atomic<unsigned> g_f10Presses{0u};
 std::atomic<unsigned> g_f7Presses{0u};
 // F6 turns the free camera on or off.
 std::atomic<unsigned> g_f6Presses{0u};
+// F8 turns the typeface letters on or off.
+std::atomic<unsigned> g_f8Presses{0u};
 // The longest gap between two pump() calls since the stats line last printed
 // it. The presenter loop calls pump several times a frame, so this is not the
 // frame time (the backend's "longest frame" is) but the longest the main
@@ -566,8 +631,65 @@ bool SDLCALL countMarkKeys(void *, SDL_Event *event)
             // (ui_overlay.cpp's reservedKey).
             g_f6Presses.fetch_add(1u, std::memory_order_relaxed);
         }
+        else if (event->key.scancode == SDL_SCANCODE_F8 && !(g_menu && g_menu->capturingBinding()))
+        {
+            g_f8Presses.fetch_add(1u, std::memory_order_relaxed);
+        }
     }
     return true;
+}
+
+// A key bound to the pad before it became a shortcut (Controls took F6 and
+// F8 until then, and a saved binding stays) is left the player's: the
+// shortcut does nothing, rather than both acting at each press.
+bool boundToPad(const dq8::gfx::PadConfig &config, SDL_Scancode key)
+{
+    if (!config.keyboardEnabled)
+    {
+        return false;
+    }
+    for (const dq8::gfx::PadBindingSlots &slots : config.keyboard)
+    {
+        for (const dq8::gfx::PadBinding &binding : slots)
+        {
+            if (binding.kind == dq8::gfx::PadBinding::Kind::Key && binding.code == key)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// F8: the menu's Typeface letters switch flipped, so F1 shows the same and
+// it is saved. At 1x, where the switch is greyed out, a toast says why and
+// it stays as it is.
+void toggleTypefaceLetters()
+{
+    if (!g_menu)
+    {
+        rg::typeface::setEnabled(!rg::typeface::enabled());
+        return;
+    }
+    if (g_menu->shownResolutionScale() <= 1u)
+    {
+        g_menu->notify("Typeface letters show above 1\xC3\x97: raise Display > Internal resolution for them",
+                       dq8::ui::Icon::Info);
+        return;
+    }
+    if (rg::typeface::forced())
+    {
+        g_menu->notify(rg::typeface::enabled() ? "Typeface letters are held on by RG_TYPEFACE_LETTERS"
+                                               : "Typeface letters are held off by RG_TYPEFACE_LETTERS",
+                       dq8::ui::Icon::Info);
+        return;
+    }
+    // Off by default, as its switch (createMenu).
+    const auto &options = g_menu->settings().gameOptions;
+    const auto found = options.find("typeface_letters");
+    const bool on = !(found != options.end() && found->second);
+    g_menu->setGameOptionValue("typeface_letters", on);
+    g_menu->notify(on ? "Typeface letters on" : "Typeface letters off", dq8::ui::Icon::Interface);
 }
 
 // "Walk (hold)" (Controls): the left stick at 70% of its push each way, after
@@ -584,6 +706,96 @@ uint32_t walkSticks(uint32_t sticks)
     const uint32_t lx = scaled((sticks >> 8u) & 0xFFu);
     const uint32_t ly = scaled(sticks & 0xFFu);
     return (sticks & 0xFFFF0000u) | (lx << 8u) | ly;
+}
+
+// DQ8_GFX_SCREENSHOT_DIR/_EVERY for the native present, as the GS's latch
+// writes them: frame_<guest vsync>.ppm.
+void writeNativeScreenshot(const PresentationFrame &frame)
+{
+    static const char *directory = std::getenv("DQ8_GFX_SCREENSHOT_DIR");
+    static const uint64_t every = [] {
+        const char *value = std::getenv("DQ8_GFX_SCREENSHOT_EVERY");
+        const long long parsed = value ? std::atoll(value) : 0;
+        return parsed > 0 ? static_cast<uint64_t>(parsed) : 60ull;
+    }();
+    if (!directory || !*directory || frame.width == 0u || frame.height == 0u)
+        return;
+    const uint32_t pitch = frame.rowPitchBytes ? frame.rowPitchBytes : frame.width * 4u;
+    if (frame.pixels.size() < static_cast<size_t>(pitch) * frame.height)
+        return;
+    const uint64_t tick = ps2PadCurrentGuestFrame();
+    static uint64_t lastWritten = UINT64_MAX;
+    if (lastWritten != UINT64_MAX && tick < lastWritten + every)
+        return;
+    lastWritten = tick;
+    char path[512];
+    std::snprintf(path, sizeof(path), "%s/frame_%06llu.ppm", directory, static_cast<unsigned long long>(tick));
+    FILE *out = std::fopen(path, "wb");
+    if (!out)
+        return;
+    std::fprintf(out, "P6\n%u %u\n255\n", frame.width, frame.height);
+    std::vector<uint8_t> rgb(static_cast<size_t>(frame.width) * 3u);
+    for (uint32_t y = 0; y < frame.height; ++y)
+    {
+        const uint8_t *row = frame.pixels.data() + static_cast<size_t>(y) * pitch;
+        for (uint32_t x = 0; x < frame.width; ++x)
+            std::memcpy(rgb.data() + x * 3u, row + x * 4u, 3u);
+        std::fwrite(rgb.data(), 1, rgb.size(), out);
+    }
+    std::fclose(out);
+}
+
+// The runtime's host present hook (ps2_host_present.h), on every pass of the
+// presenter loop; newTick at a new guest vsync.
+//
+// On the GS display (the default), a flip that landed after the presenter's
+// look at a tick is shown at once instead of at the next tick
+// (flip_pacing.h, showLateFlip); at a tick the runtime's latch shows it.
+//
+// Under the native pipeline, step 7d of docs/NATIVE-PIPELINE.md: the
+// presenting thread shows the frame each flip closed (flip_pacing.cpp
+// pushes its Present record) through the backend's native present, in place
+// of the GS's display (PMODE/DISPFB). It also answers the game's colour
+// reads, which wait on the game's thread beside it. Without a flip for
+// 200 ms (the game is not drawing frames of its own) the last frame is shown
+// at every vsync, so the window and the menu keep up.
+bool presentHook(void *userData, bool newTick)
+{
+    if (!dq8::gfx::native::enabled())
+        return rg::graphics::showLateFlip(newTick);
+    auto *backend = static_cast<dq8::gfx::SdlGpuBackend *>(userData);
+    backend->serveNativeReads();
+    // A flip returns from its vsync wait at the same tick this thread sees,
+    // so looking only at the tick loses the race about one frame in nine on
+    // the Steam Deck: the flip lands a moment later, waits for the next tick
+    // and is replaced there, unseen. A flip is shown as soon as it lands, on
+    // any pass of the presenter loop. RG_NATIVE_PRESENT_TICK=1 goes back to
+    // the tick.
+    static const bool onlyAtTick = [] {
+        const char *value = std::getenv("RG_NATIVE_PRESENT_TICK");
+        return value && *value && *value != '0';
+    }();
+    if (onlyAtTick && !newTick)
+        return true;
+    using Clock = std::chrono::steady_clock;
+    static uint64_t shownFlip = 0u;
+    static Clock::time_point flipAt{};
+    const uint64_t flips = rg::graphics::guestFlips();
+    const Clock::time_point now = Clock::now();
+    if (flips != shownFlip)
+    {
+        shownFlip = flips;
+        flipAt = now;
+        dq8::gfx::notePresentationFlip(rg::graphics::lastFlipTime(), now);
+    }
+    // Between ticks only a new flip is shown; at a tick, a paused game's
+    // last frame is shown again after 200 ms, as before.
+    else if (!newTick || now - flipAt < std::chrono::milliseconds(200))
+        return true;
+    const PresentationFrame frame = backend->presentNativeFrame();
+    if (frame.mode == GSPresentationMode::HostPixels)
+        writeNativeScreenshot(frame);
+    return true;
 }
 
 // Called once per frame by the runtime when the backend owns the window:
@@ -631,6 +843,13 @@ bool pump(void *userData)
         rg::widescreen::setAspect(static_cast<float>(dq8::gfx::sdlGpuDisplayAspect(
             backend->displayOptions(), 512u, 448u, static_cast<uint32_t>(windowWidth),
             static_cast<uint32_t>(windowHeight), 1)));
+        // The shape shown now, wide or not, for the letters' "+": a frame
+        // pixel's, its 2D stretched with the picture.
+        rg::typeface::setPixelShape(dq8::gfx::sdlGpuDisplayAspect(backend->displayOptions(), 512u, 448u,
+                                                                  static_cast<uint32_t>(windowWidth),
+                                                                  static_cast<uint32_t>(windowHeight),
+                                                                  rg::widescreen::wide() ? 1 : 0) *
+                                    448.0 / 512.0);
     }
     // The menu has F11 and Alt+Enter; without it, F11 still toggles.
     static bool f11WasDown = false;
@@ -666,9 +885,14 @@ bool pump(void *userData)
         std::fprintf(stderr, "[mark] F10: stall report requested\n");
         debug::requestStallReport();
     }
-    if (g_f6Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u)
+    const dq8::gfx::PadConfig &padConfig = backend->padInput().config();
+    if (g_f6Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F6))
     {
         rg::freecamera::setEnabled(!rg::freecamera::enabled());
+    }
+    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F8))
+    {
+        toggleTypefaceLetters();
     }
     // Changes made on the game's Settings screen (its pages are there with
     // the menu alone), kept as the menu's own.
@@ -811,8 +1035,15 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     dq8::ui::HostServices host;
     host.version = RG_APP_VERSION;
     host.revision = RG_REVISION;
-    // Steam sets SteamDeck=1 on the Deck, natively and under Proton.
-    host.steamDeck = env("SteamDeck", "0") == "1";
+    host.steamDeck = onSteamDeck();
+    // The game's own keys (countMarkKeys), kept out of Controls: F6 and F8
+    // listed beside the menu's in the Shortcuts window; the diagnostics keys,
+    // which act in every run, not.
+    host.gameShortcuts = {{SDL_SCANCODE_F6, "Free camera"},
+                          {SDL_SCANCODE_F8, "Typeface letters"},
+                          {SDL_SCANCODE_F7, "Frame capture and state report", false},
+                          {SDL_SCANCODE_F9, "A mark in the log", false},
+                          {SDL_SCANCODE_F10, "Stall report", false}};
     // RG_MUTE=1 keeps the game silent whatever the menu's volume says.
     const bool mute = env("RG_MUTE", "0") != "0";
     host.setVolume = [mute](float volume) { ps2_native_iop::setVolume(mute ? 0.0f : volume); };
@@ -828,36 +1059,55 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         g_menuSpeed = speed;
         applySpeed();
     };
-    // RG_SPEED=N[@READ]: the game's speed, as the menu's fast-forward (0
-    // unpaced), from the start or from that pad read on, for scripted runs
-    // whose window is hidden and so never runs the menu. A scripted walk
-    // keeps to its timing only at the speed it was written for: start it
-    // once the input is done. A value that does not parse is refused, not
-    // taken as unpaced.
+    // RG_SPEED=N[@READ][,N@READ...]: the game's speed, as the menu's
+    // fast-forward (0 unpaced), from the start or from that pad read on, for
+    // scripted runs whose window is hidden and so never runs the menu; a list
+    // changes it again at later reads (0@8600,1@54000: unpaced through a long
+    // stretch of scenes, then back to normal for what is measured). A
+    // scripted walk keeps to its timing only at the speed it was written for:
+    // start it once the input is done. A list that does not parse, or whose
+    // reads do not grow, is refused whole, not taken as unpaced.
     if (const std::string speed = env("RG_SPEED", ""); !speed.empty())
     {
+        std::vector<ScriptedSpeed> steps;
         const char *text = speed.c_str();
-        char *end = nullptr;
-        const double value = std::strtod(text, &end);
-        bool ok = end != text && value >= 0.0;
-        uint64_t from = 0u;
-        if (ok && *end == '@')
+        bool ok = true;
+        for (;;)
         {
-            const char *digits = end + 1;
-            ok = *digits >= '0' && *digits <= '9';
-            from = std::strtoull(digits, &end, 10);
+            char *end = nullptr;
+            const double value = std::strtod(text, &end);
+            // Finite: "inf" or an overflow such as 1e999 would run unpaced.
+            ok = end != text && std::isfinite(value) && value >= 0.0;
+            uint64_t from = 0u;
+            if (ok && *end == '@')
+            {
+                const char *digits = end + 1;
+                ok = *digits >= '0' && *digits <= '9';
+                errno = 0;
+                from = std::strtoull(digits, &end, 10);
+                // A read past 2^64 would come back as the largest one.
+                ok = ok && errno != ERANGE;
+            }
+            ok = ok && (*end == '\0' || *end == ',') && (steps.empty() || from > steps.back().from);
+            if (!ok)
+                break;
+            steps.push_back({value, from});
+            if (*end == '\0')
+                break;
+            text = end + 1;
         }
-        ok = ok && *end == '\0';
         if (ok)
         {
-            g_scriptedSpeed = value;
-            g_scriptedSpeedFrom = from;
-            g_scriptedSpeedPending = true;
-            std::fprintf(stderr, "[speed] RG_SPEED: %g%s from pad read %llu\n", value,
-                         value == 0.0 ? " (unpaced)" : "", (unsigned long long)from);
+            g_scriptedSpeeds = std::move(steps);
+            for (const ScriptedSpeed &step : g_scriptedSpeeds)
+                std::fprintf(stderr, "[speed] RG_SPEED: %g%s from pad read %llu\n", step.value,
+                             step.value == 0.0 ? " (unpaced)" : "", (unsigned long long)step.from);
         }
         else
-            std::fprintf(stderr, "[speed] RG_SPEED=\"%s\" ignored: N or N@READ, N >= 0 (0 unpaced)\n", text);
+            std::fprintf(stderr,
+                         "[speed] RG_SPEED=\"%s\" ignored: N or N@READ, or a list of them by growing reads, "
+                         "N >= 0 (0 unpaced)\n",
+                         speed.c_str());
     }
     // The game's flips: frames it finished, not presents, which go on while
     // it is paused.
@@ -868,153 +1118,133 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     constexpr const char *kTimes = dq8::ui::kMultiplierFormat;
     host.gameOptions = {
         {"sixty_fps", "60 frames per second",
-         "The game runs at 60 frames a second instead of its own 30, its logic still at the PS2's pace; movies "
-         "and the loading screen keep 30. Takes effect the next time the game starts.",
+         "Runs the game at 60 fps instead of 30. Cutscene movies stay at 30. Needs a restart.",
          true, 0, 0, 0, "", 1, true, true},
         {"widescreen", "Widescreen",
-         "The game draws a wider view, and the HUD over the scene and the movies fit it; with Display > Aspect "
-         "ratio on Auto the picture fills the window, whatever its shape, once a game is loaded.",
+         "A wider view of the game, with the HUD and the movies fitted to it.",
          false},
         {"minimap_size", "Minimap size",
-         "The map in the field's corner, against the game's size (1.0x), smaller toward its corner. The "
-         "transporter menu's map stays as it is.",
+         "Size of the corner map while exploring (1.0x is the game's).",
          false, 50, 100, 100, kTimes, 5},
         {"compass_size", "Compass size",
-         "The compass in the field's corner, against the game's size (1.0x), smaller toward its corner.", false, 50,
-         100, 100, kTimes, 5},
+         "Size of the corner compass while exploring (1.0x is the game's).",
+         false, 50, 100, 100, kTimes, 5},
         {"field_of_view", "Field of view",
-         "How wide the camera sees while exploring and in battle, in degrees across a 4:3 picture (the game's is "
-         "52); a wide picture adds to it. Scenes keep their own camera.",
+         "How wide the camera sees, in degrees (the game's is 52). Scenes keep their own camera.",
          false, 40, 90, 52, "%d degrees", 2},
         {"camera_distance", "Camera distance",
-         "How far the camera stays from the party, against the game's (1.0x).",
+         "How far the camera stays from the party (1.0x is the game's).",
          false, 70, 160, 100, kTimes, 5},
         {"faster_camera", "Faster camera rotation",
-         "The stick turns the camera twice as fast, exploring, in battle and in the first-person view. Otherwise "
-         "it turns at the game's speed, at 60 frames a second as at 30.",
+         "The stick turns the camera twice as fast.",
          false},
         {"mouse_camera", "Mouse camera",
-         "The mouse turns and tilts the camera, exploring, in battle and in the first-person view: to the right "
-         "looks right and up looks up, whatever the game's camera options. Locked on a target in battle it only "
-         "turns, as with the stick. Once you press a key or click, the mouse stays in the window with the cursor "
-         "hidden; F1, the pause (F2), Alt+Tab or a few seconds on the controller alone let it go.",
+         "The mouse turns and tilts the camera. F1, F2 or Alt+Tab frees the cursor.",
          true},
-        {"mouse_sensitivity", "Mouse sensitivity", "How far the mouse turns the camera, against 1.0x.", false, 25,
-         400, 100, kTimes, 25},
-        {"mouse_invert_vertical", "Invert mouse vertical",
-         "Moving the mouse up tilts the camera the other way.", false},
+        {"mouse_sensitivity", "Mouse sensitivity",
+         "How far the mouse turns the camera.", false,
+         25, 400, 100, kTimes, 25},
+        {"mouse_invert_vertical", "Invert mouse up and down",
+         "Moving the mouse up looks down.", false},
         {"draw_distance", "Draw distance",
-         "How far away the scenery and the objects are still drawn, against the game's (1.0x), the fog thinned "
-         "in step. Most of Salgin has no limit to raise; the open areas gain more. From the next map loaded.",
+         "How far scenery and objects are drawn (1.0x is the game's). Applies from the next map.",
          false, 100, 400, 100, kTimes, 25},
         {"free_camera", "Free camera (F6)",
-         "The camera leaves the party, which stands still, and the controller moves it: the left stick moves the "
-         "point it looks at (Square held, faster; L2 held, up and down), the right stick turns it around that "
-         "point and tilts it (R2 held, nearer and farther). Turn it off, or press F6, to play again. Off at every "
-         "start.",
+         "Moves the camera freely while the party stands still: left stick moves, right stick turns. Start or F6 "
+         "ends it.",
          false, 0, 0, 0, "", 1, false},
-        {"controller_buttons", "Controller's buttons",
-         "The buttons shown in the game's text follow what you play with: an Xbox controller's A, B, X, Y, LB, "
-         "RB, LT and RT, or the keys and mouse buttons, as each button is bound in Controls. Off, or with a "
-         "PlayStation or Nintendo controller, the game's PlayStation buttons.",
+        {"controller_buttons", "Button icons",
+         "The game shows the buttons of what you play with: an Xbox controller's, or your keyboard's keys. Off: "
+         "PlayStation buttons.",
          true},
+        {"typeface_letters", "Typeface letters (F8)",
+         "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
+         "pixels.",
+         false},
         {"skip_opening", "Skip the opening",
-         "At boot, the Sony and Level-5 logos and the opening movie give way to the title screen at once.", false},
-        {"instant_loading_recap", "Show the loading recap at once",
-         "When a game loads, the story so far appears whole instead of line by line, and Press X comes as soon as "
-         "it has loaded.",
+         "Boots straight to the title screen, past the logos and the opening movie.", false},
+        {"instant_loading_recap", "Quick loading recap",
+         "The story recap on loading appears whole, not line by line.",
          false},
         {"instant_text", "Instant text",
-         "Dialogue and messages appear a page at a time instead of letter by letter, as the game itself does "
-         "where a scene asks for it; the pauses written into the text stay.",
+         "Dialogue appears a page at a time instead of letter by letter.",
          false},
         {"map_chests", "Chests on the map",
-         "The chests not yet opened show on the maps in the parts you have explored, as the game shows them once "
-         "every save point of a planet is activated. Nothing is saved: the planet's own completion still comes.",
+         "Unopened chests show on the maps in the parts you have explored. Nothing changes in your save.",
          false},
         {"fast_transporter", "Fast transporters",
-         "A transporter's warp plays at up to twice the speed. The music and the sounds keep their pace.", false},
+         "The transporter's warp plays at up to twice the speed.", false},
         {"check_updates", "Check for new versions",
-         "At each start the game asks GitHub for this project's releases (nothing is sent but the request) and, "
-         "when a newer one is out, says so and links to it from the menu's About window.",
+         "At each start, asks GitHub whether a newer release is out and says so in About.",
          true},
         {"full_bag_to_storage", "Full bag to storage",
-         "An item found when the bag has no room for it (no free space, or as many of that item as the bag "
-         "holds) goes to the transporter's item storage, instead of the overflow the game makes you sort out in "
-         "the item menu, or losing it when that is full too. Shops and the Factory still ask for room in the "
-         "bag.",
+         "An item found with the bag full goes to the transporter's storage.",
          false},
         {"stack_limit_99", "Item limit 99",
-         "Every item that stacks can be carried up to 99 in the bag. The game holds some to 20, 30 or 50, healing "
-         "items and boosts among them. Off again, nothing carried is lost; more just cannot be added.",
+         "Every stacking item can be carried up to 99 (the game holds some to 20, 30 or 50).",
          false},
         {"bigger_bag", "Seventh bag page",
-         "The bag gets a seventh page: 280 spaces instead of 240. The transporter's storage keeps its 320. A save "
-         "made with it still loads without it: the seventh page's items are kept, hidden, until it is on again. "
-         "Takes effect the next time the game starts.",
+         "The bag holds 280 items instead of 240. Needs a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"encounter_rate", "Encounter rate",
-         "How often random battles come, against the game's (1.0x); 0.0x turns them off. The story's battles stay.",
-         false, 0, 300, 100, kTimes, 10},
+         "How often random battles come (1.0x is the game's; 0.0x for none).",
+         false, 0, 500, 100, kTimes, 25},
+        {"challenge_chance", "Challenge chance",
+         "How often a random battle comes with a Challenge (1.0x is the game's; 0.0x for none).",
+         false, 0, 1000, 100, kTimes, 25},
+        {"challenges_any_level", "Challenges at any level",
+         "Challenges keep coming when the party's level is above the area's.",
+         false},
         {"battle_experience", "Experience from battles",
-         "The experience a won battle gives, against the game's (1.0x), up to the game's 9999 a battle.",
+         "Experience from won battles (1.0x is the game's).",
          false, 0, 500, 100, kTimes, 25},
         {"battle_money", "Money from battles",
-         "The money defeated enemies leave, against the game's (1.0x). Selling, chests and rewards stay as they are.",
+         "Money left by defeated enemies (1.0x is the game's).",
          false, 0, 500, 100, kTimes, 25},
         {"item_drops", "Item drops",
-         "How likely defeated enemies are to leave each of their items, against the game's (1.0x): most have a 2 "
-         "to 10% chance, which 10.0x makes 20 to 100%; 0.0x for none. A battle still gives three kinds of items "
-         "at most, as the game does.",
-         false, 0, 1000, 100, kTimes, 50},
+         "How likely enemies are to leave items (1.0x is the game's; 0.0x for none).",
+         false, 0, 1000, 100, kTimes, 25},
         {"weapon_growth", "Weapon growth",
-         "How fast weapons grow in won battles, against the game's (1.0x): each battle fills a weapon's gauge by "
-         "1 (15 to full), then raises one of its attributes by 1, which 3.0x makes 3.",
+         "How fast weapons grow in won battles (1.0x is the game's).",
          false, 100, 1000, 100, kTimes, 100},
         {"shop_prices", "Shop prices",
-         "What shops ask for their items, against the game's (1.0x). Below 1.0x nothing sells for more than it "
-         "costs, so buying and selling back makes no money.",
-         false, 10, 200, 100, kTimes, 10},
+         "What shops ask for their items (1.0x is the game's).",
+         false, 25, 500, 100, kTimes, 25},
         {"action_gauge", "Action gauge speed",
-         "How fast the party's action gauge fills again in battle, against the game's (1.0x).",
-         false, 25, 400, 100, kTimes, 25},
+         "How fast the action gauge refills in battle (1.0x is the game's).",
+         false, 25, 500, 100, kTimes, 25},
+        {"insects_never_escape", "Insects never escape",
+         "Every insect that comes to a trap is caught. For traps set while it is on.",
+         false},
         {"director_cut_balance", "Director's Cut balance",
-         "Battles with the Japanese Director's Cut's numbers: smaller enemy groups, more money, some enemies "
-         "weaker and the Area Masters stronger, bosses never knocked down. Needs your Japanese disc "
-         "(Install-Undub.bat). Takes effect the next time the game starts.",
+         "Battle numbers of the Japanese Director's Cut: smaller groups, more money, tougher Area Masters. Needs "
+         "your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"director_cut_enemies", "Director's Cut enemy behavior",
-         "The Japanese Director's Cut's enemy attacks and AI: enemies face you before they attack, some attack "
-         "from farther away. Needs your Japanese disc (Install-Undub.bat). Takes effect the next time the game "
-         "starts.",
+         "Enemy attacks and AI of the Japanese Director's Cut. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"director_cut_party_ai", "Director's Cut party AI",
-         "The Japanese Director's Cut's ally AI: an ally low on health sometimes falls back to the leader and "
-         "guards. Needs your Japanese disc (Install-Undub.bat). Takes effect the next time the game starts.",
+         "Ally AI of the Japanese Director's Cut. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"text_language", "Text",
-         "The game's text, menus and scenes, in one of the European release's languages, from your European disc "
-         "(SCES-54552): run Install-European.bat in the game's folder once and pick that disc's image. Without "
-         "it the text stays English. The voices stay as they are. Takes effect the next time the game starts.",
+         "The game's text in a European language. Needs your European disc and a restart.",
          false, 0, 4, 0, "", 1, true, true, "language",
          {"English", "Fran\xC3\xA7" "ais", "Deutsch", "Espa\xC3\xB1" "ol", "Italiano"}},
         {"japanese_voices", "Undub (Japanese voices)",
-         "The voices in scenes and the movies come from your Japanese Director's Cut disc instead of the English "
-         "ones; the text stays as it is. It needs that disc's files: run Install-Undub.bat in the game's folder "
-         "once and pick your Japanese disc image. Without them the voices stay English. A few lines have no "
-         "Japanese voice and play silent. Takes effect the next time the game starts.",
+         "Japanese voices in scenes and movies. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true, "language"},
         {"native_renderer", "Native renderer",
-         "Experimental, for development: the models and the post effects drawn by the PC's renderer instead of "
-         "through the emulation of the PS2's graphics chip, as that work lands; for now the models. Off, "
-         "everything goes through the emulation. Takes effect the next time the game starts.",
+         "Experimental, for development: part of the drawing done by the PC's renderer. Needs a restart.",
          false, 0, 0, 0, "", 1, true, true},
+        // The one description that lists its buttons: nothing in the game
+        // says them (the user, 2026-12-07).
         {"dev_tools", "Developer tools",
-         "The tools the developers left in the game, switched off for release. Main menu: R3 shows every item's "
-         "icon, R1 + R3 a list of them, and Cross gives one of the one picked. Help pages and info list: R1 + "
-         "Select unlocks every entry. Bestiary: Select fills it. Revelation Flow: R2 + Triangle gives one of each "
-         "item the picked cell asks for. Paused in a scene: Triangle + R1 + R2 ends it, also one the game would "
-         "not let you skip, which can leave the story out of order.",
+         "The developers' leftover tools. Can leave the story out of order.\n"
+         "Main menu: R3 shows every item (R1 + R3 as a list), Cross gives one.\n"
+         "Help and info pages: R1 + Select unlocks all.\n"
+         "Bestiary: Select fills it.\n"
+         "Revelation Flow: R2 + Triangle gives a cell's items.\n"
+         "Paused scene: Triangle + R1 + R2 skips it.",
          false},
     };
     // One switch for each pack found, on a page of their own in the menu (F1 > Settings > Textures).
@@ -1026,20 +1256,31 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
             flatPacks.insert("texture_pack_" + pack.key);
         dq8::ui::GameOption option{"texture_pack_" + pack.key, "Pack: " + pack.name,
                                    "The game's art is drawn from this pack's " + std::to_string(pack.regions) +
-                                       " pictures, where it has them: 2D art above 1x, a PCSX2 pack's 3D at any "
-                                       "scale. Packs are read by name, a later one over an earlier one, textures\\hd "
-                                       "first.",
+                                       (pack.regions == 1u ? " picture" : " pictures") +
+                                       ", where it has them: 2D art above 1\xC3\x97, a PCSX2 pack's 3D at any "
+                                       "scale. Where packs share a picture, the one lower in this list wins.",
                                    pack.enabled};
         option.page = "textures";
         host.gameOptions.push_back(std::move(option));
     }
     host.gameSections = {
         {"sixty_fps", "Camera and view"},
-        {"skip_opening", "Convenience"},
+        // The buttons in the game's text open it: they are no camera option.
+        {"controller_buttons", "Convenience"},
         {"encounter_rate", "Battles and rewards"},
         {"native_renderer", "Rendering"},
         {"dev_tools", "Developers"},
     };
+    // The numbers of Battles and rewards stop on their steps alone, dragged
+    // too: 0.25x for all, Weapon growth's whole steps aside. A value saved
+    // off them (0.3x, from the step of before) is taken as the nearest.
+    const std::unordered_set<std::string> stepped = {"encounter_rate", "challenge_chance", "battle_experience",
+                                                     "battle_money",   "item_drops",       "weapon_growth",
+                                                     "shop_prices",    "action_gauge"};
+    for (dq8::ui::GameOption &option : host.gameOptions)
+    {
+        option.wholeSteps = stepped.count(option.key) != 0u;
+    }
     // The game's own Settings screen shows them on pages of its own.
     for (const dq8::ui::GameOption &option : host.gameOptions)
     {
@@ -1057,7 +1298,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         // The scale as Display shows it: one picked while paused counts.
         const uint32_t scale = g_menu ? g_menu->shownResolutionScale() : backend.activeResolutionScale();
         if (flatPacks.count(key) != 0u && scale <= 1u)
-            return "Its 2D art shows above 1x: raise Display > Internal resolution for this.";
+            return "Its 2D art shows above 1\xC3\x97: raise Display > Internal resolution for this.";
+        if (key == "typeface_letters" && scale <= 1u)
+            return "It shows above 1\xC3\x97: raise Display > Internal resolution for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);
     };
     host.gameChoiceBlocked = &gameChoiceBlocked;
@@ -1120,15 +1363,27 @@ Setup::Setup(PS2Runtime &runtime)
         {
             std::fprintf(stderr, "[rg] could not read %s; using default settings\n", settingsPath.c_str());
         }
-        // A Steam Deck (Steam sets SteamDeck=1, natively and under Proton)
-        // starts in fullscreen: its Game Mode shows a window letterboxed.
-        if (settings.windowWidth < 320 && env("SteamDeck", "0") == "1")
+        // A Steam Deck starts in fullscreen (its Game Mode shows a window
+        // letterboxed, and a window of another shape turns the widescreen
+        // off), whatever an earlier run saved; RG_WINDOWED=1 keeps the
+        // saved window. Its first run also starts at the native scale: the
+        // 1280x800 screen shows nothing of a 2x one, and the APU is the
+        // limit in battle.
+        if (onSteamDeck())
         {
-            settings.fullscreen = true;
+            std::error_code none;
+            if (!std::filesystem::exists(settingsPath, none))
+            {
+                settings.resolutionScale = 1u;
+            }
+            if (env("RG_WINDOWED", "0") != "1")
+            {
+                settings.fullscreen = true;
+            }
         }
         // Steam keeps the Deck's Steam button: View + Menu is the only way to
         // the game's menu there, so it cannot be left off.
-        if (env("SteamDeck", "0") == "1")
+        if (onSteamDeck())
         {
             settings.backStartOpensMenu = true;
         }
@@ -1161,6 +1416,9 @@ Setup::Setup(PS2Runtime &runtime)
         // Aspect ratio Auto follows the Widescreen option.
         sdl->setGameWidescreenQuery([] { return rg::widescreen::wide() ? 1 : 0; });
         rg::texturePack::install(*sdl);
+        rg::typeface::installRenderer(*sdl);
+        rg::buttons::installRenderer();
+        rg::teamCommand::installRenderer();
         sdl->setSideImageLoader(&loadBorderImage);
         if (noWindow)
         {
@@ -1174,6 +1432,7 @@ Setup::Setup(PS2Runtime &runtime)
                                 initialWindowPlacement(settings)))
             {
                 runtime.setExternalPresenter(&pump, sdl.get());
+                ps2SetHostPresentHook(&presentHook, sdl.get());
                 if (!sdl->supportsPresentMode(settings.display.presentMode))
                 {
                     settings.display.presentMode = SDL_GPU_PRESENTMODE_VSYNC;
@@ -1233,6 +1492,21 @@ void Setup::install(PS2Runtime &runtime)
     {
         backend = std::make_unique<GSCpuBackend>();
     }
+#if defined(RG_HAS_SDLGPU)
+    // Step 7's structural check (docs/NATIVE-PIPELINE.md): under the native
+    // pipeline nothing is meant to reach the GS backend, so there is no GS
+    // around it (no worker thread or queue, census, timing, depth serving
+    // or flip pacing), and any call that still gets there names itself
+    // (gs_tripwire.h). The backend stays as the window and the native
+    // renderer's host.
+    if (dq8::gfx::native::enabled())
+    {
+        runtime.gs().setRasterBackend(tripOnGs(std::move(backend)));
+        std::printf("[rg] GS backend: none under the native pipeline (%s as window and native renderer only)\n",
+                    m_name);
+        return;
+    }
+#endif
     // In 3D scenes the software rasterizer was more than half of the game
     // thread's time; behind the queue it runs beside the game instead.
     if (env("RG_GS_WORKER", "1") != "0")

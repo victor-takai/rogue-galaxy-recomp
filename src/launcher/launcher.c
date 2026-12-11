@@ -12,11 +12,21 @@
 // file's do. The debug\ launchers keep the batch file and its terminal
 // (it was beside this one until the first release, 0.1.0).
 //
+// The installer builds this program before the game (install.ps1,
+// Build-Launcher), so a launcher that starts the folder's first program, as
+// QuiverLauncher's Play does, finds it even when an install stopped halfway:
+// while the game is not built, it offers to run Install.bat, which goes on
+// from where it stopped. Such a launcher updates by unpacking the new
+// release's zip over the folder, which leaves build\ and this program as
+// they were: while the folder's REVISION is not the one built, this offers
+// to run Install.bat, which builds the new version.
+//
 // Plain C linked statically: it starts from the repository's folder, away
 // from the DLLs the build puts beside the game.
 #include <windows.h>
 
 #include <stdio.h>
+#include <string.h>
 #include <wchar.h>
 
 static const wchar_t kTitle[] = L"Rogue Galaxy";
@@ -24,6 +34,7 @@ static const wchar_t kGame[] = L"build\\game\\src\\roguegalaxy.exe";
 static const wchar_t kDisc[] = L"disc\\SCUS_974.90";
 static const wchar_t kLog[] = L"build\\last-run.log";
 static const wchar_t kPreviousLog[] = L"build\\last-run.prev.log";
+static const wchar_t kInstalledRevision[] = L"build\\installed-revision";
 // The batch file's 15 lines, from at most the log's last 8 KB, each cut at
 // 150 characters: the [gfx] lines run to 300 and more, which would make a
 // message box as tall as the screen.
@@ -33,6 +44,23 @@ static void stop(const wchar_t *message)
 {
     // In front: the game's window has gone, and this program has none.
     MessageBoxW(NULL, message, kTitle, MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+}
+
+static BOOL CALLBACK closeWindow(HWND window, LPARAM unused)
+{
+    (void)unused;
+    PostMessageW(window, WM_CLOSE, 0, 0);
+    return TRUE;
+}
+
+// The timer's end: closes this thread's windows, the message box.
+static VOID CALLBACK closeBoxes(HWND window, UINT message, UINT_PTR timer, DWORD time)
+{
+    (void)window;
+    (void)message;
+    (void)time;
+    KillTimer(NULL, timer);
+    EnumThreadWindows(GetCurrentThreadId(), closeWindow, 0);
 }
 
 // The command line after this program's own name, skipped as the C runtime
@@ -64,6 +92,82 @@ static const wchar_t *arguments(void)
         ++line;
     }
     return line;
+}
+
+// The first line of a small text file, without its line break and the blanks
+// around it, in `text` (`size` bytes at most, the end included); false when
+// the file cannot be read.
+static BOOL readFirstLine(const wchar_t *path, char *text, DWORD size)
+{
+    DWORD read = 0;
+    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+    {
+        return FALSE;
+    }
+    const BOOL ok = ReadFile(file, text, size - 1, &read, NULL);
+    CloseHandle(file);
+    if (!ok)
+    {
+        return FALSE;
+    }
+    DWORD end = 0;
+    while (end < read && text[end] != '\r' && text[end] != '\n')
+    {
+        ++end;
+    }
+    while (end > 0 && (text[end - 1] == ' ' || text[end - 1] == '\t'))
+    {
+        --end;
+    }
+    DWORD begin = 0;
+    while (begin < end && (text[begin] == ' ' || text[begin] == '\t'))
+    {
+        ++begin;
+    }
+    memmove(text, text + begin, end - begin);
+    text[end - begin] = '\0';
+    return TRUE;
+}
+
+// Starts folder\Install.bat, with `options` after it, in a console window of
+// its own, and does not wait for it: the game's build writes this program's
+// file again, which Windows does not allow while it runs. cmd.exe by name: a
+// batch file opened through its file type opens in an editor on a PC set up
+// that way.
+static int runInstall(const wchar_t *folder, const wchar_t *options)
+{
+    static wchar_t shell[MAX_PATH];
+    static wchar_t command[32768 + MAX_PATH + 32];
+    const UINT length = GetSystemDirectoryW(shell, MAX_PATH - 16);
+    if (length == 0 || length >= MAX_PATH - 16)
+    {
+        stop(L"Could not find cmd.exe.");
+        return 1;
+    }
+    wcscat(shell, L"\\cmd.exe");
+    // cmd.exe drops the outer quotes and runs "folder\Install.bat" options.
+    if (swprintf(command, sizeof(command) / sizeof(command[0]), L"\"%ls\" /d /c \"\"%ls\\Install.bat\"%ls\"", shell,
+                 folder, options) < 0)
+    {
+        stop(L"This folder's path is too long to run Install.bat from.");
+        return 1;
+    }
+    STARTUPINFOW startup = {0};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION install = {0};
+    if (!CreateProcessW(shell, command, NULL, NULL, FALSE, CREATE_NEW_CONSOLE, NULL, folder, &startup, &install))
+    {
+        wchar_t message[128];
+        swprintf(message, sizeof(message) / sizeof(message[0]), L"Install.bat could not be started (error %lu).",
+                 (unsigned long)GetLastError());
+        stop(message);
+        return 1;
+    }
+    CloseHandle(install.hThread);
+    CloseHandle(install.hProcess);
+    return 0;
 }
 
 // The game ended with `code`: the end of its log, in a message box.
@@ -145,16 +249,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
     (void)commandLine;
     (void)show;
 
-    // A second start while the game is up (nothing shows for a moment after
-    // a double-click) would start a second game.
-    CreateMutexW(NULL, FALSE, L"Local\\RogueGalaxyRecompiledLauncher");
-    if (GetLastError() == ERROR_ALREADY_EXISTS)
-    {
-        MessageBoxW(NULL, L"Rogue Galaxy is already running.", kTitle,
-                    MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
-        return 0;
-    }
-
     // The repository's folder: this program's own.
     static wchar_t folder[32768];
     const DWORD length = GetModuleFileNameW(NULL, folder, sizeof(folder) / sizeof(folder[0]));
@@ -174,15 +268,99 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
         return 1;
     }
 
+    // A second start from this folder while its game is up (nothing shows
+    // for a moment after a double-click) would start a second game on the
+    // same log and memory card. A file of the folder's, held open with no
+    // sharing until this program ends (Windows then closes and deletes it,
+    // however it ends), tells: it is the same file however the folder's path
+    // is spelled (a subst drive, a short name, a link), and another folder's
+    // game (a second copy, a worktree's) is free to run beside this one. The
+    // game does not inherit it. Without build\ there is nothing to hold: the
+    // game is not built, and that is said below.
+    const HANDLE running = CreateFileW(L"build\\launcher.lock", GENERIC_WRITE, 0, NULL, OPEN_ALWAYS,
+                                       FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
+    if (running == INVALID_HANDLE_VALUE && GetLastError() == ERROR_SHARING_VIOLATION)
+    {
+        MessageBoxW(NULL, L"Rogue Galaxy is already running from this folder.", kTitle,
+                    MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+        return 0;
+    }
+
+    // Install.bat or Update.bat working in this folder: they hold
+    // build\install.lock as this program holds its own, and the game may be
+    // half built. The message closes itself: while this program runs, the
+    // build cannot write its file again.
+    const HANDLE installing =
+        CreateFileW(L"build\\install.lock", GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (installing != INVALID_HANDLE_VALUE)
+    {
+        CloseHandle(installing);
+    }
+    else if (GetLastError() == ERROR_SHARING_VIOLATION)
+    {
+        SetTimer(NULL, 0, 15000, closeBoxes);
+        MessageBoxW(NULL,
+                    L"An install or update is running in this folder, in a window of its own. "
+                    L"Start the game when it ends.",
+                    kTitle, MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+        return 0;
+    }
+
     if (GetFileAttributesW(kGame) == INVALID_FILE_ATTRIBUTES)
     {
-        stop(L"The game is not built yet: run Install.bat, or see docs\\BUILDING.md.");
-        return 1;
+        if (GetFileAttributesW(L"Install.bat") == INVALID_FILE_ATTRIBUTES)
+        {
+            stop(L"The game is not built yet: see docs\\BUILDING.md.");
+            return 1;
+        }
+        if (MessageBoxW(NULL,
+                        L"The game is not built in this folder yet, or its install stopped halfway.\n\n"
+                        L"Run Install.bat now? It goes on from where it stopped, in a window of its own.",
+                        kTitle, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES)
+        {
+            return 1;
+        }
+        return runInstall(folder, L"");
     }
     if (GetFileAttributesW(kDisc) == INVALID_FILE_ATTRIBUTES)
     {
         stop(L"No extracted disc in disc\\: run  python setup.py extract  first.");
         return 1;
+    }
+
+    // A release's files unpacked over this folder (QuiverLauncher's update,
+    // or a zip unpacked by hand): REVISION names the commit they are from,
+    // build\installed-revision the one the game was built from (install.ps1
+    // writes it when a build ends well), and the two differ until the folder
+    // is built again. The game built before still runs. A git checkout has
+    // no REVISION.
+    // Without Install.bat there is nothing to offer.
+    static char revision[128];
+    static char installed[128];
+    if (readFirstLine(L"REVISION", revision, sizeof(revision)) && revision[0] != '\0' &&
+        GetFileAttributesW(L"Install.bat") != INVALID_FILE_ATTRIBUTES)
+    {
+        if (!readFirstLine(kInstalledRevision, installed, sizeof(installed)))
+        {
+            installed[0] = '\0';
+        }
+        if (strcmp(revision, installed) != 0)
+        {
+            // Newer or older: the files are what the player put here.
+            static wchar_t question[640];
+            swprintf(question, sizeof(question) / sizeof(question[0]),
+                     L"The files in this folder are version %hs, but the game built here is %hs.\n\n"
+                     L"Build %hs now? Install.bat does it in a window of its own and then offers to "
+                     L"start the game.\n\nNo starts the game built before.",
+                     revision, installed[0] != '\0' ? installed : "an earlier one", revision);
+            if (MessageBoxW(NULL, question, kTitle, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES)
+            {
+                // No shortcut question (the folder was installed before);
+                // install.ps1 builds every file again (Update-Unpacked).
+                // -Updating only, which every release's install.ps1 takes.
+                return runInstall(folder, L" -Updating");
+            }
+        }
     }
 
     // RogueGalaxy.bat's variables (it says what they do): the [gfx] line a

@@ -69,7 +69,7 @@ const char *reasonName(EeWaitReason reason)
 // Read from this thread while the game's thread may be running: the
 // pointers are stable (map nodes), the fields plain, and a stall is when
 // nothing changes anyway. Only for the log.
-void dump(PS2Runtime &runtime, double stalledSeconds, uint64_t flips)
+void dump(PS2Runtime &runtime, double stalledSeconds, uint64_t flips, bool requested)
 {
     EeScheduler &scheduler = runtime.eeScheduler();
     if (stalledSeconds > 0.0)
@@ -79,8 +79,9 @@ void dump(PS2Runtime &runtime, double stalledSeconds, uint64_t flips)
     }
     else
     {
-        std::fprintf(stderr, "[stall] report on request (%llu flips so far, VIF1 %s), guest threads:\n",
-                     static_cast<unsigned long long>(flips), rg::vif1::busy() ? "busy" : "idle");
+        std::fprintf(stderr, "[stall] report%s (%llu flips so far, VIF1 %s), guest threads:\n",
+                     requested ? " on request" : "", static_cast<unsigned long long>(flips),
+                     rg::vif1::busy() ? "busy" : "idle");
     }
     // The game's main thread never ends on purpose; one that did looks like
     // a freeze with every other thread waiting (2026-10-19, a battle).
@@ -243,6 +244,7 @@ void run(PS2Runtime *runtime, double threshold)
     // a semaphore nobody signals (2026-10-19, a return to the title).
     uint32_t mainPc = 0u, mainSp = 0u;
     uint8_t mainStatus = 0u;
+    uint64_t lastMainFlips = 0u;
     Clock::time_point mainChange = Clock::now();
     while (!g_stop.load(std::memory_order_acquire))
     {
@@ -251,9 +253,18 @@ void run(PS2Runtime *runtime, double threshold)
         const Clock::time_point now = Clock::now();
         if (g_reportRequested.exchange(false, std::memory_order_acq_rel))
         {
-            dump(*runtime, 0.0, flips);
+            dump(*runtime, 0.0, flips, true);
             lastDump = now;
             continue;
+        }
+        // A flip by the main thread since the last sample: it ran.
+        const uint64_t mainFlips = rg::graphics::mainThreadFlips();
+        const bool mainFlipped = mainFlips != lastMainFlips;
+        lastMainFlips = mainFlips;
+        if (runtime->eeScheduler().hostPaused())
+        {
+            // A pause is not a wait: the time starts again after it.
+            mainChange = now;
         }
         if (const GuestThread *main = runtime->eeScheduler().thread(EeScheduler::kMainThreadId);
             main && flips != 0u && !runtime->eeScheduler().hostPaused())
@@ -287,21 +298,32 @@ void run(PS2Runtime *runtime, double threshold)
                     waitingItsTurn = counter - getRegU32(&ctx, 17) < getRegU32(&ctx, 16);
                 }
             }
-            if (pc != mainPc || sp != mainSp || status != mainStatus || main->status == EeThreadStatus::Running ||
-                waitingItsTurn)
+            // A main thread that flipped since the last sample is not stuck
+            // either: woken from that vsync wait, it is ready behind the
+            // movie's threads at its own priority until they yield. On the
+            // Steam Deck that was most of each frame, and 15 samples in a row
+            // found it ready there while it ran and flipped every frame
+            // (2026-12-06). One ready that never gets the EE does not flip,
+            // and is still reported.
+            if (pc != mainPc || sp != mainSp || status != mainStatus ||
+                status == static_cast<uint8_t>(EeThreadStatus::Running) || mainFlipped || waitingItsTurn)
             {
                 mainPc = pc;
                 mainSp = sp;
                 mainStatus = status;
                 mainChange = now;
             }
-            else if (std::chrono::duration<double>(now - mainChange).count() >= threshold &&
+            // Reported only while the game flips; a freeze of the flips
+            // too is the no-flip report's, below.
+            else if (flips != lastFlips && std::chrono::duration<double>(now - mainChange).count() >= threshold &&
                      (lastDump == Clock::time_point{} || std::chrono::duration<double>(now - lastDump).count() >= 60.0))
             {
                 std::fprintf(stderr, "[stall] the main thread has not moved for %.0f s (pc 0x%08X sp 0x%08X) while the game flips\n",
                              std::chrono::duration<double>(now - mainChange).count(), pc, sp);
-                dump(*runtime, 0.0, flips);
+                dump(*runtime, 0.0, flips, false);
                 lastDump = now;
+                lastFlips = flips;
+                lastChange = now;
                 continue;
             }
         }
@@ -320,7 +342,7 @@ void run(PS2Runtime *runtime, double threshold)
         }
         if (lastDump == Clock::time_point{} || std::chrono::duration<double>(now - lastDump).count() >= 60.0)
         {
-            dump(*runtime, stalled, flips);
+            dump(*runtime, stalled, flips, false);
             lastDump = now;
         }
     }

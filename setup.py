@@ -52,7 +52,10 @@ import zlib
 from datetime import date
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+# Not resolve(): Install.bat may run this through a short name for a long
+# folder (a junction, tools/install/short-name.ps1), which resolve() would
+# turn back into the long path the build tools cannot use.
+ROOT = Path(os.path.abspath(__file__)).parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 from disc.iso9660 import SECTOR, Entry, IsoImage  # noqa: E402
@@ -586,11 +589,11 @@ def cmd_recompile(args: argparse.Namespace) -> int:
     spec = load_toml(config_dir(args.version) / "funcmap.toml")
     logs = ROOT / "build" / "logs"
     logs.mkdir(parents=True, exist_ok=True)
-    generated = (ROOT / "build" / "generated").resolve()
+    generated = Path(os.path.abspath(ROOT / "build" / "generated"))
     failed = 0
     for image, ispec in spec["image"].items():
         cfg_path = config_dir(args.version) / "recomp" / f"{image}.toml"
-        out = (ROOT / load_toml(cfg_path)["general"]["output"]).resolve()
+        out = Path(os.path.abspath(ROOT / load_toml(cfg_path)["general"]["output"]))
         if generated not in out.parents:
             sys.exit(f"{cfg_path.name}: output {out} is not under {generated}; refusing to clear it")
         # ps2_recomp writes into a staging folder; only files whose bytes
@@ -817,7 +820,14 @@ def sync_tree(src: Path, dst: Path) -> tuple[int, int]:
 
 TOOLS_BUILD = ROOT / "build" / "tools"
 GAME_BUILD = ROOT / "build" / "game"
-COMPILERS = ["-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"]
+COMPILERS = [f"-DCMAKE_C_COMPILER={os.environ.get('CC') or 'clang'}",
+             f"-DCMAKE_CXX_COMPILER={os.environ.get('CXX') or 'clang++'}"]
+GAME_EXE = "roguegalaxy.exe" if os.name == "nt" else "roguegalaxy"
+# On Windows FindPython3 looks in the registry before PATH; the game's build
+# needs Python (make_resources.py, src/CMakeLists.txt), and the one on PATH
+# is the one Install.bat gives the build, not another version installed in
+# Windows. Nothing is pinned, so a Python removed later is looked for again.
+GAME_PYTHON = ["-DPython3_FIND_REGISTRY=LAST"] if os.name == "nt" else []
 
 
 def run_step(what: str, command: list[str]) -> None:
@@ -885,14 +895,16 @@ def cmd_build(args: argparse.Namespace) -> int:
     reset_future_times()
     if not configured(GAME_BUILD):
         run_step("configure build/game", [
-            "cmake", "-S", str(ROOT), "-B", str(GAME_BUILD), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", *COMPILERS])
+            "cmake", "-S", str(ROOT), "-B", str(GAME_BUILD), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", *COMPILERS,
+            *GAME_PYTHON])
     run_step("build the game", ["cmake", "--build", str(GAME_BUILD)])
-    print(f"built {GAME_BUILD / 'src' / 'roguegalaxy.exe'}; start it with \"Rogue Galaxy.exe\"")
+    launcher = "Rogue Galaxy.exe" if os.name == "nt" else "rogue-galaxy.sh"
+    print(f"built {GAME_BUILD / 'src' / GAME_EXE}; start it with \"{launcher}\"")
     return 0
 
 
 def cmd_portable(args: argparse.Namespace) -> int:
-    """The built game in a folder of its own, to copy to another machine (a Steam Deck, through Proton)."""
+    """The built Windows game in a folder of its own, to copy to another machine."""
     out = Path(args.out).resolve()
     game_dir = GAME_BUILD / "src"
     launcher = ROOT / "Rogue Galaxy.exe"
@@ -909,14 +921,15 @@ def cmd_portable(args: argparse.Namespace) -> int:
         shutil.copy2(dll, out / "build" / "game" / "src")
     # The memory cards only when asked: the copy's saves then go their own way.
     skip = () if args.saves else ("mc0", "mc1")
-    print(f"== copying disc/ (about 6.3 GiB){' with the memory cards' if args.saves else ''}", flush=True)
+    print(f"== copying disc/ (about 6.2 GiB, more with the undub or the European texts)"
+          f"{' with the memory cards' if args.saves else ''}", flush=True)
     shutil.copytree(disc, out / "disc", ignore=lambda folder, names: [n for n in names
                                                                        if Path(folder) == disc and n in skip])
     if (ROOT / "borders").is_dir():
         shutil.copytree(ROOT / "borders", out / "borders")
     print(f"done: {out}\n"
-          "On a Steam Deck: copy the folder over, add \"Rogue Galaxy.exe\" to Steam as a non-Steam game, and in its "
-          "Properties > Compatibility force a Proton version. It starts in fullscreen there.")
+          "Texture packs are not copied: copy textures\\packs (and textures\\hd) into its textures\\ by hand.\n"
+          "On a Steam Deck, build the game there instead (install.sh, docs/BUILDING.md).")
     return 0
 
 
@@ -1002,7 +1015,7 @@ def cmd_install(args: argparse.Namespace) -> int:
         print("== verify the dump", flush=True)
         if cmd_verify(argparse.Namespace(version=args.version, iso=args.iso, full=False)):
             sys.exit("the dump is not the one this project supports (docs/DISC.md)")
-        print("== extract it into disc/ (about 6.3 GiB)", flush=True)
+        print("== extract it into disc/ (about 6.2 GiB)", flush=True)
         # Over whatever an interrupted or failed extraction left (the
         # manifest is written last, when nothing was wrong); files that are
         # not the disc's, the memory cards, stay as they are.
@@ -1079,7 +1092,7 @@ def main() -> int:
     p.add_argument("--iso", help="your dump of the game (not needed once disc/ is extracted)")
     p.set_defaults(func=cmd_install)
 
-    p = sub.add_parser("portable", help="copy the built game to a folder of its own (for a Steam Deck, through Proton)")
+    p = sub.add_parser("portable", help="copy the built Windows game to a folder of its own, to take to another machine")
     p.add_argument("--out", required=True, help="a new or empty folder")
     p.add_argument("--saves", action="store_true", help="also copy the memory cards (disc/mc0, disc/mc1)")
     p.set_defaults(func=cmd_portable)

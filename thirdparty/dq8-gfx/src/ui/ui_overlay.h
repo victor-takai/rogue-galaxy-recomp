@@ -8,6 +8,9 @@
 #include "ui/ui_multiplier.h"
 #include "ui/ui_settings.h"
 
+#include <SDL3/SDL_scancode.h>
+
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -65,7 +68,27 @@ struct GameOption {
     // A number shown as one button a value, minimum first, instead of a
     // slider: the names of the values (Rogue Galaxy: added).
     std::vector<std::string> choices;
+    // A number whose values are minimum plus whole steps: dragged, its
+    // slider stops on them alone, and a value off them (read from the file,
+    // kept from an older step) is taken as the nearest (Rogue Galaxy: added).
+    bool wholeSteps = false;
     bool number() const { return maximum > minimum; }
+    // `value` as the option takes it: within its range, and on a step when
+    // wholeSteps (Rogue Galaxy: added). The nearest step, the lower on a
+    // tie; and a value above 0 never becomes 0, which turns an option off
+    // (0.1x goes to 0.25x).
+    int fit(int value) const {
+        value = std::clamp(value, minimum, maximum);
+        if (wholeSteps && step > 1) {
+            int fitted = minimum + (value - minimum + (step - 1) / 2) / step * step;
+            if (fitted > maximum)
+                fitted -= step;
+            if (fitted == 0 && value > 0 && step <= maximum)
+                fitted = step;
+            value = fitted;
+        }
+        return value;
+    }
 };
 
 struct HostServices {
@@ -80,8 +103,9 @@ struct HostServices {
     // Frames the game has finished drawing, for the counter; presents are
     // counted instead when it is empty.
     std::function<uint64_t()> completedRenders;
-    // The guest's vsync clock, which DQ8_UI_SCRIPT is timed against, as
-    // DQ8_PAD_SCRIPT is; presents are counted instead when it is empty.
+    // The guest's vsync clock, which RG_UI_SCRIPT is timed against, as the
+    // runtime's DQ8_PAD_SCRIPT is; presents are counted instead when it is
+    // empty.
     std::function<uint64_t()> guestFrame;
     // The game's own switches, and what turns one on or off (Rogue Galaxy:
     // added).
@@ -107,6 +131,15 @@ struct HostServices {
     // only way to the menu there, so it cannot be turned off, and the menu
     // names the Deck's buttons (Rogue Galaxy: added).
     bool steamDeck = false;
+    // The game's own keys and what each does (Rogue Galaxy: added): never
+    // bound in Controls, named in the binding prompt, and, `listed`, shown in
+    // the Shortcuts window after F4 (the diagnostics keys are not).
+    struct Shortcut {
+        SDL_Scancode key = SDL_SCANCODE_UNKNOWN;
+        std::string what;
+        bool listed = true;
+    };
+    std::vector<Shortcut> gameShortcuts;
 };
 
 // Game: Rogue Galaxy's own switches (added).
@@ -200,7 +233,7 @@ private:
         bool done = false;
     };
 
-    // DQ8_UI_SCRIPT (ui_script.cpp): menu actions on the guest frame clock,
+    // RG_UI_SCRIPT (ui_script.cpp): menu actions on the guest frame clock,
     // for tests and screenshots of the menu over the running game.
     void loadScript();
     void runScript();
@@ -254,6 +287,7 @@ private:
     void drawSpeedBadge();
     void drawPauseBanner();
     void drawToasts();
+    void drawIconSheet();
     void updateCursor();
     void sampleFrameRate();
     void collectSavedScreenshots();
@@ -310,6 +344,8 @@ private:
     bool m_aboutOpen = false;
     bool m_shortcutsOpen = false;
     bool m_statsOpen = false;
+    // RG_UI_SCRIPT's "icons": every icon on screen, for a screenshot.
+    bool m_iconSheet = false;
     std::string m_showMenu;
     bool m_windowFocused = true;
     bool m_userPaused = false;

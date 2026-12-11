@@ -1,0 +1,592 @@
+diff --git a/ps2xRuntime/include/ps2_runtime.h b/ps2xRuntime/include/ps2_runtime.h
+index b1f9376..e697f65 100644
+--- a/ps2xRuntime/include/ps2_runtime.h
++++ b/ps2xRuntime/include/ps2_runtime.h
+@@ -466,6 +466,10 @@ public:
+     uint32_t reserveAsyncCallbackStack(uint32_t size, uint32_t alignment = 16u);
+     // Where the next invocation stack would be carved down from.
+     uint32_t asyncCallbackStackTop() const;
++    // The lowest address the invocation stacks may take (after loadELF, which
++    // sets the default): a game whose heap ends higher than the default floor
++    // keeps the stacks out of it (Rogue Galaxy: added).
++    void setAsyncCallbackStackFloor(uint32_t floor);
+ 
+     void drainCompletedDmacHandlers(uint8_t *rdram);
+ 
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index f9f6c07..1ed4d4e 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -104,6 +104,10 @@ struct GuestInvocation
+     uint64_t tag = 0;
+     R5900Context context{};
+     std::function<void(const R5900Context &, R5900Context &)> onComplete;
++    // The pool stack the scheduler gave it, given back when it returns or its
++    // thread goes dormant; 0 when its sp came with it, or when it shares the
++    // stack of the sequence member pushed before it (invokeCurrentSequence).
++    uint32_t stackTop = 0;
+ };
+ 
+ struct GuestThread
+@@ -132,6 +136,10 @@ struct GuestThread
+     // call and must be resumed, not re-entered from the saved pc.
+     std::unique_ptr<EeFiber> fiber;
+     bool inGuestCall = false;
++    // Stacks of invocations dropped while that fiber was suspended part way
++    // through a call (TerminateThread): given back when it finishes the call
++    // or the record goes (Rogue Galaxy: added).
++    std::vector<uint32_t> heldInvocationStacks;
+     // EeScheduler::guestUnwindSerial() when this thread last started a guest
+     // unwind (Rogue Galaxy: added; see noteGuestUnwind).
+     uint64_t lastUnwindSerial = 0;
+@@ -389,8 +397,10 @@ public:
+     [[noreturn]] void invokeCurrent(GuestInvocation invocation);
+     [[noreturn]] void invokeCurrentSequence(std::vector<GuestInvocation> invocations);
+     [[nodiscard]] bool hasInvocation(GuestInvocationKind kind, uint64_t tag) const;
+-    [[nodiscard]] uint32_t invocationStackTop();
+-    void releaseInvocationStacks(int threadId);
++    [[nodiscard]] uint32_t takeInvocationStack();
++    void releaseInvocationStack(uint32_t top);
++    void releaseInvocationStacks(GuestThread &thread);
++    void releaseHeldInvocationStacks(GuestThread &thread);
+ 
+     int addIrqHandler(bool dmac,
+                       uint32_t cause,
+@@ -611,9 +621,8 @@ private:
+     uint32_t m_gsVSyncCallback = 0;
+     uint32_t m_gsVSyncCallbackGp = 0;
+     uint32_t m_gsVSyncCallbackSp = 0;
+-    std::unordered_map<uint64_t, uint32_t> m_invocationStackTops;
+-    // Freed by releaseInvocationStacks() when a thread record goes away; the
+-    // underlying pool only bumps down and cannot hand memory back itself.
++    // Stacks of invocations that ended; the underlying pool only bumps down
++    // and cannot hand memory back itself.
+     std::vector<uint32_t> m_freeInvocationStacks;
+     std::atomic<uint64_t> m_nextDeadlineCycle{0};
+ 
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 08a65fd..1665794 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -211,13 +211,13 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+     m_rdram = rdram;
+     m_readyQueues = {};
+     m_readyMask = {};
+-    // Thread ids restart here, so keyed stacks would otherwise be stranded:
+-    // the pool below cannot reclaim them either.
+-    for (const auto &[key, top] : m_invocationStackTops)
++    // The pool below cannot reclaim stacks, so those of invocations still on
++    // a thread go back to the free list.
++    for (auto &[id, thread] : m_threads)
+     {
+-        m_freeInvocationStacks.push_back(top);
++        releaseInvocationStacks(thread);
++        releaseHeldInvocationStacks(thread);
+     }
+-    m_invocationStackTops.clear();
+     m_threads.clear();
+     m_exitedThread = {};
+     m_threadIndex.fill(nullptr);
+@@ -338,7 +338,8 @@ void EeScheduler::run()
+                 renewTimeSlice();
+                 if (getRegU32(&invocation.context, 29) == 0u)
+                 {
+-                    SET_GPR_U32(&invocation.context, 29, invocationStackTop());
++                    invocation.stackTop = takeInvocationStack();
++                    SET_GPR_U32(&invocation.context, 29, invocation.stackTop);
+                 }
+                 owner->invocations.push_back(std::move(invocation));
+             }
+@@ -415,6 +416,10 @@ void EeScheduler::run()
+             {
+                 GuestInvocation completed = std::move(running->invocations.back());
+                 running->invocations.pop_back();
++                // Before the completion, which reads only registers, may push
++                // the next invocation, and may not return (an exit handler's
++                // exits the thread).
++                releaseInvocationStack(completed.stackTop);
+                 if (completed.onComplete)
+                 {
+                     try
+@@ -461,7 +466,8 @@ void EeScheduler::run()
+             m_pendingInvocations.pop_front();
+             if (getRegU32(&invocation.context, 29) == 0u)
+             {
+-                SET_GPR_U32(&invocation.context, 29, invocationStackTop());
++                invocation.stackTop = takeInvocationStack();
++                SET_GPR_U32(&invocation.context, 29, invocation.stackTop);
+             }
+             running->invocations.push_back(std::move(invocation));
+             continue;
+@@ -868,7 +874,7 @@ int EeScheduler::deleteThread(int id, uint32_t &ownedStack)
+     {
+         ownedStack = it->second.stack;
+     }
+-    releaseInvocationStacks(id);
++    releaseHeldInvocationStacks(it->second);
+     m_threadIndex[id] = nullptr;
+     m_threads.erase(it);
+     forgetLastRun(id);
+@@ -928,7 +934,6 @@ int EeScheduler::startThread(int id, uint32_t arg, const R5900Context &caller, b
+     m_currentThreadId = 0;
+     if (deleteThreadRecord && id != kMainThreadId)
+     {
+-        releaseInvocationStacks(id);
+         if (static_cast<uint32_t>(id) <= kLastThreadId)
+             m_threadIndex[id] = nullptr;
+         // This usually runs on the record's own fiber, so the record has to
+@@ -1555,7 +1560,8 @@ void EeScheduler::queueInvocation(GuestInvocation invocation)
+     assert(owner != nullptr);
+     if (getRegU32(&invocation.context, 29) == 0u)
+     {
+-        SET_GPR_U32(&invocation.context, 29, invocationStackTop());
++        invocation.stackTop = takeInvocationStack();
++        SET_GPR_U32(&invocation.context, 29, invocation.stackTop);
+     }
+     invocation.sequence = ++m_invocationSequence;
+     owner->invocations.push_back(std::move(invocation));
+@@ -1570,11 +1576,20 @@ void EeScheduler::queueInvocation(GuestInvocation invocation)
+     GuestThread *owner = currentThread();
+     assert(owner != nullptr);
+     assert(!invocations.empty());
++    // They run one after another, the last pushed first, so those without a
++    // stack of their own share one; the first pushed runs last and gives it
++    // back.
++    uint32_t shared = 0u;
+     for (auto it = invocations.rbegin(); it != invocations.rend(); ++it)
+     {
+         if (getRegU32(&it->context, 29) == 0u)
+         {
+-            SET_GPR_U32(&it->context, 29, invocationStackTop());
++            if (shared == 0u)
++            {
++                shared = takeInvocationStack();
++                it->stackTop = shared;
++            }
++            SET_GPR_U32(&it->context, 29, shared);
+         }
+         it->sequence = ++m_invocationSequence;
+         owner->invocations.push_back(std::move(*it));
+@@ -1598,22 +1613,20 @@ bool EeScheduler::hasInvocation(GuestInvocationKind kind, uint64_t tag) const
+                        });
+ }
+ 
+-uint32_t EeScheduler::invocationStackTop()
++// A stack belongs to one invocation, from its push to its return (or to its
++// thread going dormant): the stacks in use are the invocations in flight.
++// They were kept per (thread, depth) until the thread was deleted, so every
++// long-lived thread that ever took a callback held one per depth it reached,
++// and the threads a game starts and deletes added theirs on top: Rogue
++// Galaxy's pool passed its 20 stacks after a few returns to the title and
++// went down into the game heap (Rogue Galaxy: changed).
++uint32_t EeScheduler::takeInvocationStack()
+ {
+     assertExecutor();
+-    const GuestThread *owner = currentThread();
+-    if (!owner)
++    if (!currentThread())
+     {
+         throw std::logic_error("EE invocation stack requested without a current guest context");
+     }
+-    const size_t depth = owner ? owner->invocations.size() : 0u;
+-    const uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(owner->id)) << 32u) |
+-                         static_cast<uint32_t>(depth);
+-    const auto existing = m_invocationStackTops.find(key);
+-    if (existing != m_invocationStackTops.end())
+-    {
+-        return existing->second;
+-    }
+     constexpr uint32_t kInvocationStackSize = 0x4000u;
+     uint32_t top = 0u;
+     if (!m_freeInvocationStacks.empty())
+@@ -1627,30 +1640,69 @@ uint32_t EeScheduler::invocationStackTop()
+     }
+     if (top == 0u)
+     {
++        // What holds them, for the log (Rogue Galaxy: added).
++        for (const auto &[id, thread] : m_threads)
++        {
++            if (thread.invocations.empty() && thread.heldInvocationStacks.empty())
++            {
++                continue;
++            }
++            std::fprintf(stderr, "[ee] invocation stacks exhausted: thread %d holds", id);
++            for (const GuestInvocation &invocation : thread.invocations)
++            {
++                if (invocation.stackTop != 0u)
++                {
++                    std::fprintf(stderr, " 0x%08X (kind %d)", invocation.stackTop,
++                                 static_cast<int>(invocation.kind));
++                }
++            }
++            std::fprintf(stderr, " and %zu held, in %zu invocation(s)\n", thread.heldInvocationStacks.size(),
++                         thread.invocations.size());
++        }
++        std::fflush(stderr);
+         throw std::runtime_error("EE invocation stack space exhausted");
+     }
+-    m_invocationStackTops.emplace(key, top);
+     return top;
+ }
+ 
+-// Stacks are keyed per (thread, depth) and the pool only bumps down, so without
+-// this every thread that ever took an invocation holds 16 KiB forever -- DQ8
+-// starts one thread per movie and drained all 16 slots on the second one.
+-void EeScheduler::releaseInvocationStacks(int threadId)
++void EeScheduler::releaseInvocationStack(uint32_t top)
+ {
+-    const uint64_t prefix = static_cast<uint64_t>(static_cast<uint32_t>(threadId)) << 32u;
+-    for (auto it = m_invocationStackTops.begin(); it != m_invocationStackTops.end();)
++    assertExecutor();
++    if (top != 0u)
+     {
+-        if ((it->first & 0xFFFFFFFF00000000ull) == prefix)
++        m_freeInvocationStacks.push_back(top);
++    }
++}
++
++// The stacks of the thread's invocations, about to be dropped, go back. When
++// another thread stops this one (TerminateThread), its fiber stays suspended
++// part way through a guest call and StartThread resumes it, frames and all:
++// those stacks stay held until the fiber finishes that call or the record
++// goes (releaseHeldInvocationStacks).
++void EeScheduler::releaseInvocationStacks(GuestThread &thread)
++{
++    const bool fiberSuspended = thread.inGuestCall && thread.id != m_currentThreadId;
++    for (GuestInvocation &invocation : thread.invocations)
++    {
++        if (fiberSuspended && invocation.stackTop != 0u)
+         {
+-            m_freeInvocationStacks.push_back(it->second);
+-            it = m_invocationStackTops.erase(it);
++            thread.heldInvocationStacks.push_back(invocation.stackTop);
+         }
+         else
+         {
+-            ++it;
++            releaseInvocationStack(invocation.stackTop);
+         }
++        invocation.stackTop = 0u;
++    }
++}
++
++void EeScheduler::releaseHeldInvocationStacks(GuestThread &thread)
++{
++    for (const uint32_t top : thread.heldInvocationStacks)
++    {
++        releaseInvocationStack(top);
+     }
++    thread.heldInvocationStacks.clear();
+ }
+ 
+ int EeScheduler::addIrqHandler(bool dmac,
+@@ -2274,6 +2326,7 @@ void EeScheduler::enterGuest(GuestThread &thread)
+     if (m_dispatchedThreadId == 0)
+     {
+         thread.inGuestCall = false;
++        releaseHeldInvocationStacks(thread);
+     }
+     // `thread` may have deleted itself; now that its fiber is suspended, the
+     // record can go.
+@@ -2301,6 +2354,7 @@ void EeScheduler::makeDormant(GuestThread &item)
+     item.resumeCompletion = {};
+     item.suspendCount = 0;
+     item.wakeupCount = 0;
++    releaseInvocationStacks(item);
+     item.invocations.clear();
+ }
+ 
+diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+index b0bab7a..1c50c72 100644
+--- a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+@@ -1790,7 +1790,6 @@ namespace ps2_stubs
+                                      PS2Runtime *runtime,
+                                      const MpegStreamCallbackEvent &event,
+                                      const MpegRegisteredCallback &callback,
+-                                     uint32_t stackTop,
+                                      GuestInvocation &invocation)
+         {
+             if (!rdram || !callerCtx || !runtime || callback.func == 0u || !runtime->hasFunction(callback.func))
+@@ -1814,7 +1813,9 @@ namespace ps2_stubs
+             SET_GPR_U32(&callbackCtx, 5, cbDataAddr);
+             SET_GPR_U32(&callbackCtx, 6, callback.data);
+             SET_GPR_U32(&callbackCtx, 7, 0u);
+-            SET_GPR_U32(&callbackCtx, 29, stackTop);
++            // The scheduler gives it a stack (invokeCurrentSequence, or the
++            // queue's push).
++            SET_GPR_U32(&callbackCtx, 29, 0u);
+             SET_GPR_U32(&callbackCtx, 31, 0u);
+             callbackCtx.pc = callback.func;
+ 
+@@ -1840,19 +1841,19 @@ namespace ps2_stubs
+                 return;
+             }
+ 
+-            // One after another, so they can share one stack. A caller outside
+-            // guest code (a test) gets them queued instead.
++            // One after another, so invokeCurrentSequence gives them one
++            // stack to share. A caller outside guest code (a test) gets them
++            // queued instead.
+             EeScheduler &scheduler = runtime->eeScheduler();
+             const GuestThread *thread = scheduler.currentThread();
+             const bool inGuest = thread && thread->inGuestCall;
+-            const uint32_t stackTop = inGuest ? scheduler.invocationStackTop() : 0u;
+             std::vector<GuestInvocation> invocations;
+             for (const MpegStreamCallbackEvent &event : events)
+             {
+                 for (const MpegRegisteredCallback &callback : event.callbacks)
+                 {
+                     GuestInvocation invocation{};
+-                    if (makeGuestStreamCallback(rdram, ctx, runtime, event, callback, stackTop, invocation))
++                    if (makeGuestStreamCallback(rdram, ctx, runtime, event, callback, invocation))
+                     {
+                         invocations.push_back(std::move(invocation));
+                     }
+diff --git a/ps2xRuntime/src/lib/Kernel/Syscalls/RPC.cpp b/ps2xRuntime/src/lib/Kernel/Syscalls/RPC.cpp
+index 4142516..6ada6ab 100644
+--- a/ps2xRuntime/src/lib/Kernel/Syscalls/RPC.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Syscalls/RPC.cpp
+@@ -676,7 +676,7 @@ namespace ps2_syscalls
+             callback.context = parent;
+             callback.context.pc = callbackFunction;
+             SET_GPR_U32(&callback.context, 4, endParameter);
+-            SET_GPR_U32(&callback.context, 29, runtime->eeScheduler().invocationStackTop());
++            SET_GPR_U32(&callback.context, 29, 0u);
+             SET_GPR_U32(&callback.context, 31, 0u);
+             callback.onComplete = [completeClient](const R5900Context &, R5900Context &base)
+             {
+@@ -695,7 +695,7 @@ namespace ps2_syscalls
+             SET_GPR_U32(&invocation.context, 5, guestA1);
+             SET_GPR_U32(&invocation.context, 6, guestA2);
+             SET_GPR_U32(&invocation.context, 7, guestA3);
+-            SET_GPR_U32(&invocation.context, 29, runtime->eeScheduler().invocationStackTop());
++            SET_GPR_U32(&invocation.context, 29, 0u);
+             SET_GPR_U32(&invocation.context, 31, 0u);
+             invocation.onComplete = [finishCall](const R5900Context &completed, R5900Context &parent)
+             {
+diff --git a/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp b/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
+index 6c0f7aa..32580a2 100644
+--- a/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
+@@ -433,7 +433,7 @@ namespace ps2_syscalls
+         invocation.tag = syscallNumber;
+         invocation.context = *ctx;
+         invocation.context.pc = handler;
+-        SET_GPR_U32(&invocation.context, 29, scheduler.invocationStackTop());
++        SET_GPR_U32(&invocation.context, 29, 0u);
+         SET_GPR_U32(&invocation.context, 31, 0u);
+         invocation.onComplete = [](const R5900Context &completed, R5900Context &parent)
+         {
+diff --git a/ps2xRuntime/src/lib/Kernel/Syscalls/Thread.cpp b/ps2xRuntime/src/lib/Kernel/Syscalls/Thread.cpp
+index 5110ee2..cdbc23a 100644
+--- a/ps2xRuntime/src/lib/Kernel/Syscalls/Thread.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Syscalls/Thread.cpp
+@@ -87,7 +87,7 @@ namespace ps2_syscalls
+                 invocation.context = *ctx;
+                 invocation.context.pc = handler.function;
+                 SET_GPR_U32(&invocation.context, 4, handler.argument);
+-                SET_GPR_U32(&invocation.context, 29, ee.invocationStackTop());
++                SET_GPR_U32(&invocation.context, 29, 0u);
+                 SET_GPR_U32(&invocation.context, 31, 0u);
+                 invocations.push_back(std::move(invocation));
+             }
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+index f39cc0d..f0e7c6b 100644
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -2240,6 +2240,12 @@ uint32_t PS2Runtime::reserveAsyncCallbackStack(uint32_t size, uint32_t alignment
+     return top - 0x10u;
+ }
+ 
++void PS2Runtime::setAsyncCallbackStackFloor(uint32_t floor)
++{
++    std::lock_guard<std::mutex> lock(m_asyncCallbackStackMutex);
++    m_asyncCallbackStackFloor = std::min(floor, PS2_RAM_SIZE);
++}
++
+ uint32_t PS2Runtime::asyncCallbackStackTop() const
+ {
+     std::lock_guard<std::mutex> lock(m_asyncCallbackStackMutex);
+diff --git a/ps2xTest/src/ps2_runtime_kernel_tests.cpp b/ps2xTest/src/ps2_runtime_kernel_tests.cpp
+index b8e1420..8fe425e 100644
+--- a/ps2xTest/src/ps2_runtime_kernel_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_kernel_tests.cpp
+@@ -763,6 +763,105 @@ namespace
+         runtime->requestStop();
+     }
+ 
++    // Invocation stacks: two threads, one after the other, each run a
++    // callback through invokeCurrent; the first thread exits without being
++    // deleted.
++    constexpr uint32_t K_STACK_MAIN = 0x300900u;
++    constexpr uint32_t K_STACK_A = 0x300910u;
++    constexpr uint32_t K_STACK_A_DONE = 0x300914u;
++    constexpr uint32_t K_STACK_B = 0x300920u;
++    constexpr uint32_t K_STACK_B_DONE = 0x300924u;
++    constexpr uint32_t K_STACK_CALLBACK = 0x300930u;
++    std::vector<uint32_t> gStackCallbackSps;
++
++    void stackMain(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        ExitThread(rdram, ctx, runtime);
++    }
++
++    void stackCallback(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        gStackCallbackSps.push_back(::getRegU32(ctx, 29));
++        ctx->pc = 0u;
++    }
++
++    void stackInvoke(R5900Context *ctx, PS2Runtime *runtime, uint32_t next, uint32_t callback = K_STACK_CALLBACK)
++    {
++        ctx->pc = next;
++        GuestInvocation invocation{};
++        invocation.kind = GuestInvocationKind::HleCall;
++        invocation.context = *ctx;
++        invocation.context.pc = callback;
++        SET_GPR_U32(&invocation.context, 29, 0u);
++        SET_GPR_U32(&invocation.context, 31, 0u);
++        runtime->eeScheduler().invokeCurrent(std::move(invocation));
++    }
++
++    void stackThreadA(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        stackInvoke(ctx, runtime, K_STACK_A_DONE);
++    }
++
++    void stackThreadADone(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        ExitThread(rdram, ctx, runtime);
++    }
++
++    void stackThreadB(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        stackInvoke(ctx, runtime, K_STACK_B_DONE);
++    }
++
++    void stackThreadBDone(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
++
++    // Thread A blocks inside its callback (WaitSema suspends its fiber part
++    // way through the call); thread B terminates it, runs a callback,
++    // deletes it and runs another.
++    constexpr uint32_t K_HOLD_A = 0x300940u;
++    constexpr uint32_t K_HOLD_A_DONE = 0x300944u;
++    constexpr uint32_t K_HOLD_BLOCK = 0x300948u;
++    constexpr uint32_t K_HOLD_B = 0x300950u;
++    constexpr uint32_t K_HOLD_B_DELETE = 0x300954u;
++    constexpr uint32_t K_HOLD_B_DONE = 0x300958u;
++    int gHoldThreadA = 0;
++    int gHoldSemaphore = 0;
++
++    void holdThreadA(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        stackInvoke(ctx, runtime, K_HOLD_A_DONE, K_HOLD_BLOCK);
++    }
++
++    void holdBlock(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        gStackCallbackSps.push_back(::getRegU32(ctx, 29));
++        ctx->pc = 0u;
++        SET_GPR_U32(ctx, 4, static_cast<uint32_t>(gHoldSemaphore));
++        WaitSema(rdram, ctx, runtime);
++    }
++
++    void holdThreadADone(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        ExitThread(rdram, ctx, runtime);
++    }
++
++    void holdThreadB(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        uint32_t ownedStack = 0u;
++        runtime->eeScheduler().terminateThread(gHoldThreadA, ownedStack, false);
++        stackInvoke(ctx, runtime, K_HOLD_B_DELETE);
++    }
++
++    void holdThreadBDelete(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        uint32_t ownedStack = 0u;
++        runtime->eeScheduler().deleteThread(gHoldThreadA, ownedStack);
++        stackInvoke(ctx, runtime, K_HOLD_B_DONE);
++    }
++
+     struct TestEnv
+     {
+         std::vector<uint8_t> rdram;
+@@ -1181,6 +1280,60 @@ void register_ps2_runtime_kernel_tests()
+                      "a deleted thread's ID does not make its successor look like a re-entry");
+         });
+ 
++        tc.Run("an invocation's stack goes back when it returns, for any thread to take", [](TestCase &t)
++        {
++            TestEnv env;
++            gStackCallbackSps.clear();
++            env.runtime.registerFunction(K_STACK_MAIN, stackMain);
++            env.runtime.registerFunction(K_STACK_A, stackThreadA);
++            env.runtime.registerFunction(K_STACK_A_DONE, stackThreadADone);
++            env.runtime.registerFunction(K_STACK_B, stackThreadB);
++            env.runtime.registerFunction(K_STACK_B_DONE, stackThreadBDone);
++            env.runtime.registerFunction(K_STACK_CALLBACK, stackCallback);
++            env.ctx.pc = K_STACK_MAIN;
++            EeScheduler &ee = env.runtime.eeScheduler();
++            ee.reset(env.rdram.data(), env.ctx);
++            const int a = ee.createThread(EeThreadCreateParams{0, K_STACK_A, 0x20000u, 0x800u, 0, 5, 0});
++            const int b = ee.createThread(EeThreadCreateParams{0, K_STACK_B, 0x21000u, 0x800u, 0, 5, 0});
++            ee.startThread(a, 0, env.ctx, false);
++            ee.startThread(b, 0, env.ctx, false);
++            const uint32_t topBefore = env.runtime.asyncCallbackStackTop();
++            ee.run();
++            t.Equals(gStackCallbackSps.size(), size_t{2}, "both threads ran their callback");
++            t.IsTrue(gStackCallbackSps.size() == 2u && gStackCallbackSps[0] == gStackCallbackSps[1],
++                     "the second thread's callback runs on the stack the first one gave back");
++            t.Equals(topBefore - env.runtime.asyncCallbackStackTop(), 0x4000u,
++                     "one stack carved for both callbacks");
++        });
++
++        tc.Run("a thread terminated inside a callback keeps its stack until it is deleted", [](TestCase &t)
++        {
++            TestEnv env;
++            gStackCallbackSps.clear();
++            env.runtime.registerFunction(K_STACK_MAIN, stackMain);
++            env.runtime.registerFunction(K_HOLD_A, holdThreadA);
++            env.runtime.registerFunction(K_HOLD_A_DONE, holdThreadADone);
++            env.runtime.registerFunction(K_HOLD_BLOCK, holdBlock);
++            env.runtime.registerFunction(K_HOLD_B, holdThreadB);
++            env.runtime.registerFunction(K_HOLD_B_DELETE, holdThreadBDelete);
++            env.runtime.registerFunction(K_HOLD_B_DONE, stackThreadBDone);
++            env.runtime.registerFunction(K_STACK_CALLBACK, stackCallback);
++            env.ctx.pc = K_STACK_MAIN;
++            EeScheduler &ee = env.runtime.eeScheduler();
++            ee.reset(env.rdram.data(), env.ctx);
++            gHoldSemaphore = ee.createSemaphore(0, 1, 0u, 0u);
++            gHoldThreadA = ee.createThread(EeThreadCreateParams{0, K_HOLD_A, 0x20000u, 0x800u, 0, 5, 0});
++            const int b = ee.createThread(EeThreadCreateParams{0, K_HOLD_B, 0x21000u, 0x800u, 0, 5, 0});
++            ee.startThread(gHoldThreadA, 0, env.ctx, false);
++            ee.startThread(b, 0, env.ctx, false);
++            ee.run();
++            t.Equals(gStackCallbackSps.size(), size_t{3}, "the three callbacks ran");
++            t.IsTrue(gStackCallbackSps.size() == 3u && gStackCallbackSps[1] != gStackCallbackSps[0],
++                     "the stack of the terminated thread's suspended call is not handed out");
++            t.IsTrue(gStackCallbackSps.size() == 3u && gStackCallbackSps[2] == gStackCallbackSps[0],
++                     "deleting the thread gives it back");
++        });
++
+         tc.Run("thread lookup follows ID reuse and scheduler reset", [](TestCase &t)
+         {
+             TestEnv env;
+@@ -1588,7 +1741,9 @@ void register_ps2_runtime_kernel_tests()
+ 
+                 // VBlank handlers and movie callbacks taken now run on this
+                 // 16 KB stack, the first one the pool hands out.
+-                const uint32_t invocationEnd = env.runtime.eeScheduler().invocationStackTop() + 0x10u;
++                const uint32_t invocationTop = env.runtime.eeScheduler().takeInvocationStack();
++                env.runtime.eeScheduler().releaseInvocationStack(invocationTop);
++                const uint32_t invocationEnd = invocationTop + 0x10u;
+                 const uint32_t invocationBase = invocationEnd - 0x4000u;
+                 t.IsTrue(invocationEnd <= mainSp - layout.stackSize || invocationBase >= mainSp,
+                          std::string("invocation stacks must stay out of everything the main thread's stack "

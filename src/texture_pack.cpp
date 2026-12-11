@@ -719,10 +719,32 @@ void collect(const dq8::gfx::RegionRequest &request)
     g_dumpWake.notify_one();
 }
 
-// Whether the backend should hash the regions drawn with a palette at all.
-bool wanted(uint64_t)
+// The makers asked before the packs, in order (addFirstSource): added before
+// the game runs, read on the renderer's thread.
+struct FirstSource
 {
-    return !g_dumpDirectory.empty() || g_anyPicture.load(std::memory_order_relaxed);
+    dq8::gfx::RegionLookup lookup;
+    dq8::gfx::RegionPalettes palettes;
+    // A pack's picture of the region goes before this maker's.
+    bool yields = false;
+};
+std::vector<FirstSource> g_firstSources;
+
+// Whether the backend should hash the regions drawn with a palette at all.
+bool wanted(uint64_t clut)
+{
+    if (!g_dumpDirectory.empty() || g_anyPicture.load(std::memory_order_relaxed))
+    {
+        return true;
+    }
+    for (const FirstSource &source : g_firstSources)
+    {
+        if (source.palettes && source.palettes(clut))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
@@ -761,6 +783,22 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     if (!g_dumpDirectory.empty())
     {
         collect(request);
+    }
+    for (const FirstSource &source : g_firstSources)
+    {
+        if (source.yields && !request.border && !request.shadow && source.palettes && source.palettes(request.clut))
+        {
+            const uint64_t key = regionKey(request.texels, request.clut, request.width, request.height);
+            std::lock_guard<std::mutex> lock(g_mutex);
+            if (findEntry(*g_merged, request, key))
+            {
+                continue;
+            }
+        }
+        if (const int first = source.lookup(request, width, height, rgba); first != dq8::gfx::kRegionNone)
+        {
+            return first;
+        }
     }
     if (request.border || request.shadow)
     {
@@ -870,6 +908,13 @@ void install(dq8::gfx::SdlGpuBackend &backend)
     g_backend = &backend;
     backend.setRegionReplacements(&lookup, &wanted);
     backend.setRegionReplacementsEnabled(true);
+}
+
+void addFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes, bool ahead, bool yields)
+{
+    g_firstSources.insert(ahead ? g_firstSources.begin() : g_firstSources.end(),
+                          FirstSource{std::move(lookup), std::move(palettes), yields});
+    refresh();
 }
 
 } // namespace rg::texturePack

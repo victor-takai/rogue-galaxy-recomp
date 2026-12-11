@@ -163,20 +163,25 @@ public:
     // The host's version of what `region` of an indexed texture holds now,
     // for a target at `wantedScale` (its border version with `border`, its
     // shadow version with `shadow`, its version for a draw past 0x80 alpha
-    // with `bold`): a
+    // with `bold`, its version for the glyph of an all-black border with
+    // `overBlack`): a
     // texture of its own at `scale` texels per GS texel, or null (none, or
     // not made yet). Kept by content, so a region whose content alternates
     // costs a hash, and the least recently drawn go past a budget. The
     // region is hashed at every call: a memo kept until the texture's next
     // update went stale in the item menu, whose tabs' digits then came out
     // as another picture (Rogue Galaxy: added).
-    // `sampled`: the texels the draw shows (within `region`); the rest are
-    // handed over transparent: a glyph's sprite spans a texel more than its
-    // pixels, and that last row and column, never shown, can hold a
-    // descender's end, which traced and bordered stuck out below.
+    // `sampled`: the texels the draw shows (within `region`, but for a sprite
+    // run past its texture's edge under CLAMP, where it reaches past the
+    // region's far edge: then the region's last column or row, repeated
+    // across the overrun, is cleared in the host's picture where the
+    // console's shown one is clear); the rest are handed over transparent: a
+    // glyph's sprite spans a texel more than its pixels, and that last row
+    // and column, never shown, can hold a descender's end, which traced and
+    // bordered stuck out below.
     SDL_GPUTexture *replacement(const GSDrawState &state, const GsRegion &region, const GsRegion &sampled,
-                                uint32_t wantedScale, bool border, bool shadow, bool bold, uint32_t &scale,
-                                bool &nearest, std::string &error);
+                                uint32_t wantedScale, bool border, bool shadow, bool bold, bool overBlack,
+                                uint32_t &scale, bool &nearest, std::string &error);
     // A larger version of the whole texture `acquire` last gave for `state`,
     // by the hash PCSX2 names it with (a pack made for PCSX2), drawn from at
     // `scale` times the texels. Null while the host is still reading it, or

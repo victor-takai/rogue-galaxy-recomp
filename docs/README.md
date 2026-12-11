@@ -5,12 +5,14 @@ What each page here is for, by who it is for. New to the project? Start with
 
 ## Playing
 
-- [The main README](../README.md): what the project is, the short
-  install and the controls.
-- [INSTALL.md](INSTALL.md): installing, the undub, the European texts,
-  updating, saves from PCSX2 and uninstalling.
+- [The main README](../README.md): what the project is, the install on
+  Windows and on Linux and the Steam Deck, and the controls.
+- [INSTALL.md](INSTALL.md): installing and updating on Windows, the undub,
+  the European texts, saves from PCSX2 and uninstalling.
 - [OPTIONS.md](OPTIONS.md): the F1 menu and every game option, with where to
   find each one.
+- [DIRECTORS-CUT.md](DIRECTORS-CUT.md): what the Japanese Director's Cut
+  changed in battles, which three options bring to the US release.
 - [DISC.md](DISC.md): which disc images work, and how they are checked and
   extracted.
 - [TEXTURE_PACKS.md](TEXTURE_PACKS.md): putting texture packs in, and making
@@ -27,8 +29,12 @@ What each page here is for, by who it is for. New to the project? Start with
 
 ## Building and changing the game
 
+- [CONTRIBUTING.md](../CONTRIBUTING.md): the rules for issues and pull
+  requests.
 - [BUILDING.md](BUILDING.md): building by hand, on Windows or Linux, and the
   project's layout.
+- [patches/README.md](../patches/README.md): the changes to the PS2Recomp
+  framework, carried as patches, and how to change one.
 - [DEVELOPMENT.md](DEVELOPMENT.md): the debug launchers, profiling, and the
   environment variables.
 - [HOOKS.md](HOOKS.md): writing hooks, the way changes to the game's
@@ -39,6 +45,8 @@ What each page here is for, by who it is for. New to the project? Start with
   something in the game.
 - [MAPS.md](MAPS.md): the function maps the recompiler reads, and how they
   are checked.
+- [tools/typeface/README.md](../tools/typeface/README.md): how the Typeface
+  letters table is made from the fonts.
 
 ## How the game works
 
@@ -53,6 +61,10 @@ Start with [NATIVE-RENDERER.md](NATIVE-RENDERER.md): it says where things
 stand and what each of the others is for.
 
 - [VU1-NATIVE.md](VU1-NATIVE.md): the VU1's 3D programs run as native code.
+- [tools/vu1/oracle/README.md](../tools/vu1/oracle/README.md): the VU1
+  oracle the native programs are checked against.
+- [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md): the whole frame drawn with no
+  GS (`RG_NATIVE_PIPELINE=1`).
 - [VU1-RECON.md](VU1-RECON.md): groundwork for temporal upscaling (object
   identity, jitter, cameras).
 - [GS-AUDIT.md](GS-AUDIT.md): where a frame's GPU time goes, and what was
@@ -60,3 +72,6 @@ stand and what each of the others is for.
 - [GS-PASS-GRAPH.md](GS-PASS-GRAPH.md): one frame of Salgin, pass by pass.
 - [GS-PERFORMANCE.md](GS-PERFORMANCE.md): the GS side's measurements and
   ideas, with what came of each.
+- [The GPU backend's README](../thirdparty/dq8-gfx/README.md): the SDL3 GPU
+  backend and the in-game menu, from DQ8-Recompiled, with the Rogue Galaxy
+  changes.

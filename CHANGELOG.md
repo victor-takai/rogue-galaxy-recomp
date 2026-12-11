@@ -2,29 +2,176 @@
 
 ## Unreleased
 
+- The game's main thread does about a third less work per frame (29 to 35% on
+  the Steam Deck, 19 to 40% on a PC), with the same picture.
+- Above 1x, the button icons in the game's text and in its menus (the
+  battle's suggestions and Burning Strike, the pause screens) are drawn
+  sharp instead of enlarged as blocks: the PlayStation's and the Xbox's in
+  the console's
+  design, the keyboard's and mouse's from Kenney's Input Prompts. A Steam
+  Deck shows L1, R1, L2 and R2. With a keyboard, the battle's "L3 button"
+  and the pause screens' "START button" show their keys.
+- The options' descriptions in F1 > Settings > Game are shorter and in
+  larger letters, and run across the menu's width; the details are in
+  docs/OPTIONS.md. Buttons in the game's text is now Button icons.
+- Typeface letters in F1 > Settings > Game: above 1x, the game's letters
+  drawn sharp from free typefaces made to look like them, instead of
+  enlarged blocks; the battle's team command panels too. F8 turns them on
+  or off.
+- The Insectron opponent's panel, shown before a ranking fight, is wider in
+  German
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- The place names shown on entering an area, and the Insectron's match
+  caption, no longer stop at their first accent or mark in French, German,
+  Spanish and Italian; run `Install-European.bat` again (on Linux,
+  `python3 setup.py extract-european --iso FILE`)
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- `Update.bat` no longer runs a copy of itself from the temp folder
+  ([#114](https://github.com/victor-takai/rogue-galaxy-recomp/issues/114)).
+
+## 0.4.0 (pre-release)
+
+Linux and the Steam Deck (experimental), an FSR 1 filter, new battle
+options, a faster install, and fixes. No game data is included.
+
+**Requires:** Windows 10/11 (64-bit) with about 16 GB free, or Linux or a
+Steam Deck with about 20 GB free; and your own image of Rogue Galaxy (USA,
+SCUS-97490).
+
+### Install
+
+1. Download **RogueGalaxy-0.4.0.zip** (not "Source code").
+2. Extract it outside OneDrive, such as to `C:\`. It holds a `RogueGalaxy`
+   folder.
+3. Run `Install.bat` and pick your disc image.
+4. Wait about 20 minutes on a fast PC (up to an hour on a slower one), then
+   play with `Rogue Galaxy.exe`.
+
+On Linux and the Steam Deck, run `./install.sh` in the `RogueGalaxy` folder
+instead, then play with `./rogue-galaxy.sh`
+([README](README.md#install-linux-and-steam-deck)).
+
+### Update from 0.3.0
+
+Run `Update.bat` in your game folder. It takes about as long as the first
+install. Your saves (`disc\mc0`), settings, textures, the undub and the
+European texts stay ([INSTALL.md](docs/INSTALL.md#update)). After an update
+in a launcher such as QuiverLauncher, run `Install.bat` once.
+
 ### New
 
-- What the Japanese Director's Cut changed in battles, which the US
-  release did not get, as three options (Game, off by default, from the
-  next start):
-  - Director's Cut balance: smaller groups of enemies, more money from
-    many of them, the Rosencaster and Starship Factory enemies weaker, the
-    Area Masters stronger, bosses never knocked down;
-  - Director's Cut enemy behavior: the enemies' attacks and AI;
-  - Director's Cut party AI: allies low on health fall back and guard.
-  All of it comes from your own Japanese Director's Cut disc:
-  `Install-Undub.bat` reads it. With the undub already installed, the
-  update reads it from the image it came from, if that is still where it
-  was; otherwise run `Install-Undub.bat` again (the voices it copied stay).
-  The balance works with the European texts too, with their names: the
-  install that comes second makes that text's tables.
-- European texts (experimental): the menus, scenes and battles in French,
-  German, Spanish or Italian, from your own European disc (F1 > Settings >
-  Language > Text, from the next start). Run `Install-European.bat` first
-  and pick the disc image. The options on the game's own Settings screen
-  are named in that language too. The voices stay as they are. Played in
-  Spanish and tested in all four up to the first scenes; the rest of the
-  story has not been seen in them yet.
+- Linux and the Steam Deck (experimental): `install.sh` builds the game
+  from your disc image and `rogue-galaxy.sh` starts it. In a launcher such
+  as QuiverLauncher, Play builds it the first time
+  ([#100](https://github.com/victor-takai/rogue-galaxy-recomp/issues/100)).
+- An FSR 1 scaling filter (AMD's upscaler) in F1 > Settings > Display,
+  with its own sharpness setting. By notavolleyball-dev.
+- In F1 > Settings > Game, Battles and rewards: Challenge chance (up to
+  10.0x), Challenges at any level (they keep coming when the party's level
+  is above the area's) and Insects never escape (every insect that comes
+  to a trap is caught)
+  ([#84](https://github.com/victor-takai/rogue-galaxy-recomp/issues/84)).
+
+### Changed
+
+- `Install.bat` works in a folder with a long path, spaces or letters of
+  any language, instead of offering a copy at `C:\RogueGalaxy`.
+- Options are now kept when your Windows user name has accents.
+- In a launcher such as QuiverLauncher, Play installs the game the first
+  time, in its own window.
+- After an update in the launcher, Play offers to build the new version,
+  and `Install.bat` removes the files that version no longer has. From
+  0.3.0, run `Install.bat` once after that first update.
+- `Rogue Galaxy.exe` offers to run `Install.bat` if the game is not built
+  yet, so an install that stopped halfway can finish.
+- When `Install.bat` starts the game at the end, its window closes when
+  the game does.
+- F1 > Rogue Galaxy > About shows the new version after `Update.bat`.
+- A first install is several minutes faster.
+- Frames reach the screen at an even pace.
+- In busy spots, such as on the Steam Deck at 2x, the screen shows the
+  frames the game makes instead of every other one. By azlekayn.
+- The Revelation menu's "Player" and "Party" labels no longer have pink
+  dots at their corners; a texture pack's picture of them needs collecting
+  again ([TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
+- European texts in the Insectron: the battle's Yes and No, levels and a
+  few labels are translated, long words no longer overflow the Vs. menus
+  or the Vs. battle statistics, and the help list is wider in Spanish and
+  French
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- With 60 frames per second on, the Factory runs at the console's 30 fps
+  instead of twice as fast, and fades to and from black, as on a load, no
+  longer take half the time.
+- The game no longer freezes after a while, as it did on the Steam Deck's
+  title screen.
+- In Battles and rewards, every option except Weapon growth moves in
+  0.25x steps (a value set before moves to the nearest, never to 0.0x),
+  Encounter rate, Shop prices and Action gauge speed go up to 5.0x, and
+  Shop prices starts at 0.25x
+  ([#84](https://github.com/victor-takai/rogue-galaxy-recomp/issues/84)).
+- The game no longer freezes in the scene after Mother's first form
+  ([#103](https://github.com/victor-takai/rogue-galaxy-recomp/issues/103)).
+
+### Known issues
+
+- Only the USA version is supported; the Japanese and European discs only
+  add to it (voices, texts, the Director's Cut's battles).
+- Not played from start to finish; most testing covers the early game.
+- From chapter 8, testing has seen only the scene after Mother's first
+  form, from a player's save.
+- The heaviest scenes can dip below 60 fps, more so at high internal
+  resolutions and on the Steam Deck.
+- A black screen after the boss at the end of Juraika was reported once
+  and not seen again
+  ([#17](https://github.com/victor-takai/rogue-galaxy-recomp/issues/17));
+  if it happens to you, the log (`build\last-run.log`) helps.
+- The European texts are experimental: a few lines stay English, and most
+  of the story has not been seen in them.
+- The Director's Cut options have been played only in the early game.
+- In widescreen, menus and text are stretched.
+- Linux and the Steam Deck are experimental; most testing was on the
+  Steam Deck.
+- An antivirus may block the compiler during the install: restore it and
+  run `Install.bat` again.
+
+## 0.3.0 (pre-release)
+
+What the Japanese Director's Cut changed in battles, as options; the
+European texts (experimental); the mouse camera and new keyboard and mouse
+controls; and fixes. No game data is included.
+
+**Requires:** Windows 10/11 (64-bit), about 16 GB free, and your own image
+of Rogue Galaxy (USA, SCUS-97490).
+
+### Install
+
+1. Download **RogueGalaxy-0.3.0.zip** (not "Source code").
+2. Extract it to a short path, such as `C:\`: it holds the folder
+   `RogueGalaxy`.
+3. Run `Install.bat` and pick your disc image.
+4. Wait about 20 minutes on a fast PC (up to an hour on a slower one), then
+   play with `Rogue Galaxy.exe`.
+
+### Update from 0.2.0
+
+Run `Update.bat` in your game folder. This version changes how the game's
+code is translated, so the update takes about as long as the first
+install. Your saves (`disc\mc0`), settings, textures and the undub stay
+([INSTALL.md](docs/INSTALL.md#update); from 0.1.0,
+[by hand](docs/INSTALL.md#from-010)).
+
+### New
+
+- Director's Cut balance, enemy behavior and party AI (Game, off by
+  default): what the Japanese Director's Cut changed in battles, which the
+  US release did not get, read from your own Japanese disc by
+  `Install-Undub.bat` ([DIRECTORS-CUT.md](docs/DIRECTORS-CUT.md)). With the
+  undub from 0.2.0, the update reads it from the same image; if the image
+  has moved, run `Install-Undub.bat` again.
+- European texts (experimental): French, German, Spanish or Italian, from
+  your own European disc. Run `Install-European.bat`, then pick the
+  language in F1 > Settings > Language > Text
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
 - Mouse camera (Game, on by default): the mouse turns and tilts the
   camera, exploring, in battle and in the first-person view, with its own
   sensitivity and an option to invert the vertical. Once you press a key
@@ -52,7 +199,7 @@
   console's pace again.
 - An option that does nothing as things stand is greyed out in the F1
   menu, with a line under it saying what would make it work: Mouse
-  sensitivity and Invert mouse vertical without Mouse camera, Widescreen
+  sensitivity and Invert mouse up and down without Mouse camera, Widescreen
   while the picture is shown at 4:3, Borders while the picture fills the
   window, the Director's Cut options and the undub before
   `Install-Undub.bat`, Text before `Install-European.bat` (and a language
@@ -63,6 +210,64 @@
 - The frame-rate counter (F3) and the fast-forward badge stay in the
   window's corners with the picture at 4:3 too, as the notifications do;
   they sat in the picture's corners, inside the bars.
+- The F1 menu's icons sit level with their text: in the notifications,
+  the windows' titles and the pause banner they sat a few pixels high. The
+  controller, the gear, the keyboard, the undo arrow and the check are
+  drawn anew, the controller and the gear as they look.
+- Some of the F1 menu's names say better what they are: Controller's
+  buttons is now Buttons in the game's text, under Convenience; Show the
+  loading recap at once is Quick loading recap, as on the game's Settings
+  screen; Keyboard shortcuts is Shortcuts, and that window now lists F6.
+  Texts that had gone wrong were corrected, among them setting a key,
+  which now names the keys kept for shortcuts, the empty Textures page and
+  the free camera, which Start also turns off. F7, F9 and F10, which write
+  diagnostics to the log, can no longer be bound in Controls.
+- Much of the menu text that came out dull grey (the load screen, the
+  Settings rows, the item descriptions) is bright, as on the PS2.
+- Water, a sword on a character's back and other things no longer show
+  through the ground and through bodies after a visit to the Revelation
+  screens
+  ([#53](https://github.com/victor-takai/rogue-galaxy-recomp/issues/53)).
+- Two copies of the game in different folders can be open at the same
+  time: `Rogue Galaxy.exe` now refuses only a second start from its own
+  folder. Both copies still share the settings in
+  `%APPDATA%\RogueGalaxy\Recompiled`: each saves all of its settings
+  whenever one of them changes (moving its window too), over the other's.
+- Zerard's central plaza, where you land after the boss at the end of
+  Juraika, runs faster at high internal resolutions: from about 40 to
+  about 51 fps at 4x on the PC it was measured on, with the same picture
+  ([#17](https://github.com/victor-takai/rogue-galaxy-recomp/issues/17)).
+- From chapter 8, where the game moves to the disc's second layer, it no
+  longer hangs: it could not open the parts of its code it loads from
+  there (the field and battles, the Insectron, the Factory, the title
+  screen).
+- Native renderer (Game > Native renderer, off by default, for
+  development) is no longer empty: with it on, most of the work the PS2's
+  vector unit did on the models is done on the PC and its graphics card.
+  The models are still drawn through the emulation of the PS2's graphics
+  chip. By notavolleyball-dev, with fixes by azlekayn.
+
+### Known issues
+
+- Only the USA version is supported: the Japanese and European discs add
+  to it (voices, texts, the Director's Cut's battles), never replace it.
+- It has not been played from start to finish; most of the testing covers
+  the early game.
+- From chapter 8 the game no longer hangs (above), but no testing has
+  reached chapter 8: the fix has not been seen in play.
+- The heaviest scenes can dip below 60 fps, more so at high internal
+  resolutions: Zerard's central plaza runs at about 51 fps at 4x (above).
+- A black screen after the boss at the end of Juraika was reported once
+  ([#17](https://github.com/victor-takai/rogue-galaxy-recomp/issues/17)) and
+  has not been seen again. If it happens to you, the log
+  (`build\last-run.log`) helps.
+- The European texts are experimental: a few lines stay English, and most
+  of the story has not been seen in them.
+- The Director's Cut options have been played only in the early game.
+- In widescreen, menus and text are stretched.
+- The Steam Deck, through Proton, is prepared but untested.
+- An antivirus may block the compiler during the install: restore it and
+  run `Install.bat` again.
 
 ## 0.2.0 (pre-release)
 

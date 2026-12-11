@@ -9,6 +9,13 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <string>
+
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace dq8::ui {
 namespace {
@@ -26,7 +33,8 @@ constexpr Named<SdlGpuAspect> kAspects[] = {
     {SdlGpuAspect::Auto, "auto"}, {SdlGpuAspect::Standard, "4:3"}, {SdlGpuAspect::Wide, "16:9"},
     {SdlGpuAspect::Native, "native"}, {SdlGpuAspect::Stretch, "stretch"}};
 constexpr Named<SdlGpuFilter> kFilters[] = {
-    {SdlGpuFilter::Sharp, "sharp"}, {SdlGpuFilter::Smooth, "smooth"}, {SdlGpuFilter::Nearest, "nearest"}};
+    {SdlGpuFilter::Sharp, "sharp"}, {SdlGpuFilter::Smooth, "smooth"}, {SdlGpuFilter::Nearest, "nearest"},
+    {SdlGpuFilter::Fsr, "fsr"}};
 constexpr Named<gfx::SdlGpuSides> kSides[] = {
     {gfx::SdlGpuSides::Black, "black"}, {gfx::SdlGpuSides::Blurred, "blurred"}, {gfx::SdlGpuSides::Image, "image"}};
 constexpr Named<SDL_GPUPresentMode> kPresentModes[] = {
@@ -105,6 +113,7 @@ void apply(Settings &s, const std::string &section, const std::string &key, cons
         else if (key == "aspect") parseNamed(kAspects, value, s.display.aspect);
         else if (key == "filter") parseNamed(kFilters, value, s.display.filter);
         else if (key == "sides") parseNamed(kSides, value, s.display.sides);
+        else if (key == "fsr_sharpness") parseNumber(value, s.display.fsrSharpness, 0, 100);
         else if (key == "integer_scale") parseBool(value, s.display.integerScale);
         else if (key == "remove_line_blend") parseBool(value, s.display.removeLineBlend);
         else if (key == "present") parseNamed(kPresentModes, value, s.display.presentMode);
@@ -173,6 +182,7 @@ std::string serializeSettings(const Settings &s) {
     out << "\n[display]\nscale = " << s.resolutionScale << "\naspect = " << nameOf(kAspects, s.display.aspect)
         << "\nfilter = " << nameOf(kFilters, s.display.filter)
         << "\nsides = " << nameOf(kSides, s.display.sides)
+        << "\nfsr_sharpness = " << s.display.fsrSharpness
         << "\ninteger_scale = " << flag(s.display.integerScale)
         << "\nremove_line_blend = " << flag(s.display.removeLineBlend)
         << "\npresent = " << nameOf(kPresentModes, s.display.presentMode) << "\n\n"
@@ -301,18 +311,32 @@ bool saveSettings(const std::string &path, const Settings &settings) {
     std::error_code error;
     if (const auto folder = std::filesystem::path(path).parent_path(); !folder.empty())
         std::filesystem::create_directories(folder, error);
-    const std::string temporary = path + ".tmp";
+    // The temporary carries the process id: two copies of the game (another
+    // folder's, on the same settings file) saving at the same moment write
+    // one each, and the one renamed last replaces the file whole.
+#ifdef _WIN32
+    const long process = _getpid();
+#else
+    const long process = static_cast<long>(getpid());
+#endif
+    const std::string temporary = path + "." + std::to_string(process) + ".tmp";
+    bool written = false;
     {
         std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
         if (!file)
             return false;
         file << serializeSettings(settings);
-        if (!file.flush())
-            return false;
+        written = static_cast<bool>(file.flush());
     }
-    // Unlike std::rename on Windows, SDL_RenamePath replaces the old file.
-    if (SDL_RenamePath(temporary.c_str(), path.c_str()))
-        return true;
+    // Unlike std::rename on Windows, SDL_RenamePath replaces the old file. It
+    // fails while another process has it open (the other copy reading or
+    // replacing it, a virus scanner): five tries, 2 ms apart. Whatever is
+    // not renamed is removed, so no temporary is left behind.
+    for (int attempt = 0; written && attempt < 5; ++attempt) {
+        if (SDL_RenamePath(temporary.c_str(), path.c_str()))
+            return true;
+        SDL_Delay(2);
+    }
     SDL_RemovePath(temporary.c_str());
     return false;
 }

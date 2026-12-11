@@ -1,19 +1,22 @@
 # Status
 
-**The game runs.** `roguegalaxy` boots to the title screen, starts a new
-game, plays the opening movie and the real-time cutscenes in Salgin, and
-fights battles (HUD, damage, allies, results screen) at 60 frames per
-second with `Rogue Galaxy.exe` (the scene's step follows the frame time, so
-a slow frame does not play in slow motion; the menu's Game > 60 frames
-per second, on by default; `RG_FPS=30` gives the game's own 30 for one
-run), with the GS on the GPU, VU1 compiled ahead of time and on a
-thread of its own, music and sound effects, keyboard or gamepad. The
-heaviest field scene measured, a boss gate, holds 50 to 60, limited by the
-VU1 programs.
-Known gaps: a rare hang after the Story loading screen (below; possibly
-the checkpoint unwind that patch 0010 fixed, not confirmed). Each release
-(0.2.0 the latest) is the source with an installer that builds the game
-from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
+**The game runs.** `roguegalaxy` plays the field, the cutscenes, the
+movies and the battles (most testing covers the early game) at 60 frames
+per second with `Rogue Galaxy.exe` (the scene's step follows the frame
+time, so a slow frame does not play in slow motion; the menu's Game > 60
+frames per second, on by default; `RG_FPS=30` gives the game's own 30 for
+one run), with the GS on the GPU, VU1 compiled ahead of time and on a
+thread of its own, music and sound effects, and a keyboard and mouse or a
+gamepad. The heaviest field scenes measured, a boss gate and Zerard's
+central plaza, hold about 50 at 4x on the PC they were measured on,
+limited by the VIF1 thread, which runs the VU1 programs.
+Known gaps: the CHANGELOG's known issues, and the open questions at the
+end of this file. The rare hang after the Story loading screen (below)
+may be the checkpoint unwind that patch 0010 fixed; that is not
+confirmed. Each release (0.4.0 the latest) is the source with an
+installer that builds the game from the player's disc (`Install.bat` on
+Windows, `install.sh` on Linux and the Steam Deck;
+[`CHANGELOG.md`](../CHANGELOG.md)).
 
 | Phase | Goal | State |
 |---|---|---|
@@ -22,16 +25,34 @@ from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
 | 2 | Build ELF + overlays into one executable; overlay-aware dispatch | done |
 | 3 | Boot to the title screen | done |
 | 4 | Field, battle, movies, sound | done |
-| 5 | Performance, widescreen, 60 fps, launcher | 60 fps mode by default (50-60 in the heaviest scenes), launcher, in-game menu, widescreen option, installer (0.1.0), `Update.bat` (0.2.0) |
+| 5 | Performance, widescreen, 60 fps, launcher | 60 fps mode by default (50-60 in the heaviest scenes on a desktop PC), launcher, in-game menu, widescreen option, installer (0.1.0), `Update.bat` (0.2.0), the Linux and Steam Deck build (0.4.0, experimental) |
 
-## Where things stand (2026-11-03)
+## Where things stand (2026-12-05)
 
-- The whole game plays: field, battles, movies, sound. The 60 fps mode is
-  on by default (Game > 60 frames per second); widescreen up to 32:9 and
-  up to 8x internal resolution are menu options ([OPTIONS.md](OPTIONS.md)).
-- Release 0.2.0 is out. Since 0.1.0 (`Install.bat`), it brought, in
-  [`CHANGELOG.md`](../CHANGELOG.md): `Update.bat`, the undub from the
-  player's own Japanese disc (`Install-Undub.bat`, F1 > Settings > Language; see
+- The whole game plays: field, battles, movies, sound. It has not been
+  played from start to finish: most testing covers the early game, and
+  from chapter 8 on only the scene after Mother's first form has been
+  seen, from a player's save. The 60 fps mode is on by default (Game > 60
+  frames per second); widescreen up to 32:9 and up to 8x internal
+  resolution are menu options ([OPTIONS.md](OPTIONS.md)).
+- Release 0.4.0 is out. Since 0.3.0, it brought, in
+  [`CHANGELOG.md`](../CHANGELOG.md): the native Linux build, for Linux PCs
+  and the Steam Deck (experimental, `install.sh`;
+  [BUILDING.md](BUILDING.md#linux-and-steam-deck)), an FSR 1 scaling
+  filter, Challenge chance and other battle options, a faster install that
+  works in a folder with a long path, spaces or letters of any language,
+  and from launchers such as QuiverLauncher, an even frame pace, the
+  Factory and the screen's fades at the console's pace in the 60 fps mode,
+  more of the Insectron in the European texts, and fixes for a freeze
+  after a while (first seen on the Steam Deck's title screen) and the one
+  after Mother's first form.
+  0.3.0 had brought what the Japanese Director's Cut changed in battles,
+  as three options read from the player's own Japanese disc
+  ([DIRECTORS-CUT.md](DIRECTORS-CUT.md)), the European texts
+  (experimental, `Install-European.bat`), the mouse camera and new
+  keyboard and mouse controls, and a fix for the hang from chapter 8 on.
+  0.2.0 had brought `Update.bat`, the undub from the player's own Japanese
+  disc (`Install-Undub.bat`, F1 > Settings > Language; see
   [dialogue.md](dialogue.md)), texture packs
   ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)), the Xbox buttons in the text,
   the inventory options and the F1 menu with only a controller.
@@ -42,31 +63,57 @@ from the player's disc (`Install.bat`; [`CHANGELOG.md`](../CHANGELOG.md)).
     emulation of the PS2's graphics chip
     ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)). Off by default, for
     development: the VU1 programs done natively (`RG_VU1_NATIVE`,
-    [VU1-NATIVE.md](VU1-NATIVE.md)) and the menu's "Native renderer"
-    switch, which nothing reads yet.
-  - A native Linux build, for Linux PCs and the Steam Deck (the Windows
-    build through Proton is prepared but untested:
-    [BUILDING.md](BUILDING.md#steam-deck-untested)).
+    [VU1-NATIVE.md](VU1-NATIVE.md)), which the menu's "Native renderer"
+    switch turns on, and the native pipeline behind it
+    (`RG_NATIVE_PIPELINE=1`, [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)).
+  - The native Linux build, in 0.4.0, marked experimental: tested mostly
+    on the Steam Deck, where the busiest spots still dip below 60 fps.
   - The European release's languages, read from the player's own disc of
     that version ([#42](https://github.com/victor-takai/rogue-galaxy-recomp/pull/42)):
-    they work, marked experimental, and are not yet in a release; played
-    in Spanish and tested in all four up to the first scenes, the rest of
-    the story still to be seen in them.
-- Taken out at the user's request: the menus in 4:3 on a wide screen
-  (2026-10-28, never committed), Save anywhere and Sharp letters
-  (2026-10-30, 3b09797; the sources are at b55f0ea).
-- Known issues: the CHANGELOG's list, and the open questions at the end of
-  this file.
+    in 0.3.0, marked experimental; more of the Insectron translated in
+    0.4.0 ([#90](https://github.com/victor-takai/rogue-galaxy-recomp/pull/90)).
+    Played in Spanish and tested in all four up to the first scenes; a few
+    lines stay English, and the rest of the story is still to be seen in
+    them.
+  - Typeface letters: the game's Latin letters drawn from a typeface above
+    1x, begun after 0.3.0
+    ([#83](https://github.com/victor-takai/rogue-galaxy-recomp/pull/83) and
+    the pull requests after it). Not finished: the tutorial and help cards
+    are whole pictures and stay the console's, and some words of the menus'
+    pictures are still to be seen in the game. Held back from 0.4.0
+    ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107))
+    and back in the menu and on F8 after it, off by default.
+- Taken out at the user's request: the quick battle starts and ends, the
+  quick map changes and Fast chests (2026-10-25 and 26), the menus in 4:3
+  on a wide screen (2026-10-28, never committed), Save anywhere and Sharp
+  letters (2026-10-30, 3b09797; the sources are at b55f0ea), and Fast
+  Revelation Flow (2026-11-05,
+  [#37](https://github.com/victor-takai/rogue-galaxy-recomp/pull/37)).
+- Known issues: the CHANGELOG's list, the open questions at the end of
+  this file and the
+  [open issues](https://github.com/victor-takai/rogue-galaxy-recomp/issues).
 - How it works and where things are: [HOW-IT-WORKS.md](HOW-IT-WORKS.md),
   [DEVELOPMENT.md](DEVELOPMENT.md), [HOOKS.md](HOOKS.md) and
   [FINDING-THINGS.md](FINDING-THINGS.md).
-- The log below stops at 2026-10-30, and it is in two runs. From phase 2
-  to "Save anywhere and Sharp letters taken out" it runs forward,
-  2026-10-16 to 2026-10-30. From "A launcher without the terminal" to
-  "Throughput, round one" it runs backward, 2026-10-23 to 2026-10-18.
-  Later work (the native VU1 and GS pull
-  requests, texture packs, `Update.bat`, the undub) is in the CHANGELOG and
-  the pull requests.
+- The log below is in two runs. From phase 2 to "Save anywhere and Sharp
+  letters taken out" it runs forward, 2026-10-16 to 2026-10-30, and a few
+  later entries (to 2026-12-06) follow at its end. From "A launcher without
+  the terminal" to "Throughput, round one" it runs backward, 2026-10-23 to
+  2026-10-18.
+  Later work, from the native VU1 and GS pull requests (2026-10-30) on, is
+  mostly not in the log but in the CHANGELOG, the pull requests and the
+  topic docs: the native renderer
+  ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)), texture packs
+  ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)), the undub and the European texts
+  ([dialogue.md](dialogue.md), [DISC.md](DISC.md)), the Director's Cut
+  options ([DIRECTORS-CUT.md](DIRECTORS-CUT.md)), the 60 fps fixes
+  ([sixty-fps-logic.md](sixty-fps-logic.md)), the Linux build
+  ([BUILDING.md](BUILDING.md#linux-and-steam-deck)) and the framework
+  patches ([patches/README.md](../patches/README.md)). The later entries at
+  the forward run's end are Fast Revelation Flow's removal with the
+  multipliers, the title screen's hang, the freeze after Mother's first
+  form, and two things in the runtime found while fixing it: the callback
+  stacks and the MPEG stubs' fixed addresses.
 
 ## Phase 1 in short
 
@@ -85,7 +132,8 @@ Details in [MAPS.md](MAPS.md).
   ps2_analyzer's MMIO table until phase 3 showed that table was wrong.)
 - `python setup.py check` proves coverage, bounds, cross-image control flow,
   constructors, names and bindings against the retail bytes; it passes.
-- Smoke test: the pinned `ps2_recomp` recompiles all 20,072 functions with no
+- Smoke test: the pinned `ps2_recomp` recompiled all 20,072 functions of
+  phase 1's maps (20,082 since the map fixes of phases 2 and 3) with no
   decode failure and no unhandled instruction. 186 functions (183 in the main
   ELF) have computed jumps it could not resolve and fall back to making every
   instruction an entry point.
@@ -96,8 +144,9 @@ Details in [MAPS.md](MAPS.md).
 `thirdparty/PS2Recomp` is [Sinan-Karakaya/PS2Recomp](https://github.com/Sinan-Karakaya/PS2Recomp)
 at `379b9ca` (2026-10-11), the fork that Dragon Quest VIII Recompiled builds
 on (DQ8 pins `888ec47`, the parent commit). Against upstream
-[ran-j/PS2Recomp](https://github.com/ran-j/PS2Recomp) `eb8688b` it is 139
-commits ahead and 7 behind. What we need from it:
+[ran-j/PS2Recomp](https://github.com/ran-j/PS2Recomp) it was 139 commits
+ahead and 7 behind at `eb8688b` (9 behind at `ccc1655`, 2026-11-24). What
+we need from it:
 
 - dispatch of overlaid code (`1d4c4dc`) through a `FunctionRegion` resolver:
   upstream has one dense function table per ELF and no way to hold several
@@ -143,8 +192,11 @@ sound kit (SKSOUND/SKHSYNTH/SKMIDI/SKMSIN, MODHSYN/MODMIDI/MODMSIN).
 runtime nor the fork has a handler for them, and they need none: both run
 as the game's own code, the dual-layer query gets no answer, so the game
 takes the disc for single-layer, and the extracted folder holds both
-layers' files (phase 3, below; [DISC.md](DISC.md)). Streaming uses
-CDVDSTM.
+layers' files (phase 3, below; [DISC.md](DISC.md)). From chapter 8 the
+game opens its overlays through `cdrom1:`, the second layer's device;
+patch 0024 serves those from the same folder
+([patches/README.md](../patches/README.md)). Before 0.3.0 that open failed
+and the game hung. Streaming uses CDVDSTM.
 
 **Movies.** Sony libmpeg + IPU (`PsIIlibipu 3000`), PSS demuxed by the game
 (`MpegDemuxPss` in RGDecomp). MVI files carry an XOR layer; DQ8 has a
@@ -203,8 +255,11 @@ base, and its first clear wiped RAM from address 0 (the overlay path table
 went with it). `main.cpp` now gives the game the heap up to 0x01F80000, keeps
 the runtime's callback stacks between that and the main stack, and moves the
 runtime's own small heap to 0x00080000..0x00100000 (EE kernel space, unused
-here). If more than 20 callback stacks are ever needed they would grow into
-the game heap; the executable reports it on exit.
+here). (Since patch 0045 the runtime's heap ends at 0x000CF000, and its
+fixed pools sit above it, up to the ELF; see "The freeze after the
+Mother's first form", 2026-12-04.) Since patch 0047 the callback stacks
+stay above 0x01F80000 ("The runtime's callback stacks kept per thread",
+2026-12-05).
 
 **First boot.** CRT and all 233 constructors run; the IOP is rebooted and
 the game's IRX modules load (CDVDSTM, the sk sound kit, PCMPLAY, ...); the CD
@@ -260,7 +315,9 @@ map or config change takes seconds instead of minutes.
 Still open from the first boot: `sceCdReadDvdDualInfo` (0x12ACD0) runs as
 guest code and its S-command RPC (server 0x80000593, rpc 0x27) is unhandled,
 so the game takes the disc for single-layer. That works with the extracted
-tree, which holds both layers' files in one folder.
+tree, which holds both layers' files in one folder. (From chapter 8 the
+game opens its overlays through `cdrom1:`; patch 0024 serves those from the
+same folder.)
 
 ## Phase 4: sound and speed
 
@@ -1921,6 +1978,200 @@ list of ours, "-" or "+" in the row names' font, white (their grey left
 the "-" hard to see), centred by widget flag 0x1000; the game's page gets
 its words and no texts back.
 
+**The title screen's hang on the Steam Deck: two runs of the alarm
+handler at once (2026-11-28).** Left on the title screen with its movie
+looping, the game stopped twice on the user's Deck (after 12 min on
+11-27, after about 1 min on 11-28): a JALR to 0 at 0x121634 in
+`TimerAlarmIntcHandler`, a guest thread spinning inside a callback, the
+vsync counter stopped and the main thread in `WaitVsyncCount`. The
+handler belongs to the game's libkernl timer alarms (Timer2's interrupt):
+it walks the sorted list of alarms (head at 0x4478C0) and, for each one
+due, unlinks it, calls its callback (record +0x28; `AlarmHandlerDispatch`
+for the alarms behind `SetAlarm`, whose `DelayThreadAlarmHandler` signals
+the delayed thread's semaphore) and, on -1, puts the record back on the
+free list. The log's dispatch trace gave the order: run A of the handler
+was unwound by a scheduler checkpoint at its `jal Timer2SetMode` (a second
+Timer2 interrupt had just been queued, which sets the checkpoint), the
+scheduler stacked run B on the same thread (`0x121510 -> 0x121510`), B
+handled and freed the alarm and returned, and A went on at 0x1215bc with
+the freed record: it called the callback again, freed the record again
+(the free list then loops on itself) and followed its next pointer, by
+then the free list's, to a record of zeros, callback 0. The stall report
+had two threads "inside a callback" at once, the other way in: the
+handler's iSignalSema woke a thread of higher priority, and the scheduler
+switched to it in the middle of the handler, where the next interrupt then
+ran. The EE does neither: a handler runs with interrupts masked, and the
+thread it wakes takes over at its return. The scheduler also ignored the
+guest's `di` (the recompiled `di` and `ei` clear and set Status.EIE in the
+thread's context), so an interrupt could run inside `SetTimerAlarm`'s
+critical section, under every `DelayThread`. Patch 0044
+(`interruptsMasked` in `EeScheduler.cpp`): nothing asynchronous starts on
+a thread inside an INTC or DMAC handler, a kernel alarm or the GS vsync
+callback, nor between its `di` and `ei`, and no switch takes the EE from
+it before then (`applyPendingPreemption`, `sliceEnded`; inside a handler
+also `transferIfRequested`, while a syscall between `di` and `ei` still
+switches, as on the EE); what a `di` holds back goes at the first safe
+point after its `ei`, where `sliceEnded` looks while it waits (the slice's
+own end kept apart, `m_sliceDueCycle`, so that look does not end a slice
+early). RPC callbacks are not counted: the
+same kind carries an RPC server called inside its caller's call and
+libmpeg's stream callbacks. On Windows, four games on the title screen for
+20 minutes, from a temporary build that counts the holds and has the old
+behaviour behind a switch: both old ones gave the Deck's JALR to 0 (the
+same free record, 0x48b2c0), one then hung as the Deck did; both fixed
+ones held 30 fps to the end. In those 20 minutes the old code stacked an
+interrupt on a running handler about 70,000 times and switched threads in
+the middle of one as often; the hang needs it to land on the alarm being
+handled. Four tests in `ps2_runtime_interrupt_tests.cpp` (a handler
+unwound with a second interrupt pending and a waiter woken; a time slice
+ending inside a handler, with a thread waiting at its priority; an
+interrupt raised after `di`; one held by `di` and an `ei` in the middle
+of a function, with a thread ready at its priority) pass with the fix and
+fail without it; of PS2Recomp's 506 tests, three fail either way (a VU0
+enum table and two EE timer flag tests). The 30 fps walk's frame is byte-identical with and
+without, at 1x and 3x. On the Deck, a copy of this code left on the title
+for 40 minutes (game mode, the user's settings, window hidden) gave no
+JALR and held 30 fps to the end; its three stall-watch reports of the main
+thread ready at priority 20 beside the movie's threads came as they do
+with the old code there, before its JALR. Left as they were, from the review: a handler's
+own `iRotateThreadReadyQueue` or `iSuspendThread` of its thread still
+switches at once (the game calls neither); the RPC end callbacks (libmc's,
+a tail call to `iSignalSema`) are not counted as interrupt context; one
+cause raised again while its handler waits is queued again, not merged as
+INTC_STAT merges it (the runtime's VIF does not stall on its `i` bit as
+the console's does, so merging would drop VIF interrupts); only EIE is
+read, not IE, EXL or ERL; when one cause has several handlers, a thread
+the first one wakes runs before the others (on the EE, after all of
+them); and a time slice ended between `di` and `ei` and taken by a
+syscall before the `ei` puts the thread back at the front of its queue,
+not the back. The runs: `build/research/title-runs/`.
+
+**The Deck's "main thread has not moved" during movies: a false alarm
+(2026-12-06).** On the Deck, the stall watch reported the main thread
+"not moved for 15 s" on the title while the game ran on. Measured there
+with `RG_TRACE` on the Deck's own copy: over 45 minutes the main thread
+called `MoviePlayerWaitTick` (0x1D5810, four `ThreadYield`s a call; only the
+main thread calls it in a movie) once a frame, each call back within
+5 ms, before, during and after the one report. The report's place is the
+frame's end, the same every frame: `GfxEndFrame` (0x141C20), then
+`GfxFlipBuffersMaybe` (0x143650), then `WaitSema` on the vsync semaphore in
+`WaitVsyncCount` (0x15DE90). The thread is woken there and then waits
+ready behind the movie's threads, which share its priority 20, until they
+yield. Of a main thread not running, the watch took as movement only a
+change of pc, sp or status, or a vsync wait whose count had not passed;
+a ready one at the same pc and sp looked frozen. On the Deck, where the
+movie's threads take longer, the thread was ready for long enough that
+one sample a second found it there 15 times in a row. A flip by the main
+thread since the last sample now counts as movement (the flip hook counts
+the main thread's flips apart), so a ready thread that never gets the EE
+is still reported; and that report waits for flips to advance, leaving a
+freeze of the flips to the no-flip report. On Windows, with
+`RG_STALL_SECONDS=2` and the title left alone for 5 minutes, the old
+watch reported twice (ready inside `RotateThreadReadyQueue` from
+`MoviePlayerWaitTick`), the new one never.
+`RG_TRACE` on `RotateThreadReadyQueue` (0x116450) sees nothing, because
+`ThreadYield` (0x1D2B70) reaches it by a tail `j`. The runs:
+`build/research/deck-main-stall/`.
+
+**The freeze after the Mother's first form: the runtime's RPC servers
+inside the game heap (2026-12-04, issue #103).** A player's game froze
+every time in the scene after the first form of the last boss, on "Oh, is
+this Mother's true form...?", so the last fight could not be reached; the
+game went on drawing. With their save (Mother's Lair: Core, before the
+fight) and a test hook that ended the fight in one hit, it froze here too:
+a loop had added 0x03691C00 to about 127,000 words all over guest RAM
+(code, stacks, the callback `GfxVblankStartHandler` calls every vblank,
+which matches the `[guest-branch:missing-target] ... source=0x15df58` line
+in one of the player's logs), and the main thread ended at an address with
+no function. A test hook that made the game's code read-only (Windows
+`VirtualProtect` and an exception handler that logs the writer) caught the
+loop: `MotResRelocateBlockList` (0x14BBC0), turning the offsets of a motion
+resource into pointers, under `MotResCopyAndRelocate` (0x154650), for the
+`amixer` command of a cast object's `info.cfg` (`EvCmdCastRequestLoad`,
+`InfoCfgParse`, `AmixerBindResByName`). The relocation checks only the
+resource's magic and adds its base wherever the offsets point. A second
+hook checked every motion resource before its relocation: one,
+`c15_02_taiki.mot` of the scene's pack `ev13_0040_0_e019c_cut12_15.chr`,
+loaded at 0x01EF61C0-0x01F11AA0, came out wrong, and against the disc's
+copy the pack differed only in eight words of each of the 128-byte blocks
+at 0x01F10080 and 0x01F10100 (at +0x0C and +0x1C to +0x37).
+Those are the second and third of PS2Recomp's dummy RPC servers: the
+runtime keeps fixed pools for its RPC packets (0x01F00000), the servers
+`SifBindRpc` makes for a server nobody registered (0x01F10000), TLS
+(0x01F20000) and boot mode (0x01F30000), above its own default heap end of
+0x01F00000, and every `SifCallRpc` writes its call's fields (client,
+packet, number, sizes, receive buffer, mode) into the server. Since phase 2
+`main.cpp` gives the game its heap up to 0x01F80000 (its big `memalign`
+fails below that), so the pools sat inside it, and only a load that
+reached that high met them: this pack is the first seen. Patch 0045 moves
+the pools to 0x000CF000-0x00100000, EE kernel memory below the ELF, and
+`main.cpp`'s runtime heap ends below them (0x00080000-0x000CF000; in the
+field it used 0x80200-0x82100). A hidden run to the field had the servers
+at 0xDF000 and nothing at 0x01F00000-0x01F40000; with the fix the user
+played the scene through, all 447 motion resources the check saw were
+whole, and the log had none of the 354 `VU1 reserved lower` lines both of
+the player's logs ended with, so those came from the damage. The review
+found that the smaller runtime heap ran out sooner for an old leak: the
+runtime's `sceMpegCreate` took a 0x600-byte block from it for every movie
+and nothing gave it back (the game's own `sceMpegDelete` runs, not the
+stub's); patch 0046 keeps one block per decoder address, and the game
+makes its one decoder at 0x4B3210 for every movie (`MovieOpen`,
+`VideoDecCreate`). Left as
+items of their own: the runtime's callback stacks, which can grow down
+past 0x01F80000 into the same top of the heap (23 once, 0x01F74000, which
+only warns), and the runtime's `sceMpegCreate`, which writes to fixed
+addresses of another game (0x1717BC, 0x171800 on, 0x171904), here inside
+the game's code (0x1717BC held an instruction); nothing was seen to break.
+Both were fixed since (the two entries below).
+The research and the test hooks: `build/research/mother-freeze/`.
+
+**The runtime's callback stacks kept per thread (2026-12-05).** The
+runtime runs guest callbacks (interrupt handlers, alarms, RPC end
+functions, movie stream callbacks) on 16 KB stacks it carves down from
+0x01FD0000; 20 fit above the game heap's end at 0x01F80000. It kept each
+one per thread and depth until the thread was deleted: every long-lived
+thread that ever took a callback held one per depth it had reached, and
+the threads the game starts and deletes around loads added theirs on top.
+With the battle bench's save, a load, a battle, "Go back to title" and the
+same again took 8 stacks after the first load, 10 after the first return
+and 11 after the second; a player's log on issue #53 had reached
+0x01F70000, 24 stacks, into the top of the heap the game uses (the entry
+above). Patch 0047 gives a stack back when its callback returns or its
+thread goes dormant, and callbacks that run one after another share one;
+the same path now takes 2. `main.cpp` sets the pool's floor at 0x01F80000,
+so the stacks can no longer reach the heap: needing more than 20 at once,
+the runtime would stop with "EE invocation stack space exhausted".
+The standard walk's frame is byte-identical. The runs:
+`build/research/callback-stacks/`.
+
+**The MPEG stubs' fixed addresses (2026-12-06).** The runtime's MPEG
+stubs used fixed addresses from another game's copy of libmpeg:
+`sceMpegCreate` wrote the decoder's address to 0x1717BC and nine words
+from 0x171800, `sceMpegReset` zeroed 0x171904, `sceMpegClearRefBuff` read
+the words at 0x171800 as pointers and zeroed a word behind each, and
+`sceMpegCreate` put two of that game's functions (0x1209F8, 0x120A08) in
+the decoder's callback slots. Here the addresses are inside
+`ModelApplyMotionBlend`'s code and the functions inside `PatchIsNeeded`.
+Nothing broke because nothing reads them: the code is recompiled; the
+game calls `sceMpegClearRefBuff` only from its own `sceMpegCreate`, which
+the stub replaces; and only the game's decoder, which the runtime's
+replaces, calls those callbacks (this game's library keeps them at +0x24
+and +0x30, the stub wrote +0x1C and +0x24). Patch 0048 takes the addresses
+out: `sceMpegCreate`, `sceMpegReset` and `sceMpegClearRefBuff` write only
+the mpeg struct and its work buffer, and `sceMpegClearRefBuff` does
+nothing but succeed. Its review added two things from the game's own
+functions: `sceMpegCreate` clears the whole work buffer first (the game
+passes 0xFE800 bytes; never below 0x00100000, where a null pointer would
+wipe the runtime's own memory), so every callback slot starts empty in
+either layout, and `sceMpegReset` returns 1. The IPU stub, `sceIpuInit`,
+still reads two tables and calls a function at fixed addresses of the
+same game (0x1721E0, 0x172230, 0x126428, here also in the game's code);
+it never runs here, since its one caller is the game's `sceMpegInit`,
+which the runtime replaces. The opening movie's 861 frames hash the same
+before and after; the code guard of issue #103 saw the game's code
+written during it before (at 0x1717BC) and not after; the standard walk's
+frame is byte-identical. The runs: `build/research/mpeg-fixed-addresses/`.
+
 **A launcher without the terminal (2026-10-23).** The user asked for
 RogueGalaxy.bat not to open a terminal. A batch file always opens one, and
 this one stays the whole game, waiting to keep the log and show an error.
@@ -2641,6 +2892,10 @@ it; the user's play profile is the better read.
 - What lost the device (`VK_ERROR_DEVICE_LOST`) once at the
   Story-to-cutscene transition (phase 5, "A VIF1-thread race").
 - What made a load take 30 s on 2026-10-19 ("The freezes' cause").
+- Why the allies kept attacking in a one-member Challenge after Step Back
+  was chosen during the battle
+  ([#101](https://github.com/victor-takai/rogue-galaxy-recomp/issues/101));
+  not reproduced yet.
 
 ## References
 

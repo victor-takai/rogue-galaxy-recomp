@@ -33,6 +33,21 @@ bool enabled();
 
 // Any thread. Dropped when the pipeline is off.
 void push(Record &&record);
+// A mesh draw, moved straight into the queue. Under the same lock the
+// pushing thread takes storage for its next draw (takeStorage), if the
+// renderer has handed any back.
+void push(MeshDraw &&draw);
+// A new MeshDraw's vertex and index storage, empty, for the counts it will
+// hold: from a draw the renderer is done with when this thread has one of
+// the size, else allocated. Allocated on the producer's thread and freed on
+// the renderer's, each draw's two vectors cost both threads (most on the
+// Steam Deck, whose allocator locks the producer's arena for the free).
+// Leaves a vector that already has storage as it is. Any thread.
+void takeStorage(std::vector<Vertex> &vertices, std::vector<uint32_t> &indices, size_t vertexCount,
+                 size_t indexCount);
+// A draw's storage from takeStorage, for a draw that is not pushed after
+// all: kept for this thread's next draws, as push would have. Any thread.
+void giveBack(std::vector<Vertex> &vertices, std::vector<uint32_t> &indices);
 
 // Textures the renderer let go of (its memory budget): a producer that sends
 // a texture once and names it by id afterwards drains these and sends them
@@ -139,6 +154,10 @@ private:
 
     void apply(SDL_GPUDevice *device, Record &record, std::string &error);
     void count(const MeshDraw &draw);
+    // The storage of a frame's draws the renderer is done with, kept for the
+    // producers (keepStorage), and handed to them once a render (giveStorage).
+    void keepStorage(std::vector<MeshDraw> &draws);
+    void giveStorage();
     SDL_GPUTexture *createTexture(SDL_GPUDevice *device, SDL_GPUTextureFormat format, uint32_t width,
                                   uint32_t height, std::string &error);
     bool upload(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, std::string &error);
@@ -210,6 +229,8 @@ private:
 
     std::vector<MeshDraw> m_meshes;      // drawn since the last Present record, any target
     std::vector<MeshDraw> m_frameMeshes; // the frame a Present record closed
+    std::vector<std::vector<Vertex>> m_spareVertices; // keepStorage's, until giveStorage
+    std::vector<std::vector<uint32_t>> m_spareIndices;
     bool m_frameReady = false;
     bool m_dumpTargets = false; // the triggered dump: write the targets out
     SDL_GPUShader *m_meshVertex = nullptr;

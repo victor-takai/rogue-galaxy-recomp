@@ -220,6 +220,46 @@ constexpr uint32_t kSeqColumns = 48u;
 constexpr uint32_t kLayer = 0x10u;
 constexpr uint32_t kLayerPeriod = 0x1Cu;
 constexpr uint32_t kLayerPosition = 0x20u;
+// Screen fades. The Step Fade task, SceneScreenFadeStep (0x2F6E90, from the
+// task table), steps the scene's fade once a frame: ScreenFadeStep
+// (0x1CF6E0) jumps to ScreenFadeBlockStep (0x177F90) on scene+0x5980, which
+// takes its wait (+0x1C, in frames) down by one a call; once the wait is
+// out, it grows the zoom of a captured frame shown over the scene (+0x3C,
+// while above 1 and +0x30 is set) by 0.002 a call and moves the level (+0xC,
+// 0 clear to 128 black) by the rate (+0x18: 128/n for a fade of n frames,
+// 255 for n <= 0) toward its end, then sets +0x14. Who starts a fade either
+// waits for that (FieldExploreModeUpdate, the Factory, the insect battles,
+// by ScreenFadeIsDone) or goes on and counts its own frames (the scripts'
+// EvCmdScreenFadeOut/In, the transporter's trip among them, whose waits run
+// on the logic frames): at 60 fps every fade in the field ran in half the
+// time (the fade-in after a load, 15 frames: 0.50 s at 30, 0.27 s at 60).
+// The step moves as far as the logic frames did on the frame
+// (rg::timing::logicAdvance): the wait, the zoom's growth and the level's
+// move are that share of a call's, half at an even 60, more when a button
+// press runs a logic frame at once, so that a fade keeps pace with the
+// script that waits it out (the Step Event task runs before Step Fade, so
+// a fade a script starts moves on that frame: by its share, where the
+// console's moved a whole step; a script that waits exactly as long as its
+// fade goes on with it half a step short, for one frame). A fade of one
+// frame or less (a rate of 128 or more) stays a cut.
+// Left as they are: GameSessionInit's 15 steps of the scene inside one
+// frame (from 0x1F67E8), and the fades at the game's own rate (its 60 Hz
+// overlays, the movies, where MoviePlayModal steps ScreenFadeStep itself).
+constexpr uint32_t kSceneScreenFadeStep = 0x002F6E90u;
+constexpr uint32_t kSessionInitFadeReturn = 0x001F67F0u;
+constexpr int32_t kSceneOffGp = -0x37D8;
+constexpr uint32_t kSceneFade = 0x5980u;
+constexpr uint32_t kFadeLevel = 0x0Cu;
+constexpr uint32_t kFadeDirection = 0x10u;
+constexpr uint32_t kFadeDone = 0x14u;
+constexpr uint32_t kFadeRate = 0x18u;
+constexpr uint32_t kFadeWait = 0x1Cu;
+constexpr uint32_t kFadeWipeKind = 0x20u;
+constexpr uint32_t kFadeTextured = 0x24u;
+constexpr uint32_t kFadeOverlay = 0x30u;
+constexpr uint32_t kFadeZoom = 0x3Cu;
+constexpr uint32_t kFadeZoomGrowth = 0x0047D894u;
+constexpr float kFadeBlack = 128.0f;
 
 PS2Runtime::RecompiledFunction g_taskStepNpc = nullptr;
 PS2Runtime::RecompiledFunction g_angleStepToward = nullptr;
@@ -233,6 +273,7 @@ PS2Runtime::RecompiledFunction g_charaMoveCollide = nullptr;
 PS2Runtime::RecompiledFunction g_aiUpdate = nullptr;
 PS2Runtime::RecompiledFunction g_texAnimSeqUpdate = nullptr;
 PS2Runtime::RecompiledFunction g_doorCursorFadePulseUpdate = nullptr;
+PS2Runtime::RecompiledFunction g_sceneScreenFadeStep = nullptr;
 bool g_trace = false;
 
 struct Counts
@@ -248,6 +289,7 @@ struct Counts
     uint32_t aiShared = 0u;
     uint32_t texSteps = 0u;
     uint32_t stillLayers = 0u;
+    uint32_t fades = 0u;
 };
 Counts g_counts;
 
@@ -814,6 +856,92 @@ void texAnimSeqUpdate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     rg::hooks::callThen(g_texAnimSeqUpdate, rdram, ctx, runtime, &holdStillLayers, getRegU32(ctx, 4));
 }
 
+// --- Screen fades -----------------------------------------------------------
+
+// ScreenFadeBlockStep by `share` of a call's amounts; its v0.
+int32_t fadeStepShare(uint8_t *rdram, uint32_t fade, float share)
+{
+    float wait = 0.0f;
+    readGuest(rdram, fade + kFadeWait, wait);
+    if (wait > 0.0f)
+    {
+        writeGuest(rdram, fade + kFadeWait, std::max(wait - share, 0.0f));
+        return 1;
+    }
+    int32_t overlay = 0;
+    float zoom = 0.0f, growth = 0.0f;
+    if (readGuest(rdram, fade + kFadeOverlay, overlay) && overlay != 0 && readGuest(rdram, fade + kFadeZoom, zoom) &&
+        zoom > 1.0f && readGuest(rdram, kFadeZoomGrowth, growth))
+    {
+        writeGuest(rdram, fade + kFadeZoom, zoom + growth * share);
+    }
+    int32_t direction = 0;
+    readGuest(rdram, fade + kFadeDirection, direction);
+    if (direction == 0)
+    {
+        return 1;
+    }
+    float level = 0.0f, rate = 0.0f;
+    readGuest(rdram, fade + kFadeLevel, level);
+    readGuest(rdram, fade + kFadeRate, rate);
+    // A cut stays a cut.
+    const float move = rate >= kFadeBlack ? rate : rate * share;
+    const int32_t one = 1;
+    if (direction > 0)
+    {
+        level -= move;
+        if (level <= 0.0f)
+        {
+            level = 0.0f;
+            writeGuest(rdram, fade + kFadeDirection, int32_t{0});
+            writeGuest(rdram, fade + kFadeDone, one);
+        }
+    }
+    else
+    {
+        level += move;
+        if (!(level < kFadeBlack))
+        {
+            level = kFadeBlack;
+            writeGuest(rdram, fade + kFadeDone, one);
+        }
+    }
+    int32_t done = 0, textured = 0, wipeKind = 0;
+    readGuest(rdram, fade + kFadeDone, done);
+    if (done != 0 && readGuest(rdram, fade + kFadeTextured, textured) && textured != 0 &&
+        readGuest(rdram, fade + kFadeWipeKind, wipeKind) && wipeKind == 1)
+    {
+        // This wipe ends clear.
+        level = 0.0f;
+    }
+    writeGuest(rdram, fade + kFadeLevel, level);
+    return done;
+}
+
+void sceneScreenFadeStep(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t ra = getRegU32(ctx, 31);
+    uint32_t scene = 0u;
+    if (ra == kSessionInitFadeReturn || !readGuest(rdram, getRegU32(ctx, 28) + kSceneOffGp, scene) || scene == 0u)
+    {
+        g_sceneScreenFadeStep(rdram, ctx, runtime);
+        return;
+    }
+    // As far as the logic frames moved on this frame: the frame's share of a
+    // step (not the scene's step: on the console a slowed scene does not slow
+    // a fade), more when a button press ran one at once.
+    const float advance = rg::timing::logicAdvance(rdram, ctx);
+    if (advance == 1.0f || !(advance > 0.0f))
+    {
+        g_sceneScreenFadeStep(rdram, ctx, runtime);
+        return;
+    }
+    ++g_counts.fades;
+    setReturnS32(ctx, fadeStepShare(rdram, scene + kSceneFade, advance));
+    // The host stands in for `jr ra`.
+    ctx->pc = ra;
+}
+
 // --- The doors' triangles ---------------------------------------------------
 
 void doorCursorFadePulseUpdate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -866,9 +994,10 @@ void trace()
         return;
     }
     std::printf("[steps] NPC updates %u, turns %u, judge steps %u, gravity %u (held %u), launches %u, terminal "
-                "clamps %u, air moves %u, AI moves shared %u, texture steps %u, still layers %u\n",
+                "clamps %u, air moves %u, AI moves shared %u, texture steps %u, still layers %u, fade steps %u\n",
                 g_counts.npc, g_counts.turns, g_counts.judge, g_counts.gravity, g_counts.held, g_counts.launches,
-                g_counts.clamps, g_counts.air, g_counts.aiShared, g_counts.texSteps, g_counts.stillLayers);
+                g_counts.clamps, g_counts.air, g_counts.aiShared, g_counts.texSteps, g_counts.stillLayers,
+                g_counts.fades);
     g_counts = Counts{};
 }
 
@@ -917,6 +1046,10 @@ void install(PS2Runtime &runtime)
     if (stepFix(StepFix::Texture))
     {
         complete &= hookFunction(runtime, kTexAnimSeqUpdate, &texAnimSeqUpdate, g_texAnimSeqUpdate);
+    }
+    if (stepFix(StepFix::Fade))
+    {
+        complete &= hookFunction(runtime, kSceneScreenFadeStep, &sceneScreenFadeStep, g_sceneScreenFadeStep);
     }
     if (!complete)
     {
