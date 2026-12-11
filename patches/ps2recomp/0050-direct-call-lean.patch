@@ -1,0 +1,719 @@
+diff --git a/ps2xRuntime/include/ps2_runtime.h b/ps2xRuntime/include/ps2_runtime.h
+index e697f65..f07a2d7 100644
+--- a/ps2xRuntime/include/ps2_runtime.h
++++ b/ps2xRuntime/include/ps2_runtime.h
+@@ -289,6 +289,16 @@ inline void ps2TraceGuestRangeWrite(uint8_t *rdram,
+     // TODO we dont need this anymore so on next release it will be deleted
+ }
+ 
++// The rare ends of a guest call, kept off its straight path (Rogue Galaxy:
++// added).
++#if defined(__clang__) || defined(__GNUC__)
++#define PS2_GUEST_CALL_COLD __attribute__((noinline, cold))
++#elif defined(_MSC_VER)
++#define PS2_GUEST_CALL_COLD __declspec(noinline)
++#else
++#define PS2_GUEST_CALL_COLD
++#endif
++
+ class PS2Runtime
+ {
+ public:
+@@ -559,13 +569,34 @@ private:
+     void coalesceGuestHeapLocked();
+     void HandleIntegerOverflow(R5900Context *ctx);
+     // A call's run of its function and the rule that tells a return from an
+-    // unwind, shared by dispatchGuestBranch and directGuestCall (Rogue
+-    // Galaxy: added).
++    // unwind: dispatchGuestBranch's, and directGuestCall's with
++    // PS2_GUEST_CALL_FULL_HISTORY (Rogue Galaxy: added).
+     bool callGuestFunction(uint8_t *rdram,
+                            R5900Context *ctx,
+                            RecompiledFunction fn,
+                            uint32_t targetPc,
+                            uint32_t fallthroughPc);
++    // That rule, for a call that did not come straight back to its
++    // fallthrough with no stop asked for (Rogue Galaxy: added).
++    PS2_GUEST_CALL_COLD bool finishGuestCall(R5900Context *ctx,
++                                             uint32_t targetPc,
++                                             uint32_t fallthroughPc,
++                                             uint32_t entrySp,
++                                             uint64_t unwindSerial);
++    // The rule for directGuestCall, which also records the call in the
++    // dispatch history (Rogue Galaxy: added).
++    PS2_GUEST_CALL_COLD bool finishDirectGuestCall(R5900Context *ctx,
++                                                   uint32_t targetPc,
++                                                   uint32_t fallthroughPc,
++                                                   uint32_t entrySp,
++                                                   uint64_t unwindSerial);
++    // A direct call whose table entry is empty: the dispatcher's report and
++    // policy (Rogue Galaxy: added).
++    PS2_GUEST_CALL_COLD bool directGuestCallMissing(uint8_t *rdram,
++                                                    R5900Context *ctx,
++                                                    uint32_t targetPc,
++                                                    uint32_t sourcePc,
++                                                    uint32_t fallthroughPc);
+ 
+     [[nodiscard]] ps2x::iop::RpcAbi selectIopRpcAbi(const ps2x::iop::RpcAbiRequest &request) const;
+     [[nodiscard]] ps2x::iop::RpcResult handleIopRpc(uint8_t *rdram, R5900Context *ctx, ps2x::iop::RpcRequest request);
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+index f0e7c6b..0fc5073 100644
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -130,9 +130,19 @@ namespace
+     constexpr uint32_t EXCEPTION_VECTOR_TLB_REFILL = 0x80000000u;
+     constexpr uint32_t EXCEPTION_VECTOR_BOOT = 0xBFC00200u;
+ 
++    // What a pc of the dispatch history is besides a call's or a dispatch's
++    // target (Rogue Galaxy: added).
++    constexpr uint8_t kDispatchMarkNone = 0u;
++    // A direct call, recorded where it did not come straight back.
++    constexpr uint8_t kDispatchMarkDirectCall = 1u;
++    // A direct call that the rule took for a return, resumed at its
++    // fallthrough.
++    constexpr uint8_t kDispatchMarkForgiven = 2u;
++
+     struct DispatchHistory
+     {
+         std::array<uint32_t, 64> pcs{};
++        std::array<uint8_t, 64> marks{};
+         uint32_t next = 0u;
+         bool wrapped = false;
+     };
+@@ -181,10 +191,11 @@ namespace
+         return true;
+     }
+ 
+-    void pushDispatchPc(uint32_t pc)
++    void pushDispatchPc(uint32_t pc, uint8_t mark = kDispatchMarkNone)
+     {
+         DispatchHistory &h = g_dispatchHistory;
+         h.pcs[h.next] = pc;
++        h.marks[h.next] = mark;
+         h.next = (h.next + 1u) % static_cast<uint32_t>(h.pcs.size());
+         if (h.next == 0u)
+         {
+@@ -212,6 +223,14 @@ namespace
+             }
+             first = false;
+             oss << "0x" << std::hex << h.pcs[idx];
++            if (h.marks[idx] == kDispatchMarkDirectCall)
++            {
++                oss << " (jal)";
++            }
++            else if (h.marks[idx] == kDispatchMarkForgiven)
++            {
++                oss << " (jal forgiven)";
++            }
+         }
+         return oss.str();
+     }
+@@ -1460,8 +1479,140 @@ void PS2Runtime::reportMissingFunction(uint8_t *rdram,
+     }
+ }
+ 
+-// pc is targetPc on entry. Inline: it is the whole of the hot path of both
+-// callers.
++// pc is targetPc on entry. Inline: it is the whole of the hot path of its
++// callers (dispatchGuestBranch's, and with PS2_GUEST_CALL_FULL_HISTORY
++// directGuestCall's).
++#if !defined(PS2_GUEST_CALL_FULL_HISTORY)
++inline bool PS2Runtime::callGuestFunction(uint8_t *rdram,
++                                          R5900Context *ctx,
++                                          RecompiledFunction fn,
++                                          uint32_t targetPc,
++                                          uint32_t fallthroughPc)
++{
++    pushDispatchPc(targetPc);
++    const uint32_t entrySp = static_cast<uint32_t>(_mm_extract_epi32(ctx->r[29], 0));
++    const uint64_t unwindSerial = m_eeScheduler ? m_eeScheduler->guestUnwindSerial() : 0u;
++    fn(rdram, ctx, this);
++
++    // finishGuestCall's answer in its common case (Rogue Galaxy: changed).
++    if (ctx->pc == fallthroughPc && fallthroughPc != 0u && !isStopRequested())
++    {
++        return true;
++    }
++    return finishGuestCall(ctx, targetPc, fallthroughPc, entrySp, unwindSerial);
++}
++
++bool PS2Runtime::finishGuestCall(R5900Context *ctx,
++                                 uint32_t targetPc,
++                                 uint32_t fallthroughPc,
++                                 uint32_t entrySp,
++                                 uint64_t unwindSerial)
++{
++    if (isStopRequested() || ctx->pc == 0u)
++    {
++        return false;
++    }
++
++    // A host replacement that leaves pc at the entry has returned: continue
++    // at the fallthrough, but only with the stack pointer back where the
++    // call left it. A scheduler checkpoint unwinds the guest the same way,
++    // with pc at the entry of the function the innermost frame was about to
++    // call; when that is also this frame's callee (indirect recursion: the
++    // config script VM while loading, the action dispatch on a knockdown,
++    // the script runner on a skill) taking the unwind for a return resumed
++    // the caller with the innermost frame's registers and stack pointer, and
++    // the next epilogue read a stale slot: the main thread ended at pc 0, or
++    // jumped into its own stack (Rogue Galaxy: fixed, freezes on 2026-10-19).
++    // The unwind comes from a deeper frame, so its sp differs; a stub never
++    // leaves sp moved. A flag set by the checkpoint was tried first and went
++    // stale: the scheduler resumed another thread suspended inside a stub,
++    // its return was taken for an unwind, and the stub ran a second time.
++    // The sp alone missed one case: a frameless leaf whose loop head is its
++    // own entry (StrCmpU8, 0x1834B0, comparing names in DirTableFindFile)
++    // unwinds from its back edge with pc at the entry and sp unmoved, and the
++    // lookup went on with a character for the comparison's result. So also
++    // no thread of this call's may have started an unwind during it; the
++    // count is per guest thread, so other threads' unwinds while a stub
++    // waited do not count (Rogue Galaxy: fixed, 2026-10-20).
++    if (ctx->pc == targetPc && static_cast<uint32_t>(_mm_extract_epi32(ctx->r[29], 0)) == entrySp &&
++        !(m_eeScheduler && m_eeScheduler->guestUnwoundSince(unwindSerial)))
++    {
++        ctx->pc = fallthroughPc;
++    }
++
++    return ctx->pc == fallthroughPc;
++}
++
++bool PS2Runtime::finishDirectGuestCall(R5900Context *ctx,
++                                       uint32_t targetPc,
++                                       uint32_t fallthroughPc,
++                                       uint32_t entrySp,
++                                       uint64_t unwindSerial)
++{
++    // The call records nothing on its straight path. Here, where an
++    // unwind passes through it or the rule takes it for a return, it records
++    // its target, innermost frame first: the calls into the recursions of
++    // the 2026-10-19 freezes were direct ones (Rogue Galaxy: added).
++    const bool atEntry = ctx->pc == targetPc;
++    const bool resumed = finishGuestCall(ctx, targetPc, fallthroughPc, entrySp, unwindSerial);
++    pushDispatchPc(targetPc, atEntry && resumed ? kDispatchMarkForgiven : kDispatchMarkDirectCall);
++    return resumed;
++}
++
++bool PS2Runtime::directGuestCallMissing(uint8_t *rdram,
++                                        R5900Context *ctx,
++                                        uint32_t targetPc,
++                                        uint32_t sourcePc,
++                                        uint32_t fallthroughPc)
++{
++    return dispatchGuestBranch(rdram, ctx, targetPc, sourcePc, fallthroughPc,
++                               GuestBranchKind::DirectCall, "JAL");
++}
++
++bool PS2Runtime::directGuestCall(uint8_t *rdram,
++                                 R5900Context *ctx,
++                                 RecompiledFunction fn,
++                                 uint32_t targetPc,
++                                 uint32_t sourcePc,
++                                 uint32_t fallthroughPc)
++{
++    // dispatchGuestBranch's call path without the table lookup, and with
++    // only the common end here: the callee back at the fallthrough with no
++    // stop asked for. Any other end goes to finishDirectGuestCall, which
++    // applies the rule and records the call in the dispatch history. The
++    // battles make some 140,000 calls a game frame, 99% of them back at the
++    // fallthrough; the history ring and the rule cost a third of the call
++    // (Rogue Galaxy: changed). Kept out of line: inline at every call site
++    // took 7% of the game thread's instructions but its 9 MB more code
++    // missed the instruction cache 12% more often, and saved 2% of the
++    // cycles (the Steam Deck, a battle at 30 fps).
++    if (!fn) [[unlikely]]
++    {
++        return directGuestCallMissing(rdram, ctx, targetPc, sourcePc, fallthroughPc);
++    }
++
++    ctx->pc = targetPc;
++    if (m_eeScheduler->checkpointDue(EeScheduler::kGuestDispatchCycles)) [[unlikely]]
++    {
++        m_eeScheduler->noteGuestUnwind();
++        return false;
++    }
++
++    const uint32_t entrySp = static_cast<uint32_t>(_mm_cvtsi128_si32(ctx->r[29]));
++    const uint64_t unwindSerial = m_eeScheduler->guestUnwindSerial();
++    fn(rdram, ctx, this);
++
++    // The rule gives true with ctx->pc unchanged in exactly this case (with
++    // a fallthrough of 0 it would see "pc 0" instead).
++    if (ctx->pc == fallthroughPc && fallthroughPc != 0u && !m_stopRequested.load(std::memory_order_relaxed)) [[likely]]
++    {
++        return true;
++    }
++    return finishDirectGuestCall(ctx, targetPc, fallthroughPc, entrySp, unwindSerial);
++}
++#else
++// The call as it was before patch 0050 (PS2_GUEST_CALL_FULL_HISTORY), with
++// every call in the dispatch history.
+ inline bool PS2Runtime::callGuestFunction(uint8_t *rdram,
+                                           R5900Context *ctx,
+                                           RecompiledFunction fn,
+@@ -1507,6 +1658,7 @@ inline bool PS2Runtime::callGuestFunction(uint8_t *rdram,
+ 
+     return ctx->pc == fallthroughPc;
+ }
++#endif
+ 
+ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
+                                      R5900Context *ctx,
+@@ -1579,6 +1731,7 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
+     return callGuestFunction(rdram, ctx, *slot, targetPc, fallthroughPc);
+ }
+ 
++#if defined(PS2_GUEST_CALL_FULL_HISTORY)
+ bool PS2Runtime::directGuestCall(uint8_t *rdram,
+                                  R5900Context *ctx,
+                                  RecompiledFunction fn,
+@@ -1603,6 +1756,7 @@ bool PS2Runtime::directGuestCall(uint8_t *rdram,
+ 
+     return callGuestFunction(rdram, ctx, fn, targetPc, fallthroughPc);
+ }
++#endif
+ 
+ void PS2Runtime::SignalException(R5900Context *ctx, PS2Exception exception)
+ {
+diff --git a/ps2xTest/src/ps2_runtime_expansion_tests.cpp b/ps2xTest/src/ps2_runtime_expansion_tests.cpp
+index ace0f03..abf7ac9 100644
+--- a/ps2xTest/src/ps2_runtime_expansion_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_expansion_tests.cpp
+@@ -21,6 +21,7 @@
+ #include <cstdint>
+ #include <cstring>
+ #include <exception>
++#include <sstream>
+ #include <string>
+ #include <vector>
+ 
+@@ -173,6 +174,222 @@ namespace
+         gGuestJumpTargetCount.fetch_add(1u, std::memory_order_relaxed);
+     }
+ 
++    // directGuestCall's callee, ending as the test asks (Rogue Galaxy: added).
++    // The first target stays out of the function table (the empty-entry
++    // cases need it empty; main.cpp clears the table before each test); the
++    // dispatcher's calls register the callee at the second.
++    constexpr uint32_t kDirectCallTarget = 0x00E13000u;
++    constexpr uint32_t kDispatchCallTarget = 0x00E14000u;
++    constexpr uint32_t kDirectCallSource = 0x2000u;
++    constexpr uint32_t kDirectCallFallthrough = 0x2008u;
++
++    enum class CalleeEnd
++    {
++        Fallthrough,     // a jr $ra, generated code's own return to the call's fallthrough
++        Ra,              // a stub's wrapper or a skipping hook: pc = ra
++        Entry,           // a host replacement that never set pc
++        EntrySpMoved,    // an unwind from a deeper frame, pc at this callee's entry
++        Zero,            // the thread's end
++        Elsewhere,       // a transfer, or a return inside a self-recursion
++        StopFallthrough, // a stop asked for, then a return to the fallthrough
++        StopEntry,       // a stop asked for, pc left at the entry
++    };
++
++    CalleeEnd gCalleeEnd = CalleeEnd::Fallthrough;
++    uint32_t gCalleeFallthrough = kDirectCallFallthrough;
++    uint32_t gCalleeRuns = 0u;
++    uint32_t gCalleeSawPc = 0u;
++
++    void testDirectCallee(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        ++gCalleeRuns;
++        gCalleeSawPc = ctx->pc;
++        switch (gCalleeEnd)
++        {
++        case CalleeEnd::Fallthrough:
++            ctx->pc = gCalleeFallthrough;
++            break;
++        case CalleeEnd::Ra:
++            ctx->pc = ::getRegU32(ctx, 31);
++            break;
++        case CalleeEnd::Entry:
++            break;
++        case CalleeEnd::EntrySpMoved:
++            setRegU32(*ctx, 29, ::getRegU32(ctx, 29) - 0x40u);
++            break;
++        case CalleeEnd::Zero:
++            ctx->pc = 0u;
++            break;
++        case CalleeEnd::Elsewhere:
++            ctx->pc = 0x33330000u;
++            break;
++        case CalleeEnd::StopFallthrough:
++            runtime->requestStop();
++            ctx->pc = gCalleeFallthrough;
++            break;
++        case CalleeEnd::StopEntry:
++            runtime->requestStop();
++            break;
++        }
++    }
++
++    // directGuestCall as it was before patch 0050, written from the
++    // runtime's public parts: the reference the fast call must match.
++    bool referenceDirectGuestCall(PS2Runtime &runtime,
++                                  R5900Context *ctx,
++                                  PS2Runtime::RecompiledFunction fn,
++                                  uint32_t targetPc,
++                                  uint32_t sourcePc,
++                                  uint32_t fallthroughPc)
++    {
++        if (!fn)
++        {
++            return runtime.dispatchGuestBranch(nullptr, ctx, targetPc, sourcePc, fallthroughPc,
++                                               PS2Runtime::GuestBranchKind::DirectCall, "JAL");
++        }
++        EeScheduler &scheduler = runtime.eeScheduler();
++        ctx->pc = targetPc;
++        if (scheduler.checkpointDue(EeScheduler::kGuestDispatchCycles))
++        {
++            scheduler.noteGuestUnwind();
++            return false;
++        }
++        const uint32_t entrySp = ::getRegU32(ctx, 29);
++        const uint64_t unwindSerial = scheduler.guestUnwindSerial();
++        fn(nullptr, ctx, &runtime);
++        if (runtime.isStopRequested() || ctx->pc == 0u)
++        {
++            return false;
++        }
++        if (ctx->pc == targetPc && ::getRegU32(ctx, 29) == entrySp && !scheduler.guestUnwoundSince(unwindSerial))
++        {
++            ctx->pc = fallthroughPc;
++        }
++        return ctx->pc == fallthroughPc;
++    }
++
++    struct DirectCallOutcome
++    {
++        bool verdict = false;
++        uint32_t pc = 0u;
++        uint32_t sp = 0u;
++        uint32_t runs = 0u;
++        uint32_t sawPc = 0u;
++        bool stop = false;
++        uint64_t serial = 0u;
++        uint64_t cycle = 0u;
++
++        bool operator==(const DirectCallOutcome &other) const
++        {
++            return verdict == other.verdict && pc == other.pc && sp == other.sp && runs == other.runs &&
++                   sawPc == other.sawPc && stop == other.stop && serial == other.serial && cycle == other.cycle;
++        }
++    };
++
++    // How runDirectCall calls: directGuestCall, the reference, or the
++    // dispatcher's call path (a jalr), which finds the callee in the table.
++    enum class CallThrough
++    {
++        Direct,
++        Reference,
++        Dispatch,
++    };
++
++    // One call on a fresh runtime.
++    DirectCallOutcome runDirectCall(CallThrough through, CalleeEnd end, uint32_t targetPc, uint32_t fallthroughPc,
++                                    bool stopBefore, bool missing)
++    {
++        PS2Runtime runtime;
++        runtime.setMissingFunctionPolicy(PS2Runtime::MissingFunctionPolicy::Stop);
++        if (through == CallThrough::Dispatch)
++        {
++            runtime.registerFunction(targetPc, &testDirectCallee);
++        }
++        gCalleeEnd = end;
++        gCalleeFallthrough = fallthroughPc;
++        gCalleeRuns = 0u;
++        gCalleeSawPc = 0u;
++        R5900Context ctx{};
++        ctx.pc = kDirectCallSource;
++        setRegU32(ctx, 29, 0x01F00000u);
++        setRegU32(ctx, 31, fallthroughPc);
++        if (stopBefore)
++        {
++            runtime.requestStop();
++        }
++        PS2Runtime::RecompiledFunction fn = missing ? nullptr : &testDirectCallee;
++        DirectCallOutcome out;
++        switch (through)
++        {
++        case CallThrough::Direct:
++            out.verdict = runtime.directGuestCall(nullptr, &ctx, fn, targetPc, kDirectCallSource, fallthroughPc);
++            break;
++        case CallThrough::Reference:
++            out.verdict = referenceDirectGuestCall(runtime, &ctx, fn, targetPc, kDirectCallSource, fallthroughPc);
++            break;
++        case CallThrough::Dispatch:
++            out.verdict = runtime.dispatchGuestBranch(nullptr, &ctx, targetPc, kDirectCallSource, fallthroughPc,
++                                                      PS2Runtime::GuestBranchKind::IndirectCall, "test-jalr");
++            break;
++        }
++        out.pc = ctx.pc;
++        out.sp = ::getRegU32(&ctx, 29);
++        out.runs = gCalleeRuns;
++        out.sawPc = gCalleeSawPc;
++        out.stop = runtime.isStopRequested();
++        out.serial = runtime.eeScheduler().guestUnwindSerial();
++        out.cycle = runtime.eeScheduler().eeCycle();
++        return out;
++    }
++
++    // Every callee ending, for three target and fallthrough pairs, with and
++    // without a stop asked before the call (the checkpoint then unwinds),
++    // and, with missing, an empty table entry once per pair: the call made
++    // through `through` against the reference. Returns the cases run.
++    uint32_t directCallGrid(CallThrough through, uint32_t target, bool withMissing, TestCase &t)
++    {
++        const CalleeEnd ends[] = {CalleeEnd::Fallthrough, CalleeEnd::Ra, CalleeEnd::Entry,
++                                  CalleeEnd::EntrySpMoved, CalleeEnd::Zero, CalleeEnd::Elsewhere,
++                                  CalleeEnd::StopFallthrough, CalleeEnd::StopEntry};
++        // The usual call, a call whose fallthrough is its target (a function
++        // ending in a jal to the next one) and a fallthrough of 0.
++        const uint32_t pairs[][2] = {{target, kDirectCallFallthrough}, {target, target}, {target, 0u}};
++        uint32_t cases = 0u;
++        for (const CalleeEnd end : ends)
++        {
++            for (const auto &pair : pairs)
++            {
++                for (const bool stopBefore : {false, true})
++                {
++                    for (const bool missing : {false, true})
++                    {
++                        if (missing && (!withMissing || end != CalleeEnd::Fallthrough))
++                        {
++                            continue;
++                        }
++                        const DirectCallOutcome call = runDirectCall(through, end, pair[0], pair[1], stopBefore, missing);
++                        const DirectCallOutcome reference =
++                            runDirectCall(CallThrough::Reference, end, pair[0], pair[1], stopBefore, missing);
++                        ++cases;
++                        std::ostringstream what;
++                        what << "ending " << static_cast<int>(end) << ", target 0x" << std::hex << pair[0]
++                             << ", fallthrough 0x" << pair[1] << std::dec << (stopBefore ? ", stop before" : "")
++                             << (missing ? ", empty entry" : "")
++                             << ": verdict, pc, sp, callee runs, stop, unwind serial and cycles must match";
++                        t.IsTrue(call == reference, what.str());
++                    }
++                }
++            }
++        }
++        return cases;
++    }
++
++    std::string lastDispatch(const std::string &history)
++    {
++        const size_t arrow = history.rfind(" -> ");
++        return arrow == std::string::npos ? history : history.substr(arrow + 4u);
++    }
++
+     std::atomic<uint32_t> gMpegStreamCallbackCount{0u};
+     std::atomic<uint32_t> gMpegStreamCallbackMpeg{0u};
+     std::atomic<uint32_t> gMpegStreamCallbackType{0u};
+@@ -481,6 +698,104 @@ void register_ps2_runtime_expansion_tests()
+                      "missing target should remain visible in ctx->pc for diagnostics");
+         });
+ 
++        tc.Run("directGuestCall: a callee back at the fallthrough continues the caller", [](TestCase &t)
++        {
++            const DirectCallOutcome out = runDirectCall(CallThrough::Direct, CalleeEnd::Fallthrough, kDirectCallTarget,
++                                                        kDirectCallFallthrough, false, false);
++            t.IsTrue(out.verdict, "the call should continue the caller");
++            t.Equals(out.pc, kDirectCallFallthrough, "pc should be the fallthrough");
++            t.Equals(out.sawPc, kDirectCallTarget, "the callee should run with pc at its entry");
++        });
++
++        tc.Run("directGuestCall: a callee left at its entry with sp back is taken for a return", [](TestCase &t)
++        {
++            const DirectCallOutcome out = runDirectCall(CallThrough::Direct, CalleeEnd::Entry, kDirectCallTarget,
++                                                        kDirectCallFallthrough, false, false);
++            t.IsTrue(out.verdict, "a host replacement that never set pc has returned");
++            t.Equals(out.pc, kDirectCallFallthrough, "pc should move on to the fallthrough");
++        });
++
++        tc.Run("directGuestCall: a callee left at its entry with sp moved is an unwind", [](TestCase &t)
++        {
++            const DirectCallOutcome out = runDirectCall(CallThrough::Direct, CalleeEnd::EntrySpMoved, kDirectCallTarget,
++                                                        kDirectCallFallthrough, false, false);
++            t.IsFalse(out.verdict, "an unwind from a deeper frame must reach the scheduler");
++            t.Equals(out.pc, kDirectCallTarget, "pc should stay at the entry to resume there");
++        });
++
++        tc.Run("directGuestCall: a stop asked for during the call stops the caller", [](TestCase &t)
++        {
++            const DirectCallOutcome out = runDirectCall(CallThrough::Direct, CalleeEnd::StopFallthrough, kDirectCallTarget,
++                                                        kDirectCallFallthrough, false, false);
++            t.IsFalse(out.verdict, "a stop must end the caller even at the fallthrough");
++            t.IsTrue(out.stop, "the stop should stay asked for");
++        });
++
++        tc.Run("directGuestCall: a checkpoint due before the call unwinds without running the callee", [](TestCase &t)
++        {
++            const DirectCallOutcome out = runDirectCall(CallThrough::Direct, CalleeEnd::Fallthrough, kDirectCallTarget,
++                                                        kDirectCallFallthrough, true, false);
++            t.IsFalse(out.verdict, "the caller should return to the scheduler");
++            t.Equals(out.runs, 0u, "the callee must not run before the scheduler");
++            t.Equals(out.pc, kDirectCallTarget, "pc should be the target, where the scheduler resumes");
++            t.Equals(out.serial, static_cast<uint64_t>(1u), "the unwind should be noted once");
++        });
++
++        tc.Run("directGuestCall: an empty table entry takes the dispatcher's policy", [](TestCase &t)
++        {
++            const DirectCallOutcome out = runDirectCall(CallThrough::Direct, CalleeEnd::Fallthrough, kDirectCallTarget,
++                                                        kDirectCallFallthrough, false, true);
++            t.IsFalse(out.verdict, "under the Stop policy the caller should not continue");
++            t.IsTrue(out.stop, "under the Stop policy the runtime should stop");
++            t.Equals(out.pc, kDirectCallTarget, "pc should show the missing target");
++
++            PS2Runtime runtime;
++            runtime.setMissingFunctionPolicy(PS2Runtime::MissingFunctionPolicy::SkipCallDebug);
++            R5900Context ctx{};
++            const bool skipped = runtime.directGuestCall(nullptr, &ctx, nullptr, kDirectCallTarget,
++                                                         kDirectCallSource, kDirectCallFallthrough);
++            t.IsTrue(skipped, "under SkipCallDebug the call should be skipped");
++            t.Equals(ctx.pc, kDirectCallFallthrough, "a skipped call goes on at the fallthrough");
++        });
++
++        tc.Run("directGuestCall matches the out-of-line call for every ending", [](TestCase &t)
++        {
++            const uint32_t cases = directCallGrid(CallThrough::Direct, kDirectCallTarget, true, t);
++            t.Equals(cases, 54u, "every combination should run");
++        });
++
++        tc.Run("the dispatcher's call matches the out-of-line call for every ending", [](TestCase &t)
++        {
++            const uint32_t cases = directCallGrid(CallThrough::Dispatch, kDispatchCallTarget, false, t);
++            t.Equals(cases, 48u, "every combination should run");
++        });
++
++        tc.Run("directGuestCall records a call in the dispatch history only off its straight path", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            R5900Context ctx{};
++            setRegU32(ctx, 29, 0x01F00000u);
++
++            gCalleeEnd = CalleeEnd::Fallthrough;
++            gCalleeFallthrough = kDirectCallFallthrough;
++            const std::string before = runtime.dispatchHistory();
++            runtime.directGuestCall(nullptr, &ctx, &testDirectCallee, kDirectCallTarget,
++                                    kDirectCallSource, kDirectCallFallthrough);
++            t.Equals(runtime.dispatchHistory(), before, "a call back at its fallthrough records nothing");
++
++            gCalleeEnd = CalleeEnd::Entry;
++            runtime.directGuestCall(nullptr, &ctx, &testDirectCallee, kDirectCallTarget,
++                                    kDirectCallSource, kDirectCallFallthrough);
++            t.Equals(lastDispatch(runtime.dispatchHistory()), std::string("0xe13000 (jal forgiven)"),
++                     "a call taken for a return should be marked so");
++
++            gCalleeEnd = CalleeEnd::Elsewhere;
++            runtime.directGuestCall(nullptr, &ctx, &testDirectCallee, kDirectCallTarget,
++                                    kDirectCallSource, kDirectCallFallthrough);
++            t.Equals(lastDispatch(runtime.dispatchHistory()), std::string("0xe13000 (jal)"),
++                     "a call that did not come back should be recorded");
++        });
++
+         tc.Run("MPEG init and callback stubs return success instead of TODO errors", [](TestCase &t)
+         {
+             std::vector<uint8_t> rdram(PS2_RAM_SIZE, 0u);
+diff --git a/ps2xTest/src/ps2_runtime_interrupt_tests.cpp b/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
+index 7869f26..abe43c4 100644
+--- a/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
+@@ -102,6 +102,68 @@ namespace
+     constexpr uint32_t kEventResultAddr = 0x1820u;
+ 
+     std::vector<int> g_dispatchTrace;
++
++    // A frameless leaf whose loop head is its own entry (StrCmpU8 in
++    // DirTableFindFile): a checkpoint at its back edge unwinds it with pc at
++    // the entry and sp unmoved, and its direct caller must not take that for
++    // a return (Rogue Galaxy: added).
++    constexpr uint32_t kUnwindCallerPc = 0x00160A00u;
++    constexpr uint32_t kUnwindCallerFallthroughPc = 0x00160A08u;
++    constexpr uint32_t kUnwindLeafPc = 0x00160A10u;
++    constexpr uint32_t kUnwindHandlerPc = 0x00160A20u;
++    uint32_t g_unwindLeafRuns = 0u;
++
++    void schedulerUnwindLeaf(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        if (++g_unwindLeafRuns > 1u)
++        {
++            // Resumed by the scheduler: the loop ends and the leaf returns.
++            g_dispatchTrace.push_back(5);
++            ctx->pc = ::getRegU32(ctx, 31);
++            return;
++        }
++        g_dispatchTrace.push_back(3);
++        runtime->eeScheduler().dispatchIrq(false, 4u);
++        for (int i = 0; i < 1000; ++i)
++        {
++            if (runtime->eeCheckpointDue())
++            {
++                return; // pc still at the entry: the back edge's target
++            }
++        }
++        g_dispatchTrace.push_back(99);
++    }
++
++    void schedulerUnwindCaller(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(1);
++        runtime->eeScheduler().addIrqHandler(false, 4u, kUnwindHandlerPc, true, 0u, 0u, 0u);
++        ctx->r[31] = _mm_cvtsi32_si128(static_cast<int32_t>(kUnwindCallerFallthroughPc));
++        if (!runtime->directGuestCall(rdram, ctx, &schedulerUnwindLeaf, kUnwindLeafPc, kUnwindCallerPc,
++                                      kUnwindCallerFallthroughPc))
++        {
++            g_dispatchTrace.push_back(ctx->pc == kUnwindLeafPc ? 2 : 97);
++            return;
++        }
++        // Taken for a return: the caller would go on with the leaf's result
++        // unfinished.
++        g_dispatchTrace.push_back(98);
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
++
++    void schedulerUnwindCallerTail(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(6);
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
++
++    void schedulerUnwindHandler(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(4);
++        ctx->pc = 0u;
++    }
+     int g_testSemaphoreId = 0;
+     int g_testEventFlagId = 0;
+     int32_t g_resumedResult = 0;
+@@ -1016,5 +1078,28 @@ void register_ps2_runtime_interrupt_tests()
+ 
+             cleanupRuntime(env);
+         });
++
++        tc.Run("a direct call unwound at its callee's entry with sp unmoved resumes the callee, not the caller", [](TestCase &t)
++        {
++            TestEnv env;
++            env.runtime.registerFunction(kUnwindCallerPc, schedulerUnwindCaller);
++            env.runtime.registerFunction(kUnwindCallerFallthroughPc, schedulerUnwindCallerTail);
++            env.runtime.registerFunction(kUnwindLeafPc, schedulerUnwindLeaf);
++            env.runtime.registerFunction(kUnwindHandlerPc, schedulerUnwindHandler);
++
++            g_dispatchTrace.clear();
++            g_unwindLeafRuns = 0u;
++            R5900Context mainContext{};
++            mainContext.pc = kUnwindCallerPc;
++            env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
++            env.runtime.eeScheduler().run();
++
++            // The leaf is unwound (3) and its caller returns to the scheduler
++            // (2); the handler runs (4), the leaf resumes and returns (5) to
++            // the caller's fallthrough (6).
++            const std::vector<int> expected{1, 3, 2, 4, 5, 6};
++            t.IsTrue(g_dispatchTrace == expected,
++                     "an unwind started during the call must not be taken for the callee's return");
++        });
+     });
+ }

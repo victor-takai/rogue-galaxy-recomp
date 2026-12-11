@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The game's main thread does about 5% less work per frame on the Steam
+  Deck, and 6 to 10% less on a PC, with the same picture.
 - The game's main thread does about a third less work per frame (29 to 35% on
   the Steam Deck, 19 to 40% on a PC), with the same picture.
 - Above 1x, the button icons in the game's text and in its menus (the

@@ -1,5 +1,6 @@
 #include "debug/call_trace.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -208,6 +209,27 @@ void installDump(PS2Runtime &runtime)
 void installWatch(PS2Runtime &runtime)
 {
     std::vector<uint32_t> watch = parseList(std::getenv("RG_WATCH"));
+    if (watch.empty())
+    {
+        return;
+    }
+    // Not the EE timers' registers (0x10000000-0x100018FF, also through
+    // KSEG0 and KSEG1; a TLB mapping onto them is not looked for): reading
+    // one settles the timers, which only the EE's own thread may do (it
+    // moves the scheduler's safe point threshold and the timers' batch).
+    const auto timer = [](uint32_t address)
+    {
+        const uint32_t physical = Ps2PhysicalAddress(address);
+        return physical >= 0x10000000u && physical < 0x10001900u;
+    };
+    for (uint32_t address : watch)
+    {
+        if (timer(address))
+        {
+            std::fprintf(stderr, "[watch] 0x%08X is an EE timer register: not watched\n", address);
+        }
+    }
+    watch.erase(std::remove_if(watch.begin(), watch.end(), timer), watch.end());
     if (watch.empty())
     {
         return;

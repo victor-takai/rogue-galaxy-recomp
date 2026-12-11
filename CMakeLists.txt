@@ -181,6 +181,25 @@ if(NOT RG_MEMORY_FAST_PATH)
     target_compile_definitions(ps2_runtime PUBLIC PS2_GUEST_ACCESS_CHECKED=1)
 endif()
 
+# The recompiled code's calls to its own functions take a short path when
+# the callee comes straight back (patch 0050). OFF compiles the call as
+# before, with every call in the dispatch history, to compare the two in
+# speed or in frames, or for a freeze report with every call in it.
+option(RG_CALL_FAST_PATH "Guest calls take a short path when the callee comes straight back" ON)
+if(NOT RG_CALL_FAST_PATH)
+    target_compile_definitions(ps2_runtime PRIVATE PS2_GUEST_CALL_FULL_HISTORY=1)
+endif()
+
+# A checking build of the safe points' countdown (patch 0051): at every safe
+# point that takes the short path, the scheduler works out what the whole
+# checkpoint would have found there and logs a "[ckpt]" line when that was
+# something (the first 50). Slow; for a change to the scheduler, the
+# deadlines or the EE timers.
+option(RG_EE_SAFE_POINT_CHECK "Check every safe point's short path against the whole checkpoint" OFF)
+if(RG_EE_SAFE_POINT_CHECK)
+    target_compile_definitions(ps2_runtime PUBLIC PS2X_EE_SAFE_POINT_CHECK=1)
+endif()
+
 # The hardware GS backend (SDL3 GPU, from DQ8-Recompiled). Configuring
 # downloads and builds SDL3, and glslang when no GLSL compiler is installed.
 option(RG_GS_SDLGPU "Build the SDL3 GPU GS backend" ON)
