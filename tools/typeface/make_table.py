@@ -302,6 +302,37 @@ def composed(font, glyphs, to_cell, grow):
     return fit.HrGlyph(img, -left, top, img.getbbox() or (0, 0, 0, 0), False)
 
 
+def letter_spans(font, glyphs, to_cell, p, cw, ch, center, quant):
+    """Each letter's columns in the word's 1x cell, [(char, first, end)]
+    (end exclusive; None, None for a letter with no texel): the word drawn
+    as composed() draws it and placed as fit.cell_image places it, then
+    each letter alone in the same frame, its columns those with a texel at
+    a quarter coverage or more. Letters that touch get columns that
+    overlap, where the console's column runs would make one letter."""
+    hr = [(fit.grown(fit.render_glyph(font, c, 4 * fit.R, None), p.grow), pen / to_cell) for _, pen, c in glyphs]
+    left = min(round(at) - g.ax for g, at in hr)
+    top = max(g.ay for g, _ in hr)
+    size = (max(round(at) - g.ax + g.img.width for g, at in hr) - left, top + max(g.img.height - g.ay for g, _ in hr))
+    ones = []
+    for g, at in hr:
+        one = Image.new("L", size, 0)
+        one.paste(g.img, (round(at) - g.ax - left, top - g.ay))
+        ones.append(one)
+    whole = ones[0]
+    for one in ones[1:]:
+        whole = ImageChops.lighter(whole, one)
+    leant = fit.slanted(fit.HrGlyph(whole, -left, top, whole.getbbox() or (0, 0, 0, 0), False), p.slant)
+    upright = fit.Params(p.sigma, p.k, p.bl, p.grow, 0.0)
+    spans = []
+    for (_, _, c), one in zip(glyphs, ones):
+        g = fit.slanted(fit.HrGlyph(one, -left, top, one.getbbox() or (0, 0, 0, 0), False), p.slant)
+        # (Placed by the whole word's ink, as the word is.)
+        img = fit.cell_image(fit.HrGlyph(g.img, leant.ax, leant.ay, leant.ink, False), upright, cw, ch, center, quant)
+        cols = [x for x in range(cw) if max(img.crop((x, 0, x + 1, ch)).getdata()) >= 64]
+        spans.append((c, cols[0], cols[-1] + 1) if cols else (c, None, None))
+    return spans
+
+
 def word_table(word, path: Path, menu):
     """A word of the menus' pictures (pieces.WORDS) fitted whole: the
     typeface's size, horizontal scale, baseline and stroke growth that bring
@@ -594,15 +625,32 @@ def word_table(word, path: Path, menu):
         step = ((o.ink[2] - o.ink[0] + 1) - natural) / (len(glyphs) - 1)
         glyphs = [(gid, pen + n * step, c) for n, (gid, pen, c) in enumerate(glyphs)]
         best = (best[0], 0.0)
+    # The word as fitted, at the console's size: what its error was taken on
+    # (a held word's preview; word_sheet.py's sheet). A place= word's held
+    # sizes are not in it.
+    if word.face:
+        view = fit.cell_image(whole, p, target.cw, target.ch, oc + best[1], target.quant)
+    elif word.held:
+        view = held_view
+    elif word.spaced and len(glyphs) > 1:
+        letters = [drawn[i] for i, c in enumerate(word.text) if c != " "]
+        whole = composed(font, [(gid, pen, d) for (gid, pen, _), d in zip(glyphs, letters)], to_cell, p.grow)
+        view = fit.cell_image(whole, p, target.cw, target.ch, oc + best[1], target.quant)
+    else:
+        g = fit.grown(fit.render_set(render_inst, target, [word.text], {word.text: drawn})[word.text], p.grow)
+        view = fit.cell_image(g, p, target.cw, target.ch, oc + best[1], target.quant)
+    # Each letter's columns in that view (the letters drawn as the fit drew
+    # them: a face's own, else the drawings chosen).
+    shown = [c for _, _, c in glyphs] if word.face else [drawn[i] for i, c in enumerate(word.text) if c != " "]
+    spans = letter_spans(font, [(gid, pen, d) for (gid, pen, _), d in zip(glyphs, shown)], to_cell, p, target.cw,
+                         target.ch, oc + best[1], target.quant)
+    spans = [(c, a, b) for (_, a, b), (_, _, c) in zip(spans, glyphs)]
     em_y = size * p.sigma / fit.R
     w = {"word": word, "em_x": em_y * p.k, "em_y": em_y, "baseline": p.bl, "grow": p.grow - word.thin,
          "pen_x": p.sigma * p.k, "pen_y": p.sigma, "slant": p.slant * p.k, "shift": best[1],
          "error": best[0], "glyphs": glyphs, "file": path.name,
-         "drawings": sorted({names[chosen[c]] for c in word.text if c in chosen})}
-    if word.held:
-        # The word as placed, at the console's size (for a look at a word no
-        # save shows: tools' previews).
-        w["view"] = held_view
+         "drawings": sorted({names[chosen[c]] for c in word.text if c in chosen}), "view": view,
+         "letters": spans}
     if word.place:
         # The fit held (pieces.Word.place): the sizes, the baseline, the
         # slant and the shift as given, the pens and the pen's widths scaled
@@ -620,6 +668,51 @@ def c_char(c):
     if not c.isascii():
         return "0"
     return "'\\''" if c == "'" else "'\\\\'" if c == "\\" else f"'{c}'"
+
+
+def word_block(n, w):
+    """Word n's lines of the table (word_table's result w): its glyphs, each
+    at its pen position, and its fit, after a blank line. check_table.py
+    --refit compares them with the table's."""
+    word = w["word"]
+    return ["", f"// word {word.text!r} ({word.picture}, error {w['error']:.2f})",
+            f"constexpr WordGlyph kWord{n}Glyphs[] = {{"
+            + ", ".join(f"{{{gid}, {pen:.3f}f}}" for gid, pen, _ in w["glyphs"]) + "};",
+            f"constexpr TypefaceFont kWord{n}Font{{\"{word.text}\", {word.box[2]}, {word.box[3]}, "
+            f"\"{w['file']}\", {w['em_x']:.4f}f, {w['em_y']:.4f}f, {w['baseline']:.4f}f, {w['grow']}, "
+            f"{w['pen_x']:.4f}f, {w['pen_y']:.4f}f, {w['slant']:.4f}f, nullptr, 0}};"]
+
+
+def word_row(n, w):
+    """Word n's row of kWords (word_table's result w)."""
+    word = w["word"]
+    x0, _, x1, y1 = word.glyph.ink
+    shadow = ""
+    if word.shadow:
+        dx, dy, sigma, strength = word.shadow
+        shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f"
+    backed = (word.button or word.bar or word.art or word.plate or word.panel or word.screen or word.frame
+              or word.balloon)
+    if backed:
+        # On a button, a band, art, a plate, a panel, a screen's fill, a
+        # frame's metal or a balloon: its backing (PieceWord).
+        shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 8" if word.balloon else ", 7" if word.frame
+                                                        else ", 6" if word.screen
+                                                        else ", 5" if word.panel
+                                                        else ", 4" if word.plate else ", 3" if word.art
+                                                        else ", 2" if word.bar else ", 1")
+    if word.edge:
+        shadow += ("" if backed else ", 0") + f", {word.edge:.3f}f"
+    if word.ring != 1.0:
+        # The fields before it, as PieceWord has them by default.
+        if not shadow:
+            shadow = ", 0, 0, 0.00f, 0.000f"
+        if not word.edge:
+            shadow += ("" if backed else ", 0") + ", 0.000f"
+        shadow += f", {word.ring:.3f}f"
+    return (f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
+            f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
+            f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")
 
 
 def main():
@@ -765,12 +858,7 @@ def main():
                                  f"is not a typeface the game holds")
             w = word_table(word, faces[own], None) if own else word_table(word, path, menu)
             words.append(w)
-            lines += ["", f"// word {word.text!r} ({word.picture}, error {w['error']:.2f})",
-                      f"constexpr WordGlyph kWord{n}Glyphs[] = {{"
-                      + ", ".join(f"{{{gid}, {pen:.3f}f}}" for gid, pen, _ in w["glyphs"]) + "};",
-                      f"constexpr TypefaceFont kWord{n}Font{{\"{word.text}\", {word.box[2]}, {word.box[3]}, "
-                      f"\"{w['file']}\", {w['em_x']:.4f}f, {w['em_y']:.4f}f, {w['baseline']:.4f}f, {w['grow']}, "
-                      f"{w['pen_x']:.4f}f, {w['pen_y']:.4f}f, {w['slant']:.4f}f, nullptr, 0}};"]
+            lines += word_block(n, w)
             print(f"word {word.text!r}: em {w['em_x']:.2f} x {w['em_y']:.2f}, grow {w['grow']}, "
                   f"error {w['error']:.2f}; {' '.join(w['drawings']) or 'default glyphs'}")
     # The game takes a picture's words by its palette: a European picture
@@ -824,34 +912,7 @@ def main():
               "// well, its strength; then the dark edge's width, of a cell pixel, where not one.",
               "constexpr PieceWord kWords[] = {"]
     for n, w in enumerate(words):
-        word = w["word"]
-        x0, _, x1, y1 = word.glyph.ink
-        shadow = ""
-        if word.shadow:
-            dx, dy, sigma, strength = word.shadow
-            shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f"
-        backed = (word.button or word.bar or word.art or word.plate or word.panel or word.screen or word.frame
-                  or word.balloon)
-        if backed:
-            # On a button, a band, art, a plate, a panel, a screen's fill, a
-            # frame's metal or a balloon: its backing (PieceWord).
-            shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 8" if word.balloon else ", 7" if word.frame
-                                                            else ", 6" if word.screen
-                                                            else ", 5" if word.panel
-                                                            else ", 4" if word.plate else ", 3" if word.art
-                                                            else ", 2" if word.bar else ", 1")
-        if word.edge:
-            shadow += ("" if backed else ", 0") + f", {word.edge:.3f}f"
-        if word.ring != 1.0:
-            # The fields before it, as PieceWord has them by default.
-            if not shadow:
-                shadow = ", 0, 0, 0.00f, 0.000f"
-            if not word.edge:
-                shadow += ("" if backed else ", 0") + ", 0.000f"
-            shadow += f", {word.ring:.3f}f"
-        lines.append(f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
-                     f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
-                     f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")
+        lines.append(word_row(n, w))
     if not words:
         lines.append("    {0u, 0u, 0, 0, 0, 0, 0, 0, 0, 0.0f, nullptr, nullptr, 0},")
     lines.append("};")
