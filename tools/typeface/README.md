@@ -41,8 +41,8 @@ python -I tools/typeface/make_table.py \
     words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
     words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
-    words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf \
     words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf \
+    words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf \
     words_heroscnmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
     battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
     words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
@@ -77,6 +77,55 @@ It needs the disc extracted (`disc/`), the European text built
 fontTools (`pip install pillow fonttools`). The
 console's glyphs are read from the disc into memory; the table holds only
 numbers, hashes and glyph indices.
+
+`check_table.py` checks the table as it is, without writing anything:
+each font row's glyph against its comment, each word's glyphs against its
+letters, each kWords row pointing at its own word, no word box twice, the
+system table (`src/typeface_table_system.inc`) against
+`system_words.WORDS`, and the fonts on the table's second line against the
+command above. With `--refit` it also fits every word of `pieces.WORDS`
+again (about 40 s on 8 processes, the disc extracted) and finds its block
+and its row in the table as they are. It exits 1 on a difference; run it
+after `make_table.py` or a change to `pieces.WORDS`:
+
+```
+python -I tools/typeface/check_table.py --refit
+```
+
+A change to one face's file (a `words_` font: `heroscolumn`, `shop`...)
+needs only its words fitted again: `remake_words.py` fits the words of the
+faces named (or `--all`) with the files the table's second line names, and
+puts their blocks and kWords rows in place of the old ones, the rest kept
+(the 18 words of `heroscolumn` in about 10 s, all 153 in about 40 s on 8
+processes). Anything else (a font row's typeface, a word added to or taken
+from `pieces.WORDS`, another argument) needs `make_table.py`, and so does a
+face file that font rows or other faces draw with too (`RogueLetters`,
+`RogueLetters Menu`, the two TeX Gyre Heros: their glyph numbers move under
+those rows as well); `remake_words.py` refuses such a face unless `--force`
+says the file did not change:
+
+```
+python -I tools/typeface/remake_words.py heroscolumn
+```
+
+`word_sheet.py` is the sheet that needs no game run: each word's console
+core, the word as the table draws it (its fit done again) and, with
+`--after FACE=FILE`, as another face file would draw it, at 1x enlarged,
+with each letter's edge error (a mean distance between our edge and the
+console's, in texels) and ink. It judges the letters alone: edges, rings,
+shadows, backgrounds and bold draws are the game's, and a `place=` word's
+held sizes are not in it. Against 53 words captured in game, 42 came within
+0.10 texel of the game's edge error; the others have edges, rings or
+shadows, or are `place=` words.
+
+```
+python -I tools/typeface/word_sheet.py heroscolumn --after heroscolumn=NEW.otf --out build/typeface/column
+```
+
+`compare_tables.py OLD NEW` compares two tables word by word, by text,
+picture and order (a picture can hold the same text twice), and kWords row
+by box: what `make_table.py`'s renumbering hides from a plain diff when a
+word is added.
 
 - **The fonts.** `normal` (dialogue and messages, 18x22 cells), `system`
   (menus, the same design narrowed, 16x20) and `name` (names over heads,
