@@ -1,8 +1,8 @@
 """Rogue Letters Warning, Attack, Abilities, Hits, Miss, Damage, No Damage,
 Push, Game Over, Suggestions, Status, Big Digits and Down, and the shop's
-Shop, Shop Title, Buy, Sell, Item List, Price, Sold Out, Money and
-Infinity: the letters of the battle's picture words
-(battle_menu_fix_b_EN.img, common.img, ga_last.img), "WARNING!!" when a
+Shop, Shop Title, Buy, Sell, Sold Out, Money and Infinity: the letters of
+the battle's picture words (battle_menu_fix_b_EN.img, common.img,
+ga_last.img), "WARNING!!" when a
 battle starts, "ATTACK!" over the field, the heading "Abilities" of the
 battle's ability list, the Burning Strike's "Hits!", "Miss!" and "Damage",
 "No Damage", the attack chain's "PUSH!!", the defeat's "GAME OVER", the
@@ -11,8 +11,8 @@ the battle's large digits (the suggestions'
 counter, the damage) and the red "Down..." over a fallen member's
 portrait; and of the shop's pictures (shop_menu_rc_en.pac and the main
 menu's), the balloon "SHOP" over the shopkeeper, the title "Shop", the
-headings "(Buy)" and "(Sell)", the columns "Item List" and "Price",
-"Sold-out", the money's digits and the infinity sign. No typeface has the console's letters: against the faces we
+headings "(Buy)" and "(Sell)", "Sold-out", the money's digits and the
+infinity sign. No typeface has the console's letters: against the faces we
 ship and commercial ones as rulers (Arial Bold and Black, Franklin Gothic,
 Segoe UI Black), letter by letter, the best changes from letter to letter
 (the user, 2026-12-09: "o warning principalmente é o que mais se diferente,
@@ -44,13 +44,12 @@ renamed as the GUST Font License asks:
   Gemini's drawing (closer than the font's letters: 0.18 against 0.27);
 - the shop's words, each traced from Gemini's drawing of the console's
   word: SHOP, Shop, (Buy), (Sell) and the money's digits on TeX Gyre Heros
-  Condensed Bold, Item List and Price on TeX Gyre Heros Bold, Sold-out on
-  Rogue Letters Main Menu (the user, 2026-12-11, of the balloon and the
-  digits: "ta bom");
+  Condensed Bold, Sold-out on Rogue Letters Main Menu (the user,
+  2026-12-11, of the balloon and the digits: "ta bom");
 - the infinity sign: drawn here (DRAWN), two rings crossing, as the
   console's.
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|status|bigdigits|down|shop|infinity|money|shoptitle|buy|sell|itemlist|price|soldout [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|status|bigdigits|down|shop|infinity|money|shoptitle|buy|sell|soldout [--out FILE] [--letters FILE]
 
 Needs fontTools and skia-pathops (the infinity sign).
 """
@@ -110,8 +109,6 @@ FACES = {
     "shoptitle": (HEROSCN, "ShopTitle", "Shop", "shop's title \"Shop\"", "TeX Gyre Heros Condensed Bold's"),
     "buy": (HEROSCN, "Buy", "(Buy)", "shop's heading \"(Buy)\"", "TeX Gyre Heros Condensed Bold's"),
     "sell": (HEROSCN, "Sell", "(Sell)", "shop's heading \"(Sell)\"", "TeX Gyre Heros Condensed Bold's"),
-    "itemlist": (HEROS, "ItemList", "ItemList", "shop's column \"Item List\"", "TeX Gyre Heros Bold's"),
-    "price": (HEROS, "Price", "Price", "shop's column \"Price\"", "TeX Gyre Heros Bold's"),
     "soldout": (MENU, "SoldOut", "Sold-out", "main menu's \"Sold-out\"",
                 "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
 }

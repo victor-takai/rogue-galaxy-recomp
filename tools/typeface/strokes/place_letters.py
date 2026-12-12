@@ -1,0 +1,183 @@
+"""Where each letter of a family's words stands: on the console's own place.
+
+A family's letters are one drawing in every word (family_font.py), but the
+console spaced each word by hand: with the font's own spacing the 193
+letters of the labels' 25 words were no nearer the console than the fonts
+before them, and on these places they are (word_sheet.py's edge error: mean
+0.33 texels against 0.43; 2026-12-12).
+
+Each word whose row in pieces.WORDS has pens=FAMILY is drawn whole at the
+row's size (set=), from where the table centres each letter; then each
+letter, alone or with all after it, moved by eighths of a texel to where the
+word comes nearest the console's core, over and over until none moves, on
+each of seven baselines. A letter away from the font's own spacing costs
+PULL texels of error for each texel: where the console's pixels do not say,
+the font's spacing stays. The places go to the words of
+letters_FAMILY.json, which make_table.py reads; the ones there already stay
+unless the new ones are nearer by more than KEEP.
+
+    python -I tools/typeface/strokes/place_letters.py labels [--word TEXT ...] [--dry-run]
+
+Run it after a letter's drawing or width changes or a word joins the family,
+then remake_words.py FAMILY. Needs the extracted disc, fontTools, numpy and
+skia-pathops.
+"""
+import argparse
+import copy
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+import column_font  # noqa: E402
+import family_font  # noqa: E402
+
+import numpy as np  # noqa: E402
+from fontTools.pens.basePen import BasePen  # noqa: E402
+from fontTools.ttLib import TTFont  # noqa: E402
+from PIL import Image, ImageChops, ImageDraw  # noqa: E402
+
+import make_table  # noqa: E402
+import pieces  # noqa: E402
+
+PULL = 0.5
+KEEP = 0.01  # texels
+Z = 8  # samples a texel, each way: a letter's step is one
+PAD = 6  # texels kept clear round the console's word
+STEPS = [s for d in (4, 3, 2, 1) for s in (-d, d)]
+BASELINES = [d / 4 for d in range(-3, 4)]
+
+
+class Flat(BasePen):
+    """A glyph's contours as points, its curves in sixteenths."""
+
+    def __init__(self, glyphs):
+        super().__init__(glyphs)
+        self.contours = []
+
+    def _moveTo(self, p):
+        self.contours.append([p])
+
+    def _lineTo(self, p):
+        self.contours[-1].append(p)
+
+    def _curveToOne(self, a, b, c):
+        p = np.array([self._getCurrentPoint(), a, b, c], float)
+        for t in np.linspace(0, 1, 17)[1:]:
+            u = 1 - t
+            self.contours[-1].append(tuple(np.array([u ** 3, 3 * u * u * t, 3 * u * t * t, t ** 3]) @ p))
+
+
+def drawn(contours, ex, ey, base, rows):
+    """A letter on `rows` rows, its baseline at row `base`, its pen PAD texels
+    from the left: True where a sample is inside."""
+    right = max(x for c in contours for x, _ in c) * ex
+    out = Image.new("1", ((int(right) + 2 * PAD) * Z, rows * Z))
+    for c in contours:
+        one = Image.new("1", out.size)
+        ImageDraw.Draw(one).polygon([((x * ex + PAD) * Z - 0.5, (base - y * ey) * Z - 0.5) for x, y in c], fill=1)
+        out = ImageChops.logical_xor(out, one)
+    return np.asarray(out)
+
+
+def place(word, font_path, old=None):
+    """(the letters' pens from the first's, their error, the error of the
+    pens `old`) of the word; errors over the core's boundary texels."""
+    font = TTFont(str(font_path))
+    glyphs, names, upm = font.getGlyphSet(), font.getBestCmap(), font["head"].unitsPerEm
+    em_x, em_y, slant = word.held
+    if slant:
+        raise SystemExit(f"{word.text!r}: a slanted word's letters are not placed here")
+    ex, ey = em_x / upm, em_y / upm
+    contours, own, pen = [], [], 0.0
+    for c in word.text:
+        if c != " ":
+            flat = Flat(glyphs)
+            glyphs[names[ord(c)]].draw(flat)
+            contours.append(flat.contours)
+            own.append(pen)
+        pen += font["hmtx"][names[ord(c)]][0] * ex
+    own = np.array(own)
+    # Where the table centres them without places (make_table.py's set=).
+    bare = copy.copy(word)
+    bare.pens = ""
+    fit = make_table.word_table(bare, font_path, None)
+    start = np.array([p for _, p, _ in fit["glyphs"]])
+    left = min(p + min(x for c in g for x, _ in c) * ex for p, g in zip(start, contours))
+    right = max(p + max(x for c in g for x, _ in c) * ex for p, g in zip(start, contours))
+    ink = word.glyph.ink
+    start += PAD + (ink[0] + ink[2] + 1) / 2 + fit["shift"] - (left + right) / 2
+    core = np.pad(np.asarray(word.glyph.cell, float) / 255, PAD)
+    rows, cols = core.shape
+    fill = np.pad(core >= 0.5, 1)
+    inner = fill[1:-1, 1:-1] & fill[:-2, 1:-1] & fill[2:, 1:-1] & fill[1:-1, :-2] & fill[1:-1, 2:]
+    boundary = max(1, (fill[1:-1, 1:-1] & ~inner).sum())
+
+    def error(images, at):
+        """|coverage - core| over the word, in texels, and what the pull costs."""
+        whole = np.zeros((rows * Z, (cols + 2 * PAD) * Z), bool)
+        for image, x in zip(images, at):
+            x = int(x)
+            whole[:, x:x + image.shape[1]] |= image[:, :max(0, whole.shape[1] - x)]
+        cover = whole[:, PAD * Z:(PAD + cols) * Z].reshape(rows, Z, cols, Z).mean((1, 3))
+        return np.abs(cover - core).sum() + PULL * np.abs(np.diff(at) / Z - np.diff(own)).sum()
+
+    # In samples: a letter's image starts PAD texels left of its pen, and the
+    # word's array PAD texels left of the core's.
+    first = np.round(start * Z)
+    best = kept = None
+    for d in BASELINES:
+        images = [drawn(g, ex, ey, PAD + fit["baseline"] + d, rows) for g in contours]
+        at, now, moved = first.copy(), error(images, first), True
+        while moved:
+            moved = False
+            for k in range(len(at)):
+                for step in STEPS:
+                    for end in (k + 1, len(at)):
+                        trial = at.copy()
+                        trial[k:end] += step
+                        e = error(images, trial)
+                        if e < now - 1e-6:
+                            at, now, moved = trial, e, True
+        best = min(best or (now, at), (now, at), key=lambda b: b[0])
+        if old:
+            # The old ones anywhere near: the word's place is the table's.
+            there = np.round(np.array(old) * Z) + at[0]
+            e = min(error(images, there + step) for step in range(-Z, Z + 1))
+            kept = min(kept or e, e)
+    return [round(float(v), 3) for v in (best[1] - best[1][0]) / Z], best[0] / boundary, kept and kept / boundary
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("family", choices=sorted(family_font.FAMILIES))
+    ap.add_argument("--word", action="append", default=[], help="only this word (repeat for more)")
+    ap.add_argument("--dry-run", action="store_true", help="write nothing")
+    a = ap.parse_args()
+    font = column_font.OUT.with_name(f"{family_font.FAMILIES[a.family][2]}.otf")
+    file = HERE / f"letters_{a.family}.json"
+    words = json.loads(file.read_text(encoding="utf-8"))["words"]
+    mine = [w for w in pieces.load_words(family_font.ROOT / "disc") if w.pens == a.family]
+    missing = set(a.word) - {w.text for w in mine}
+    if missing:
+        raise SystemExit(f"no word of the family in pieces.WORDS: {', '.join(sorted(missing))}")
+    for w in mine:
+        if a.word and w.text not in a.word:
+            continue
+        row = words.get(w.text, {})
+        # (At another size, or of other letters, the old places say nothing.)
+        old = row.get("pens") if row.get("em") == list(w.held[:2]) else None
+        pens, error, before = place(w, font, old)
+        if before is not None and before <= error + KEEP:
+            print(f"{w.text:20s} error {before:.3f}: its places stay (new ones {error:.3f})", flush=True)
+            continue
+        print(f"{w.text:20s} error {error:.3f}" + ("" if before is None else f", was {before:.3f}"), flush=True)
+        words[w.text] = {"word": w.text.replace(" ", ""), "em": list(w.held[:2]), "pens": pens}
+    if not a.dry_run:
+        family_font.write_words(file, words)
+
+
+if __name__ == "__main__":
+    main()

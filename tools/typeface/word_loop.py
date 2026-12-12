@@ -45,6 +45,7 @@ FACES = {
     "heroslevel": "thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf",
     "herosrecorder": "thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf",
     "heroscolumn": "thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf",
+    "labels": "thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf",
     "heroscnmenu": "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf",
     "rogue": "thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf",
     "party": "thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf",
@@ -55,6 +56,7 @@ FACES = {
 FONTS = {"story": "tools/typeface/strokes/story_font.py", "press": "tools/typeface/strokes/press_font.py", "heroslevel": "tools/typeface/strokes/level_font.py",
          "herosrecorder": "tools/typeface/strokes/recorder_font.py",
          "heroscolumn": "tools/typeface/strokes/column_font.py",
+         "labels": "tools/typeface/strokes/family_font.py labels",
          "heroscnmenu": "tools/typeface/strokes/mainmenu_font.py",
          "party": "tools/typeface/strokes/party_font.py"}
 TABLE = ROOT / "src/typeface_table.inc"
@@ -191,7 +193,7 @@ def main():
     if not own:
         raise SystemExit(f"{a.word!r} is drawn with the menu font's typeface: make the whole table (make_table.py)")
     if own in FONTS and not a.no_font:
-        subprocess.run([sys.executable, "-I", FONTS[own]], check=True)
+        subprocess.run([sys.executable, "-I", *FONTS[own].split()], check=True)
     if own not in FACES:
         raise SystemExit(f"{a.word!r} is drawn with the face {own!r}, which FACES does not name")
     fit = "the table's fit kept" if a.no_fit else fit_word(n, word, ROOT / FACES[own])

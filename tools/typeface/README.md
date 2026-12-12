@@ -62,8 +62,7 @@ python -I tools/typeface/make_table.py \
     words_shoptitle=thirdparty/fonts/rogue-letters/RogueLettersShopTitle-Regular.otf \
     words_buy=thirdparty/fonts/rogue-letters/RogueLettersBuy-Regular.otf \
     words_sell=thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf \
-    words_itemlist=thirdparty/fonts/rogue-letters/RogueLettersItemList-Regular.otf \
-    words_price=thirdparty/fonts/rogue-letters/RogueLettersPrice-Regular.otf \
+    words_labels=thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf \
     words_soldout=thirdparty/fonts/rogue-letters/RogueLettersSoldOut-Regular.otf
 ```
 
@@ -92,11 +91,11 @@ after `make_table.py` or a change to `pieces.WORDS`:
 python -I tools/typeface/check_table.py --refit
 ```
 
-A change to one face's file (a `words_` font: `heroscolumn`, `shop`...)
+A change to one face's file (a `words_` font: `labels`, `shop`...)
 needs only its words fitted again: `remake_words.py` fits the words of the
 faces named (or `--all`) with the files the table's second line names, and
 puts their blocks and kWords rows in place of the old ones, the rest kept
-(the 18 words of `heroscolumn` in about 10 s, all 153 in about 40 s on 8
+(the 25 words of `labels` in about 10 s, all 153 in about 40 s on 8
 processes). Anything else (a font row's typeface, a word added to or taken
 from `pieces.WORDS`, another argument) needs `make_table.py`, and so does a
 face file that font rows or other faces draw with too (`RogueLetters`,
@@ -105,7 +104,7 @@ those rows as well); `remake_words.py` refuses such a face unless `--force`
 says the file did not change:
 
 ```
-python -I tools/typeface/remake_words.py heroscolumn
+python -I tools/typeface/remake_words.py labels
 ```
 
 `word_sheet.py` is the sheet that needs no game run: each word's console
@@ -119,7 +118,7 @@ held sizes are not in it. Against 53 words captured in game, 42 came within
 shadows, or are `place=` words.
 
 ```
-python -I tools/typeface/word_sheet.py heroscolumn --after heroscolumn=NEW.otf --out build/typeface/column
+python -I tools/typeface/word_sheet.py labels --after labels=NEW.otf --out build/typeface/labels
 ```
 
 `compare_tables.py OLD NEW` compares two tables word by word, by text,
@@ -548,8 +547,9 @@ source and renames it:
   "Hunting Record" and "Ranking", their measures the ones nearest to the
   console's pixels: the Q narrow, its short tail under its oval, the R
   narrow with a straight leg, the r's arm shorter (needs skia-pathops).
-- `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold: the 21
-  letters of the Battle Recorder's list words ("Hunter", "Name", "Points",
+- `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold, now the
+  letters of "Acquired Items" and of the plate "Complete" alone: the 21
+  letters drawn for the Battle Recorder's list words ("Hunter", "Name", "Points",
   "Monster", "Target", "List", "Total", "Rank", "Hunted"). No typeface
   measured is the console's there (letter by letter another came nearest,
   and its g has two bowls), so the outlines in `column_letters.json` are
@@ -558,6 +558,21 @@ source and renames it:
   shapes drawn for it. The file is the source: the script builds the font
   from it, each letter's side room from the words' letter places (needs
   numpy and skia-pathops).
+- `family_font.py`: one font for every word the console writes in one
+  design, each letter drawn once (the user, 2026-12-11: not "uma letra
+  diferente para cada palavra"). Rogue Letters Labels is the first: 24
+  list and column titles of the menus and the battle's "SKIP:", which had
+  five fonts between them. Its letters were traced from drawings Gemini made
+  of the console's words, cleaned and levelled; `letters_labels.json` is the
+  source. The glyphs' order is fixed, with an empty slot at its end for each
+  accent of the European texts, so that drawing them later moves no glyph's
+  number in the table.
+- `place_letters.py`: the places of those letters in each word, on the
+  console's own (the words of `letters_labels.json`, the rows' `pens=`). The
+  console spaced its words by hand, and the places count for more than the
+  drawing: with the font's own spacing the new letters were no nearer the
+  console than the old fonts. Run it after a letter changes or a word joins
+  the family, then `remake_words.py labels`.
 - `party_font.py`: Rogue Letters Party, the members' names in the menus,
   from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
   lighter level strokes and heavier upright ones, the small capitals the
