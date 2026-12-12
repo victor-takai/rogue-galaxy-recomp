@@ -206,10 +206,11 @@ WORDS = [
     # Andika's Revelation and Battle Recorder stood out among them, and the
     # fit's weight read fatter than the console's). But Sold-out (the shop's
     # list): its letters traced from Gemini's drawing of the console's (the
-    # agent Gemini 4 Neon XHigh, 2026-12-11), its S Rogue Letters Main
-    # Menu's (2026-12-12), fitted freely: the error 0.14 (Rogue Letters Main
-    # Menu's letters all, 0.26), and not taken over by the system's Arial
-    # Black, as the main menu's other words are (system_words.py).
+    # agent Gemini 4 Neon XHigh, 2026-12-11), its S drawn again on the
+    # console's pixels (2026-12-12; battle_font.py's REDRAWN), fitted
+    # freely: the error 0.11 (Rogue Letters Main Menu's letters all, 0.26),
+    # and not taken over by the system's Arial Black, as the main menu's
+    # other words are (system_words.py).
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("Items", 0, 45, 40, 18, "type=heroscnmenu grow=0"), ("Allies", 0, 65, 41, 18, "type=heroscnmenu grow=0"), ("Strategy", 0, 84, 60, 20, "type=heroscnmenu grow=0"),
         ("Revelation", 0, 105, 73, 18, "type=heroscnmenu grow=0"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscnmenu grow=0"), ("Frog Log", 86, 64, 62, 20, "type=heroscnmenu grow=0"),

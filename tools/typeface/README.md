@@ -584,10 +584,10 @@ source and renames it:
   Menu (the first two) and TeX Gyre Heros Bold: each word's letters moved
   toward the console's pixels (`letters_warning.json`,
   `letters_attack.json`, `letters_abilities.json`, made by `adapt_word.py`),
-  some put right by hand after them (`REDRAWN`, `AFTER`), Abilities' e
-  Rogue Letters Press's (`BORROWED`, as the S of the shop's Shop and (Sell),
-  Rogue Letters Labels', and of Sold-out, Rogue Letters Main Menu's). The
-  table puts each letter where its file has it (`pens=` in `pieces.WORDS`).
+  some put right by hand after them (`REDRAWN`, `AFTER`; Sold-out's S too),
+  Abilities' e Rogue Letters Press's (`BORROWED`, as the S of the shop's Shop
+  and (Sell), Rogue Letters Labels'). The table puts each letter where its
+  file has it (`pens=` in `pieces.WORDS`).
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Hits,

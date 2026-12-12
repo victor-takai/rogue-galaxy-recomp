@@ -106,7 +106,8 @@ made for this project after the console's (`tools/typeface/strokes`):
   (`family_font.py`, `letters_labels.json`).
 - `RogueLettersSoldOut-Regular.otf` (the "Sold-out" of the shop's list):
   Rogue Letters Main Menu with the word's letters traced the same way
-  (`letters_soldout.json`), but the S, which is Rogue Letters Main Menu's.
+  (`letters_soldout.json`), but the S, which is "(Sell)"'s made heavier and
+  bent onto the console's pixels (`battle_font.py`'s REDRAWN).
 
 The last twenty-eight are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

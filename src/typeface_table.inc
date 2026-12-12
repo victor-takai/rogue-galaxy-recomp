@@ -1259,9 +1259,9 @@ constexpr TypefaceFont kWord8Font{"Settings", 57, 18, "RogueLettersMainMenu-Regu
 constexpr WordGlyph kWord9Glyphs[] = {{36, 0.000f}, {24, 10.324f}, {46, 17.999f}, {58, 22.201f}};
 constexpr TypefaceFont kWord9Font{"Help", 31, 18, "RogueLettersMainMenu-Regular.otf", 16.3541f, 16.9463f, 13.8757f, 0, 0.7309f, 0.7574f, 0.0000f, nullptr, 0};
 
-// word 'Sold-out' (main_menu_top_a2_EN.img#2, error 0.14)
-constexpr WordGlyph kWord10Glyphs[] = {{71, 0.000f}, {55, 6.956f}, {46, 13.526f}, {21, 16.488f}, {38, 23.187f}, {55, 27.824f}, {83, 34.394f}, {79, 40.448f}};
-constexpr TypefaceFont kWord10Font{"Sold-out", 46, 14, "RogueLettersSoldOut-Regular.otf", 17.2612f, 16.1641f, 13.0000f, 1, 1.0305f, 0.9650f, 0.0000f, nullptr, 0};
+// word 'Sold-out' (main_menu_top_a2_EN.img#2, error 0.11)
+constexpr WordGlyph kWord10Glyphs[] = {{71, 0.000f}, {55, 6.968f}, {46, 13.548f}, {21, 16.516f}, {38, 23.226f}, {55, 27.871f}, {83, 34.452f}, {79, 40.516f}};
+constexpr TypefaceFont kWord10Font{"Sold-out", 46, 14, "RogueLettersSoldOut-Regular.otf", 17.2903f, 16.2404f, 13.0124f, 1, 1.0323f, 0.9696f, 0.0000f, nullptr, 0};
 
 // word '?' (main_menu_top_a2_EN.img#2, error 0.09)
 constexpr WordGlyph kWord11Glyphs[] = {{93, 0.000f}};
@@ -12747,7 +12747,7 @@ constexpr PieceWord kWords[] = {
     {0x829BF24AC2EBA6CCull, 0x96D139390FC6D4B0ull, 87, 105, 49, 18, 1, 48, 17, 0.000f, &kWord7Font, kWord7Glyphs, std::size(kWord7Glyphs)}, // System
     {0x829BF24AC2EBA6CCull, 0xEBE9D82EBBDABD03ull, 173, 85, 57, 18, 1, 56, 17, -0.125f, &kWord8Font, kWord8Glyphs, std::size(kWord8Glyphs)}, // Settings
     {0x829BF24AC2EBA6CCull, 0xBD25C2D1AF4F3F44ull, 173, 105, 31, 18, 1, 30, 17, 0.250f, &kWord9Font, kWord9Glyphs, std::size(kWord9Glyphs)}, // Help
-    {0x829BF24AC2EBA6CCull, 0x7C1A2795ECBD9B01ull, 205, 65, 46, 14, 1, 45, 13, 0.000f, &kWord10Font, kWord10Glyphs, std::size(kWord10Glyphs)}, // Sold-out
+    {0x829BF24AC2EBA6CCull, 0x7C1A2795ECBD9B01ull, 205, 65, 46, 14, 1, 45, 13, 0.250f, &kWord10Font, kWord10Glyphs, std::size(kWord10Glyphs)}, // Sold-out
     {0x829BF24AC2EBA6CCull, 0x526EE670D13C60D4ull, 174, 66, 10, 15, 1, 9, 14, 0.250f, &kWord11Font, kWord11Glyphs, std::size(kWord11Glyphs)}, // ?
     {0x829BF24AC2EBA6CCull, 0x806872FA5851A0A4ull, 206, 3, 16, 11, 1, 15, 10, -0.250f, &kWord12Font, kWord12Glyphs, std::size(kWord12Glyphs)}, // AP
     {0x829BF24AC2EBA6CCull, 0xBB2662B13A2FA77Aull, 233, 1, 22, 11, 1, 21, 10, 0.000f, &kWord13Font, kWord13Glyphs, std::size(kWord13Glyphs)}, // EXP
