@@ -187,18 +187,8 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_warning_regular.cpp" rg_typeface_rogue_letters_warning_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_attack_regular.cpp" rg_typeface_rogue_letters_attack_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_abilities_regular.cpp" rg_typeface_rogue_letters_abilities_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersHits-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_hits_regular.cpp" rg_typeface_rogue_letters_hits_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersMiss-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_miss_regular.cpp" rg_typeface_rogue_letters_miss_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_damage_regular.cpp" rg_typeface_rogue_letters_damage_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersNoDamage-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_no_damage_regular.cpp" rg_typeface_rogue_letters_no_damage_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersPush-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_push_regular.cpp" rg_typeface_rogue_letters_push_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersBattle-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_battle_regular.cpp" rg_typeface_rogue_letters_battle_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersGameOver-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_game_over_regular.cpp" rg_typeface_rogue_letters_game_over_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf"
@@ -246,12 +236,7 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_main_menu_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_warning_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_attack_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_abilities_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_hits_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_miss_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_damage_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_no_damage_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_push_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_battle_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_game_over_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_suggestions_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_status_regular.cpp"

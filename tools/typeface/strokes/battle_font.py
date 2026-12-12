@@ -1,15 +1,12 @@
-"""Rogue Letters Warning, Attack, Abilities, Hits, Miss, Damage, No Damage,
-Push, Game Over, Suggestions, Status, Big Digits and Down, and the shop's
-Shop, Shop Title, Buy, Sell, Sold Out, Money and Infinity: the letters of
-the battle's picture words (battle_menu_fix_b_EN.img, common.img,
-ga_last.img), "WARNING!!" when a
-battle starts, "ATTACK!" over the field, the heading "Abilities" of the
-battle's ability list, the Burning Strike's "Hits!", "Miss!" and "Damage",
-"No Damage", the attack chain's "PUSH!!", the defeat's "GAME OVER", the
-balloon "Suggestions", the "STATUS" over the battle menu's status balloon,
-the battle's large digits (the suggestions'
-counter, the damage) and the red "Down..." over a fallen member's
-portrait; and of the shop's pictures (shop_menu_rc_en.pac and the main
+"""Rogue Letters Warning, Attack, Game Over, Suggestions, Status, Big Digits
+and Down, and the shop's Shop, Shop Title, Buy, Sell, Sold Out, Money and
+Infinity: the letters of the battle's picture words that are alone in their
+design on the console (battle_menu_fix_b_EN.img, ga_last.img), "WARNING!!"
+when a battle starts, "ATTACK!" over the field, the defeat's "GAME OVER",
+the balloon "Suggestions", the "STATUS" over the battle menu's status
+balloon, the battle's large digits (the suggestions' counter, the damage)
+and the red "Down..." over a fallen member's portrait (the battle's slanted
+words are one family: family_font.py); and of the shop's pictures (shop_menu_rc_en.pac and the main
 menu's), the balloon "SHOP" over the shopkeeper, the title "Shop", the
 headings "(Buy)" and "(Sell)", "Sold-out", the money's digits and the
 infinity sign. No typeface has the console's letters: against the faces we
@@ -22,14 +19,9 @@ word's letters moved toward the console's pixels and spaced as its word
 renamed as the GUST Font License asks:
 - WARNING!! and ATTACK!: Rogue Letters Main Menu (TeX Gyre Heros Condensed
   Bold with the main menu's heavier letters), the closest to both;
-- Abilities: TeX Gyre Heros Bold;
-- Hits!, Miss!, Damage, No Damage and PUSH!!: Rogue Letters Main Menu with
-  the word's letters traced from a sharp drawing of the console's word
-  (trace_word.py: Gemini's, which the user found closer than the letters
-  moved; 2026-12-09, of the Burning Strike's words: "as fontes nao estão
-  iguais, os ponto de exclamacao"), taken as they are;
-- GAME OVER: TeX Gyre Heros Regular with the word's letters traced from
-  Gemini's drawing of the console's thin light cores (the user,
+- GAME OVER: TeX Gyre Heros Regular with the word's letters traced from a
+  sharp drawing of the console's thin light cores (trace_word.py: Gemini's,
+  which the user found closer than letters moved), taken as they are (the user,
   2026-12-10, of the Heros Regular's G: "nao tem nada a ver");
 - Suggestions: TeX Gyre Heros Condensed Bold with the word's letters traced
   the same way (the user, 2026-12-10: "ok, manda"; Rogue Letters Menu's e,
@@ -50,7 +42,7 @@ renamed as the GUST Font License asks:
 - the infinity sign: drawn here (DRAWN), two rings crossing, as the
   console's.
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|status|bigdigits|down|shop|infinity|money|shoptitle|buy|sell|soldout [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|gameover|suggestions|status|bigdigits|down|shop|infinity|money|shoptitle|buy|sell|soldout [--out FILE] [--letters FILE]
 
 Needs fontTools and skia-pathops (the infinity sign).
 """
@@ -79,7 +71,6 @@ MENU = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf"
 HEROS = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf"
 HEROSREG = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-regular.otf"
 HEROSCN = ROOT / "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf"
-PRESS = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf"
 LABELS = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf"
 MODIFIED = 3879662400  # 2026-12-09 12:00:00, seconds since 1904: the same source builds the same file
 FACES = {
@@ -87,17 +78,6 @@ FACES = {
                 "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
     "attack": (MENU, "Attack", "ATTACK!", "battle word \"ATTACK!\"",
                "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
-    "abilities": (HEROS, "Abilities", "Abilities", "battle heading \"Abilities\"", "TeX Gyre Heros Bold's"),
-    "hits": (MENU, "Hits", "Hits!", "Burning Strike's \"Hits!\"",
-             "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
-    "miss": (MENU, "Miss", "Miss!", "Burning Strike's \"Miss!\"",
-             "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
-    "damage": (MENU, "Damage", "Damage", "Burning Strike's \"Damage\"",
-               "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
-    "nodamage": (MENU, "NoDamage", "NoDamage", "battle's \"No Damage\"",
-                 "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
-    "push": (MENU, "Push", "PUSH!!", "attack chain's \"PUSH!!\"",
-             "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
     "gameover": (HEROSREG, "GameOver", "GAMEOVER", "defeat's \"GAME OVER\"", "TeX Gyre Heros Regular's"),
     "suggestions": (HEROSCN, "Suggestions", "Suggestions", "battle balloon \"Suggestions\"",
                     "TeX Gyre Heros Condensed Bold's"),
@@ -118,7 +98,7 @@ FACES = {
 # off level, each foot its own way (WARNING!!'s W: -12 and -4, a fifth of a
 # console pixel; seen large, a tilted foot): the points near the word's
 # baseline and cap line are put on them, the median of those letters'.
-LEVEL = {"warning": "WARNI!", "attack": "ATK!", "abilities": "Ail"}
+LEVEL = {"warning": "WARNI!", "attack": "ATK!"}
 NEAR = 20  # units
 
 
@@ -220,16 +200,12 @@ AFTER = {
                       20: (239, 368), 21: (330, 400), 22: (351, 440)}},
 }
 # Letters drawn as one of our faces of the same family draws them (TeX Gyre
-# Heros, the same licence), set in the adapted letter's box. Abilities' e:
-# the console's looks like the briefing's "Press" e, which Rogue Letters
-# Press moved to that word's pixels (the user, 2026-12-09: "o original
-# parece o e que já usamos em outros lugares", then "o que vi no Press";
-# Rogue Letters Main Menu's, tried first, was not it). And the S of the
-# shop's Shop and (Sell), Rogue Letters Labels': Gemini's drawings cut its
+# Heros, the same licence), set in the adapted letter's box. The S of
+# the shop's Shop and (Sell), Rogue Letters Labels': Gemini's drawings cut its
 # ends at a slant; the console's are near upright (the user, 2026-12-12, of
 # Shop beside the shop's other words: "o S é diferente"; of the options
 # sheet: "concordo com o B").
-BORROWED = {"abilities": {"e": PRESS}, "shoptitle": {"S": LABELS}, "sell": {"S": LABELS}}
+BORROWED = {"shoptitle": {"S": LABELS}, "sell": {"S": LABELS}}
 
 # A face whose letters are its source's, not adapted, with some of their
 # points put elsewhere: numbered in drawing order, each contour's closing

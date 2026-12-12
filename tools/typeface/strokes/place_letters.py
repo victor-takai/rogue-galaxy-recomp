@@ -7,10 +7,10 @@ before them, and on these places they are (word_sheet.py's edge error: mean
 0.33 texels against 0.43; 2026-12-12).
 
 Each word whose row in pieces.WORDS has pens=FAMILY is drawn whole at the
-row's size (set=), from where the table centres each letter; then each
-letter, alone or with all after it, moved by eighths of a texel to where the
-word comes nearest the console's core, over and over until none moves, on
-each of seven baselines. A letter away from the font's own spacing costs
+row's size (set=) and weight (grow=), from where the table centres each
+letter; then each letter, alone or with all after it, moved by eighths of a
+texel to where the word comes nearest the console's core, over and over until
+none moves, on each of seven baselines. A letter away from the font's own spacing costs
 PULL texels of error for each texel: where the console's pixels do not say,
 the font's spacing stays. The places go to the words of
 letters_FAMILY.json, which make_table.py reads; the ones there already stay
@@ -19,7 +19,13 @@ unless the new ones are nearer by more than KEEP.
     python -I tools/typeface/strokes/place_letters.py labels [--word TEXT ...] [--dry-run]
 
 Run it after a letter's drawing or width changes or a word joins the family,
-then remake_words.py FAMILY. Needs the extracted disc, fontTools, numpy and
+then remake_words.py FAMILY. Name the words that changed (--word): without it
+every word of the family is placed again, and one already judged in the game
+can move ("Ability List", "Item List" and "Price" would: their places are of
+before the weight counted, and stay). A slanted family's letters lean here as the row
+says (set='s third number). "menu" is not a family of family_font.py but the
+game text's Rogue Letters Menu (TEXT), for a word on the console in that
+typeface with spaces of its own. Needs the extracted disc, fontTools, numpy and
 skia-pathops.
 """
 import argparse
@@ -44,9 +50,13 @@ import pieces  # noqa: E402
 
 PULL = 0.5
 KEEP = 0.01  # texels
+SPACE = 0.28  # em, a space's width where the font has none
 Z = 8  # samples a texel, each way: a letter's step is one
 PAD = 6  # texels kept clear round the console's word
 STEPS = [s for d in (4, 3, 2, 1) for s in (-d, d)]
+# A typeface of the game's text whose words' places are kept the same way,
+# its letters drawn elsewhere (letters_NAME.json holds "words" alone).
+TEXT = {"menu": "RogueLettersMenu-Regular.ttf"}
 BASELINES = [d / 4 for d in range(-3, 4)]
 
 
@@ -70,16 +80,29 @@ class Flat(BasePen):
             self.contours[-1].append(tuple(np.array([u ** 3, 3 * u * u * t, 3 * u * t * t, t ** 3]) @ p))
 
 
-def drawn(contours, ex, ey, base, rows):
-    """A letter on `rows` rows, its baseline at row `base`, its pen PAD texels
-    from the left: True where a sample is inside."""
-    right = max(x for c in contours for x, _ in c) * ex
+def drawn(contours, ex, ey, slant, base, rows):
+    """A letter on `rows` rows, its baseline at row `base`, leant `slant`
+    texels across for each up, its pen PAD texels from the left: True where a
+    sample is inside."""
+    right = max(x * ex + slant * y * ey for c in contours for x, y in c)
     out = Image.new("1", ((int(right) + 2 * PAD) * Z, rows * Z))
     for c in contours:
         one = Image.new("1", out.size)
-        ImageDraw.Draw(one).polygon([((x * ex + PAD) * Z - 0.5, (base - y * ey) * Z - 0.5) for x, y in c], fill=1)
+        ImageDraw.Draw(one).polygon([((x * ex + slant * y * ey + PAD) * Z - 0.5, (base - y * ey) * Z - 0.5) for x, y in c], fill=1)
         out = ImageChops.logical_xor(out, one)
     return np.asarray(out)
+
+
+def grown(image, across, down):
+    """The letter with its strokes' growth, `across` and `down` samples a side
+    (negative: thinner), as the game draws it."""
+    for samples, axis in ((across, 1), (down, 0)):
+        side = image if samples > 0 else ~image
+        wide = side.copy()
+        for step in range(1, abs(samples) + 1):
+            wide |= np.roll(side, step, axis) | np.roll(side, -step, axis)
+        image = wide if samples > 0 else ~wide
+    return image
 
 
 def place(word, font_path, old=None):
@@ -88,8 +111,6 @@ def place(word, font_path, old=None):
     font = TTFont(str(font_path))
     glyphs, names, upm = font.getGlyphSet(), font.getBestCmap(), font["head"].unitsPerEm
     em_x, em_y, slant = word.held
-    if slant:
-        raise SystemExit(f"{word.text!r}: a slanted word's letters are not placed here")
     ex, ey = em_x / upm, em_y / upm
     contours, own, pen = [], [], 0.0
     for c in word.text:
@@ -98,15 +119,16 @@ def place(word, font_path, old=None):
             glyphs[names[ord(c)]].draw(flat)
             contours.append(flat.contours)
             own.append(pen)
-        pen += font["hmtx"][names[ord(c)]][0] * ex
+        # (Rogue Letters Menu has no space: the game's text opens its own.)
+        pen += (font["hmtx"][names[ord(c)]][0] if ord(c) in names else SPACE * upm) * ex
     own = np.array(own)
     # Where the table centres them without places (make_table.py's set=).
     bare = copy.copy(word)
     bare.pens = ""
     fit = make_table.word_table(bare, font_path, None)
     start = np.array([p for _, p, _ in fit["glyphs"]])
-    left = min(p + min(x for c in g for x, _ in c) * ex for p, g in zip(start, contours))
-    right = max(p + max(x for c in g for x, _ in c) * ex for p, g in zip(start, contours))
+    left = min(p + min(x * ex + slant * y * ey for c in g for x, y in c) for p, g in zip(start, contours))
+    right = max(p + max(x * ex + slant * y * ey for c in g for x, y in c) for p, g in zip(start, contours))
     ink = word.glyph.ink
     start += PAD + (ink[0] + ink[2] + 1) / 2 + fit["shift"] - (left + right) / 2
     core = np.pad(np.asarray(word.glyph.cell, float) / 255, PAD)
@@ -124,12 +146,15 @@ def place(word, font_path, old=None):
         cover = whole[:, PAD * Z:(PAD + cols) * Z].reshape(rows, Z, cols, Z).mean((1, 3))
         return np.abs(cover - core).sum() + PULL * np.abs(np.diff(at) / Z - np.diff(own)).sum()
 
+    # The table's growth is in eighths of a texel times the pen's width; a
+    # sample is an eighth.
+    growth = [round(fit["grow"] * fit[pen]) for pen in ("pen_x", "pen_y")]
     # In samples: a letter's image starts PAD texels left of its pen, and the
     # word's array PAD texels left of the core's.
     first = np.round(start * Z)
     best = kept = None
     for d in BASELINES:
-        images = [drawn(g, ex, ey, PAD + fit["baseline"] + d, rows) for g in contours]
+        images = [grown(drawn(g, ex, ey, slant, PAD + fit["baseline"] + d, rows), *growth) for g in contours]
         at, now, moved = first.copy(), error(images, first), True
         while moved:
             moved = False
@@ -152,11 +177,11 @@ def place(word, font_path, old=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("family", choices=sorted(family_font.FAMILIES))
+    ap.add_argument("family", choices=sorted([*family_font.FAMILIES, *TEXT]))
     ap.add_argument("--word", action="append", default=[], help="only this word (repeat for more)")
     ap.add_argument("--dry-run", action="store_true", help="write nothing")
     a = ap.parse_args()
-    font = column_font.OUT.with_name(f"{family_font.FAMILIES[a.family][2]}.otf")
+    font = column_font.OUT.with_name(TEXT.get(a.family) or f"{family_font.FAMILIES[a.family][2]}.otf")
     file = HERE / f"letters_{a.family}.json"
     words = json.loads(file.read_text(encoding="utf-8"))["words"]
     mine = [w for w in pieces.load_words(family_font.ROOT / "disc") if w.pens == a.family]
