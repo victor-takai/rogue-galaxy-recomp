@@ -40,10 +40,9 @@ made for this project after the console's (`tools/typeface/strokes`):
   the Q narrow, its short tail under its oval, the R narrow with a straight
   leg, the r's arm shorter
   (`recorder_font.py`).
-- `RogueLettersColumn-Regular.otf` (the Battle Recorder's list words:
-  "Hunter", "Name", "Points", "Monster", "Target", "List", "Total", "Rank",
-  "Hunted"): TeX Gyre Heros Bold's printable ASCII with the 21 letters of
-  those words redrawn after the console's, wider and lighter, the g with two
+- `RogueLettersColumn-Regular.otf` ("Acquired Items" after a battle, the
+  plate "Complete"): TeX Gyre Heros Bold's printable ASCII with 21 letters
+  redrawn after the console's, wider and lighter, the g with two
   bowls, the M with a thinner left stem and a short vertex
   (`column_font.py`, `column_letters.json`).
 - `RogueLettersMainMenu-Regular.otf` (the main menu's words: "Items",
@@ -97,14 +96,18 @@ made for this project after the console's (`tools/typeface/strokes`):
   `RogueLettersSell-Regular.otf` (the shop's title "Shop" and its headings
   "(Buy)" and "(Sell)"): TeX Gyre Heros Condensed Bold with each word's
   letters traced from a drawing of the console's (`letters_shoptitle.json`,
-  `letters_buy.json`, `letters_sell.json`).
-- `RogueLettersItemList-Regular.otf` and `RogueLettersPrice-Regular.otf`
-  (the shop's columns "Item List" and "Price"): TeX Gyre Heros Bold with
-  each word's letters traced from a drawing of the console's
-  (`letters_itemlist.json`, `letters_price.json`).
+  `letters_buy.json`, `letters_sell.json`), but the S, which is Rogue Letters
+  Labels's (`battle_font.py`'s BORROWED).
+- `RogueLettersLabels-Regular.otf` (the menus' list and column titles:
+  "Settings", "Hunter", "Equipment", "Item List" and the others, 24 words,
+  and the battle's "SKIP:"): TeX Gyre Heros Bold's printable ASCII with 42
+  letters traced from drawings that Gemini made of the console's words, the
+  drawings not kept here, and the colon drawn after the console's
+  (`family_font.py`, `letters_labels.json`).
 - `RogueLettersSoldOut-Regular.otf` (the "Sold-out" of the shop's list):
   Rogue Letters Main Menu with the word's letters traced the same way
-  (`letters_soldout.json`).
+  (`letters_soldout.json`), but the S, which is "(Sell)"'s made heavier and
+  bent onto the console's pixels (`battle_font.py`'s REDRAWN).
 
-The last twenty-nine are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last twenty-eight are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

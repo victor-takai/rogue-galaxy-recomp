@@ -113,10 +113,8 @@ extern const unsigned char rg_typeface_rogue_letters_buy_regular[];
 extern const size_t rg_typeface_rogue_letters_buy_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_sell_regular[];
 extern const size_t rg_typeface_rogue_letters_sell_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_item_list_regular[];
-extern const size_t rg_typeface_rogue_letters_item_list_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_price_regular[];
-extern const size_t rg_typeface_rogue_letters_price_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_labels_regular[];
+extern const size_t rg_typeface_rogue_letters_labels_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_sold_out_regular[];
 extern const size_t rg_typeface_rogue_letters_sold_out_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
@@ -567,8 +565,8 @@ Typeface g_typefaces[] = {
     // Gyre Heros Condensed Bold with the console's Q, R and r
     // (tools/typeface/strokes/recorder_font.py).
     {"RogueLettersRecorder-Regular.otf", rg_typeface_rogue_letters_recorder_regular, &rg_typeface_rogue_letters_recorder_regular_size},
-    // The Battle Recorder's list words ("Hunter", "Name", "Points"...): TeX
-    // Gyre Heros Bold with their 21 letters redrawn after the console's
+    // "Acquired Items" and the plate "Complete": TeX Gyre Heros Bold with 21
+    // letters redrawn after the console's
     // (tools/typeface/strokes/column_font.py).
     {"RogueLettersColumn-Regular.otf", rg_typeface_rogue_letters_column_regular, &rg_typeface_rogue_letters_column_regular_size},
     // The main menu's words ("Items", "Allies", "Strategy"...): TeX Gyre Heros
@@ -621,13 +619,14 @@ Typeface g_typefaces[] = {
      &rg_typeface_rogue_letters_buy_regular_size},
     {"RogueLettersSell-Regular.otf", rg_typeface_rogue_letters_sell_regular,
      &rg_typeface_rogue_letters_sell_regular_size},
-    // The shop's columns "Item List" and "Price" (TeX Gyre Heros Bold's)
-    // and the main menu's "Sold-out" (Rogue Letters Main Menu's), each
-    // word's letters traced from a drawing of the console's.
-    {"RogueLettersItemList-Regular.otf", rg_typeface_rogue_letters_item_list_regular,
-     &rg_typeface_rogue_letters_item_list_regular_size},
-    {"RogueLettersPrice-Regular.otf", rg_typeface_rogue_letters_price_regular,
-     &rg_typeface_rogue_letters_price_regular_size},
+    // The menus' list and column titles ("Settings", "Hunter", "Equipment",
+    // "Item List"...) and the battle's "SKIP:", 25 words in one lettering:
+    // traced from drawings of the console's
+    // (tools/typeface/strokes/family_font.py).
+    {"RogueLettersLabels-Regular.otf", rg_typeface_rogue_letters_labels_regular,
+     &rg_typeface_rogue_letters_labels_regular_size},
+    // The main menu's "Sold-out": Rogue Letters Main Menu's, the word's
+    // letters traced from a drawing of the console's.
     {"RogueLettersSoldOut-Regular.otf", rg_typeface_rogue_letters_sold_out_regular,
      &rg_typeface_rogue_letters_sold_out_regular_size},
     // The battle's large orange digits (the suggestions' counter, the

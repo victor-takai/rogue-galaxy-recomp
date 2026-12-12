@@ -1,8 +1,8 @@
 """Rogue Letters Warning, Attack, Abilities, Hits, Miss, Damage, No Damage,
 Push, Game Over, Suggestions, Status, Big Digits and Down, and the shop's
-Shop, Shop Title, Buy, Sell, Item List, Price, Sold Out, Money and
-Infinity: the letters of the battle's picture words
-(battle_menu_fix_b_EN.img, common.img, ga_last.img), "WARNING!!" when a
+Shop, Shop Title, Buy, Sell, Sold Out, Money and Infinity: the letters of
+the battle's picture words (battle_menu_fix_b_EN.img, common.img,
+ga_last.img), "WARNING!!" when a
 battle starts, "ATTACK!" over the field, the heading "Abilities" of the
 battle's ability list, the Burning Strike's "Hits!", "Miss!" and "Damage",
 "No Damage", the attack chain's "PUSH!!", the defeat's "GAME OVER", the
@@ -11,8 +11,8 @@ the battle's large digits (the suggestions'
 counter, the damage) and the red "Down..." over a fallen member's
 portrait; and of the shop's pictures (shop_menu_rc_en.pac and the main
 menu's), the balloon "SHOP" over the shopkeeper, the title "Shop", the
-headings "(Buy)" and "(Sell)", the columns "Item List" and "Price",
-"Sold-out", the money's digits and the infinity sign. No typeface has the console's letters: against the faces we
+headings "(Buy)" and "(Sell)", "Sold-out", the money's digits and the
+infinity sign. No typeface has the console's letters: against the faces we
 ship and commercial ones as rulers (Arial Bold and Black, Franklin Gothic,
 Segoe UI Black), letter by letter, the best changes from letter to letter
 (the user, 2026-12-09: "o warning principalmente é o que mais se diferente,
@@ -44,13 +44,13 @@ renamed as the GUST Font License asks:
   Gemini's drawing (closer than the font's letters: 0.18 against 0.27);
 - the shop's words, each traced from Gemini's drawing of the console's
   word: SHOP, Shop, (Buy), (Sell) and the money's digits on TeX Gyre Heros
-  Condensed Bold, Item List and Price on TeX Gyre Heros Bold, Sold-out on
-  Rogue Letters Main Menu (the user, 2026-12-11, of the balloon and the
-  digits: "ta bom");
+  Condensed Bold, Sold-out on Rogue Letters Main Menu (the user,
+  2026-12-11, of the balloon and the digits: "ta bom"), but the S of Shop
+  and (Sell) (BORROWED) and Sold-out's (REDRAWN);
 - the infinity sign: drawn here (DRAWN), two rings crossing, as the
   console's.
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|status|bigdigits|down|shop|infinity|money|shoptitle|buy|sell|itemlist|price|soldout [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|abilities|hits|miss|damage|nodamage|push|gameover|suggestions|status|bigdigits|down|shop|infinity|money|shoptitle|buy|sell|soldout [--out FILE] [--letters FILE]
 
 Needs fontTools and skia-pathops (the infinity sign).
 """
@@ -80,6 +80,7 @@ HEROS = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf"
 HEROSREG = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-regular.otf"
 HEROSCN = ROOT / "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf"
 PRESS = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf"
+LABELS = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf"
 MODIFIED = 3879662400  # 2026-12-09 12:00:00, seconds since 1904: the same source builds the same file
 FACES = {
     "warning": (MENU, "Warning", "WARNING!!", "the battle's start \"WARNING!!\"",
@@ -110,8 +111,6 @@ FACES = {
     "shoptitle": (HEROSCN, "ShopTitle", "Shop", "shop's title \"Shop\"", "TeX Gyre Heros Condensed Bold's"),
     "buy": (HEROSCN, "Buy", "(Buy)", "shop's heading \"(Buy)\"", "TeX Gyre Heros Condensed Bold's"),
     "sell": (HEROSCN, "Sell", "(Sell)", "shop's heading \"(Sell)\"", "TeX Gyre Heros Condensed Bold's"),
-    "itemlist": (HEROS, "ItemList", "ItemList", "shop's column \"Item List\"", "TeX Gyre Heros Bold's"),
-    "price": (HEROS, "Price", "Price", "shop's column \"Price\"", "TeX Gyre Heros Bold's"),
     "soldout": (MENU, "SoldOut", "Sold-out", "main menu's \"Sold-out\"",
                 "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
 }
@@ -152,6 +151,14 @@ def level(adapted, flat):
 #   to the dot.
 # - WARNING!!'s A: the console's hole is two pixels wide at its top (row 9)
 #   and four at its foot (row 13); the typeface's was one and two.
+# - Sold-out's S: a traced letter, drawn again. The console's ends are cut
+#   at a slant (its lower end one pixel at row 9, two at row 10); Gemini's
+#   drawing cut them level, and Rogue Letters Main Menu's S, tried after it,
+#   too (the user, 2026-12-12: "parece errado ainda ... parece lembrar o S
+#   do Shop"; of the options sheet: "acho que o D faz sentido"). This one is
+#   (Sell)'s traced S, 24 units heavier, bent as a whole (a smooth lattice)
+#   onto the console's pixels. For now: only this word has it, until the
+#   shop's and the main menu's words share one font.
 REDRAWN = {
     "warning": {
         "!": {"coords": [[196, 0], [78, 0], [78, 145], [196, 145], [196, 194], [78, 194], [78, 733], [196, 733]],
@@ -160,6 +167,25 @@ REDRAWN = {
     "attack": {
         "!": {"coords": [[200, 6], [57, 6], [57, 103], [200, 103], [219, 190], [57, 190], [57, 721], [219, 721]],
               "on": [1] * 8, "ends": [3, 7]},
+    },
+    "soldout": {
+        "S": {"coords": [[181, -8], [231, -7], [274, 2], [304, 34], [333, 67], [347, 118], [360, 169], [357, 232],
+                         [352, 306], [325, 358], [311, 380], [304, 389], [292, 402], [278, 414], [267, 422],
+                         [238, 441], [212, 458], [197, 470], [185, 478], [179, 485], [174, 491], [169, 497],
+                         [165, 507], [163, 515], [161, 536], [164, 565], [169, 579], [177, 585], [187, 592],
+                         [202, 591], [233, 589], [254, 545], [273, 514], [282, 514], [290, 513], [297, 520],
+                         [304, 527], [310, 533], [320, 546], [330, 558], [336, 568], [346, 581], [346, 593],
+                         [346, 605], [337, 622], [329, 639], [323, 649], [315, 664], [306, 675], [280, 707],
+                         [247, 721], [214, 735], [180, 732], [145, 729], [118, 706], [50, 650], [48, 525], [48, 481],
+                         [55, 448], [63, 410], [80, 379], [91, 358], [101, 346], [113, 332], [130, 318], [146, 305],
+                         [172, 288], [200, 269], [215, 257], [227, 247], [233, 238], [238, 230], [241, 217],
+                         [244, 207], [244, 190], [243, 173], [241, 166], [235, 147], [224, 139], [212, 131],
+                         [192, 132], [171, 133], [159, 145], [144, 158], [127, 196], [103, 236], [38, 165],
+                         [31, 148], [39, 123], [46, 104], [55, 88], [77, 48], [106, 26], [133, 4]],
+              "on": [1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1,
+                     1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
+                     1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0],
+              "ends": [93]},
     },
 }
 # - WARNING!!'s R (the user, 2026-12-09: "o buraco/barriga do R do warning
@@ -181,7 +207,7 @@ REDRAWN = {
 #   down, each of the A's slid along its leg (the outer edge's slant, the
 #   inner corner along the inner edge's), the bar where it was.
 # Points of a letter put elsewhere, by their number in the adapted file (or
-# the traced one: the only putting right a traced letter takes).
+# the traced one).
 AFTER = {
     "status": {"T": {0: (248, 9), 17: (395, 11), 18: (391, 6), 19: (349, 1), 20: (296, 0), 21: (252, 5)},
                "A": {0: (-29, 0), 1: (-33, 4), 2: (-33, 18), 3: (-20, 55), 4: (-5, 94), 11: (704, 148),
@@ -198,8 +224,12 @@ AFTER = {
 # the console's looks like the briefing's "Press" e, which Rogue Letters
 # Press moved to that word's pixels (the user, 2026-12-09: "o original
 # parece o e que já usamos em outros lugares", then "o que vi no Press";
-# Rogue Letters Main Menu's, tried first, was not it).
-BORROWED = {"abilities": {"e": PRESS}}
+# Rogue Letters Main Menu's, tried first, was not it). And the S of the
+# shop's Shop and (Sell), Rogue Letters Labels': Gemini's drawings cut its
+# ends at a slant; the console's are near upright (the user, 2026-12-12, of
+# Shop beside the shop's other words: "o S é diferente"; of the options
+# sheet: "concordo com o B").
+BORROWED = {"abilities": {"e": PRESS}, "shoptitle": {"S": LABELS}, "sell": {"S": LABELS}}
 
 # A face whose letters are its source's, not adapted, with some of their
 # points put elsewhere: numbered in drawing order, each contour's closing
@@ -280,9 +310,9 @@ def moved(glyph, points):
     return out
 
 
-def put_right(face, adapted, traced=False):
-    """REDRAWN and AFTER on the adapted letters; AFTER alone on traced ones."""
-    for c, g in REDRAWN.get(face, {}).items() if not traced else ():
+def put_right(face, adapted):
+    """REDRAWN and AFTER on the word's letters."""
+    for c, g in REDRAWN.get(face, {}).items():
         adapted["letters"][c] = {"coords": [list(p) for p in g["coords"]], "on": list(g["on"]),
                                  "ends": list(g["ends"])}
     for c, points in AFTER.get(face, {}).items():
@@ -306,14 +336,10 @@ def main():
         if adapted["word"] != word:
             raise SystemExit(f"{letters_file}: the letters of {adapted['word']!r}, not of {word!r}")
         # Letters traced from a drawing (trace_word.py: "source" names it)
-        # are the drawing's: none of the adapted letters' putting right but
-        # the points AFTER puts elsewhere.
-        if "source" not in adapted:
-            if a.face in LEVEL:
-                print("level: baseline %d, cap line %d" % level(adapted, LEVEL[a.face]))
-            put_right(a.face, adapted)
-        else:
-            put_right(a.face, adapted, traced=True)
+        # are the drawing's: not levelled.
+        if "source" not in adapted and a.face in LEVEL:
+            print("level: baseline %d, cap line %d" % level(adapted, LEVEL[a.face]))
+        put_right(a.face, adapted)
     font = TTFont(str(source), recalcTimestamp=False)
     # adapt_word.py names the letters by character.
     names = font.getBestCmap()
@@ -325,7 +351,8 @@ def main():
     letters = {names[ord(c)]: quadratic(g) for c, g in adapted["letters"].items()} if adapted else {}
     borrowed = {}
     for c, other in BORROWED.get(a.face, {}).items():
-        # Its ink box the adapted letter's.
+        # Its ink box the adapted letter's; a traced letter's, its outline's
+        # (its curves' control points stand outside it).
         donor = TTFont(str(other))
         dglyphs = donor.getGlyphSet()
         dname = donor.getBestCmap()[ord(c)]
@@ -334,6 +361,11 @@ def main():
         dx0, dy0, dx1, dy1 = box.bounds
         xs = [x for x, _ in adapted["letters"][c]["coords"]]
         ys = [y for _, y in adapted["letters"][c]["coords"]]
+        if "source" in adapted:
+            own = BoundsPen(None)
+            for op, points in letters[names[ord(c)]]:
+                getattr(own, op)(*points)
+            xs, ys = own.bounds[::2], own.bounds[1::2]
         sx, sy = (max(xs) - min(xs)) / (dx1 - dx0), (max(ys) - min(ys)) / (dy1 - dy0)
         borrowed[names[ord(c)]] = (dglyphs[dname], (sx, 0, 0, sy, min(xs) - dx0 * sx, min(ys) - dy0 * sy))
         print(f"{c}: {Path(other).stem}'s, {sx:.3f} across, {sy:.3f} down")

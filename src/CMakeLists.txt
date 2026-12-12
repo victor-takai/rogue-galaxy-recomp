@@ -219,10 +219,8 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_buy_regular.cpp" rg_typeface_rogue_letters_buy_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sell_regular.cpp" rg_typeface_rogue_letters_sell_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersItemList-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_item_list_regular.cpp" rg_typeface_rogue_letters_item_list_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersPrice-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_price_regular.cpp" rg_typeface_rogue_letters_price_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_labels_regular.cpp" rg_typeface_rogue_letters_labels_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersSoldOut-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sold_out_regular.cpp" rg_typeface_rogue_letters_sold_out_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf"
@@ -264,8 +262,7 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_shop_title_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_buy_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sell_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_item_list_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_price_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_labels_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sold_out_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_big_digits_regular.cpp")
 target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

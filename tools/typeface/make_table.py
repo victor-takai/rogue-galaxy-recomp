@@ -546,9 +546,14 @@ def word_table(word, path: Path, menu):
         mids = [(a0 + a1) / 2 for a0, a1 in inks]
         pens = [centres[n] - centres[0] - (mids[n] - mids[0]) for n in range(len(pens))]
         if word.pens:
-            # The places adapt_word.py found, each letter alone on the
-            # console's pixels (pieces.Word.pens), at the size held.
+            # The places adapt_word.py or place_letters.py found, each letter
+            # on the console's pixels (pieces.Word.pens), at the size held.
             adapted = json.loads((Path(__file__).resolve().parent / "strokes" / f"letters_{word.pens}.json").read_text(encoding="utf-8"))
+            if "words" in adapted:  # a family's: the places of each of its words
+                if word.text not in adapted["words"]:
+                    raise SystemExit(f"{word.text!r}: letters_{word.pens}.json has no places for it "
+                                     f"(strokes/place_letters.py {word.pens})")
+                adapted = adapted["words"][word.text]
             if adapted["word"] != word.text.replace(" ", "") or abs(adapted["em"][0] - em_x) > 1e-3:
                 raise SystemExit(f"{word.text!r}: pens={word.pens} holds the letters of {adapted['word']!r} "
                                  f"at {adapted['em'][0]} across, not at set='s {em_x}")
