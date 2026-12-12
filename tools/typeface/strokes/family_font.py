@@ -10,7 +10,20 @@ writes in one design drawn with the same letters, each letter drawn once
   Then each outline was cleaned (its corners sharp, its straight runs
   straight), and the letters brought to one baseline, one x-height, one
   capitals' height and one stem width. The colon is two ovals, measured on
-  "SKIP:". The other glyphs are TeX Gyre Heros Bold's.
+  "SKIP:"; the G, O and U, which only the battle's "HIGH", "LOW" and "AUTO
+  Lock-On" have, are Heros Bold's own brought to the family's height, its
+  stems and bars, as wide as the console's. The other glyphs are TeX Gyre Heros Bold's.
+- battle: Rogue Letters Battle, the battle's slanted words: the Burning
+  Strike's "Hits!", "Miss!", "Damage" and "PERFECT!", the battle's "No
+  Damage", the attack chain's "PUSH!!". Its 21 letters were traced from
+  drawings Gemini made of those words, stood upright (each word leans its
+  own way: pieces.py's set=), cleaned and levelled the same way; the capital
+  S is "Miss!"'s s at the capitals' height (the user, 2026-12-12, of the
+  drawing's cut corners: "porque o S do PUSH!! é tao diferente?"; of the
+  options sheet: "B"). Each word had a font of its own before, the same
+  letter drawn anew in each; measured on the console's edges the one family
+  is as near as they were (0.19 to 0.28 texels a word against 0.18 to 0.25).
+  The other glyphs are TeX Gyre Heros Condensed Bold's.
 
 A family's file, letters_NAME.json, is the source: "letters", each one's
 "width" (its advance) and "contours" (M, L and C commands, a thousandth of an
@@ -49,6 +62,10 @@ FAMILIES = {
     "labels": (column_font.SOURCE, "Rogue Letters Labels", "RogueLettersLabels-Regular",
                "The letters of the list and column titles of Rogue Galaxy Recompiled, redrawn after the "
                "PlayStation 2 game's. The other glyphs: TeX Gyre Heros Bold's, www.gust.org.pl"),
+    "battle": (column_font.SOURCE.with_name("texgyreheroscn-bold.otf"), "Rogue Letters Battle",
+               "RogueLettersBattle-Regular",
+               "The letters of the slanted battle words of Rogue Galaxy Recompiled, redrawn after the PlayStation 2 "
+               "game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
 }
 
 

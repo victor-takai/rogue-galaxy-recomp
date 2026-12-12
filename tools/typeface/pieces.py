@@ -344,33 +344,47 @@ WORDS = [
     # outside the window), a shadow right of and under them.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("OPERATING", 8, 47, 144, 31, "shadow type=heroscn")]),
-    # The battle's words (2026-12-09). WARNING!!, ATTACK! and Abilities: faces
-    # of their own, the letters moved to the console's pixels
+    # The battle's words (2026-12-09). WARNING!! and ATTACK!: faces of their
+    # own, the letters moved to the console's pixels
     # (strokes/battle_font.py), each letter put on the console's at the size
     # they were moved at (set=), at the weight they were drawn (grow=0), with
     # a hard shadow and a whole dark edge a pixel and a half wide (the user
     # picked it, "E", from a sheet of edges beside the console's: band= with
-    # the measured offset, ring=1.5). The Burning Strike's Miss!, Hits! and
-    # Damage, the battle's No Damage and the attack chain's PUSH!!: a face
-    # each, the letters traced from a sharp drawing of the console's word
-    # (strokes/trace_word.py: Gemini's, which the user found closer than the
-    # letters moved), already slanted (set='s slant 0); edge E on all but
+    # the measured offset, ring=1.5).
+    # The slanted ones, the Burning Strike's Miss!, Hits!, Damage and
+    # PERFECT! (every press on time), the battle's No Damage and the attack
+    # chain's PUSH!!: one font, each letter drawn once (Rogue Letters Battle,
+    # strokes/family_font.py), each word's size and lean its own, measured on
+    # the console's pixels, its strokes one or two steps thinner (the user,
+    # 2026-12-12, of the sheet beside the console's and the font each had:
+    # "certo"; of PUSH!!'s S, the round one of Miss! at the capitals' height:
+    # "B"). Miss!'s edge is a hair wider (ring=1.65) and the i of Miss! and
+    # Hits! an eighth of a texel nearer the letter before it than measured:
+    # their stems run alongside, and the background showed between the two
+    # edges as a thread. CHALLENGE! and the heading Abilities: TeX Gyre Heros Condensed
+    # Bold as it is, about as near the console's as a font of their own (0.22
+    # and 0.20 texels against 0.19 and 0.18; the same sheet, the same yes).
+    # Edge E on all but
     # PUSH!!, whose edge was left as it was (the user: "a firme faz mais
-    # sentido"). STATUS, over the battle menu's status balloon: traced the
-    # same way (2026-12-10, the fit's error 0.15, TeX Gyre Heros Bold's
+    # sentido"). STATUS, over the battle menu's status balloon: a face of its
+    # own, its letters traced from a sharp drawing of the console's word
+    # (strokes/trace_word.py: Gemini's, which the user found closer than
+    # letters moved; 2026-12-10, the fit's error 0.15, TeX Gyre Heros Bold's
     # 0.28), held lower than drawn (set='s 11.4 down, 12.5 across: the
     # user, "a altura das letras do gemini está incorreta"; its light
     # letters then rows 2 to 10, as the console's), its edge as it was.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
-        ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 pens=abilities set=15.4343,18.7119,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "shadow edge type=nodamage grow=0 pens=nodamage set=16.7517,16.7517,0 band=1,2,0.30,4.0 ring=1.5"),
+        ("Abilities", 0, 21, 68, 19, "shadow edge type=heroscn grow=0 set=17.71,18.45,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
         ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 pens=warning set=25.5301,26.9342,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
-        ("Miss!", 92, 84, 72, 32, "i shadow edge type=miss grow=0 pens=miss set=36.926,36.926,0 band=1,2,0.30,4.0 ring=1.5")]),
+        ("Miss!", 92, 84, 72, 32, "i shadow edge type=battle grow=-2 set=31.54,36.88,0.25 pens=battle band=1,2,0.30,4.0 ring=1.65"),
+        ("CHALLENGE!", 54, 25, 148, 26, "shadow edge type=heroscn grow=1 set=25.2,26.85,0 band=1,2,0.30,4.0 ring=1.5"),
+        ("PERFECT!", 64, 52, 128, 31, "i shadow edge type=battle grow=-2 set=31.84,37.06,0.27 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 1, [
-        ("Hits!", 0, 0, 47, 22, "i shadow edge type=hits grow=0 pens=hits set=23.3606,23.3606,0 band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=damage grow=0 pens=damage set=23.7091,23.7091,0 band=1,2,0.30,4.0 ring=1.5")]),
+        ("Hits!", 0, 0, 47, 22, "i shadow edge type=battle grow=-1 set=21.44,23.59,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=battle grow=-1 set=23.87,24.05,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 0, [
-        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=push grow=0 pens=push set=16.6667,16.6667,0 shade=0.7")]),
+        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=battle grow=-2 set=21.04,16.8,0.28 pens=battle shade=0.7")]),
     # The defeat's GAME OVER: its own picture, the whole screen, black with the
     # word in the middle (drawn as one sprite, first red, then lilac, then
     # blue: the game tints it); the box is the word's and its glow's, a texel
@@ -431,6 +445,14 @@ WORDS = [
     # typeface's infinity sign is flatter, its holes drops).
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("\u221e", 202, 47, 30, 18, "type=infinity")]),
+    # The battle's lines still in the console's pixels (2026-12-12): the
+    # camera's height (CAMERA: HIGH, CAMERA: LOW) and the lock's, in the
+    # menus' titles' letters (Rogue Letters Labels) at SKIP:'s tall narrow
+    # cut; the tactics list's title, on its dark plate, in the messages'.
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("CAMERA:", 80, 297, 77, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("HIGH", 157, 297, 40, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"),
+        ("LOW", 198, 297, 41, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("AUTO Lock-On", 80, 280, 110, 17, "type=labels grow=0 set=13.8,15.9,0 pens=labels"),
+        ("Team Command", 11, 258, 84, 16, "panel type=roguemenu grow=1 set=10.9,18.9,0 pens=menu")]),
 ]
 
 
