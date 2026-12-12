@@ -206,9 +206,10 @@ WORDS = [
     # Andika's Revelation and Battle Recorder stood out among them, and the
     # fit's weight read fatter than the console's). But Sold-out (the shop's
     # list): its letters traced from Gemini's drawing of the console's (the
-    # agent Gemini 4 Neon XHigh, 2026-12-11), fitted freely: the error 0.12
-    # (Rogue Letters Main Menu 0.26), and not taken over by the system's
-    # Arial Black, as the main menu's other words are (system_words.py).
+    # agent Gemini 4 Neon XHigh, 2026-12-11), its S Rogue Letters Main
+    # Menu's (2026-12-12), fitted freely: the error 0.14 (Rogue Letters Main
+    # Menu's letters all, 0.26), and not taken over by the system's Arial
+    # Black, as the main menu's other words are (system_words.py).
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("Items", 0, 45, 40, 18, "type=heroscnmenu grow=0"), ("Allies", 0, 65, 41, 18, "type=heroscnmenu grow=0"), ("Strategy", 0, 84, 60, 20, "type=heroscnmenu grow=0"),
         ("Revelation", 0, 105, 73, 18, "type=heroscnmenu grow=0"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscnmenu grow=0"), ("Frog Log", 86, 64, 62, 20, "type=heroscnmenu grow=0"),
@@ -404,9 +405,10 @@ WORDS = [
         ("Down...", 95, 223, 78, 29, "type=down grow=0 pens=down set=31.0432,31.0432,0")]),
     # The shop's title "Shop", printed on the frame's metal beside "(Buy)"
     # and "(Sell)" and of their typeface on the console: its letters traced
-    # from Gemini's drawing of the console's, as theirs (2026-12-11),
-    # fitted freely: the error 0.11 (TeX Gyre Heros Condensed Bold 0.20,
-    # Heros Bold 0.20, Rogue Letters Main Menu 0.28).
+    # from Gemini's drawing of the console's, as theirs (2026-12-11), its S
+    # Rogue Letters Labels' (2026-12-12), fitted freely: the error 0.10 (TeX
+    # Gyre Heros Condensed Bold 0.20, Heros Bold 0.20, Rogue Letters Main
+    # Menu 0.28).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
         ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.53 shade=0.7 type=shoptitle")]),
     # The balloon "SHOP" over the shopkeeper: its letters traced from

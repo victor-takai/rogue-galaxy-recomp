@@ -96,7 +96,8 @@ made for this project after the console's (`tools/typeface/strokes`):
   `RogueLettersSell-Regular.otf` (the shop's title "Shop" and its headings
   "(Buy)" and "(Sell)"): TeX Gyre Heros Condensed Bold with each word's
   letters traced from a drawing of the console's (`letters_shoptitle.json`,
-  `letters_buy.json`, `letters_sell.json`).
+  `letters_buy.json`, `letters_sell.json`), but the S, which is Rogue Letters
+  Labels's (`battle_font.py`'s BORROWED).
 - `RogueLettersLabels-Regular.otf` (the menus' list and column titles:
   "Settings", "Hunter", "Equipment", "Item List" and the others, 24 words,
   and the battle's "SKIP:"): TeX Gyre Heros Bold's printable ASCII with 42
@@ -105,7 +106,7 @@ made for this project after the console's (`tools/typeface/strokes`):
   (`family_font.py`, `letters_labels.json`).
 - `RogueLettersSoldOut-Regular.otf` (the "Sold-out" of the shop's list):
   Rogue Letters Main Menu with the word's letters traced the same way
-  (`letters_soldout.json`).
+  (`letters_soldout.json`), but the S, which is Rogue Letters Main Menu's.
 
 The last twenty-eight are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

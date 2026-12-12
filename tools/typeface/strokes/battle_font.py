@@ -45,7 +45,8 @@ renamed as the GUST Font License asks:
 - the shop's words, each traced from Gemini's drawing of the console's
   word: SHOP, Shop, (Buy), (Sell) and the money's digits on TeX Gyre Heros
   Condensed Bold, Sold-out on Rogue Letters Main Menu (the user,
-  2026-12-11, of the balloon and the digits: "ta bom");
+  2026-12-11, of the balloon and the digits: "ta bom"), but the S of Shop,
+  (Sell) and Sold-out (BORROWED);
 - the infinity sign: drawn here (DRAWN), two rings crossing, as the
   console's.
 
@@ -79,6 +80,7 @@ HEROS = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf"
 HEROSREG = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-regular.otf"
 HEROSCN = ROOT / "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf"
 PRESS = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf"
+LABELS = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf"
 MODIFIED = 3879662400  # 2026-12-09 12:00:00, seconds since 1904: the same source builds the same file
 FACES = {
     "warning": (MENU, "Warning", "WARNING!!", "the battle's start \"WARNING!!\"",
@@ -195,8 +197,15 @@ AFTER = {
 # the console's looks like the briefing's "Press" e, which Rogue Letters
 # Press moved to that word's pixels (the user, 2026-12-09: "o original
 # parece o e que já usamos em outros lugares", then "o que vi no Press";
-# Rogue Letters Main Menu's, tried first, was not it).
-BORROWED = {"abilities": {"e": PRESS}}
+# Rogue Letters Main Menu's, tried first, was not it). And the S of three of
+# the shop's words, each the S of the console typeface its word is of (the
+# user, 2026-12-12, of Shop and Sold-out beside the shop's other words: "o S
+# é diferente"; of the options sheet: "concordo com o B"):
+# - Shop and (Sell): Rogue Letters Labels'. Gemini's drawings cut its ends at
+#   a slant; the console's are near upright.
+# - Sold-out: Rogue Letters Main Menu's. Gemini's drawing thinned its middle;
+#   the console's is as heavy as System's and Strategy's.
+BORROWED = {"abilities": {"e": PRESS}, "shoptitle": {"S": LABELS}, "sell": {"S": LABELS}, "soldout": {"S": MENU}}
 
 # A face whose letters are its source's, not adapted, with some of their
 # points put elsewhere: numbered in drawing order, each contour's closing
@@ -322,7 +331,8 @@ def main():
     letters = {names[ord(c)]: quadratic(g) for c, g in adapted["letters"].items()} if adapted else {}
     borrowed = {}
     for c, other in BORROWED.get(a.face, {}).items():
-        # Its ink box the adapted letter's.
+        # Its ink box the adapted letter's; a traced letter's, its outline's
+        # (its curves' control points stand outside it).
         donor = TTFont(str(other))
         dglyphs = donor.getGlyphSet()
         dname = donor.getBestCmap()[ord(c)]
@@ -331,6 +341,11 @@ def main():
         dx0, dy0, dx1, dy1 = box.bounds
         xs = [x for x, _ in adapted["letters"][c]["coords"]]
         ys = [y for _, y in adapted["letters"][c]["coords"]]
+        if "source" in adapted:
+            own = BoundsPen(None)
+            for op, points in letters[names[ord(c)]]:
+                getattr(own, op)(*points)
+            xs, ys = own.bounds[::2], own.bounds[1::2]
         sx, sy = (max(xs) - min(xs)) / (dx1 - dx0), (max(ys) - min(ys)) / (dy1 - dy0)
         borrowed[names[ord(c)]] = (dglyphs[dname], (sx, 0, 0, sy, min(xs) - dx0 * sx, min(ys) - dy0 * sy))
         print(f"{c}: {Path(other).stem}'s, {sx:.3f} across, {sy:.3f} down")

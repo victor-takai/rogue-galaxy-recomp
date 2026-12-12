@@ -1259,9 +1259,9 @@ constexpr TypefaceFont kWord8Font{"Settings", 57, 18, "RogueLettersMainMenu-Regu
 constexpr WordGlyph kWord9Glyphs[] = {{36, 0.000f}, {24, 10.324f}, {46, 17.999f}, {58, 22.201f}};
 constexpr TypefaceFont kWord9Font{"Help", 31, 18, "RogueLettersMainMenu-Regular.otf", 16.3541f, 16.9463f, 13.8757f, 0, 0.7309f, 0.7574f, 0.0000f, nullptr, 0};
 
-// word 'Sold-out' (main_menu_top_a2_EN.img#2, error 0.12)
+// word 'Sold-out' (main_menu_top_a2_EN.img#2, error 0.14)
 constexpr WordGlyph kWord10Glyphs[] = {{71, 0.000f}, {55, 6.956f}, {46, 13.526f}, {21, 16.488f}, {38, 23.187f}, {55, 27.824f}, {83, 34.394f}, {79, 40.448f}};
-constexpr TypefaceFont kWord10Font{"Sold-out", 46, 14, "RogueLettersSoldOut-Regular.otf", 17.2612f, 16.3283f, 13.0000f, 1, 1.0305f, 0.9748f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord10Font{"Sold-out", 46, 14, "RogueLettersSoldOut-Regular.otf", 17.2612f, 16.1641f, 13.0000f, 1, 1.0305f, 0.9650f, 0.0000f, nullptr, 0};
 
 // word '?' (main_menu_top_a2_EN.img#2, error 0.09)
 constexpr WordGlyph kWord11Glyphs[] = {{93, 0.000f}};
@@ -1796,8 +1796,8 @@ constexpr WordGlyph kWord143Glyphs[] = {{59, 0.000f}, {8, 6.518f}, {83, 18.398f}
 constexpr TypefaceFont kWord143Font{"(Buy)", 47, 23, "RogueLettersBuy-Regular.otf", 22.3931f, 22.4701f, 18.0383f, 1, 0.8411f, 0.8439f, 0.0000f, nullptr, 0};
 
 // word '(Sell)' (shop_menu_EN.img#0, error 0.19)
-constexpr WordGlyph kWord144Glyphs[] = {{59, 0.000f}, {71, 5.822f}, {24, 17.264f}, {46, 27.803f}, {46, 32.019f}, {60, 36.234f}};
-constexpr TypefaceFont kWord144Font{"(Sell)", 46, 22, "RogueLettersSell-Regular.otf", 20.2751f, 20.1418f, 16.2744f, 0, 0.8030f, 0.7977f, 0.0000f, nullptr, 0};
+constexpr WordGlyph kWord144Glyphs[] = {{59, 0.000f}, {71, 5.822f}, {24, 17.264f}, {46, 27.804f}, {46, 32.019f}, {60, 36.235f}};
+constexpr TypefaceFont kWord144Font{"(Sell)", 46, 22, "RogueLettersSell-Regular.otf", 20.2756f, 20.0416f, 16.2744f, 0, 0.8030f, 0.7937f, 0.0000f, nullptr, 0};
 
 // word 'Sell' (shop_menu_EN.img#0, error 0.20)
 constexpr WordGlyph kWord145Glyphs[] = {{98, 0.000f}, {51, 9.660f}, {73, 17.733f}, {73, 21.835f}};
@@ -1819,9 +1819,9 @@ constexpr TypefaceFont kWord148Font{"Price", 36, 13, "RogueLettersLabels-Regular
 constexpr WordGlyph kWord149Glyphs[] = {{20, 0.000f}, {55, 15.934f}, {88, 28.263f}, {51, 41.458f}, {62, 55.301f}, {62, 61.285f}, {62, 67.342f}};
 constexpr TypefaceFont kWord149Font{"Down...", 74, 25, "RogueLettersDown-Regular.otf", 31.0432f, 31.0432f, 23.2812f, 0, 0.9626f, 0.9626f, 0.0000f, nullptr, 0};
 
-// word 'Shop' (shop_menu_EN.img#0, error 0.11)
-constexpr WordGlyph kWord150Glyphs[] = {{71, 0.000f}, {37, 11.422f}, {55, 21.439f}, {58, 32.487f}};
-constexpr TypefaceFont kWord150Font{"Shop", 43, 20, "RogueLettersShopTitle-Regular.otf", 19.9415f, 20.0281f, 15.2551f, 0, 0.7490f, 0.7522f, 0.0000f, nullptr, 0};
+// word 'Shop' (shop_menu_EN.img#0, error 0.10)
+constexpr WordGlyph kWord150Glyphs[] = {{71, 0.000f}, {37, 11.308f}, {55, 21.226f}, {58, 32.164f}};
+constexpr TypefaceFont kWord150Font{"Shop", 43, 20, "RogueLettersShopTitle-Regular.otf", 19.7431f, 19.8293f, 15.2551f, 0, 0.7415f, 0.7448f, 0.0000f, nullptr, 0};
 
 // word 'SHOP' (battle_menu_fix_b_EN.img#0, error 0.30)
 constexpr WordGlyph kWord151Glyphs[] = {{71, 0.000f}, {36, 9.347f}, {54, 19.245f}, {57, 29.252f}};
@@ -12887,7 +12887,7 @@ constexpr PieceWord kWords[] = {
     {0x62BD40B5B363B105ull, 0x3450121DCB42DAA2ull, 175, 181, 40, 13, 1, 38, 10, 0.125f, &kWord147Font, kWord147Glyphs, std::size(kWord147Glyphs)}, // Stock
     {0x62BD40B5B363B105ull, 0x2C71FC1126908A65ull, 217, 181, 36, 13, 1, 34, 10, 0.125f, &kWord148Font, kWord148Glyphs, std::size(kWord148Glyphs)}, // Price
     {0x06AF12817D54138Full, 0x89C8E2D348F05FD4ull, 97, 225, 74, 25, 1, 73, 24, -0.625f, &kWord149Font, kWord149Glyphs, std::size(kWord149Glyphs)}, // Down...
-    {0x62BD40B5B363B105ull, 0x357E6BEF45CA2774ull, 50, 17, 43, 20, 1, 43, 20, -0.500f, &kWord150Font, kWord150Glyphs, std::size(kWord150Glyphs), 1, 2, 0.80f, 0.530f, 7, 0.700f}, // Shop
+    {0x62BD40B5B363B105ull, 0x357E6BEF45CA2774ull, 50, 17, 43, 20, 1, 43, 20, -0.375f, &kWord150Font, kWord150Glyphs, std::size(kWord150Glyphs), 1, 2, 0.80f, 0.530f, 7, 0.700f}, // Shop
     {0x06AF12817D54138Full, 0x7342DE7F2EEE9EC0ull, 208, 264, 36, 14, 0, 36, 14, -0.375f, &kWord151Font, kWord151Glyphs, std::size(kWord151Glyphs), 0, 0, 0.00f, 0.000f, 8}, // SHOP
     {0x829BF24AC2EBA6CCull, 0x6CB7A03755217CBCull, 205, 49, 24, 14, 1, 23, 13, -0.250f, &kWord152Font, kWord152Glyphs, std::size(kWord152Glyphs)}, // ∞
 };
