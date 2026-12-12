@@ -12,6 +12,7 @@
 #include <deque>
 #include <exception>
 #include <iterator>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <unordered_map>
@@ -170,13 +171,27 @@ uint32_t toDmaPhys(uint32_t addr)
     return addr & 0x1FFFFFFFu;
 }
 
-// Bytes from local memory or scratchpad, wrapping as the runtime's DMA does.
-void appendBytes(PS2Memory &memory, std::vector<uint8_t> &out, uint32_t address, uint32_t bytes)
+// Bytes from local memory or scratchpad into `dst`, wrapping as the
+// runtime's DMA does.
+void copyBytes(PS2Memory &memory, uint8_t *dst, uint32_t address, uint32_t bytes)
 {
     const bool scratch = memory.isScratchpad(address);
     uint32_t source = memory.translateAddress(address);
     const uint8_t *base = scratch ? memory.getScratchpad() : memory.getRDRAM();
     const uint32_t size = scratch ? PS2_SCRATCHPAD_SIZE : PS2_RAM_SIZE;
+    if (source < size && bytes <= size - source)
+    {
+        // Most pieces of a chain are a tag's 8-byte half or a 16-byte
+        // payload (5-10 thousand a frame): copied in place, not through a
+        // library call each.
+        if (bytes == 8u)
+            std::memcpy(dst, base + source, 8u);
+        else if (bytes == 16u)
+            std::memcpy(dst, base + source, 16u);
+        else
+            std::memcpy(dst, base + source, bytes);
+        return;
+    }
     while (bytes > 0u)
     {
         if (source >= size)
@@ -184,16 +199,232 @@ void appendBytes(PS2Memory &memory, std::vector<uint8_t> &out, uint32_t address,
             source = 0u;
         }
         const uint32_t chunk = std::min(bytes, size - source);
-        out.insert(out.end(), base + source, base + source + chunk);
+        std::memcpy(dst, base + source, chunk);
+        dst += chunk;
         bytes -= chunk;
         source += chunk;
     }
 }
 
+// A texture level's pixels left out of a list (gatherChain, RG_TEX_HOLES):
+// where in the list, from where in guest RAM, how many bytes.
+struct Hole
+{
+    uint32_t offset, phys, bytes;
+};
+
+// A list's bytes: a buffer that grows without filling (vector::resize would
+// zero the megabytes about to be copied over, and insert went piece by
+// piece), and the holes left in it.
+class ListBytes
+{
+public:
+    ListBytes() = default;
+    ListBytes(ListBytes &&other) noexcept { *this = std::move(other); }
+    ListBytes &operator=(ListBytes &&other) noexcept
+    {
+        if (this != &other)
+        {
+            m_bytes = std::move(other.m_bytes);
+            m_size = other.m_size;
+            m_capacity = other.m_capacity;
+            holes = std::move(other.holes);
+            // A moved-from buffer holds nothing (the pool and the thread's
+            // current list are moved from and used again).
+            other.m_size = 0u;
+            other.m_capacity = 0u;
+            other.holes.clear();
+        }
+        return *this;
+    }
+
+    // Room for `bytes`, not initialised; what it held goes, and the size is
+    // 0 until setSize.
+    uint8_t *prepare(size_t bytes)
+    {
+        m_size = 0u;
+        holes.clear();
+        if (bytes > m_capacity)
+        {
+            m_bytes.reset();
+            m_capacity = 0u;
+            m_bytes.reset(new uint8_t[bytes]);
+            m_capacity = bytes;
+        }
+        return m_bytes.get();
+    }
+    void setSize(size_t bytes) { m_size = std::min(bytes, m_capacity); }
+    void clear()
+    {
+        m_size = 0u;
+        holes.clear();
+    }
+    uint8_t *data() { return m_bytes.get(); }
+    const uint8_t *data() const { return m_bytes.get(); }
+    size_t size() const { return m_size; }
+    bool empty() const { return m_size == 0u; }
+
+    std::vector<Hole> holes; // in list order
+
+private:
+    std::unique_ptr<uint8_t[]> m_bytes;
+    size_t m_size = 0u, m_capacity = 0u;
+};
+
+// RG_TEX_HOLES, under the native pipeline: the pixels of the texture levels
+// the producer made records of are not copied into the list (each leaves a
+// hole), since the VIF1 thread withholds them from the GS unread. Only
+// levels over the upload check's limit (16 KiB), whose withheld bytes
+// nothing reads; anything else that meets a hole on its way out of the list
+// gets the bytes from guest RAM first (the guards below), counted.
+//   1 (or unset) on; 0 off; check: holes made and counted, the bytes still
+//   copied (nothing changes); poison: holes filled with a pattern and never
+//   from RAM, readers watched for it; fill: every hole filled from RAM as it
+//   is read (the fill path, which play never takes, exercised).
+enum class HoleMode : uint8_t
+{
+    Off,
+    On,
+    Check,
+    Poison,
+    Fill,
+};
+HoleMode holeMode()
+{
+    static const HoleMode mode = [] {
+        const char *value = std::getenv("RG_TEX_HOLES");
+        if (!value || !*value || std::strcmp(value, "1") == 0)
+            return HoleMode::On;
+        if (std::strcmp(value, "check") == 0)
+            return HoleMode::Check;
+        if (std::strcmp(value, "poison") == 0)
+            return HoleMode::Poison;
+        if (std::strcmp(value, "fill") == 0)
+            return HoleMode::Fill;
+        return HoleMode::Off;
+    }();
+    return mode;
+}
+// Turned on for good when a list's holes were read out of step (see
+// finishHoles): from then on every list is copied whole.
+std::atomic<bool> g_holesStopped{false};
+bool uploadsTaken();
+uint32_t checkedUploadLimit();
+bool holesOn()
+{
+    // Not with RG_VU1_CAPTURE, whose search reads every byte of the list,
+    // nor with RG_NATIVE_UPLOAD_CHECK=all, which reads every withheld byte.
+    static const bool on =
+        holeMode() != HoleMode::Off && uploadsTaken() && !g_capture && checkedUploadLimit() != ~0u;
+    return on && !g_holesStopped.load(std::memory_order_relaxed);
+}
+// A 4-byte word no VIFcode reads as more than itself (an unknown command,
+// no IRQ bit) and magenta in CT32, for the poison mode.
+constexpr uint32_t kPoison = 0x5FFF00FFu;
+
+// The levels the texture hook noted since the last list (rg::vif1::noteLevel),
+// by physical address; the game thread's.
+struct Note
+{
+    uint32_t phys, bytes;
+};
+thread_local std::vector<Note> t_notes;
+thread_local bool t_notesSorted = true;
+
+// A span of a chain that is a hole (gatherChain): its byte count's top bit
+// (a span is at most 1 MiB).
+constexpr uint32_t kHoleSpan = 0x80000000u;
+
+// `bytes` of guest memory at `address`, or null past the end of RAM or
+// scratchpad.
+const uint8_t *guestBytes(PS2Memory &memory, uint32_t address, uint32_t bytes)
+{
+    const bool scratch = memory.isScratchpad(address);
+    const uint32_t phys = memory.translateAddress(address);
+    const uint32_t size = scratch ? PS2_SCRATCHPAD_SIZE : PS2_RAM_SIZE;
+    if (phys >= size || bytes > size - phys)
+        return nullptr;
+    return (scratch ? memory.getScratchpad() : memory.getRDRAM()) + phys;
+}
+
+// Whether the REF payload of `qwc` quadwords at `data` is a texture level's
+// pixels the producer took. The shape is the game's upload builder's
+// (GsBuildImageUploadRefPkt_158390): a CNT whose upper half is {NOP,
+// DIRECT 1} and whose payload is an IMAGE GIFtag of NLOOP qwc, then this
+// REF, its upper half {NOP, DIRECT qwc}; the interpreter hands such a
+// payload whole to the image continuation. And it lies wholly inside a level
+// the hook noted, in RAM, without the DMA's wrap. `spans` ends with this
+// REF's own upper half.
+[[gnu::noinline]] bool holeSpan(PS2Memory &memory, const std::vector<std::pair<uint32_t, uint32_t>> &spans,
+                                uint32_t data, uint32_t qwc)
+{
+    const size_t n = spans.size();
+    if (n < 3u || spans[n - 1u].second != 8u || spans[n - 2u].second != 16u || spans[n - 3u].second != 8u)
+        return false;
+    try
+    {
+        const uint8_t *refHalf = guestBytes(memory, spans[n - 1u].first, 8u);
+        const uint8_t *imageTag = guestBytes(memory, spans[n - 2u].first, 8u);
+        const uint8_t *cntHalf = guestBytes(memory, spans[n - 3u].first, 8u);
+        if (!refHalf || !imageTag || !cntHalf || memory.isScratchpad(data))
+            return false;
+        uint32_t words[2];
+        std::memcpy(words, refHalf, 8u);
+        if (words[0] != 0u || words[1] != (0x50000000u | qwc))
+            return false;
+        std::memcpy(words, cntHalf, 8u);
+        if (words[0] != 0u || words[1] != 0x50000001u)
+            return false;
+        uint64_t tag;
+        std::memcpy(&tag, imageTag, 8u);
+        if ((tag & 0x7FFFu) != qwc || ((tag >> 58) & 3u) != 2u)
+            return false;
+        const uint32_t phys = memory.translateAddress(data);
+        const uint32_t bytes = qwc * 16u;
+        if (phys >= PS2_RAM_SIZE || bytes > PS2_RAM_SIZE - phys)
+            return false;
+        if (!t_notesSorted)
+        {
+            std::sort(t_notes.begin(), t_notes.end(), [](const Note &a, const Note &b) { return a.phys < b.phys; });
+            t_notesSorted = true;
+        }
+        auto it = std::upper_bound(t_notes.begin(), t_notes.end(), phys,
+                                   [](uint32_t value, const Note &note) { return value < note.phys; });
+        if (it == t_notes.begin())
+            return false;
+        --it;
+        return uint64_t(phys) + bytes <= uint64_t(it->phys) + it->bytes;
+    }
+    catch (const std::exception &)
+    {
+        return false;
+    }
+}
+
+// A hole at `at` in the list for the span at `address`: recorded, and per
+// the mode left as it is, copied (check) or poisoned.
+[[gnu::noinline]] void makeHole(PS2Memory &memory, ListBytes &out, uint8_t *dst, size_t at, uint32_t address,
+                                uint32_t bytes)
+{
+    const uint32_t phys = memory.translateAddress(address);
+    const HoleMode mode = holeMode();
+    if (mode == HoleMode::Check)
+    {
+        copyBytes(memory, dst, address, bytes);
+    }
+    else if (mode == HoleMode::Poison)
+    {
+        for (uint32_t i = 0u; i + 4u <= bytes; i += 4u)
+            std::memcpy(dst + i, &kPoison, 4u);
+    }
+    out.holes.push_back({static_cast<uint32_t>(at), phys, bytes});
+}
+
 // The tags of a VIF1 source chain, the way PS2Memory::writeIORegister
 // follows them: refe/cnt/next/ref/refs/call/ret/end, stopping at end, at an
 // empty return stack or at a TIE interrupt. The visitor gets each tag's
-// address and its payload's address and size, and ends the walk with false.
+// address, its payload's address and size and its id, and ends the walk with
+// false.
 template <typename Visitor>
 void walkChain(PS2Memory &memory, uint32_t tadr, bool tie, Visitor &&visit)
 {
@@ -245,7 +476,7 @@ void walkChain(PS2Memory &memory, uint32_t tadr, bool tie, Visitor &&visit)
             break;
         default: data = tadr + 16u; end = true; break;
         }
-        if (!visit(tagAddress, data, qwc))
+        if (!visit(tagAddress, data, qwc, id))
         {
             break;
         }
@@ -262,17 +493,19 @@ void walkChain(PS2Memory &memory, uint32_t tadr, bool tie, Visitor &&visit)
 // total; the game's lists run to several megabytes a frame, and growing a
 // vector through them copied most of that twice, while a second walk for
 // the size alone read every tag again (thousands a frame, 2% of the game
-// thread in a battle).
-void gatherChain(PS2Memory &memory, uint32_t tadr, bool tte, bool tie, std::vector<uint8_t> &out,
+// thread in a battle). Under RG_TEX_HOLES a texture level's pixels the
+// producer took leave a hole instead (holeSpan), about half the bytes.
+void gatherChain(PS2Memory &memory, uint32_t tadr, bool tte, bool tie, ListBytes &out,
                  std::vector<std::pair<uint32_t, uint32_t>> *origins = nullptr)
 {
     out.clear();
-    // (address, bytes) of each piece, in order. send() runs on the game
-    // thread alone.
+    // (address, bytes) of each piece, in order; a hole's bytes carry
+    // kHoleSpan. send() runs on the game thread alone.
     thread_local std::vector<std::pair<uint32_t, uint32_t>> spans;
     spans.clear();
     size_t total = 0u;
-    walkChain(memory, tadr, tie, [&](uint32_t tagAddress, uint32_t data, uint32_t qwc) {
+    const bool holes = tte && !t_notes.empty() && holesOn();
+    walkChain(memory, tadr, tie, [&](uint32_t tagAddress, uint32_t data, uint32_t qwc, uint32_t id) {
         if (tte)
         {
             // With TTE every tag supplies two VIFcodes before its payload.
@@ -281,29 +514,64 @@ void gatherChain(PS2Memory &memory, uint32_t tadr, bool tte, bool tie, std::vect
         }
         if (qwc != 0u)
         {
-            spans.emplace_back(data, qwc * 16u);
+            uint32_t bytes = qwc * 16u;
+            // A REF of a level's pixels is a kilobyte or more (the builder's
+            // first piece of a level not on its alignment is 32-144 bytes).
+            if (holes && id == 3u && qwc >= 64u && holeSpan(memory, spans, data, qwc))
+            {
+                bytes |= kHoleSpan;
+            }
+            spans.emplace_back(data, bytes);
             total += static_cast<size_t>(qwc) * 16u;
         }
         return true;
     });
+    size_t at = 0u;
     try
     {
         // A garbage chain can sum to more than a buffer can hold; the list
         // then ends where the copy stops, like one that cannot be read.
-        out.reserve(total);
-        for (const auto &[address, bytes] : spans)
+        uint8_t *const base = out.prepare(total);
+        for (const auto &[address, span] : spans)
         {
+            const uint32_t bytes = span & ~kHoleSpan;
             if (origins)
             {
-                origins->emplace_back(static_cast<uint32_t>(out.size()), address);
+                origins->emplace_back(static_cast<uint32_t>(at), address);
             }
-            appendBytes(memory, out, address, bytes);
+            if (span & kHoleSpan)
+            {
+                makeHole(memory, out, base + at, at, address, bytes);
+            }
+            else
+            {
+                copyBytes(memory, base + at, address, bytes);
+            }
+            at += bytes;
         }
     }
     catch (const std::exception &)
     {
         // As before: the list ends at the piece that could not be read.
     }
+    out.setSize(at);
+    if (holes)
+    {
+        uint64_t holeBytes = 0u;
+        for (const Hole &hole : out.holes)
+        {
+            holeBytes += hole.bytes;
+        }
+        rg::nativeproducer::HoleCounts counts;
+        counts.lists = 1u;
+        counts.notes = t_notes.size();
+        counts.spans = out.holes.size();
+        counts.bytes = holeBytes;
+        rg::nativeproducer::noteHoles(counts);
+    }
+    // The notes were for this list's uploads (one VIF1 list a frame): a
+    // later list's are noted again, and one missed is merely copied.
+    t_notes.clear();
 }
 
 // The GS half of the lists. What the VIF1 thread hands the GS -- the
@@ -582,7 +850,7 @@ PS2Runtime *g_runtime = nullptr;
 // 11) the game thread had when it started it.
 struct List
 {
-    std::vector<uint8_t> data;
+    ListBytes data;
     bool dBit = false;
     bool tBit = false;
     // With RG_VU1_CAPTURE: where each piece of `data` came from, as
@@ -590,6 +858,154 @@ struct List
     std::vector<std::pair<uint32_t, uint32_t>> origins;
     uint32_t number = 0u;
 };
+
+// The holes of the list the VIF1 thread is running (RG_TEX_HOLES), and what
+// became of their bytes. Every byte of a hole leaves the list one of two
+// ways: as an upload's withheld data that nothing reads (covered), or toward
+// a reader, after being filled from guest RAM (guardHoles). At the list's
+// end the rest, never delivered, must be 0: the interpreter read it as
+// something else, out of step with the stream.
+struct HoleGuard
+{
+    uint8_t *base = nullptr;
+    uintptr_t from = 0u, to = 0u; // the list's bytes, for the quick test
+    const Hole *holes = nullptr;
+    size_t count = 0u, next = 0u;
+    uint64_t bytes = 0u, covered = 0u, filled = 0u, fills = 0u, checked = 0u, packets = 0u, differ = 0u;
+    uint64_t poison = 0u;
+};
+thread_local HoleGuard t_holes;
+
+void startHoles(ListBytes &list)
+{
+    t_holes = HoleGuard{};
+    if (list.holes.empty())
+        return;
+    HoleGuard &g = t_holes;
+    g.base = list.data();
+    g.from = reinterpret_cast<uintptr_t>(list.data());
+    g.to = g.from + list.size();
+    g.holes = list.holes.data();
+    g.count = list.holes.size();
+    for (const Hole &hole : list.holes)
+        g.bytes += hole.bytes;
+}
+
+// Whether 16 bytes of the poison pattern are in [data, data + size).
+bool poisoned(const uint8_t *data, uint32_t size)
+{
+    uint32_t run = 0u;
+    for (uint32_t i = 0u; i + 4u <= size; i += 4u)
+    {
+        uint32_t word;
+        std::memcpy(&word, data + i, 4u);
+        run = word == kPoison ? run + 1u : 0u;
+        if (run == 4u)
+            return true;
+    }
+    return false;
+}
+
+[[gnu::noinline]] void guardHolesSlow(const uint8_t *data, uint32_t size, uint32_t skip, uint32_t checkedSpan,
+                                      bool packet)
+{
+    HoleGuard &g = t_holes;
+    const size_t start = static_cast<size_t>(reinterpret_cast<uintptr_t>(data) - g.from);
+    const size_t end = start + size;
+    const size_t skipEnd = start + std::min(skip, size);
+    const size_t checkedEnd = start + std::min(checkedSpan, size);
+    const HoleMode mode = holeMode();
+    // The interpreter reads the list forward, so holes behind are done.
+    while (g.next < g.count && size_t(g.holes[g.next].offset) + g.holes[g.next].bytes <= start)
+        ++g.next;
+    for (size_t i = g.next; i < g.count && g.holes[i].offset < end; ++i)
+    {
+        const Hole &hole = g.holes[i];
+        const size_t from = std::max<size_t>(start, hole.offset);
+        const size_t to = std::min<size_t>(end, size_t(hole.offset) + hole.bytes);
+        if (from >= to)
+            continue;
+        if (skipEnd > from)
+            g.covered += std::min(to, skipEnd) - from;
+        const size_t fillFrom = std::max(from, skipEnd);
+        if (fillFrom >= to)
+            continue;
+        const size_t n = to - fillFrom;
+        ++g.fills;
+        g.filled += n;
+        if (packet)
+            g.packets += n;
+        if (fillFrom < checkedEnd)
+            g.checked += std::min(to, checkedEnd) - fillFrom;
+        static std::atomic<uint32_t> logged{0u};
+        if (mode != HoleMode::Fill && logged.fetch_add(1u, std::memory_order_relaxed) < 8u)
+            std::fprintf(stderr, "[tex-holes] a hole read %s: %zu bytes at %08x (list offset %zu)\n",
+                         packet ? "as a packet" : "as image data", n,
+                         unsigned(hole.phys + (fillFrom - hole.offset)), fillFrom);
+        const uint8_t *ram = g_vif1Memory->getRDRAM() + hole.phys + (fillFrom - hole.offset);
+        if (mode == HoleMode::Check)
+        {
+            if (std::memcmp(g.base + fillFrom, ram, n) != 0)
+                g.differ += n;
+        }
+        else if (mode != HoleMode::Poison)
+        {
+            std::memcpy(g.base + fillFrom, ram, n);
+        }
+    }
+    if (mode == HoleMode::Poison && poisoned(data + std::min(skip, size), size - std::min(skip, size)))
+        ++g.poison;
+}
+
+// Guard 1 (the image callback) and guard 2 (the packet callback): bytes of
+// the running list on their way out. The first `skip` are an unchecked
+// upload's withheld data, which nothing reads; any other bytes of a hole are
+// filled from guest RAM first. `checkedSpan`: the first bytes are a checked
+// upload's (seeWithheld hashes them), counted if a hole is among them.
+inline void guardHoles(const uint8_t *data, uint32_t size, uint32_t skip, uint32_t checkedSpan, bool packet)
+{
+    const HoleGuard &g = t_holes;
+    const uintptr_t at = reinterpret_cast<uintptr_t>(data);
+    if (g.count == 0u || at < g.from || at >= g.to)
+        return;
+    guardHolesSlow(data, size, skip, checkedSpan, packet);
+}
+
+// At the list's end: the counts to the stats line, and holes off for good
+// if any were read out of step (a stream the interpreter parsed otherwise
+// than the builder made it would read stale bytes of an older list there),
+// or, outside the fill mode, filled at all (the bytes came from guest RAM as
+// it is now, not as it was when the list was made).
+void finishHoles(bool threw)
+{
+    HoleGuard &g = t_holes;
+    if (g.count == 0u)
+        return;
+    const uint64_t delivered = g.covered + g.filled;
+    const uint64_t undelivered = g.bytes > delivered ? g.bytes - delivered : 0u;
+    rg::nativeproducer::HoleCounts counts;
+    counts.covered = g.covered;
+    counts.filled = g.filled;
+    counts.fills = g.fills;
+    counts.checked = g.checked;
+    counts.packets = g.packets;
+    counts.undelivered = threw ? 0u : undelivered;
+    counts.threw = threw ? undelivered : 0u;
+    counts.differ = g.differ;
+    counts.poison = g.poison;
+    rg::nativeproducer::noteHoles(counts);
+    const HoleMode mode = holeMode();
+    const bool outOfStep = undelivered != 0u || g.packets != 0u || (mode == HoleMode::On && g.filled != 0u);
+    if (!threw && outOfStep && (mode == HoleMode::On || mode == HoleMode::Fill) && !g_holesStopped.exchange(true))
+    {
+        std::fprintf(stderr,
+                     "[tex-holes] a list's holes were read out of step (%llu bytes never delivered, %llu as packets, "
+                     "%llu filled): lists are copied whole from now on\n",
+                     static_cast<unsigned long long>(undelivered), static_cast<unsigned long long>(g.packets),
+                     static_cast<unsigned long long>(g.filled));
+    }
+    t_holes = HoleGuard{};
+}
 
 class Vif1Thread
 {
@@ -628,14 +1044,14 @@ public:
     // A buffer for the next list, with the capacity of one that has run:
     // allocating a list's megabytes afresh every time, and freeing them on
     // the other thread, was a measurable part of the game thread's send.
-    std::vector<uint8_t> takeBuffer()
+    ListBytes takeBuffer()
     {
         std::lock_guard lock(m_mutex);
         if (m_pool.empty())
         {
             return {};
         }
-        std::vector<uint8_t> buffer = std::move(m_pool.back());
+        ListBytes buffer = std::move(m_pool.back());
         m_pool.pop_back();
         return buffer;
     }
@@ -1000,11 +1416,13 @@ private:
                 m_lists.pop_front();
             }
             const auto started = std::chrono::steady_clock::now();
+            bool threw = false;
             try
             {
                 t_listData = m_current.data.data();
                 t_listSize = m_current.data.size();
                 t_listOrigins = &m_current.origins;
+                startHoles(m_current.data);
                 if (!m_current.data.empty())
                 {
                     memory.processVIF1Data(m_current.data.data(), static_cast<uint32_t>(m_current.data.size()));
@@ -1013,6 +1431,7 @@ private:
             catch (const std::exception &error)
             {
                 std::fprintf(stderr, "[vif1] list failed: %s\n", error.what());
+                threw = true;
             }
             // What the list held goes on before the next list's packets, also
             // when it threw. If that throws too, it is dropped.
@@ -1026,6 +1445,8 @@ private:
                 std::fprintf(stderr, "[vif1] the list's held packets failed: %s\n", error.what());
                 discardHeld();
             }
+            // Before the buffer goes back to the pool (the game thread's then).
+            finishHoles(threw);
             // The list's GS packets go over before it counts as done, so a
             // drain that sees it done waits for them too.
             if (g_stage)
@@ -1062,7 +1483,7 @@ private:
     std::deque<List> m_lists;
     List m_current; // the VIF1 thread's
     static constexpr size_t kPoolSize = 8u;
-    std::vector<std::vector<uint8_t>> m_pool; // guarded by m_mutex
+    std::vector<ListBytes> m_pool; // guarded by m_mutex
     std::atomic<uint32_t> m_vpuStat{0u};
     // The VIF1 thread's: the running program's tag, and the tags by entry for
     // the current contents of the code memory (programTag).
@@ -2350,8 +2771,12 @@ void send(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, PS2Runtime::Re
         const uint32_t qwc = getRegU32(ctx, 6) & 0xFFFFu;
         try
         {
-            list.data.reserve(qwc * 16u);
-            appendBytes(memory, list.data, address, qwc * 16u);
+            uint8_t *const bytes = list.data.prepare(qwc * 16u);
+            if (qwc != 0u)
+            {
+                copyBytes(memory, bytes, address, qwc * 16u);
+            }
+            list.data.setSize(qwc * 16u);
             if (nativeEffects())
             {
                 list.origins.emplace_back(0u, address);
@@ -2450,6 +2875,23 @@ bool hook(PS2Runtime &runtime, uint32_t address, PS2Runtime::RecompiledFunction 
 
 } // namespace
 
+void noteLevel(uint32_t phys, uint32_t bytes)
+{
+    // Only levels whose withheld bytes nothing reads (the upload check's are
+    // hashed again from them), and only while lists run on the VIF1 thread
+    // (send clears the notes).
+    if (!g_thread || bytes <= checkedUploadLimit() || !holesOn())
+    {
+        return;
+    }
+    if (t_notes.size() >= 4096u)
+    {
+        t_notes.clear();
+    }
+    t_notes.push_back({phys, bytes});
+    t_notesSorted = false;
+}
+
 void install(PS2Runtime &runtime)
 {
     const char *mode = std::getenv("RG_VIF1_THREAD");
@@ -2484,6 +2926,10 @@ void install(PS2Runtime &runtime)
     // game's own GIF transfers, after the drain every DMA start does) straight
     // to the GS, behind whatever the stage still holds.
     memory.setGifPacketCallback([&gs = runtime.gs()](const uint8_t *data, uint32_t size) {
+        // Guard 2: a hole never reaches anything as a packet unfilled. A
+        // clean stream sends none (the builder's pixels arrive as image data,
+        // below), but an image still pending from an earlier list would.
+        guardHoles(data, size, 0u, 0u, true);
         // A program's XGKICK, while RG_VU1_REPLAY records the run.
         static const bool replay = rg::vu1replay::enabled();
         if (replay && t_onVif1Thread)
@@ -2525,6 +2971,13 @@ void install(PS2Runtime &runtime)
         }
         if (uploadsTaken())
         {
+            // Guard 1, after the flushes above (a held packet sets the upload
+            // being withheld): of a hole here, only what an unchecked
+            // withheld upload drops below stays unfilled; nothing reads that.
+            const uint32_t taken = std::min(t_upload.imageBytes, size);
+            const bool unchecked = !checkingUploads() || t_upload.expectBytes == 0u;
+            guardHoles(data, size, unchecked && holeMode() != HoleMode::Fill ? taken : 0u, unchecked ? 0u : taken,
+                       false);
             // A withheld upload's rest goes no further; another's is
             // gathered for the producer on its way.
             const uint32_t withheld = withheldContinuation(data, size);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 class PS2Runtime;
@@ -50,5 +51,11 @@ std::string busyReport();
 
 // Lists handed over and not yet finished (the stall watch).
 bool busy();
+
+// The native pipeline's texture hook, on the game's thread: the producer
+// made (or found) a record of `bytes` of a texture level at physical address
+// `phys`, which the game's REF upload builder sends. Under RG_TEX_HOLES the
+// next list leaves those pixels out (the VIF1 thread withholds them unread).
+void noteLevel(uint32_t phys, uint32_t bytes);
 
 } // namespace rg::vif1
