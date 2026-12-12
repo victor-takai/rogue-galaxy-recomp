@@ -18,6 +18,7 @@
 
 #include "button_art.h"
 #include "button_drawings.h"
+#include "native_producer.h"
 #include "gfx/backends/sdlgpu/sdlgpu_regions.h"
 #include "ps2_runtime.h"
 #include "return_hook.h"
@@ -759,6 +760,8 @@ void apply(uint8_t *rdram, uint32_t packed)
         }
     }
     rg::typeface::notePaletteAlias(rg::typeface::paletteHash256(pic.clut), g_loadedPalette);
+    // Redrawn in place: hashed in full at its next upload (step B1).
+    rg::nativeproducer::touched(getConstMemPtr(rdram, kGaijiImage), kGaijiImageSize);
     g_applied = packed;
     // RG_GAIJI_DUMP's FILE.applied: the picture as drawn.
     if (g_dumpPath)
@@ -799,6 +802,7 @@ void afterLoad(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t)
     }
     g_loaded = true;
     g_applied = 0u;
+    rg::nativeproducer::touched(getConstMemPtr(rdram, kGaijiImage), kGaijiImageSize);
     g_loadedPalette = rg::typeface::paletteHash256(pic.clut);
     g_palette.store(g_loadedPalette, std::memory_order_relaxed);
     std::array<drawn::Icon, kButtons> icons;

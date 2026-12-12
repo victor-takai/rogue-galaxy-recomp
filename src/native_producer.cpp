@@ -68,6 +68,13 @@ struct Counts
     // Stale records made again from what was sent (replaceUpload).
     uint64_t palettesReplaced = 0, texturesReplaced = 0;
     uint64_t copiesMirrored = 0, copiesOtherFormat = 0, copiesNoSource = 0, copiesNoDestination = 0;
+    // RG_TEX_HOLES.
+    HoleCounts holes;
+    // Step B1 (RG_NATIVE_TEXTURE_REUSE): levels over 16 KiB, by how their
+    // hash was had (Why), the bytes a full hash of each would read and those
+    // read, changes seen, and verify's misses.
+    uint64_t reuseWhy[10] = {};
+    uint64_t reuseBytes = 0, reuseRead = 0, reuseChanged = 0, reuseMissed = 0;
 };
 
 struct State
@@ -222,14 +229,12 @@ State &state()
     return instance;
 }
 
-// The identity of an image's bytes, never 0 (as the GS path's named
-// textures hashed them; one pass of four lanes, 32 bytes a step).
-uint64_t imageHash(const uint8_t *at, size_t size)
+// imageHash's mixing: four lanes, 32 bytes a step, then the end.
+struct Lanes
 {
-    constexpr uint64_t k = 0x9E3779B97F4A7C15ull;
+    static constexpr uint64_t k = 0x9E3779B97F4A7C15ull;
     uint64_t lane[4] = {k, k ^ 1u, k ^ 2u, k ^ 3u};
-    size_t left = size;
-    while (left >= 32u)
+    void step(const uint8_t *at)
     {
         for (int i = 0; i < 4; ++i)
         {
@@ -238,19 +243,364 @@ uint64_t imageHash(const uint8_t *at, size_t size)
             lane[i] = (lane[i] ^ word) * k;
             lane[i] ^= lane[i] >> 29;
         }
+    }
+    // `left` (0-31) bytes after the steps, as 8-byte words zero-padded.
+    uint64_t finish(uint64_t seed, const uint64_t tail[4], size_t left) const
+    {
+        uint64_t h = seed;
+        const auto fold = [&](uint64_t v) {
+            h = (h ^ v) * k;
+            h ^= h >> 31;
+        };
+        for (uint64_t v : {lane[0], lane[1], lane[2], lane[3], tail[0]})
+            fold(v);
+        // A single word held the tail once, and the copy ran past it: a
+        // tail of 8 bytes or less hashes as it did.
+        for (size_t i = 1u; i < 4u && left > i * 8u; ++i)
+            fold(tail[i]);
+        return h | 1u;
+    }
+};
+
+// The identity of an image's bytes, never 0 (as the GS path's named
+// textures hashed them; one pass of four lanes, 32 bytes a step).
+uint64_t imageHash(const uint8_t *at, size_t size)
+{
+    Lanes lanes;
+    size_t left = size;
+    while (left >= 32u)
+    {
+        lanes.step(at);
         at += 32;
         left -= 32u;
     }
-    uint64_t tail = 0u;
+    uint64_t tail[4] = {0u, 0u, 0u, 0u};
     if (left)
-        std::memcpy(&tail, at, left);
-    uint64_t h = size;
-    for (uint64_t v : {lane[0], lane[1], lane[2], lane[3], tail})
+        std::memcpy(tail, at, left);
+    return lanes.finish(size, tail, left);
+}
+
+// Step B1, RG_NATIVE_TEXTURE_REUSE: a texture level over 16 KiB that the
+// game uploads frame after frame is not hashed in full each time. Its last
+// full hash is kept with the hashes of its 8 row slices (rows y with y mod 8
+// the same), and a call reads one slice, in turn: when it matches, the kept
+// hash stands. So an edit 8 rows or taller is seen at once and any lasting
+// edit within 8 calls; a level checked in neither this flip nor the one
+// before, a level a host writer wrote (touched), and every 31st call are
+// hashed in full; after a change, the next 30 calls are full ones. The hash
+// alone is kept: what follows it (the records, their keys) is as before.
+//   1 (or unset) on; 0 off; verify: a level the slice passes is hashed in
+//   full too, and that hash used (nothing changes; the misses counted).
+enum class Reuse : uint8_t
+{
+    Off,
+    On,
+    Verify,
+};
+Reuse reuseMode()
+{
+    static const Reuse mode = [] {
+        const char *value = std::getenv("RG_NATIVE_TEXTURE_REUSE");
+        if (!value || !*value || std::strcmp(value, "1") == 0)
+            return Reuse::On;
+        if (std::strcmp(value, "verify") == 0)
+            return Reuse::Verify;
+        return Reuse::Off;
+    }();
+    return mode;
+}
+
+constexpr size_t kAlwaysHashed = 16u * 1024u; // up to this, hashed in full (the VIF1 check's limit)
+constexpr uint32_t kSlices = 8u;
+constexpr uint8_t kQuiet = 30u; // full hashes after a change before slices again
+// Every 31st call of a level is a full hash: odd, so content that
+// alternates at one place every 2, 4 or 8 calls meets one in each phase (a
+// change hidden from the slices by such a rhythm is seen within about
+// period + 1 of them: 62 calls for 2, about 155 for 4 or 8).
+constexpr uint8_t kBackstop = 31u;
+
+struct Remembered
+{
+    const uint8_t *at = nullptr; // null: a free slot
+    uint32_t bytes = 0u, pitch = 0u;
+    uint64_t hash = 0u; // imageHash, at the last full hash
+    uint64_t slice[kSlices] = {};
+    uint64_t flip = 0u; // the guest flip of its last check
+    uint8_t turn = 0u, quiet = 0u, sinceFull = 0u;
+    bool slices = false;  // slice[] is of the bytes `hash` is of
+    bool touched = false; // a host writer wrote it since its last check
+};
+// Open addressing, cleared at three quarters full (a few hundred levels
+// over 16 KiB in a session).
+constexpr size_t kReuseSlots = 1024u;
+struct ReuseTable
+{
+    std::array<Remembered, kReuseSlots> slot{};
+    size_t used = 0u;
+};
+// The thread that runs the texture hook owns it (guest code runs on one
+// thread); another caller hashes in full, and its touched() forgets all.
+ReuseTable g_reuse;
+std::atomic<bool> g_reuseClaimed{false}, g_touchAll{false};
+thread_local int8_t t_reuseOwner = -1;
+bool reuseOwner()
+{
+    if (t_reuseOwner < 0)
+        t_reuseOwner = g_reuseClaimed.exchange(true) ? 0 : 1;
+    return t_reuseOwner == 1;
+}
+
+void reuseClear()
+{
+    for (Remembered &e : g_reuse.slot)
+        e.at = nullptr;
+    g_reuse.used = 0u;
+}
+
+// How a level's hash was had, counted under the lock.
+enum class Why : uint8_t
+{
+    Whole,       // not cached: hashed in full
+    OtherThread, // not the owner's call
+    First,       // new to the table
+    Reused,      // the slice matched
+    Slice,       // the slice differed: hashed in full
+    Gap,         // not checked this flip or the one before
+    Touched,     // a host writer wrote it
+    Quiet,       // changed lately
+    Backstop,    // the 31st call
+    Recheck,     // its kept hash named no record (texture())
+};
+struct Seen
+{
+    Why why = Why::Whole;
+    bool changed = false; // its bytes differ from its last full hash
+    bool missed = false;  // verify: the slice matched, the bytes had changed
+    uint32_t read = 0u;   // bytes read
+};
+
+uint64_t sliceSeed(size_t bytes, uint32_t r)
+{
+    return uint64_t(bytes) ^ (uint64_t(r + 1u) << 56);
+}
+
+void prefetchRow(const uint8_t *row, size_t pitch)
+{
+#if defined(__GNUC__) || defined(__clang__)
+    for (size_t x = 0u; x < pitch; x += 64u)
+        __builtin_prefetch(row + x);
+#else
+    (void)row;
+    (void)pitch;
+#endif
+}
+
+// Slice r of a level of `pitch`-byte rows (a multiple of 32): rows r, r + 8,
+// r + 16, ... Its rows lie a page or more apart, past the hardware
+// prefetcher's reach: the next two are asked for ahead.
+uint64_t rowsHash(const uint8_t *at, size_t bytes, size_t pitch, uint32_t r)
+{
+    Lanes lanes;
+    const size_t rows = bytes / pitch;
+    const size_t stride = pitch * kSlices;
+    if (r + kSlices < rows)
+        prefetchRow(at + (r + kSlices) * pitch, pitch);
+    for (size_t y = r; y < rows; y += kSlices)
     {
-        h = (h ^ v) * k;
-        h ^= h >> 31;
+        const uint8_t *row = at + y * pitch;
+        if (y + 2u * kSlices < rows)
+            prefetchRow(row + 2u * stride, pitch);
+        for (size_t x = 0u; x < pitch; x += 32u)
+            lanes.step(row + x);
     }
-    return h | 1u;
+    static constexpr uint64_t none[4] = {0u, 0u, 0u, 0u};
+    return lanes.finish(sliceSeed(bytes, r), none, 0u);
+}
+
+// imageHash and the 8 slices in one pass.
+uint64_t hashAndSlices(const uint8_t *at, size_t bytes, size_t pitch, uint64_t slice[kSlices])
+{
+    Lanes whole, part[kSlices];
+    const size_t rows = bytes / pitch;
+    for (size_t y = 0u; y < rows; ++y)
+    {
+        const uint8_t *row = at + y * pitch;
+        Lanes &p = part[y % kSlices];
+        for (size_t x = 0u; x < pitch; x += 32u)
+        {
+            whole.step(row + x);
+            p.step(row + x);
+        }
+    }
+    static constexpr uint64_t none[4] = {0u, 0u, 0u, 0u};
+    for (uint32_t r = 0u; r < kSlices; ++r)
+        slice[r] = part[r].finish(sliceSeed(bytes, r), none, 0u);
+    return whole.finish(bytes, none, 0u);
+}
+
+Remembered &remembered(const uint8_t *at, uint32_t bytes, uint32_t pitch, bool &fresh)
+{
+    if (g_touchAll.load(std::memory_order_relaxed) && g_touchAll.exchange(false))
+        for (Remembered &e : g_reuse.slot)
+            e.touched = true;
+    const uint64_t mixed = (uint64_t(reinterpret_cast<uintptr_t>(at)) ^ (uint64_t(bytes) << 32) ^ pitch) *
+                           0x9E3779B97F4A7C15ull;
+    const size_t start = size_t(mixed >> 54) & (kReuseSlots - 1u);
+    size_t i = start;
+    for (; g_reuse.slot[i].at; i = (i + 1u) & (kReuseSlots - 1u))
+    {
+        Remembered &e = g_reuse.slot[i];
+        if (e.at == at && e.bytes == bytes && e.pitch == pitch)
+        {
+            fresh = false;
+            return e;
+        }
+    }
+    if (g_reuse.used >= kReuseSlots * 3u / 4u)
+    {
+        reuseClear();
+        i = start;
+    }
+    Remembered &e = g_reuse.slot[i];
+    e = Remembered{};
+    e.at = at;
+    e.bytes = bytes;
+    e.pitch = pitch;
+    ++g_reuse.used;
+    fresh = true;
+    return e;
+}
+
+// A remembered level hashed in full: a change starts its quiet calls, and
+// its slices are made again in the same pass once it has been quiet.
+uint64_t fullCheck(Remembered &e, Seen &seen)
+{
+    e.touched = false;
+    e.sinceFull = 0u;
+    uint64_t fresh[kSlices];
+    const bool both = !e.slices && e.quiet <= 1u;
+    const uint64_t h = both ? hashAndSlices(e.at, e.bytes, e.pitch, fresh) : imageHash(e.at, e.bytes);
+    seen.read += e.bytes;
+    if (h != e.hash)
+    {
+        seen.changed = true;
+        e.hash = h;
+        e.quiet = kQuiet;
+        e.slices = false;
+        return h;
+    }
+    if (seen.why == Why::Slice)
+    {
+        // A slice differed and the whole did not (a collision): its slices
+        // are made again.
+        e.slices = false;
+        return h;
+    }
+    if (e.quiet > 0u)
+        --e.quiet;
+    if (both && e.quiet == 0u)
+    {
+        std::copy(fresh, fresh + kSlices, e.slice);
+        e.slices = true;
+    }
+    return h;
+}
+
+[[gnu::noinline]] uint64_t verifyReused(Remembered &e, Seen &seen)
+{
+    const uint64_t h = imageHash(e.at, e.bytes);
+    seen.read += e.bytes;
+    if (h == e.hash)
+        return h;
+    seen.missed = true;
+    seen.changed = true;
+    static int logged = 0;
+    if (logged < 16)
+    {
+        ++logged;
+        unsigned differ = 0u;
+        for (uint32_t r = 0u; r < kSlices; ++r)
+            if (rowsHash(e.at, e.bytes, e.pitch, r) != e.slice[r])
+                differ |= 1u << r;
+        std::fprintf(stderr,
+                     "[tex-reuse] reused but changed: %p, %u bytes in rows of %u, slices that differ %02x, %u calls "
+                     "since its last full hash\n",
+                     static_cast<const void *>(e.at), e.bytes, e.pitch, differ, unsigned(e.sinceFull));
+    }
+    e.hash = h;
+    e.quiet = kQuiet;
+    e.slices = false;
+    return h;
+}
+
+// The hash of a texture level of `bytes` in rows of `pitch` (0: rows that do
+// not split evenly), at guest flip `flip`: from the table when it can be.
+uint64_t levelHash(const uint8_t *at, size_t bytes, size_t pitch, uint64_t flip, Seen &seen)
+{
+    seen = Seen{};
+    if (reuseMode() == Reuse::Off || bytes <= kAlwaysHashed || bytes > 0x40000000u || pitch == 0u ||
+        pitch % 32u != 0u || bytes % pitch != 0u || bytes / pitch < kSlices)
+    {
+        seen.read = static_cast<uint32_t>(std::min<size_t>(bytes, 0xFFFFFFFFu));
+        return imageHash(at, bytes);
+    }
+    if (!reuseOwner())
+    {
+        seen.why = Why::OtherThread;
+        seen.read = static_cast<uint32_t>(bytes);
+        return imageHash(at, bytes);
+    }
+    bool fresh = false;
+    Remembered &e = remembered(at, static_cast<uint32_t>(bytes), static_cast<uint32_t>(pitch), fresh);
+    const bool gap = !fresh && flip - e.flip > 1u;
+    e.flip = flip;
+    if (fresh)
+    {
+        seen.why = Why::First;
+        seen.read = static_cast<uint32_t>(bytes);
+        e.hash = hashAndSlices(at, bytes, pitch, e.slice);
+        e.slices = true;
+        // Staggered, so the table's levels do not all go full in one frame.
+        e.sinceFull = static_cast<uint8_t>((reinterpret_cast<uintptr_t>(at) >> 6) % (kBackstop - 1u));
+        return e.hash;
+    }
+    if (!gap && !e.touched && e.quiet == 0u && e.slices && e.sinceFull + 1u < kBackstop)
+    {
+        const uint32_t r = e.turn;
+        e.turn = static_cast<uint8_t>((r + 1u) % kSlices);
+        ++e.sinceFull;
+        seen.read = static_cast<uint32_t>(bytes / kSlices);
+        if (rowsHash(at, bytes, pitch, r) == e.slice[r])
+        {
+            seen.why = Why::Reused;
+            return reuseMode() == Reuse::Verify ? verifyReused(e, seen) : e.hash;
+        }
+        seen.why = Why::Slice;
+    }
+    else
+    {
+        seen.why = gap ? Why::Gap : e.touched ? Why::Touched : e.quiet != 0u ? Why::Quiet : Why::Backstop;
+    }
+    return fullCheck(e, seen);
+}
+
+// A reused level whose kept hash names no record (it was evicted and
+// forgotten): hashed in full before a record is made, so none is ever made
+// of bytes under a hash that is not theirs.
+uint64_t levelRecheck(const uint8_t *at, size_t bytes, size_t pitch, Seen &seen)
+{
+    seen = Seen{};
+    seen.why = Why::Recheck;
+    bool fresh = false;
+    Remembered &e = remembered(at, static_cast<uint32_t>(bytes), static_cast<uint32_t>(pitch), fresh);
+    if (fresh)
+    {
+        seen.read = static_cast<uint32_t>(bytes);
+        e.hash = hashAndSlices(at, bytes, pitch, e.slice);
+        e.slices = true;
+        return e.hash;
+    }
+    return fullCheck(e, seen);
 }
 
 uint64_t keyOf(uint64_t hash, uint32_t a, uint32_t b, uint32_t c)
@@ -259,6 +609,61 @@ uint64_t keyOf(uint64_t hash, uint32_t a, uint32_t b, uint32_t c)
     k ^= (uint64_t(b) << 21) * 0xC2B2AE3D27D4EB4Full;
     k ^= (uint64_t(c) << 42) * 0x165667B19E3779F9ull;
     return k ? k : 1u;
+}
+
+// B1's part of the stats line, when it kept any level. Must be 0: verify's
+// "reused but changed".
+std::string reuseText(const Counts &n, const Counts &r)
+{
+    uint64_t calls = 0u;
+    for (size_t i = 0; i < std::size(n.reuseWhy); ++i)
+        calls += n.reuseWhy[i] - r.reuseWhy[i];
+    if (calls == 0u)
+        return {};
+    const auto d = [&](Why why) { return std::to_string(n.reuseWhy[size_t(why)] - r.reuseWhy[size_t(why)]); };
+    std::string text = " | texture reuse: reused " + d(Why::Reused) + " of " + std::to_string(calls) +
+                       " levels over 16 KiB (read " + std::to_string((n.reuseRead - r.reuseRead) >> 10) + " of " +
+                       std::to_string((n.reuseBytes - r.reuseBytes) >> 10) + " KiB); in full: first " + d(Why::First) +
+                       ", a slice differed " + d(Why::Slice) + ", a gap " + d(Why::Gap) + ", touched " +
+                       d(Why::Touched) + ", quiet " + d(Why::Quiet) + ", every 31st " + d(Why::Backstop) +
+                       ", record gone " + d(Why::Recheck) + ", another thread " + d(Why::OtherThread) +
+                       "; changed " + std::to_string(n.reuseChanged - r.reuseChanged);
+    if (reuseMode() == Reuse::Verify)
+        text += " | verify: reused but changed " + std::to_string(n.reuseMissed - r.reuseMissed);
+    return text;
+}
+
+void countSeen(Counts &c, const Seen &seen, size_t bytes)
+{
+    if (seen.why == Why::Whole)
+        return;
+    ++c.reuseWhy[size_t(seen.why)];
+    c.reuseBytes += bytes;
+    c.reuseRead += seen.read;
+    c.reuseChanged += seen.changed ? 1u : 0u;
+    c.reuseMissed += seen.missed ? 1u : 0u;
+}
+
+// The holes' part of the stats line (RG_TEX_HOLES), when there were any.
+// Must be 0 in every log: filled (a hole read; the bytes came from RAM),
+// checked uploads over a hole, as packets, never delivered.
+std::string holesText(const HoleCounts &n, const HoleCounts &r)
+{
+    if (n.lists == r.lists && n.covered == r.covered)
+        return {};
+    const auto d = [](uint64_t a, uint64_t b) { return std::to_string(a - b); };
+    const auto k = [](uint64_t a, uint64_t b) { return std::to_string((a - b) >> 10); };
+    std::string text = " | holes: " + d(n.spans, r.spans) + " levels in " + d(n.lists, r.lists) + " lists (" +
+                       k(n.bytes, r.bytes) + " KiB not copied; notes " + d(n.notes, r.notes) + "), withheld unread " +
+                       k(n.covered, r.covered) + " KiB, filled " + d(n.fills, r.fills) + " (" + k(n.filled, r.filled) +
+                       " KiB), checked uploads over a hole " + d(n.checked, r.checked) + " B, as packets " +
+                       d(n.packets, r.packets) + " B, never delivered " + d(n.undelivered, r.undelivered) +
+                       " B (lists that failed " + d(n.threw, r.threw) + " B)";
+    if (n.differ != r.differ)
+        text += ", differ from RAM " + d(n.differ, r.differ) + " B";
+    if (n.poison != r.poison)
+        text += ", poison seen " + d(n.poison, r.poison);
+    return text;
 }
 
 std::string statsLine()
@@ -337,6 +742,7 @@ std::string statsLine()
                        ", no source " + d(n.copiesNoSource, r.copiesNoSource) + ", no destination " +
                        d(n.copiesNoDestination, r.copiesNoDestination) + " | narrow views new " + d(n.viewsNew, r.viewsNew) + ", draws into them " +
                        d(n.viewWrites, r.viewWrites) + ", reads of them " + d(n.viewReads, r.viewReads) +
+                       holesText(n.holes, r.holes) + reuseText(n, r) +
                        " | depth reads (all so far) " +
                        std::to_string(s.depthReads) + ": answered " + std::to_string(s.depthAnswered) +
                        ", no depth target there " + std::to_string(s.depthNoTarget);
@@ -461,50 +867,71 @@ const std::vector<uint32_t> &unswizzle(const TextureLevel &l)
 }
 } // namespace
 
-void texture(const TextureLevel &l)
+uint32_t texture(const TextureLevel &l)
 {
     if (!native::enabled())
-        return;
+        return 0u;
+    const uint32_t psm = l.psm & 0x3Fu;
+    const size_t texels = size_t(l.width) * l.height;
+    // What it occupies in EE memory, as sent, and its rows' pitch there.
+    size_t bytes = 0u, pitch = 0u;
+    bool format = true;
+    if (l.preSwizzled)
+        bytes = size_t(l.transferWidth) * l.transferHeight * 4u, pitch = size_t(l.transferWidth) * 4u;
+    else if (psm == kCT32)
+        bytes = texels * 4u, pitch = size_t(l.width) * 4u;
+    else if (psm == kCT16 || psm == kCT16S)
+        bytes = texels * 2u, pitch = size_t(l.width) * 2u;
+    else if (psm == kT8)
+        bytes = texels, pitch = l.width;
+    else if (psm == kT4)
+        bytes = (texels + 1u) / 2u, pitch = (l.width & 1u) ? 0u : l.width / 2u;
+    else
+        format = false;
+    const bool fits =
+        texels != 0u && bytes != 0u && l.ram && l.ramBytes >= bytes && l.width <= 4096u && l.height <= 4096u;
+    // E1: the hash reads guest memory alone, outside the lock the VIF1
+    // thread takes for every mesh.
+    Seen seen;
+    uint64_t hash = 0u;
+    if (format && fits)
+        hash = levelHash(l.ram, bytes, pitch, rg::graphics::guestFlips(), seen);
     State &s = state();
     std::lock_guard lock(s.mutex);
     forgetEvicted(s);
     ++s.counts.levels;
-    const uint32_t psm = l.psm & 0x3Fu;
-    const size_t texels = size_t(l.width) * l.height;
-    // What it occupies in EE memory, as sent.
-    size_t bytes = 0u;
-    if (l.preSwizzled)
-        bytes = size_t(l.transferWidth) * l.transferHeight * 4u;
-    else if (psm == kCT32)
-        bytes = texels * 4u;
-    else if (psm == kCT16 || psm == kCT16S)
-        bytes = texels * 2u;
-    else if (psm == kT8)
-        bytes = texels;
-    else if (psm == kT4)
-        bytes = (texels + 1u) / 2u;
-    else
+    if (!format)
     {
         ++s.counts.refusedFormat;
-        return;
+        return 0u;
     }
-    if (texels == 0u || bytes == 0u || !l.ram || l.ramBytes < bytes || l.width > 4096u || l.height > 4096u)
+    if (!fits)
     {
         ++s.counts.refusedBytes;
-        return;
+        return 0u;
     }
-    const uint64_t hash = imageHash(l.ram, bytes);
-    s.counts.bytesHashed += bytes;
-    const uint64_t key = keyOf(hash, psm | (l.preSwizzled ? 0x100u : 0u), l.width, l.height);
-    const native::Id palette = (psm == kT8 || psm == kT4) ? (s.paletteAt.count(l.cbp) ? s.paletteAt[l.cbp] : 0u) : 0u;
-    if (const auto known = s.textureIds.find(key); known != s.textureIds.end())
+    s.counts.bytesHashed += seen.read;
+    countSeen(s.counts, seen, bytes);
+    const uint32_t kind = psm | (l.preSwizzled ? 0x100u : 0u);
+    uint64_t key = keyOf(hash, kind, l.width, l.height);
+    auto known = s.textureIds.find(key);
+    if (known == s.textureIds.end() && seen.why == Why::Reused)
+    {
+        hash = levelRecheck(l.ram, bytes, pitch, seen);
+        s.counts.bytesHashed += seen.read;
+        countSeen(s.counts, seen, bytes);
+        key = keyOf(hash, kind, l.width, l.height);
+        known = s.textureIds.find(key);
+    }
+    if (known != s.textureIds.end())
     {
         ++s.counts.texturesKnown;
         s.textureAt[l.tbp] = {psm, known->second};
         noteProduced(s, l.tbp, l.transferBufferWidth, l.transferPsm, l.transferWidth, l.transferHeight, false, l.tbp,
                      psm, known->second, hash, static_cast<uint32_t>(bytes));
-        return;
+        return static_cast<uint32_t>(bytes);
     }
+    const native::Id palette = (psm == kT8 || psm == kT4) ? (s.paletteAt.count(l.cbp) ? s.paletteAt[l.cbp] : 0u) : 0u;
     auto out = std::make_shared<std::vector<uint8_t>>();
     native::Texture record;
     record.width = static_cast<uint16_t>(l.width);
@@ -528,7 +955,7 @@ void texture(const TextureLevel &l)
         if (byteOf.empty())
         {
             ++s.counts.refusedLayout;
-            return;
+            return 0u;
         }
         record.format = native::PixelFormat::Index8;
         out->resize(texels);
@@ -561,24 +988,27 @@ void texture(const TextureLevel &l)
                  record.id, hash, static_cast<uint32_t>(bytes));
     ++s.counts.texturesNew;
     native::push(std::move(record));
+    return static_cast<uint32_t>(bytes);
 }
 
 void palette(const uint8_t *ram, uint32_t ramBytes, uint32_t cbp, uint32_t cpsm, uint32_t entries)
 {
     if (!native::enabled())
         return;
-    State &s = state();
-    std::lock_guard lock(s.mutex);
-    forgetEvicted(s);
     cpsm &= 0x3Fu;
     const bool is16 = cpsm == kCT16 || cpsm == kCT16S;
     const uint32_t bytes = entries * (is16 ? 2u : 4u);
-    if (!ram || (entries != 16u && entries != 256u) || (cpsm != kCT32 && !is16) || ramBytes < bytes)
+    const bool fits = ram && (entries == 16u || entries == 256u) && (cpsm == kCT32 || is16) && ramBytes >= bytes;
+    // E1: hashed outside the lock.
+    const uint64_t hash = fits ? imageHash(ram, bytes) : 0u;
+    State &s = state();
+    std::lock_guard lock(s.mutex);
+    forgetEvicted(s);
+    if (!fits)
     {
         ++s.counts.palettesRefused;
         return;
     }
-    const uint64_t hash = imageHash(ram, bytes);
     s.counts.bytesHashed += bytes;
     const uint64_t key = keyOf(hash, cpsm, entries, 0u);
     if (const auto known = s.paletteIds.find(key); known != s.paletteIds.end())
@@ -612,6 +1042,203 @@ void palette(const uint8_t *ram, uint32_t ramBytes, uint32_t cbp, uint32_t cpsm,
                  record.id, hash, bytes);
     ++s.counts.palettesNew;
     native::push(std::move(record));
+}
+
+void touched(const uint8_t *at, size_t bytes)
+{
+    if (reuseMode() == Reuse::Off)
+        return;
+    if (t_reuseOwner != 1)
+    {
+        // Not the table's thread (or before its first level): every level
+        // is hashed in full at its next call.
+        g_touchAll.store(true, std::memory_order_relaxed);
+        return;
+    }
+    if (g_reuse.used == 0u)
+        return;
+    const uintptr_t from = reinterpret_cast<uintptr_t>(at);
+    const uintptr_t to = bytes > UINTPTR_MAX - from ? UINTPTR_MAX : from + bytes;
+    for (Remembered &e : g_reuse.slot)
+    {
+        const uintptr_t start = reinterpret_cast<uintptr_t>(e.at);
+        if (e.at && start < to && from < start + e.bytes)
+            e.touched = true;
+    }
+}
+
+bool selfTestTextureReuse()
+{
+    if (reuseMode() == Reuse::Off || !reuseOwner())
+    {
+        std::fprintf(stderr, "[selftest] texture reuse: off (RG_NATIVE_TEXTURE_REUSE=0), nothing checked\n");
+        return false;
+    }
+    uint64_t rng = 0x243F6A8885A308D3ull;
+    const auto next = [&] {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        return rng;
+    };
+    bool ok = true;
+    const auto fail = [&](const char *what, size_t a, size_t b) {
+        if (ok)
+            std::fprintf(stderr, "[selftest] texture reuse: %s (%zu, %zu)\n", what, a, b);
+        ok = false;
+    };
+    // imageHash against its code before the tail was split into words: the
+    // same for every tail of 8 bytes or less.
+    std::vector<uint8_t> buffer(1u << 20);
+    for (uint8_t &b : buffer)
+        b = static_cast<uint8_t>(next());
+    const auto before = [](const uint8_t *at, size_t size) {
+        constexpr uint64_t k = 0x9E3779B97F4A7C15ull;
+        uint64_t lane[4] = {k, k ^ 1u, k ^ 2u, k ^ 3u};
+        size_t left = size;
+        for (; left >= 32u; at += 32, left -= 32u)
+            for (int i = 0; i < 4; ++i)
+            {
+                uint64_t word;
+                std::memcpy(&word, at + i * 8, 8);
+                lane[i] = (lane[i] ^ word) * k;
+                lane[i] ^= lane[i] >> 29;
+            }
+        uint64_t tail = 0u;
+        std::memcpy(&tail, at, std::min<size_t>(left, 8u));
+        uint64_t h = size;
+        for (uint64_t v : {lane[0], lane[1], lane[2], lane[3], tail})
+        {
+            h = (h ^ v) * k;
+            h ^= h >> 31;
+        }
+        return h | 1u;
+    };
+    for (size_t size = 0u; size < 4096u && ok; ++size)
+    {
+        const uint8_t *at = buffer.data() + next() % 1024u;
+        if (size % 32u <= 8u && imageHash(at, size) != before(at, size))
+            fail("imageHash differs from before", size, 0u);
+        if (size % 32u > 8u)
+        {
+            // Every byte of a longer tail counts.
+            std::vector<uint8_t> copy(at, at + size);
+            const uint64_t h = imageHash(copy.data(), size);
+            copy[size - 1u] ^= 0x40u;
+            if (imageHash(copy.data(), size) == h)
+                fail("a tail byte is not hashed", size, 0u);
+        }
+    }
+    // One pass and the slices against imageHash and rowsHash.
+    for (int round = 0; round < 200 && ok; ++round)
+    {
+        const size_t pitch = 32u * (1u + next() % 64u);
+        const size_t rows = 8u + next() % 300u;
+        const uint8_t *at = buffer.data() + 32u * (next() % 1024u);
+        uint64_t slice[kSlices];
+        if (hashAndSlices(at, pitch * rows, pitch, slice) != imageHash(at, pitch * rows))
+            fail("one pass differs from imageHash", pitch, rows);
+        for (uint32_t r = 0u; r < kSlices; ++r)
+            if (slice[r] != rowsHash(at, pitch * rows, pitch, r))
+                fail("a slice of the one pass differs from rowsHash", pitch, r);
+    }
+    // Edits: primed, then edited, a level's hash must come right within 8
+    // calls, at once for 8 rows or more, and be right on every call before.
+    uint64_t flip = 1000u;
+    for (int round = 0; round < 3000 && ok; ++round)
+    {
+        reuseClear();
+        const size_t pitch = 32u * (1u + next() % 64u);
+        const size_t rows = std::max<size_t>(8u, (kAlwaysHashed + pitch) / pitch + next() % 200u);
+        const size_t bytes = pitch * rows;
+        if (bytes > buffer.size())
+            continue;
+        uint8_t *at = buffer.data() + 32u * (next() % ((buffer.size() - bytes) / 32u + 1u));
+        Seen seen;
+        // Primed, then a few calls so the turn is anywhere.
+        const int calls = static_cast<int>(next() % 12u);
+        for (int i = 0; i <= calls; ++i)
+            if (levelHash(at, bytes, pitch, ++flip, seen) != imageHash(at, bytes))
+                fail("an unedited level's hash is wrong", pitch, rows);
+        const size_t height = 1u + next() % 20u;
+        const size_t top = next() % (rows - std::min(rows, height) + 1u);
+        for (size_t y = top; y < std::min(rows, top + height); ++y)
+            at[y * pitch + next() % pitch] ^= static_cast<uint8_t>(1u + next() % 255u);
+        const uint64_t truth = imageHash(at, bytes);
+        int took = 0;
+        while (took < 64 && levelHash(at, bytes, pitch, ++flip, seen) != truth)
+            ++took;
+        if (took >= (height >= kSlices ? 1 : static_cast<int>(kSlices)))
+            fail("an edit was seen late", height, static_cast<size_t>(took));
+    }
+    // A gap of a flip: hashed in full, its slices kept; touched: in full.
+    {
+        reuseClear();
+        uint8_t *at = buffer.data();
+        const size_t pitch = 256u, bytes = 256u * 128u;
+        Seen seen;
+        levelHash(at, bytes, pitch, ++flip, seen);
+        flip += 2u;
+        levelHash(at, bytes, pitch, flip, seen);
+        if (seen.why != Why::Gap)
+            fail("a gap was not hashed in full", 0u, size_t(seen.why));
+        levelHash(at, bytes, pitch, ++flip, seen);
+        if (seen.why != Why::Reused)
+            fail("a gap lost the slices", 0u, size_t(seen.why));
+        touched(at + 1000u, 4u);
+        levelHash(at, bytes, pitch, ++flip, seen);
+        if (seen.why != Why::Touched)
+            fail("a touched level was not hashed in full", 0u, size_t(seen.why));
+        // Two shapes at one place: each keeps its own entry.
+        levelHash(at, bytes / 2u, pitch, ++flip, seen);
+        for (int i = 0; i < 4; ++i)
+        {
+            levelHash(at, bytes, pitch, ++flip, seen);
+            const Why a = seen.why;
+            levelHash(at, bytes / 2u, pitch, flip, seen);
+            if (a == Why::First || seen.why == Why::First)
+                fail("two shapes at one place are hashed in full", size_t(a), size_t(seen.why));
+        }
+        // Rows that are not a multiple of 32 bytes: never kept.
+        levelHash(at, 200u * 100u, 200u, ++flip, seen);
+        if (seen.why != Why::Whole)
+            fail("a pitch not a multiple of 32 was kept", 200u, size_t(seen.why));
+        // A record gone: the recheck hashes in full, the true hash.
+        levelHash(at, bytes, pitch, ++flip, seen);
+        at[3u * pitch] ^= 1u;
+        if (levelRecheck(at, bytes, pitch, seen) != imageHash(at, bytes))
+            fail("the recheck is not the true hash", 0u, 0u);
+        at[3u * pitch] ^= 1u;
+    }
+    // Two images alternating at one place, differing in one row, every
+    // call, or 2 or 4 calls each: the full hashes see it, in any phase.
+    for (int round = 0; round < 192 && ok; ++round)
+    {
+        reuseClear();
+        uint8_t *at = buffer.data() + 64u * round;
+        const size_t pitch = 512u, bytes = 512u * 64u;
+        const size_t row = next() % 64u;
+        const int half = 1 << (round % 3); // calls of each image
+        const int bound = (half == 1 ? 2 : 5) * kBackstop + 2 * static_cast<int>(kSlices);
+        Seen seen;
+        levelHash(at, bytes, pitch, ++flip, seen);
+        int calls = 0;
+        bool seenB = false;
+        for (; calls < 400 && !seenB; ++calls)
+        {
+            const bool b = (calls / half) % 2 == 1;
+            at[row * pitch] ^= b ? 0x80u : 0u;
+            const uint64_t h = levelHash(at, bytes, pitch, flip += (calls % 2 == 0), seen);
+            seenB = b && h == imageHash(at, bytes);
+            at[row * pitch] ^= b ? 0x80u : 0u;
+        }
+        if (!seenB || calls > bound)
+            fail("an alternation was not seen", static_cast<size_t>(half), static_cast<size_t>(calls));
+    }
+    reuseClear();
+    if (ok)
+        std::printf("[selftest] texture reuse: hashes, slices, edits, gaps, touches, shapes and alternations hold\n");
+    return ok;
 }
 
 namespace
@@ -956,6 +1583,26 @@ void noteContinuedInPacket()
     State &s = state();
     std::lock_guard lock(s.mutex);
     ++s.counts.continuedInPacket;
+}
+
+void noteHoles(const HoleCounts &c)
+{
+    State &s = state();
+    std::lock_guard lock(s.mutex);
+    HoleCounts &h = s.counts.holes;
+    h.lists += c.lists;
+    h.notes += c.notes;
+    h.spans += c.spans;
+    h.bytes += c.bytes;
+    h.covered += c.covered;
+    h.filled += c.filled;
+    h.fills += c.fills;
+    h.checked += c.checked;
+    h.packets += c.packets;
+    h.undelivered += c.undelivered;
+    h.threw += c.threw;
+    h.differ += c.differ;
+    h.poison += c.poison;
 }
 
 namespace
@@ -2697,7 +3344,7 @@ bool readDepth(uint32_t base, uint32_t psm, uint32_t x, uint32_t y, uint32_t wid
 
 namespace rg::nativeproducer
 {
-void texture(const TextureLevel &) {}
+uint32_t texture(const TextureLevel &) { return 0u; }
 void palette(const uint8_t *, uint32_t, uint32_t, uint32_t, uint32_t) {}
 void target(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, int) {}
 void noteWithheld(bool, uint32_t) {}
@@ -2705,6 +3352,9 @@ void notePassed(Passed) {}
 void noteSplit() {}
 bool takeProduced(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, bool &, uint64_t &, uint32_t &) { return false; }
 void noteContinuedInPacket() {}
+void noteHoles(const HoleCounts &) {}
+void touched(const uint8_t *, size_t) {}
+bool selfTestTextureReuse() { return true; }
 bool mesh(const GSNativeMesh &, const GSDrawState *, const uint8_t *, uint32_t) { return false; }
 bool pipelineOn() { return false; }
 uint64_t uploadHash(const uint8_t *, size_t) { return 0u; }
