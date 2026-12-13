@@ -861,7 +861,7 @@ void readChunk(const Program &program, const VuData &vu, uint32_t top, Chunk &ch
     // 68-71's), and the renderer clips the strip at its z = -w and z = w.
     if ((vu.half(81, 0) & 2u) && program.uv != Uv::Beam)
     {
-        h.clips = 1u;
+        h.clips = program.kind == Kind::Projector ? kClipsNotFar : 1u;
         for (uint32_t row = 0; row < 4u; ++row)
         {
             const Vec4 m = vu.quad(72u + row);

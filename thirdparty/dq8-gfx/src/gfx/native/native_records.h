@@ -188,6 +188,9 @@ struct Material
     Compare depthTest = Compare::Always;
     bool depthWrite = false;
     uint8_t colorWrite = 0xF; // bits R, G, B, A
+    // The alpha stored gets its top bit (the GS's FBA); the test and the
+    // blend take it without.
+    bool alphaTopBit = false;
     bool cullBack = false;
     bool fog = false;
     // The producer resolved every field from what the game meant, with no

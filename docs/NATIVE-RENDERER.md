@@ -17,9 +17,10 @@ settings.ini, `RG_NATIVE_RENDERER=0` or `1` for a run;
 `src/native_renderer.h`, `aaec68f`) is what the native side goes behind as
 it lands. With it on, `RG_VU1_NATIVE` defaults to `gpu` (the chunks slot E
 clips stay on the VU1 unless `RG_VU1_CLIP_ON_GPU=1` or the pipeline is on),
-the VU0's matrix program runs natively (`RG_VU0_NATIVE`), and
-`RG_NATIVE_PIPELINE=1` draws the whole frame with no GS
-([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)).
+the VU0's matrix program runs natively (`RG_VU0_NATIVE`), and the native
+pipeline draws the whole frame with no GS
+([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md); `RG_NATIVE_PIPELINE=0` keeps the
+GS, which then draws the meshes).
 Notes marked *Status* below say where the code went another way than this
 plan.
 
@@ -29,8 +30,8 @@ The renderer documents:
   to 6, for a renderer that knows what it draws in place of the GS emulation.
 - [VU1-NATIVE.md](VU1-NATIVE.md): how a VU1 program moves off the VU1 (the
   oracle loop, the pieces, VU1 data memory), what is done, and its speed.
-- [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md): the native pipeline
-  (`RG_NATIVE_PIPELINE=1`), the whole frame drawn with no GS: where the
+- [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md): the native pipeline, the
+  whole frame drawn with no GS: where the
   line is, the records, what is in so far, and how to run it.
 - [VU1-RECON.md](VU1-RECON.md): what VU1 data memory gives a temporal
   upscaler: the capture, object identity, jitter and cameras; the
@@ -167,10 +168,10 @@ the CPU into a `GSNativeMesh` (patch 0021; no `NativeMesh`), and one vertex
 shader, `gs_native.vert` in the backend, does the transform, the fixed
 point, fog and the color clamp. The mesh carries each vertex's Z from the
 CPU. By default, chunks that clip go to the VU1 (`39a88aa`, the review
-of #40). Under the native pipeline, or with the native renderer and
-`RG_VU1_CLIP_ON_GPU=1`, they go to the GPU, clipped at slot E's planes
-(patch 0028). Under the pipeline the mesh becomes a native mesh draw
-(`native_mesh.vert`), not a GS backend draw.
+of #40). With the native renderer and `RG_VU1_CLIP_ON_GPU=1` they go to the
+GPU, clipped at slot E's planes (patch 0028). Under the native pipeline the
+mesh becomes a native mesh draw (`native_mesh.vert`), not a GS backend draw,
+and the producer cuts its triangles as slot E does (`clipTriangle`).
 
 **Two steps per family, so features don't wait for CPU savings:**
 
@@ -245,8 +246,8 @@ time, and a debug key flips them live on the same frame.
 *Status:* neither `RG_RENDER` nor `RG_NATIVE` was built. The switch for a
 run is `RG_NATIVE_RENDERER` (the F1 "Native renderer"); the VU1 programs
 have their own modes in `RG_VU1_NATIVE` (`0`, `check`, `1`, `skip`, `gpu`;
-`gpu` by default with the switch on), and the whole frame without the GS is
-`RG_NATIVE_PIPELINE=1`.
+`gpu` by default with the switch on), and `RG_NATIVE_PIPELINE=0` keeps the GS
+under it.
 
 **Reference scenes:** Salgin's first scene, the town square (`TOWN=1
 walk.sh`), a forced battle (battle bench), the boss gate, an event with an
@@ -336,7 +337,7 @@ with `gpubusy.sh` (on the contributor's machine; not in this repository)
 falls by an amount recorded in the ledger.
 
 *Status:* built another way, under the native pipeline only
-(`RG_NATIVE_PIPELINE=1`, [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md), steps 5
+([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md), steps 5
 and 5c). The game's function still runs. A hook notes which packet memory
 it wrote, and the VIF1 thread makes those sprites the renderer's draws
 (`src/native_effects.h`). There is no `NativePass` or `MARK`.

@@ -793,11 +793,13 @@ public:
             if (m_nativeProgram && resume != rg::vu1native::drawsAtCall(*m_nativeProgram))
             {
                 const bool gpu = nativeMode() == rg::vu1native::Mode::Gpu;
-                // The chunks that clip (slot E) go to the GPU with the native
-                // renderer, under the pipeline or with RG_VU1_CLIP_ON_GPU=1: the mesh carries E's near
-                // and far planes and the shader clips there (gl_ClipDistance),
-                // so no driver is left to cut at the eye on its own.
-                // Otherwise, and in the packet modes, they go to the VU1.
+                // The chunks that clip (slot E) go on as meshes with the
+                // native renderer, under the pipeline (whose producer cuts
+                // them as E does) or with RG_VU1_CLIP_ON_GPU=1: the mesh
+                // carries E's near and far planes and the GS backend's shader
+                // clips there (gl_ClipDistance), so no driver is left to cut
+                // at the eye on its own. Otherwise, and in the packet modes,
+                // they go to the VU1.
                 const char *reason =
                     rg::vu1native::declineChunk(*m_nativeProgram, memory.getVU1Data(), top, gpu && g_gpuClips);
                 if (reason)
@@ -2265,9 +2267,10 @@ void deliverMesh(GS &gs, const GSNativeMesh &mesh, const uint8_t *vu1Data)
         const GSDrawState state = rg::drawstate::current();
         if (rg::nativeproducer::mesh(mesh, &state, vu1Data, 0u))
             return;
-        // Refused here only for a buffer the game never named (counted as a
-        // target miss): with no GS behind the pipeline nothing can draw it,
-        // so it goes where the absorbed packets go, not to the tripwire.
+        // Refused here only for a buffer the game never named, or a camera
+        // without an inverse (both counted): with no GS behind the pipeline
+        // nothing can draw it, so it goes where the absorbed packets go, not
+        // to the tripwire.
         if (absorbing())
             return;
         // runVu1 built it without its vertices' depth, which the GS takes.

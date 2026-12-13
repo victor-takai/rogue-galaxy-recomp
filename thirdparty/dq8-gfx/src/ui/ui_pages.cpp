@@ -2,6 +2,7 @@
 #include "ui/ui_overlay.h"
 
 #include "gfx/backends/sdlgpu/sdlgpu_input.h"
+#include "gfx/native/native_pipeline.h"
 #include "ui/ui_style.h"
 #include "ui/ui_widgets.h"
 
@@ -487,9 +488,15 @@ void Overlay::drawDisplayPage() {
         }
 
         settingRow("Sharper picture", "Drops the PS2's line blending, a deflicker for TVs that only blurs on a monitor.");
-        if (toggle("sharper", &m_settings.display.removeLineBlend)) {
-            m_backend.setDisplayOptions(m_settings.display);
-            markDirty();
+        {
+            // The native pipeline shows its own frame, never two display
+            // circuits blended (Rogue Galaxy: added).
+            const Blocked blocked(gfx::native::enabled() ? "The Native renderer's picture is always the sharper one."
+                                                         : nullptr);
+            if (toggle("sharper", &m_settings.display.removeLineBlend)) {
+                m_backend.setDisplayOptions(m_settings.display);
+                markDirty();
+            }
         }
         endSettings();
     }

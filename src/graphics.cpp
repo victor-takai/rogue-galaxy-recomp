@@ -1234,7 +1234,8 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "Japanese voices in scenes and movies. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true, "language"},
         {"native_renderer", "Native renderer",
-         "Experimental, for development: part of the drawing done by the PC's renderer. Needs a restart.",
+         "Experimental. Draws the game with the PC's renderer instead of imitating the PS2's graphics chip. "
+         "Faster in heavy scenes. Needs a restart.",
          false, 0, 0, 0, "", 1, true, true},
         // The one description that lists its buttons: nothing in the game
         // says them (the user, 2026-12-07).
@@ -1249,11 +1250,14 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     };
     // One switch for each pack found, on a page of their own in the menu (F1 > Settings > Textures).
     // A pack of 2D art alone does nothing at 1x.
-    std::unordered_set<std::string> flatPacks;
+    // One of a PCSX2 pack's textures alone does nothing with the native renderer (docs/NATIVE-PIPELINE.md).
+    std::unordered_set<std::string> flatPacks, wholePacks;
     for (const rg::texturePack::PackInfo &pack : rg::texturePack::packs())
     {
         if (pack.wholes == 0u)
             flatPacks.insert("texture_pack_" + pack.key);
+        else if (pack.wholes == pack.regions)
+            wholePacks.insert("texture_pack_" + pack.key);
         dq8::ui::GameOption option{"texture_pack_" + pack.key, "Pack: " + pack.name,
                                    "The game's art is drawn from this pack's " + std::to_string(pack.regions) +
                                        (pack.regions == 1u ? " picture" : " pictures") +
@@ -1294,11 +1298,14 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     host.setGameOption = &applyGameOption;
     host.gameOptionState = [](const std::string &key) { return key == "free_camera" && rg::freecamera::enabled(); };
     host.setGameNumber = &applyGameNumber;
-    host.gameOptionBlocked = [&backend, flatPacks = std::move(flatPacks)](const std::string &key) -> const char * {
+    host.gameOptionBlocked = [&backend, flatPacks = std::move(flatPacks),
+                              wholePacks = std::move(wholePacks)](const std::string &key) -> const char * {
         // The scale as Display shows it: one picked while paused counts.
         const uint32_t scale = g_menu ? g_menu->shownResolutionScale() : backend.activeResolutionScale();
         if (flatPacks.count(key) != 0u && scale <= 1u)
             return "Its 2D art shows above 1\xC3\x97: raise Display > Internal resolution for this.";
+        if (wholePacks.count(key) != 0u && dq8::gfx::native::enabled())
+            return "Its textures do not show with the Native renderer yet: turn it off for this.";
         if (key == "typeface_letters" && scale <= 1u)
             return "It shows above 1\xC3\x97: raise Display > Internal resolution for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);
@@ -1483,9 +1490,11 @@ Setup::~Setup()
 void Setup::install(PS2Runtime &runtime)
 {
 #if defined(RG_HAS_SDLGPU)
-    // RG_NATIVE_PIPELINE counts only under the native renderer flag; decided
-    // at its first use, after the menu's settings (docs/NATIVE-PIPELINE.md).
-    dq8::gfx::native::setOuterSwitch(&rg::nativerenderer::enabled);
+    // The native renderer draws through the native pipeline, which presents
+    // to this backend's window (none with RG_GS=sw); decided at its first
+    // use, after the menu's settings (docs/NATIVE-PIPELINE.md).
+    if (m_window)
+        dq8::gfx::native::setOuterSwitch(&rg::nativerenderer::enabled);
 #endif
     std::unique_ptr<GSRasterBackend> backend = std::move(m_backend);
     if (!backend)

@@ -213,7 +213,7 @@ int run(int argc, char **argv)
     // itself up, so the whole run sees one answer.
     if (rg::nativerenderer::enabled())
         std::fprintf(stderr, "[rg] native renderer on\n");
-    // The native pipeline's game hooks, with it on (RG_NATIVE_PIPELINE=1).
+    // The native pipeline's game hooks, with it on.
     rg::nativecapture::install(runtime);
     rg::nativefx::install(runtime);
     // A hook in place of CharaGaugeReset: below RG_FORCE_RETURN and RG_TRACE,

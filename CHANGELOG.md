@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Native renderer in F1 > Settings > Game, experimental: the game drawn with
+  the PC's renderer instead of imitating the PS2's graphics chip, faster in
+  heavy scenes.
 - The picture in the main menu's circle no longer has a blue tone.
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.

@@ -48,10 +48,10 @@ that on your PC:
 - The 3D models go through a second processor on the PS2, the VU1, which
   runs small programs of its own. Those programs are compiled ahead of time
   too, so 3D scenes run at full speed.
-- A switch in the F1 menu, Native renderer (off by default, experimental,
-  for development), does most of that VU1 work on your PC and graphics card
-  instead; the models are still drawn through the imitated GS
-  ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)).
+- A switch in the F1 menu, Native renderer (off by default, experimental),
+  does that VU1 work on your PC and graphics card instead and draws the
+  whole picture there, with no imitated GS
+  ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)).
 
 The runtime comes with PS2Recomp. Our changes to it live in
 `patches/ps2recomp/` and are applied when the game is built.

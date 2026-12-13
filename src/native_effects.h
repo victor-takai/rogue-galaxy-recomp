@@ -21,7 +21,7 @@ class PS2Runtime;
 // that are not the shape expected, or an effect the producer cannot make,
 // go on as they are.
 //
-// Only with the native pipeline on (RG_NATIVE_PIPELINE=1). Each effect is on
+// Only with the native pipeline on. Each effect is on
 // unless its variable is 0: RG_NATIVE_GLARE (GlareFilterDrawMaybe: the
 // frame's bright parts down to 192x192, 20 shifted adds of that buffer onto
 // itself, back onto the frame), RG_NATIVE_SHADOW (DrawListEndPlaneShadowPass:
