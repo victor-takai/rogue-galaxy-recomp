@@ -399,16 +399,17 @@ WORDS = [
     # the Buy and Sell buttons the main menu's (0.16, 0.18), held a step
     # thinner as those are; the dimmed Sell a condensed Helvetica (0.20);
     # the list's Item List, Stock and Price the column headings', with their
-    # letters (Rogue Letters Labels). The headings (Buy) and (Sell): their
-    # letters traced from Gemini's drawings of the console's (the agent
-    # Gemini 4 Neon XHigh, 2026-12-11; the user, of TeX Gyre Heros Condensed Bold's: "ainda ta
-    # com as fontes erradas"), fitted freely: the error 0.10 and 0.18
-    # (Heros Cn 0.27 and 0.23; each letter at the drawing's place 0.41 and
-    # 0.65). Plain edges: a shadow fitted worse on each.
+    # letters (Rogue Letters Labels). The headings (Buy) and (Sell), and the
+    # title Shop below: the same letters larger, the h and the l no taller
+    # than the capitals there (h.Low, l.Low). Until 2026-12-12 each had a font
+    # of its own, traced from a drawing (the user, of one letter drawn for each
+    # word: "nao ter uma letra diferente para cada palavra"; of the sheet of
+    # both: "sim"): the edge error, place_letters.py's, 0.25 and 0.22 (the
+    # letters free, 0.22 and 0.21; their own fonts' 0.21 and 0.25).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
         ("Buy", 0, 0, 30, 21, "type=heroscnmenu grow=0"), ("Sell", 0, 23, 30, 20, "type=heroscnmenu grow=0")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
-        ("(Buy)", 159, 156, 48, 24, "shadow edge shade=0.7 type=buy"), ("(Sell)", 208, 156, 47, 24, "shadow edge shade=0.7 type=sell"),
+        ("(Buy)", 159, 156, 48, 24, "shadow edge type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"), ("(Sell)", 208, 156, 47, 24, "shadow edge l=l.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"),
         ("Sell", 70, 180, 28, 16, "type=heroscn"), ("Item List", 98, 180, 62, 16, "type=labels grow=1 set=12.7,11.5,0 pens=labels"),
         ("Stock", 174, 180, 42, 15, "type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Price", 216, 180, 38, 15, "type=labels grow=1 set=12.7,11.5,0 pens=labels")]),
     # The battle's "Down..." over a fallen member's portrait, slanted, red:
@@ -419,13 +420,11 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         ("Down...", 95, 223, 78, 29, "type=down grow=0 pens=down set=31.0432,31.0432,0")]),
     # The shop's title "Shop", printed on the frame's metal beside "(Buy)"
-    # and "(Sell)" and of their typeface on the console: its letters traced
-    # from Gemini's drawing of the console's, as theirs (2026-12-11), its S
-    # Rogue Letters Labels' (2026-12-12), fitted freely: the error 0.10 (TeX
-    # Gyre Heros Condensed Bold 0.20, Heros Bold 0.20, Rogue Letters Main
-    # Menu 0.28).
+    # and "(Sell)" and of their typeface on the console, at their size: the
+    # edge error 0.23 (its own font's, until 2026-12-12, 0.20; TeX Gyre Heros
+    # Bold 0.26, Rogue Letters Main Menu 0.30).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
-        ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.53 shade=0.7 type=shoptitle")]),
+        ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.53 h=h.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7")]),
     # The balloon "SHOP" over the shopkeeper: its letters traced from
     # Gemini's third drawing (the agent Gemini 4 Neon XHigh, told the
     # console's letters are embossed and to draw them solid, the S's spine
@@ -453,6 +452,20 @@ WORDS = [
         ("CAMERA:", 80, 297, 77, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("HIGH", 157, 297, 40, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"),
         ("LOW", 198, 297, 41, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("AUTO Lock-On", 80, 280, 110, 17, "type=labels grow=0 set=13.8,15.9,0 pens=labels"),
         ("Team Command", 11, 258, 84, 16, "panel type=roguemenu grow=1 set=10.9,18.9,0 pens=menu")]),
+    # The shop's words still in the console's pixels (2026-12-12): "(In
+    # Development)" and "(Coming Soon)", at one size, in the game text's
+    # letters (each letter free, the edge error 0.19 and 0.31, Rogue Letters
+    # Main Menu's 0.27 and 0.32), with the plain I of the Factory's
+    # "Incomplete"; and "Hunter's License" in the main menu's, as Buy and
+    # Sell (no screen was found to draw it: an item that needs the license
+    # shows its card, "You need a Platinum License." in plain text). Not the
+    # shop's "ALL": it lies on a picture, a head's outline, partly off it,
+    # which no backing here puts back.
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("(In Development)", 32, 216, 106, 20, "shadow edge I=I.Bar type=roguemenu grow=1 set=11.7,15.4,0 pens=menu"),
+        ("(Coming Soon)", 44, 236, 94, 20, "shadow edge type=roguemenu grow=1 set=11.7,15.4,0 pens=menu")]),
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
+        ("Hunter's License", 168, 37, 88, 19, "type=heroscnmenu grow=0")]),
 ]
 
 

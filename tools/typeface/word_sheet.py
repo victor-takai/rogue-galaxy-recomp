@@ -34,7 +34,6 @@ core missed; blue: our ink where the console has none.
 The sheet holds the console's pixels: never to git; to GitHub only on the
 user's yes. Needs the extracted disc."""
 import argparse
-import os
 import sys
 import time
 from multiprocessing import Pool
@@ -56,7 +55,6 @@ def fitted(job):
     [(label, view, error)]), or (n, text, why) when it cannot be."""
     global _words
     root, n, before, after = job
-    os.chdir(root)  # word_table keeps alternates copies under build/typeface
     import make_table
     import pieces
     if _words is None:

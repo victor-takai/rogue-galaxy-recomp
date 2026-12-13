@@ -85,24 +85,19 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersMoney-Regular.otf` (the menus' money digits, 0 to 9): TeX
   Gyre Heros Condensed Bold with its ten digits traced from a drawing of
   the console's (`letters_money.json`).
-- `RogueLettersShopTitle-Regular.otf`, `RogueLettersBuy-Regular.otf` and
-  `RogueLettersSell-Regular.otf` (the shop's title "Shop" and its headings
-  "(Buy)" and "(Sell)"): TeX Gyre Heros Condensed Bold with each word's
-  letters traced from a drawing of the console's (`letters_shoptitle.json`,
-  `letters_buy.json`, `letters_sell.json`), but the S, which is Rogue Letters
-  Labels's (`battle_font.py`'s BORROWED).
 - `RogueLettersLabels-Regular.otf` (the menus' list and column titles:
   "Settings", "Hunter", "Equipment", "Item List" and the others, 24 words,
-  and the battle's "SKIP:", "CAMERA: HIGH", "CAMERA: LOW" and "AUTO
-  Lock-On"): TeX Gyre Heros Bold's printable ASCII with 42
-  letters traced from drawings that Gemini made of the console's words, the
-  drawings not kept here, the colon drawn after the console's, and the G, O
-  and U reshaped to the other letters' height and weight (`family_font.py`,
-  `letters_labels.json`).
+  the shop's "Shop", "(Buy)" and "(Sell)", and the battle's "SKIP:",
+  "CAMERA: HIGH", "CAMERA: LOW" and "AUTO Lock-On"): TeX Gyre Heros Bold's
+  printable ASCII with 42 letters traced from drawings that Gemini made of
+  the console's words, the drawings not kept here, the colon and the
+  parentheses drawn after the console's, and the G, O and U reshaped to the
+  other letters' height and weight (`family_font.py`, `letters_labels.json`).
+  After them, an h and an l no taller than the capitals, the shop's.
 - `RogueLettersSoldOut-Regular.otf` (the "Sold-out" of the shop's list):
   Rogue Letters Main Menu with the word's letters traced the same way
-  (`letters_soldout.json`), but the S, which is "(Sell)"'s made heavier and
-  bent onto the console's pixels (`battle_font.py`'s REDRAWN).
+  (`letters_soldout.json`), but the S, traced from the shop's "(Sell)", made
+  heavier and bent onto the console's pixels (`battle_font.py`'s REDRAWN).
 
-The last twenty-three are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last twenty are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

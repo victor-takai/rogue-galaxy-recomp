@@ -4,15 +4,21 @@ writes in one design drawn with the same letters, each letter drawn once
 
 - labels: Rogue Letters Labels, the menus' list and column titles
   ("Settings", "Hunter", "Equipment", "Item List"...) and the battle's
-  "SKIP:". Its 42 letters were traced from three drawings Gemini
-  (Google's Antigravity) made of those words and of the Insectron menu's,
-  which are the same design twice as large; the drawings are not kept here.
-  Then each outline was cleaned (its corners sharp, its straight runs
-  straight), and the letters brought to one baseline, one x-height, one
-  capitals' height and one stem width. The colon is two ovals, measured on
-  "SKIP:"; the G, O and U, which only the battle's "HIGH", "LOW" and "AUTO
-  Lock-On" have, are Heros Bold's own brought to the family's height, its
-  stems and bars, as wide as the console's. The other glyphs are TeX Gyre Heros Bold's.
+  "SKIP:". Its 42 letters were traced from three drawings Gemini (Google's
+  Antigravity) made of those words and of the Insectron menu's, which are
+  the same design twice as large; the drawings are not kept here. Then each
+  outline was cleaned (its corners sharp, its straight runs straight), and
+  the letters brought to one baseline, one x-height, one capitals' height
+  and one stem width. The colon is two ovals, measured on "SKIP:"; the
+  parentheses, which only the shop's "(Buy)" and "(Sell)" have, are one
+  drawing and its mirror, two arcs fitted to those four (the console's are
+  one drawing too, pixel for pixel); the G, O and U, which only the battle's
+  "HIGH", "LOW" and "AUTO Lock-On" have, are Heros Bold's own brought to the
+  family's height, its stems and bars, as wide as the console's. The shop's
+  titles "Shop", "(Buy)" and "(Sell)" take the h and the l no taller than
+  the capitals (LOWERED), as the console has them there (the user,
+  2026-12-12, from a sheet of both; each had a font of its own before). The
+  other glyphs are TeX Gyre Heros Bold's.
 - battle: Rogue Letters Battle, the battle's slanted words: the Burning
   Strike's "Hits!", "Miss!", "Damage" and "PERFECT!", the battle's "No
   Damage", the attack chain's "PUSH!!". Its 21 letters were traced from
@@ -52,6 +58,8 @@ sys.path.insert(0, str(HERE.parent))
 import column_font  # noqa: E402  (adds the user's site-packages)
 
 import pathops  # noqa: E402
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString  # noqa: E402
+from fontTools.pens.t2CharStringPen import T2CharStringPen  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 
 import pages  # noqa: E402
@@ -68,6 +76,13 @@ FAMILIES = {
                "game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
 }
 
+#: Letters a family's words also have with a shorter ascender: how far its top
+#: comes down, in thousandths of an em. The drawing is the letter's own; each
+#: is a glyph of its own (h.Low) after the accents' slots, the alternate that
+#: a word's "h=h.Low" names (pieces.WORDS).
+LOWERED = {"labels": {"h": 86, "l": 86}}
+X_HEIGHT = 600  # above every small letter's body, under the ascenders' tops
+
 
 def path_of(letter):
     """The letter's outline as it is."""
@@ -81,6 +96,36 @@ def path_of(letter):
     return path
 
 
+def lowered(letter, down):
+    """The letter with its ascender's top `down` lower."""
+    contours = [[[op, [[x, y - down if y > X_HEIGHT else y] for x, y in points]] for op, points in contour]
+                for contour in letter["contours"]]
+    return {"width": letter["width"], "contours": contours}
+
+
+def add_lowered(out, letters, family):
+    """The family's LOWERED letters, at the end of the font's order, and the
+    feature cv01 that names each the letter's alternate."""
+    font = TTFont(str(out), recalcTimestamp=False)
+    top = font["CFF "].cff.topDictIndex[0]
+    strings, names, rules = top.CharStrings, font.getBestCmap(), []
+    for c, down in sorted(LOWERED[family].items()):
+        letter = lowered(letters[c], down)
+        base, path = names[ord(c)], path_of(letter)
+        pen = T2CharStringPen(letter["width"] - top.Private.nominalWidthX, None)
+        path.draw(pen)
+        old = strings[base]
+        name = f"{base}.Low"
+        strings.charStrings[name] = len(strings.charStringsIndex)
+        strings.charStringsIndex.append(pen.getCharString(private=old.private, globalSubrs=old.globalSubrs))
+        top.charset.append(name)
+        font["hmtx"][name] = (letter["width"], int(round(path.bounds[0])))
+        rules.append(f"sub {base} by {name};")
+    font.setGlyphOrder(list(top.charset))
+    addOpenTypeFeaturesFromString(font, f"feature cv01 {{ {' '.join(rules)} }} cv01;")
+    font.save(str(out))
+
+
 def write_words(file, words):
     """The family's file with these words' places, its letters as they are."""
     letters, _, _ = file.read_text(encoding="utf-8").partition('\n "words": {')
@@ -88,11 +133,15 @@ def write_words(file, words):
     file.write_text(f'{letters}\n "words": {{\n{rows}\n }}\n}}\n', encoding="utf-8", newline="\n")
 
 
-def check_order(path):
+def check_order(path, family):
     """The order a family's font must have: a source whose ASCII comes in
     another would move every glyph's number in the table."""
     font = TTFont(str(path))
     order, names = font.getGlyphOrder(), font.getBestCmap()
+    low = [f"{c}.Low" for c in sorted(LOWERED.get(family, {}))]
+    if order[len(order) - len(low):] != low:
+        raise SystemExit(f"{path}: its lowered letters are not at its end")
+    order = order[:len(order) - len(low)]
     marks = [f"uni{ord(c):04X}" for c in pages.EUR_ACCENTS]
     ascii_ = order[1:-len(marks)]
     if (order[0] != ".notdef" or order[-len(marks):] != marks or sorted(names) != list(range(0x20, 0x7F))
@@ -110,8 +159,11 @@ def main():
     letters = json.loads((HERE / f"letters_{a.family}.json").read_text(encoding="utf-8"))["letters"]
     column_font.build({c: (path_of(g), g["width"]) for c, g in letters.items()}, source, out, family, ps_name, what,
                       reserve=pages.EUR_ACCENTS)
-    check_order(out)
-    print(f"{out}: {len(letters)} letters drawn, {len(pages.EUR_ACCENTS)} slots kept")
+    if a.family in LOWERED:
+        add_lowered(out, letters, a.family)
+    check_order(out, a.family)
+    print(f"{out}: {len(letters)} letters drawn, {len(pages.EUR_ACCENTS)} slots kept, "
+          f"{len(LOWERED.get(a.family, {}))} lowered")
 
 
 if __name__ == "__main__":

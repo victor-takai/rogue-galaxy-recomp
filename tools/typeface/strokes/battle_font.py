@@ -1,22 +1,23 @@
 """Rogue Letters Warning, Attack, Game Over, Suggestions, Status, Big Digits
-and Down, and the shop's Shop, Shop Title, Buy, Sell, Sold Out, Money and
-Infinity: the letters of the battle's picture words that are alone in their
-design on the console (battle_menu_fix_b_EN.img, ga_last.img), "WARNING!!"
-when a battle starts, "ATTACK!" over the field, the defeat's "GAME OVER",
-the balloon "Suggestions", the "STATUS" over the battle menu's status
-balloon, the battle's large digits (the suggestions' counter, the damage)
-and the red "Down..." over a fallen member's portrait (the battle's slanted
-words are one family: family_font.py); and of the shop's pictures (shop_menu_rc_en.pac and the main
-menu's), the balloon "SHOP" over the shopkeeper, the title "Shop", the
-headings "(Buy)" and "(Sell)", "Sold-out", the money's digits and the
-infinity sign. No typeface has the console's letters: against the faces we
-ship and commercial ones as rulers (Arial Bold and Black, Franklin Gothic,
-Segoe UI Black), letter by letter, the best changes from letter to letter
-(the user, 2026-12-09: "o warning principalmente é o que mais se diferente,
-o atack e abilities também"). Each font is a free one, the closest, with the
-word's letters moved toward the console's pixels and spaced as its word
-(adapt_word.py --word), the rest as it is, only the printable ASCII kept,
-renamed as the GUST Font License asks:
+and Down, and the shop's Shop, Sold Out, Money and Infinity: the letters of
+the battle's picture words that are alone in their design on the console
+(battle_menu_fix_b_EN.img, ga_last.img), "WARNING!!" when a battle starts,
+"ATTACK!" over the field, the defeat's "GAME OVER", the balloon
+"Suggestions", the "STATUS" over the battle menu's status balloon, the
+battle's large digits (the suggestions' counter, the damage) and the red
+"Down..." over a fallen member's portrait (the battle's slanted words are
+one family: family_font.py); and of the shop's pictures (shop_menu_rc_en.pac
+and the main menu's), the balloon "SHOP" over the shopkeeper, "Sold-out",
+the money's digits and the infinity sign (its titles "Shop", "(Buy)" and
+"(Sell)" are the menus' titles' letters: family_font.py). No typeface has
+the console's letters: against the faces we ship and commercial ones as
+rulers (Arial Bold and Black, Franklin Gothic, Segoe UI Black), letter by
+letter, the best changes from letter to letter (the user, 2026-12-09: "o
+warning principalmente é o que mais se diferente, o atack e abilities
+também"). Each font is a free one, the closest, with the word's letters
+moved toward the console's pixels and spaced as its word (adapt_word.py
+--word), the rest as it is, only the printable ASCII kept, renamed as the
+GUST Font License asks:
 - WARNING!! and ATTACK!: Rogue Letters Main Menu (TeX Gyre Heros Condensed
   Bold with the main menu's heavier letters), the closest to both;
 - GAME OVER: TeX Gyre Heros Regular with the word's letters traced from a
@@ -35,14 +36,13 @@ renamed as the GUST Font License asks:
 - Down...: Rogue Letters Main Menu with the word's letters traced from
   Gemini's drawing (closer than the font's letters: 0.18 against 0.27);
 - the shop's words, each traced from Gemini's drawing of the console's
-  word: SHOP, Shop, (Buy), (Sell) and the money's digits on TeX Gyre Heros
-  Condensed Bold, Sold-out on Rogue Letters Main Menu (the user,
-  2026-12-11, of the balloon and the digits: "ta bom"), but the S of Shop
-  and (Sell) (BORROWED) and Sold-out's (REDRAWN);
+  word: SHOP and the money's digits on TeX Gyre Heros Condensed Bold,
+  Sold-out on Rogue Letters Main Menu (the user, 2026-12-11, of the balloon
+  and the digits: "ta bom"), but Sold-out's S (REDRAWN);
 - the infinity sign: drawn here (DRAWN), two rings crossing, as the
   console's.
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|gameover|suggestions|status|bigdigits|down|shop|infinity|money|shoptitle|buy|sell|soldout [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|gameover|suggestions|status|bigdigits|down|shop|infinity|money|soldout [--out FILE] [--letters FILE]
 
 Needs fontTools and skia-pathops (the infinity sign).
 """
@@ -55,10 +55,8 @@ from pathlib import Path
 site.addsitedir(site.getusersitepackages())  # a pip --user install, which -I hides
 
 from fontTools import subset  # noqa: E402
-from fontTools.pens.boundsPen import BoundsPen  # noqa: E402
 from fontTools.pens.recordingPen import RecordingPen  # noqa: E402
 from fontTools.pens.t2CharStringPen import T2CharStringPen  # noqa: E402
-from fontTools.pens.transformPen import TransformPen  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 import pathops  # noqa: E402
 
@@ -71,7 +69,6 @@ MENU = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf"
 HEROS = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf"
 HEROSREG = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-regular.otf"
 HEROSCN = ROOT / "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf"
-LABELS = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf"
 MODIFIED = 3879662400  # 2026-12-09 12:00:00, seconds since 1904: the same source builds the same file
 FACES = {
     "warning": (MENU, "Warning", "WARNING!!", "the battle's start \"WARNING!!\"",
@@ -88,9 +85,6 @@ FACES = {
     "shop": (HEROSCN, "Shop", "SHOP", "balloon \"SHOP\" over the shopkeeper", "TeX Gyre Heros Condensed Bold's"),
     "infinity": (HEROSCN, "Infinity", None, "shop's infinity sign", "TeX Gyre Heros Condensed Bold's"),
     "money": (HEROSCN, "Money", "0123456789", "menus' money digits", "TeX Gyre Heros Condensed Bold's"),
-    "shoptitle": (HEROSCN, "ShopTitle", "Shop", "shop's title \"Shop\"", "TeX Gyre Heros Condensed Bold's"),
-    "buy": (HEROSCN, "Buy", "(Buy)", "shop's heading \"(Buy)\"", "TeX Gyre Heros Condensed Bold's"),
-    "sell": (HEROSCN, "Sell", "(Sell)", "shop's heading \"(Sell)\"", "TeX Gyre Heros Condensed Bold's"),
     "soldout": (MENU, "SoldOut", "Sold-out", "main menu's \"Sold-out\"",
                 "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
 }
@@ -136,9 +130,9 @@ def level(adapted, flat):
 #   drawing cut them level, and Rogue Letters Main Menu's S, tried after it,
 #   too (the user, 2026-12-12: "parece errado ainda ... parece lembrar o S
 #   do Shop"; of the options sheet: "acho que o D faz sentido"). This one is
-#   (Sell)'s traced S, 24 units heavier, bent as a whole (a smooth lattice)
-#   onto the console's pixels. For now: only this word has it, until the
-#   shop's and the main menu's words share one font.
+#   the S traced for the shop's "(Sell)", 24 units heavier, bent as a whole
+#   (a smooth lattice) onto the console's pixels. For now: only this word has
+#   it, until the main menu's words share one font.
 REDRAWN = {
     "warning": {
         "!": {"coords": [[196, 0], [78, 0], [78, 145], [196, 145], [196, 194], [78, 194], [78, 733], [196, 733]],
@@ -199,14 +193,6 @@ AFTER = {
                       14: (351, 490), 15: (351, 520), 16: (310, 590), 17: (262, 590), 18: (153, 590), 19: (153, 368),
                       20: (239, 368), 21: (330, 400), 22: (351, 440)}},
 }
-# Letters drawn as one of our faces of the same family draws them (TeX Gyre
-# Heros, the same licence), set in the adapted letter's box. The S of
-# the shop's Shop and (Sell), Rogue Letters Labels': Gemini's drawings cut its
-# ends at a slant; the console's are near upright (the user, 2026-12-12, of
-# Shop beside the shop's other words: "o S é diferente"; of the options
-# sheet: "concordo com o B").
-BORROWED = {"shoptitle": {"S": LABELS}, "sell": {"S": LABELS}}
-
 # A face whose letters are its source's, not adapted, with some of their
 # points put elsewhere: numbered in drawing order, each contour's closing
 # point its first. The big digits' 2 (the user, 2026-12-09: "ele é mais
@@ -325,26 +311,6 @@ def main():
     # last; the table puts each letter on the console's, pieces.py's set=,
     # so the advances space only other text in the font).
     letters = {names[ord(c)]: quadratic(g) for c, g in adapted["letters"].items()} if adapted else {}
-    borrowed = {}
-    for c, other in BORROWED.get(a.face, {}).items():
-        # Its ink box the adapted letter's; a traced letter's, its outline's
-        # (its curves' control points stand outside it).
-        donor = TTFont(str(other))
-        dglyphs = donor.getGlyphSet()
-        dname = donor.getBestCmap()[ord(c)]
-        box = BoundsPen(dglyphs)
-        dglyphs[dname].draw(box)
-        dx0, dy0, dx1, dy1 = box.bounds
-        xs = [x for x, _ in adapted["letters"][c]["coords"]]
-        ys = [y for _, y in adapted["letters"][c]["coords"]]
-        if "source" in adapted:
-            own = BoundsPen(None)
-            for op, points in letters[names[ord(c)]]:
-                getattr(own, op)(*points)
-            xs, ys = own.bounds[::2], own.bounds[1::2]
-        sx, sy = (max(xs) - min(xs)) / (dx1 - dx0), (max(ys) - min(ys)) / (dy1 - dy0)
-        borrowed[names[ord(c)]] = (dglyphs[dname], (sx, 0, 0, sy, min(xs) - dx0 * sx, min(ys) - dy0 * sy))
-        print(f"{c}: {Path(other).stem}'s, {sx:.3f} across, {sy:.3f} down")
     widths = {}
     if adapted:
         pens = adapted["pens"]
@@ -368,12 +334,8 @@ def main():
     for glyph, commands in letters.items():
         # A charstring holds its width less the font's nominal one.
         pen = T2CharStringPen(widths.get(glyph, glyphs[glyph].width) - top.Private.nominalWidthX, glyphs)
-        if glyph in borrowed:
-            drawing, transform = borrowed[glyph]
-            drawing.draw(TransformPen(pen, transform))
-        else:
-            for op, points in commands:
-                getattr(pen, op)(*points)
+        for op, points in commands:
+            getattr(pen, op)(*points)
         old = top.CharStrings[glyph]
         top.CharStrings[glyph] = pen.getCharString(private=old.private, globalSubrs=old.globalSubrs)
     for glyph, width in widths.items():

@@ -116,7 +116,7 @@ def place(word, font_path, old=None):
     for c in word.text:
         if c != " ":
             flat = Flat(glyphs)
-            glyphs[names[ord(c)]].draw(flat)
+            glyphs[word.alternates.get(c) or names[ord(c)]].draw(flat)
             contours.append(flat.contours)
             own.append(pen)
         # (Rogue Letters Menu has no space: the game's text opens its own.)
