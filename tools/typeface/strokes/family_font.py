@@ -35,13 +35,15 @@ writes in one design drawn with the same letters, each letter drawn once
   transporter's and the load screen's, the Factory's menu and its materials,
   the Battle Recorder's "Quarries", "Hunting Record" and "Ranking", the
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", "MASTERED",
-  "START" and "button". Its 42 letters are TeX Gyre Heros Condensed Bold's
-  redrawn after the console's, stems two pixels wide, small counters: 26 of
+  "START" and "button", the Galaxy Map's title and planets. Its 46 letters
+  are TeX Gyre Heros Condensed Bold's redrawn after the console's, stems two
+  pixels wide, small counters: 26 of
   them on those words' pixels, and the others brought to the same height,
   stems and bars, as wide as the bosses' and area masters' name cards have
   them, the same typeface in capitals 21 rows tall (the u, h and b are the
   family's own n and p turned; the C, c, G and S are cut as open as
-  the cards'; the Q keeps the tail the user chose on 2026-12-03). Some of these
+  the cards'; the Q keeps the tail the user chose on 2026-12-03; the J, N,
+  V and Z, of the Galaxy Map's planets alone, are drawn anew). Some of these
   words had a font of their own, and on Windows 27 of them were drawn with
   the system's Arial Black: one font on every system now (the user,
   2026-12-13). The other glyphs are TeX Gyre Heros Condensed Bold's.
