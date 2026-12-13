@@ -81,18 +81,8 @@ extern const unsigned char rg_typeface_rogue_letters_warning_regular[];
 extern const size_t rg_typeface_rogue_letters_warning_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_attack_regular[];
 extern const size_t rg_typeface_rogue_letters_attack_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_abilities_regular[];
-extern const size_t rg_typeface_rogue_letters_abilities_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_hits_regular[];
-extern const size_t rg_typeface_rogue_letters_hits_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_miss_regular[];
-extern const size_t rg_typeface_rogue_letters_miss_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_damage_regular[];
-extern const size_t rg_typeface_rogue_letters_damage_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_no_damage_regular[];
-extern const size_t rg_typeface_rogue_letters_no_damage_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_push_regular[];
-extern const size_t rg_typeface_rogue_letters_push_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_battle_regular[];
+extern const size_t rg_typeface_rogue_letters_battle_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_game_over_regular[];
 extern const size_t rg_typeface_rogue_letters_game_over_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_suggestions_regular[];
@@ -113,10 +103,8 @@ extern const unsigned char rg_typeface_rogue_letters_buy_regular[];
 extern const size_t rg_typeface_rogue_letters_buy_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_sell_regular[];
 extern const size_t rg_typeface_rogue_letters_sell_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_item_list_regular[];
-extern const size_t rg_typeface_rogue_letters_item_list_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_price_regular[];
-extern const size_t rg_typeface_rogue_letters_price_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_labels_regular[];
+extern const size_t rg_typeface_rogue_letters_labels_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_sold_out_regular[];
 extern const size_t rg_typeface_rogue_letters_sold_out_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
@@ -271,8 +259,8 @@ struct PieceWord
 // kOnScreen: on one colour filling a whole picture (the GAME OVER's black,
 // 512x448, drawn as one sprite): its texels of that colour are the fill, its
 // light ones the core and the rest its edge and glow; the box is put back
-// in the fill's colour. The only words looked for in a piece wider than 255
-// texels or taller than kPieceRows. kOnFrame: on its frame's metal (the
+// in the fill's colour. The only words looked for in a piece wider than
+// kPieceColumns or taller than kPieceRows. kOnFrame: on its frame's metal (the
 // shop's "Shop" title, lilac on the bluish grey metal, its p's tail on the
 // frame's light rail): the word's texels its lilac core and those touching
 // it darker than it (frameWord), the frame put back under the new word as
@@ -567,29 +555,24 @@ Typeface g_typefaces[] = {
     // Gyre Heros Condensed Bold with the console's Q, R and r
     // (tools/typeface/strokes/recorder_font.py).
     {"RogueLettersRecorder-Regular.otf", rg_typeface_rogue_letters_recorder_regular, &rg_typeface_rogue_letters_recorder_regular_size},
-    // The Battle Recorder's list words ("Hunter", "Name", "Points"...): TeX
-    // Gyre Heros Bold with their 21 letters redrawn after the console's
+    // "Acquired Items" and the plate "Complete": TeX Gyre Heros Bold with 21
+    // letters redrawn after the console's
     // (tools/typeface/strokes/column_font.py).
     {"RogueLettersColumn-Regular.otf", rg_typeface_rogue_letters_column_regular, &rg_typeface_rogue_letters_column_regular_size},
     // The main menu's words ("Items", "Allies", "Strategy"...): TeX Gyre Heros
     // Condensed Bold with their 24 letters redrawn after the console's, which
     // are heavier (tools/typeface/strokes/mainmenu_font.py).
     {"RogueLettersMainMenu-Regular.otf", rg_typeface_rogue_letters_main_menu_regular, &rg_typeface_rogue_letters_main_menu_regular_size},
-    // The battle's "WARNING!!", "ATTACK!" and "Abilities": Rogue Letters Main
-    // Menu (the first two) and TeX Gyre Heros Bold with the word's letters
-    // moved to the console's pixels (tools/typeface/strokes/battle_font.py).
+    // The battle's "WARNING!!" and "ATTACK!": Rogue Letters Main Menu with
+    // the word's letters moved to the console's pixels
+    // (tools/typeface/strokes/battle_font.py).
     {"RogueLettersWarning-Regular.otf", rg_typeface_rogue_letters_warning_regular, &rg_typeface_rogue_letters_warning_regular_size},
     {"RogueLettersAttack-Regular.otf", rg_typeface_rogue_letters_attack_regular, &rg_typeface_rogue_letters_attack_regular_size},
-    {"RogueLettersAbilities-Regular.otf", rg_typeface_rogue_letters_abilities_regular, &rg_typeface_rogue_letters_abilities_regular_size},
     // The Burning Strike's "Hits!", "Miss!" and "Damage", the battle's "No
-    // Damage" and the attack chain's "PUSH!!": a font each, the word's
-    // letters traced from a sharp drawing of the console's
-    // (tools/typeface/strokes/trace_word.py, battle_font.py).
-    {"RogueLettersHits-Regular.otf", rg_typeface_rogue_letters_hits_regular, &rg_typeface_rogue_letters_hits_regular_size},
-    {"RogueLettersMiss-Regular.otf", rg_typeface_rogue_letters_miss_regular, &rg_typeface_rogue_letters_miss_regular_size},
-    {"RogueLettersDamage-Regular.otf", rg_typeface_rogue_letters_damage_regular, &rg_typeface_rogue_letters_damage_regular_size},
-    {"RogueLettersNoDamage-Regular.otf", rg_typeface_rogue_letters_no_damage_regular, &rg_typeface_rogue_letters_no_damage_regular_size},
-    {"RogueLettersPush-Regular.otf", rg_typeface_rogue_letters_push_regular, &rg_typeface_rogue_letters_push_regular_size},
+    // Damage" and "PERFECT!", the attack chain's "PUSH!!": one font, each
+    // letter drawn once, traced from sharp drawings of the console's words
+    // (tools/typeface/strokes/family_font.py).
+    {"RogueLettersBattle-Regular.otf", rg_typeface_rogue_letters_battle_regular, &rg_typeface_rogue_letters_battle_regular_size},
     // The defeat's "GAME OVER" and the battle's balloon "Suggestions": TeX
     // Gyre Heros Regular's and Condensed Bold's, the word's letters traced
     // from a drawing of the console's.
@@ -621,13 +604,14 @@ Typeface g_typefaces[] = {
      &rg_typeface_rogue_letters_buy_regular_size},
     {"RogueLettersSell-Regular.otf", rg_typeface_rogue_letters_sell_regular,
      &rg_typeface_rogue_letters_sell_regular_size},
-    // The shop's columns "Item List" and "Price" (TeX Gyre Heros Bold's)
-    // and the main menu's "Sold-out" (Rogue Letters Main Menu's), each
-    // word's letters traced from a drawing of the console's.
-    {"RogueLettersItemList-Regular.otf", rg_typeface_rogue_letters_item_list_regular,
-     &rg_typeface_rogue_letters_item_list_regular_size},
-    {"RogueLettersPrice-Regular.otf", rg_typeface_rogue_letters_price_regular,
-     &rg_typeface_rogue_letters_price_regular_size},
+    // The menus' list and column titles ("Settings", "Hunter", "Equipment",
+    // "Item List"...) and the battle's "SKIP:", 25 words in one lettering:
+    // traced from drawings of the console's
+    // (tools/typeface/strokes/family_font.py).
+    {"RogueLettersLabels-Regular.otf", rg_typeface_rogue_letters_labels_regular,
+     &rg_typeface_rogue_letters_labels_regular_size},
+    // The main menu's "Sold-out": Rogue Letters Main Menu's, the word's
+    // letters traced from a drawing of the console's.
     {"RogueLettersSoldOut-Regular.otf", rg_typeface_rogue_letters_sold_out_regular,
      &rg_typeface_rogue_letters_sold_out_regular_size},
     // The battle's large orange digits (the suggestions' counter, the
@@ -1153,8 +1137,10 @@ enum class Version : uint8_t
 // A piece's colours, from its own texels (pieceColours): its edge's, how
 // opaque the edge is, and its core's row by row (a digit is often shaded
 // from top to bottom). The tallest piece: the Revelation Flow's title is
-// drawn with its frame's wood, 46 rows.
+// drawn with its frame's wood, 46 rows. The widest: a word drawn with its
+// picture's whole width (the battle's "CHALLENGE!").
 constexpr uint32_t kPieceRows = 64u;
+constexpr uint32_t kPieceColumns = 256u;
 // How much darker the big battle digits' core is along its lower edges (the
 // console's, its last row there: about half as light, draw()).
 constexpr float kDigitShade = 0.5f;
@@ -3322,9 +3308,9 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
 {
     // A word is redrawn in a piece up to kWordRows tall, but on art: the
     // Revelation Flow's title is drawn with its frame's wood, 46 rows. A piece
-    // wider than 255 texels or taller than kPieceRows: only a word on a
+    // wider than kPieceColumns or taller than kPieceRows: only a word on a
     // screen's fill (the GAME OVER).
-    const bool whole = request.width > 255u || request.height > kPieceRows;
+    const bool whole = request.width > kPieceColumns || request.height > kPieceRows;
     for (const PieceWord &own : kWords)
     {
         const PieceWord &word = own.style ? wordDrawn(own) : own;
@@ -4191,7 +4177,7 @@ void traceUnknown(const dq8::gfx::RegionRequest &request);
 int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &width, uint32_t &height,
                 std::vector<uint8_t> &rgba)
 {
-    if (!request.border && !request.shadow && (request.width > 255u || request.height > kPieceRows))
+    if (!request.border && !request.shadow && (request.width > kPieceColumns || request.height > kPieceRows))
     {
         // A whole picture: a word of the table on its fill (the GAME OVER).
         if (const int answered = lookupWord(request, clut, width, height, rgba); answered != kNoWord)

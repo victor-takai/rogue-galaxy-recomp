@@ -1,6 +1,8 @@
-"""Rogue Letters Column: the letters of the Battle Recorder's list words
+"""Rogue Letters Column: the letters of "Acquired Items" and of the plate
+"Complete", drawn for the Battle Recorder's list words
 ("Hunter", "Name", "Points", "Monster", "Target", "List", "Total", "Rank",
-"Hunted": menu_br_a_EN.img). No typeface we could measure is the console's
+"Hunted": menu_br_a_EN.img), which are Rogue Letters Labels' since
+2026-12-12 (family_font.py). No typeface we could measure is the console's
 there: letter by letter a different one came nearest each time, and its g
 has two bowls. So the 21 letters those words use are TeX Gyre Heros Bold's
 outlines moved to the console's pixels (column_letters.json: the points in
@@ -112,17 +114,31 @@ def letters(data):
     return out
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--letters", default=str(LETTERS))
-    ap.add_argument("--out", default=str(OUT))
-    ap.add_argument("--source", default=str(SOURCE), help="the typeface the other glyphs and the metrics come from")
-    ap.add_argument("--family", default=FAMILY)
-    ap.add_argument("--ps-name", default=PS_NAME)
-    ap.add_argument("--what", default=WHAT, help="the font's description")
-    a = ap.parse_args()
-    data = json.loads(Path(a.letters).read_text(encoding="utf-8"))
-    font = TTFont(a.source, recalcTimestamp=False)
+def reserve_slots(font, chars):
+    """Empty glyphs at the end of the order, one for each of chars, that no
+    character maps to: a letter drawn there later moves no glyph's number
+    (the table's words hold glyph numbers). Their names, in order."""
+    top = font["CFF "].cff.topDictIndex[0]
+    strings = top.CharStrings
+    names = [f"uni{ord(c):04X}" for c in chars]
+    private = strings[".notdef"].private
+    for name in names:
+        if name in strings.charStrings:
+            raise SystemExit(f"{name} is a glyph of the font already")
+        pen = T2CharStringPen(-top.Private.nominalWidthX, None)
+        strings.charStrings[name] = len(strings.charStringsIndex)
+        strings.charStringsIndex.append(pen.getCharString(private=private, globalSubrs=strings[".notdef"].globalSubrs))
+        top.charset.append(name)
+        font["hmtx"][name] = (0, 0)
+    font.setGlyphOrder(list(top.charset))
+    return names
+
+
+def build(made, source, out, family, ps_name, what, reserve=""):
+    """The font of the letters `made` ({letter: (pathops.Path, advance
+    width)}), its other glyphs and metrics `source`'s, written to `out`; with
+    slots kept for the characters of `reserve` (reserve_slots)."""
+    font = TTFont(str(source), recalcTimestamp=False)
     options = subset.Options()
     options.layout_features = []
     options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 10, 13, 14, 16, 17]
@@ -134,7 +150,7 @@ def main():
     top = cff.topDictIndex[0]
     glyphs = font.getGlyphSet()
     names = font.getBestCmap()  # a character's glyph name: the letter itself for letters, "one" for 1
-    for char, (path, width) in sorted(letters(data).items()):
+    for char, (path, width) in sorted(made.items()):
         name = names[ord(char)]
         # A charstring holds its width less the font's nominal one.
         pen = T2CharStringPen(width - top.Private.nominalWidthX, glyphs)
@@ -142,10 +158,11 @@ def main():
         old = top.CharStrings[name]
         top.CharStrings[name] = pen.getCharString(private=old.private, globalSubrs=old.globalSubrs)
         font["hmtx"][name] = (width, int(round(path.bounds[0])))
-    cff.fontNames = [a.ps_name]
-    top.FullName, top.FamilyName = a.family, a.family
-    what = a.what
-    text = {1: a.family, 2: "Regular", 3: a.ps_name, 4: a.family, 6: a.ps_name, 16: a.family, 17: "Regular"}
+    if reserve:
+        reserve_slots(font, reserve)
+    cff.fontNames = [ps_name]
+    top.FullName, top.FamilyName = family, family
+    text = {1: family, 2: "Regular", 3: ps_name, 4: family, 6: ps_name, 16: family, 17: "Regular"}
     for record in font["name"].names:
         if record.nameID == 0:
             # What the licence asks of a changed font: said in the font too.
@@ -155,10 +172,24 @@ def main():
     for platform in sorted({(r.platformID, r.platEncID, r.langID) for r in font["name"].names}):
         font["name"].setName(what, 10, *platform)
     font["head"].modified = MODIFIED
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    font.save(a.out)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    font.save(str(out))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--letters", default=str(LETTERS))
+    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--source", default=str(SOURCE), help="the typeface the other glyphs and the metrics come from")
+    ap.add_argument("--family", default=FAMILY)
+    ap.add_argument("--ps-name", default=PS_NAME)
+    ap.add_argument("--what", default=WHAT, help="the font's description")
+    a = ap.parse_args()
+    data = json.loads(Path(a.letters).read_text(encoding="utf-8"))
+    made = letters(data)
+    build(made, a.source, a.out, a.family, a.ps_name, a.what)
     print(a.out, Path(a.out).stat().st_size, "bytes")
-    for name, (path, width) in sorted(letters(data).items()):
+    for name, (path, width) in sorted(made.items()):
         print(name, width, [round(v) for v in path.bounds], end="; ")
     print()
 

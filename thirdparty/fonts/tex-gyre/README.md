@@ -21,14 +21,21 @@ are drawn from these fonts as they are (`tools/typeface/pieces.py`, the
 words marked `type=`), all unmodified, from the same CTAN folder and under
 the same license:
 
-- `texgyreheros-bold.otf` (above): a Helvetica Bold (Allies, Equipment,
-  the framed "Player", the bars' HP and AP...). Rogue Letters Column
-  (`../rogue-letters/RogueLettersColumn-Regular.otf`, the Battle Recorder's
-  list words) is made from it: the 21 letters of those words redrawn after
-  the console's (`tools/typeface/strokes/column_font.py`).
+- `texgyreheros-bold.otf` (above): a Helvetica Bold (Skills, the
+  framed "Player", the bars' HP and AP...). Rogue Letters Column
+  (`../rogue-letters/RogueLettersColumn-Regular.otf`, "Acquired Items" and
+  "Complete") is made from it: 21 letters redrawn after the console's
+  (`tools/typeface/strokes/column_font.py`); so is Rogue Letters Labels
+  (`../rogue-letters/RogueLettersLabels-Regular.otf`, the menus' list and
+  column titles): 42 letters traced from drawings of the console's and three
+  of Heros's own reshaped to match (`tools/typeface/strokes/family_font.py`).
 - `texgyreheroscn-bold.otf`, TeX Gyre Heros Condensed Bold: a Helvetica
-  Condensed Bold (Items, Strategy, FILE, PAUSE, MAX...), and the battle's
-  damage digits. Rogue Letters Recorder
+  Condensed Bold (FILE, PAUSE, MAX, the battle's "CHALLENGE!" and
+  "Abilities"...), and the battle's damage digits. Rogue Letters Battle
+  (`../rogue-letters/RogueLettersBattle-Regular.otf`, the battle's slanted
+  "Hits!", "Miss!", "PUSH!!" and others) is made from it: 21 letters traced
+  from drawings of the console's (`tools/typeface/strokes/family_font.py`).
+  Rogue Letters Recorder
   (`../rogue-letters/RogueLettersRecorder-Regular.otf`, the Battle
   Recorder's "Quarries", "Hunting Record" and "Ranking") is made from it:
   the Q, the R and the r redrawn after the console's

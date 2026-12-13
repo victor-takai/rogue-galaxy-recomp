@@ -12,8 +12,8 @@ Antigravity's image-generator (Gemini), given the console's word, closer
 than the typeface moved to the console's pixels ("parece que o hits do
 gemini faz mais talvez sentido").
 
-    python -I tools/typeface/strokes/trace_word.py --word "Hits!" --drawing DRAWING.jpg
-        --out tools/typeface/strokes/letters_hits.json
+    python -I tools/typeface/strokes/trace_word.py --word Suggestions --drawing DRAWING.jpg
+        --out tools/typeface/strokes/letters_suggestions.json
 
 The drawing's letters are its ink's parts: a part above or below another
 (an i's dot, an exclamation mark's) is the same letter, and the letters

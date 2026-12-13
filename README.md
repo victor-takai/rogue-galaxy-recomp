@@ -193,7 +193,7 @@ committed.
 - [TeX Gyre Heros and Termes](https://www.gust.org.pl/projects/e-foundry/tex-gyre)
   by B. Jackowski and J. M. Nowacki (GUST Font License), a free Helvetica
   and a free Times: words of the menus' pictures are drawn from Heros, and
-  Rogue Letters Column, Factory, Level, Press, Recorder and Story are made from
+  Rogue Letters Column, Factory, Labels, Level, Press, Recorder and Story are made from
   their letters
   (`thirdparty/fonts/tex-gyre`, `thirdparty/fonts/rogue-letters`).
 - [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney

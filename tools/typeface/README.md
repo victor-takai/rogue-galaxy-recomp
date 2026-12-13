@@ -47,12 +47,7 @@ python -I tools/typeface/make_table.py \
     battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
     words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
     words_attack=thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf \
-    words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf \
-    words_hits=thirdparty/fonts/rogue-letters/RogueLettersHits-Regular.otf \
-    words_miss=thirdparty/fonts/rogue-letters/RogueLettersMiss-Regular.otf \
-    words_damage=thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf \
-    words_nodamage=thirdparty/fonts/rogue-letters/RogueLettersNoDamage-Regular.otf \
-    words_push=thirdparty/fonts/rogue-letters/RogueLettersPush-Regular.otf \
+    words_battle=thirdparty/fonts/rogue-letters/RogueLettersBattle-Regular.otf \
     words_gameover=thirdparty/fonts/rogue-letters/RogueLettersGameOver-Regular.otf \
     words_suggestions=thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf \
     words_status=thirdparty/fonts/rogue-letters/RogueLettersStatus-Regular.otf \
@@ -62,8 +57,7 @@ python -I tools/typeface/make_table.py \
     words_shoptitle=thirdparty/fonts/rogue-letters/RogueLettersShopTitle-Regular.otf \
     words_buy=thirdparty/fonts/rogue-letters/RogueLettersBuy-Regular.otf \
     words_sell=thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf \
-    words_itemlist=thirdparty/fonts/rogue-letters/RogueLettersItemList-Regular.otf \
-    words_price=thirdparty/fonts/rogue-letters/RogueLettersPrice-Regular.otf \
+    words_labels=thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf \
     words_soldout=thirdparty/fonts/rogue-letters/RogueLettersSoldOut-Regular.otf
 ```
 
@@ -92,11 +86,11 @@ after `make_table.py` or a change to `pieces.WORDS`:
 python -I tools/typeface/check_table.py --refit
 ```
 
-A change to one face's file (a `words_` font: `heroscolumn`, `shop`...)
+A change to one face's file (a `words_` font: `labels`, `shop`...)
 needs only its words fitted again: `remake_words.py` fits the words of the
 faces named (or `--all`) with the files the table's second line names, and
 puts their blocks and kWords rows in place of the old ones, the rest kept
-(the 18 words of `heroscolumn` in about 10 s, all 153 in about 40 s on 8
+(the 29 words of `labels` in about 10 s, all 160 in about 40 s on 8
 processes). Anything else (a font row's typeface, a word added to or taken
 from `pieces.WORDS`, another argument) needs `make_table.py`, and so does a
 face file that font rows or other faces draw with too (`RogueLetters`,
@@ -105,7 +99,7 @@ those rows as well); `remake_words.py` refuses such a face unless `--force`
 says the file did not change:
 
 ```
-python -I tools/typeface/remake_words.py heroscolumn
+python -I tools/typeface/remake_words.py labels
 ```
 
 `word_sheet.py` is the sheet that needs no game run: each word's console
@@ -119,7 +113,7 @@ held sizes are not in it. Against 53 words captured in game, 42 came within
 shadows, or are `place=` words.
 
 ```
-python -I tools/typeface/word_sheet.py heroscolumn --after heroscolumn=NEW.otf --out build/typeface/column
+python -I tools/typeface/word_sheet.py labels --after labels=NEW.otf --out build/typeface/labels
 ```
 
 `compare_tables.py OLD NEW` compares two tables word by word, by text,
@@ -548,8 +542,9 @@ source and renames it:
   "Hunting Record" and "Ranking", their measures the ones nearest to the
   console's pixels: the Q narrow, its short tail under its oval, the R
   narrow with a straight leg, the r's arm shorter (needs skia-pathops).
-- `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold: the 21
-  letters of the Battle Recorder's list words ("Hunter", "Name", "Points",
+- `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold, now the
+  letters of "Acquired Items" and of the plate "Complete" alone: the 21
+  letters drawn for the Battle Recorder's list words ("Hunter", "Name", "Points",
   "Monster", "Target", "List", "Total", "Rank", "Hunted"). No typeface
   measured is the console's there (letter by letter another came nearest,
   and its g has two bowls), so the outlines in `column_letters.json` are
@@ -558,33 +553,50 @@ source and renames it:
   shapes drawn for it. The file is the source: the script builds the font
   from it, each letter's side room from the words' letter places (needs
   numpy and skia-pathops).
+- `family_font.py`: one font for every word the console writes in one
+  design, each letter drawn once (the user, 2026-12-11: not "uma letra
+  diferente para cada palavra"). Rogue Letters Labels is the first: 24
+  list and column titles of the menus, which had five fonts between them,
+  and the battle's "SKIP:", "CAMERA: HIGH", "CAMERA: LOW" and "AUTO
+  Lock-On". Rogue Letters Battle is the second: the battle's slanted
+  "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
+  had a font each, its letters upright and leant by each word's `set=`.
+  Their letters were traced from drawings Gemini made of the console's
+  words, cleaned and levelled; `letters_labels.json` and
+  `letters_battle.json` are the sources. The glyphs' order is fixed, with an empty slot at its end for each
+  accent of the European texts, so that drawing them later moves no glyph's
+  number in the table.
+- `place_letters.py`: the places of those letters in each word, on the
+  console's own (the words of `letters_labels.json` and the others, the rows'
+  `pens=`), leant where the row's `set=` leans them; `letters_menu.json` holds
+  places alone, for "Team Command" in the game text's Rogue Letters Menu. The
+  console spaced its words by hand, and the places count for more than the
+  drawing: with the font's own spacing the new letters were no nearer the
+  console than the old fonts. Run it after a letter changes or a word joins
+  the family, with `--word` for each word that changed (the others' places
+  were judged in the game), then `remake_words.py labels`.
 - `party_font.py`: Rogue Letters Party, the members' names in the menus,
   from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
   lighter level strokes and heavier upright ones, the small capitals the
   same letters smaller, the J under a bar, three letters from Andika and
   two drawn after the console's (the small m also its capital M). The
   table slants it and holds its size (`set=` in `pieces.WORDS`).
-- `battle_font.py`: Rogue Letters Warning, Attack and Abilities, the
-  battle's "WARNING!!", "ATTACK!" and "Abilities", from Rogue Letters Main
-  Menu (the first two) and TeX Gyre Heros Bold: each word's letters moved
-  toward the console's pixels (`letters_warning.json`,
-  `letters_attack.json`, `letters_abilities.json`, made by `adapt_word.py`),
-  some put right by hand after them (`REDRAWN`, `AFTER`), Abilities' e
-  Rogue Letters Press's (`BORROWED`). The table puts each letter where its
-  file has it (`pens=` in `pieces.WORDS`). And Rogue Letters Big Digits,
-  the battle's large digits: TeX Gyre Heros Bold's with the 2 redrawn after
-  the console's (`MOVED`), held at Heros Bold's fit (`HELD_SETS` in
-  `make_table.py`). And Rogue Letters Hits, Miss, Damage, No Damage and
-  Push, the Burning Strike's "Hits!", "Miss!" and "Damage", the battle's
-  "No Damage" and the attack chain's "PUSH!!": Rogue Letters Main Menu
-  with the word's letters traced from a drawing (`letters_hits.json` and
-  the others, made by `trace_word.py`), taken as they are. And Rogue
-  Letters Game Over, the defeat's "GAME OVER", Rogue Letters
-  Suggestions, the battle's balloon "Suggestions", and Rogue Letters
-  Status, the "STATUS" over the battle menu's status balloon: TeX Gyre
-  Heros Regular, Condensed Bold and Bold with the word's letters traced
-  the same way (`letters_gameover.json`, `letters_suggestions.json`,
-  `letters_status.json`).
+- `battle_font.py`: Rogue Letters Warning and Attack, the battle's
+  "WARNING!!" and "ATTACK!", from Rogue Letters Main Menu: each word's
+  letters moved toward the console's pixels (`letters_warning.json`,
+  `letters_attack.json`, made by `adapt_word.py`), some put right by hand
+  after them (`REDRAWN`, `AFTER`; Sold-out's S too; the S of the shop's Shop
+  and (Sell) is Rogue Letters Labels', `BORROWED`). The table puts each
+  letter where its file has it (`pens=` in `pieces.WORDS`).
+  And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
+  Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
+  Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,
+  the defeat's "GAME OVER", Rogue Letters Suggestions, the battle's balloon
+  "Suggestions", and Rogue Letters Status, the "STATUS" over the battle
+  menu's status balloon: TeX Gyre Heros Regular, Condensed Bold and Bold
+  with the word's letters traced from a drawing (`letters_gameover.json`,
+  `letters_suggestions.json`, `letters_status.json`, made by
+  `trace_word.py`), taken as they are.
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its
