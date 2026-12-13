@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "ps2_runtime.h"
+#include "runtime/ee_scheduler.h"
 #include "return_hook.h"
 #include "loading_screen.h"
 #include "step_fixes.h"
@@ -63,6 +64,11 @@ constexpr uint32_t kPlayTime = 0x8u;
 // 2 at boot (SystemHeapsInit) and from SceneOverlayModeOff, 1 from
 // SceneOverlayModeOn (its 60 Hz menus).
 constexpr uint32_t kDrawEnvSetVsyncInterval = 0x00144140u;
+// Where the game reads the frame's time off EE timer 0, which it restarts at
+// the end of each frame: GfxEndFrame for its own work, and VIF1's interrupt
+// handler (Vif1IntcHandler) for the drawing's. The longer becomes kFrameTime.
+constexpr uint32_t kGfxEndFrame = 0x00141C20u;
+constexpr uint32_t kVif1IntcHandler = 0x0015E170u;
 // GetGameMode's word. The modes that lock the scale while the game's
 // interval is still 2 (TransporterWarp 11, CharaInteract 12, TreasureBox
 // 13: whole steps at 30 Hz for a scripted sequence) are field modes, and
@@ -114,9 +120,16 @@ bool g_movieFlip = true;
 uint32_t g_logicInterval = 0u;
 uint32_t g_intervalRewrites = 0u;
 PS2Runtime::RecompiledFunction g_setIntervalOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_endFrameOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_vif1HandlerOriginal = nullptr;
 // The interval the game itself last set (the hook, or a write seen at the
 // flip): 2 outside its own overlays.
 uint32_t g_gameInterval = 2u;
+// The EE cycles a frame may take (frameBudget, below). The charges of a call
+// and of a back edge as the scheduler made them, and the divisor in use.
+bool g_budget = true; // RG_EE_BUDGET=0: off
+uint64_t g_chargeCall = 0u, g_chargeBackEdge = 0u;
+uint32_t g_budgetDivisor = 1u;
 // The scale written after this frame's update, and whether it was ours.
 float g_lastScale = 1.0f;
 bool g_ours = false;
@@ -394,6 +407,59 @@ void setVsyncInterval(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_setIntervalOriginal(rdram, ctx, runtime);
 }
 
+// The scheduler charges the guest EE cycles as it runs and, when a frame's
+// reach the next vblank, sleeps until the host's: a guest never gets ahead
+// of the console. The game makes its frames to fit the interval it set, two
+// vblanks, and at 60 fps the same work has one: a frame of more than 4.9
+// million cycles (Salgin's plaza: 1.1 to 1.3 vblanks) slept in the middle of
+// building the scene and took two vblanks on an idle machine. A frame flipped
+// sooner than the game asked for is charged that much less, so it may do what
+// it may at the game's own interval; one flipped at it (the movies, the
+// loading screen, the Factory, the game's 60 Hz menus) is charged whole. Runs
+// on the EE's thread, between safe points; the scheduler's threshold is an
+// absolute cycle, so it holds whatever the charge.
+void frameBudget(PS2Runtime *runtime)
+{
+    const uint32_t divisor = g_budget && g_interval < g_gameInterval ? g_gameInterval / g_interval : 1u;
+    if (divisor == g_budgetDivisor)
+    {
+        return;
+    }
+    EeSafePointState &state = runtime->eeScheduler().safePointState();
+    if (g_chargeCall == 0u)
+    {
+        g_chargeCall = state.m_chargeCall;
+        g_chargeBackEdge = state.m_chargeBackEdge;
+    }
+    g_budgetDivisor = divisor;
+    state.m_chargeCall = std::max<uint64_t>(1u, g_chargeCall / divisor);
+    state.m_chargeBackEdge = std::max<uint64_t>(1u, g_chargeBackEdge / divisor);
+}
+
+// Charged half, a frame of 1.2 vblanks of cycles that the host needs 1.2
+// vblanks for reads as 0.6: the game would take a half step for it and play
+// slow. Where it reads its time the clock first moves up to the host's, if
+// the host is past the vblank the frame was for.
+void catchUp(PS2Runtime *runtime)
+{
+    if (g_budgetDivisor > 1u)
+    {
+        runtime->eeScheduler().catchUpWithHost();
+    }
+}
+
+void endFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    catchUp(runtime);
+    g_endFrameOriginal(rdram, ctx, runtime);
+}
+
+void vif1Handler(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    catchUp(runtime);
+    g_vif1HandlerOriginal(rdram, ctx, runtime);
+}
+
 // A button went down at this frame's PadUpdate.
 bool padEdge(const uint8_t *rdram)
 {
@@ -570,7 +636,7 @@ float logicAdvance(const uint8_t *rdram, const R5900Context *ctx)
     return logicFrame(rdram, ctx) == LogicFrame::AsIs ? 1.0f : g_logicAdvance;
 }
 
-void beforeFlip(uint8_t *rdram, R5900Context *ctx)
+void beforeFlip(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     if (!g_sixty)
     {
@@ -598,6 +664,7 @@ void beforeFlip(uint8_t *rdram, R5900Context *ctx)
         g_gameInterval = before;
     }
     g_interval = movie != 0u || factory != 0u ? 2u : 1u;
+    frameBudget(runtime);
     if (g_trace)
     {
         static uint32_t shown = 0u;
@@ -634,6 +701,8 @@ void install(PS2Runtime &runtime)
     // 60% speed.
     g_adaptive = g_sixty ? !(mode && std::strcmp(mode, "fixed") == 0) : (mode && std::strcmp(mode, "game") == 0);
     g_stepFixes = parseStepFixes(std::getenv("RG_STEP_FIXES"));
+    const char *budget = std::getenv("RG_EE_BUDGET");
+    g_budget = !(budget && std::strcmp(budget, "0") == 0);
     const char *traceMode = std::getenv("RG_TIME_TRACE");
     g_trace = traceMode && *traceMode && *traceMode != '0';
     if (!g_sixty && g_adaptive)
@@ -666,6 +735,12 @@ void install(PS2Runtime &runtime)
         if (!hookFunction(runtime, kDrawEnvSetVsyncInterval, &setVsyncInterval, g_setIntervalOriginal))
         {
             std::fprintf(stderr, "[rg] 60 fps: the game's own menus may take half steps\n");
+        }
+        if (g_budget && (!hookFunction(runtime, kGfxEndFrame, &endFrame, g_endFrameOriginal) ||
+                         !hookFunction(runtime, kVif1IntcHandler, &vif1Handler, g_vif1HandlerOriginal)))
+        {
+            std::fprintf(stderr, "[rg] 60 fps: frames are charged whole, busy ones may take two vblanks\n");
+            g_budget = false;
         }
         std::printf("[rg] 60 fps: the flip waits one vblank and the scene takes %s; step fixes:%s%s%s%s%s%s%s%s%s%s%s%s%s\n",
                     g_adaptive ? "steps sized by the frame time, half at full rate" : "half steps",

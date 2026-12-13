@@ -2881,6 +2881,34 @@ copies, and the compiled VU1 programs themselves. A profile taken by the
 walk (`PROFILE=1`) is diluted by the loading and menu stretches around
 it; the user's play profile is the better read.
 
+**The EE clock in the 60 fps mode (2026-12-13).** Salgin's plaza fell to
+48 to 55 frames a second with every thread of an idle PC waiting. The
+scheduler charges the guest 32 EE cycles a back edge and 8 a call, and
+puts it to sleep until the host's vblank once they reach the next one
+(4.9 million cycles): at 30 a frame has two vblanks of them, at 60 one,
+and the plaza takes 1.1 to 1.3, so the sleep came in the middle of
+building the scene. A frame flipped after one vblank where the game asked
+for two is now charged half (`frameBudget`, `src/scene_timing.cpp`;
+`RG_EE_BUDGET=0`: whole). That alone made the game slow on a host that
+needs more than a vblank for a frame: its frame time comes from EE timer
+0, which runs on the same clock, so 1.2 vblanks read as 0.6 and the step
+stayed half (a battle held to two logical processors: the play clock at
+53 a second in its worst stretch, 60 being right). Where the game reads
+the timer the clock now moves up to the host's when the host is past the
+vblank (`catchUp`; `EeScheduler::catchUpWithHost`, patch 0052).
+Measured with the same build, the fix off and on, alternated, in game
+frames a second. PC, 4x, the plaza's worst second with "Native renderer"
+on: 51 and 59 without, 59 and 60 with; with it off the emulated GS is the
+limit (45 to 55 in the plaza) and only the frames over 25 ms fall (61 and
+71 to 43 and 46). Steam Deck, 2x, "Native renderer" on: the first
+chapter's battle 56.6 to 57.8 without, 60.0 in all three runs with; the
+town walk 56.8 to 60.2 without, 60.0 to 60.2 with; with it off nothing
+changes, and Zerard at 31 frames a second keeps its play clock at 58 a
+second both ways. Sound, the opening movie and the play clock are as
+before; the 30 fps mode never takes this path, and its frame gate (the
+walk at 1x and 3x, a battle, the gate bench) has no byte of VRAM
+different.
+
 ## Open questions
 
 - What leaves the data table's VM pointer stale before the Story hang.

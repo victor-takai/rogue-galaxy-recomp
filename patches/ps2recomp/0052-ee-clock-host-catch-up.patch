@@ -1,0 +1,160 @@
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index b3e9437..f4f49ff 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -406,6 +406,11 @@ public:
+     [[nodiscard]] uint64_t currentVSyncTick() const noexcept;
+     // EE cycles charged so far. Executor only.
+     [[nodiscard]] uint64_t eeCycle() const noexcept { return m_eeCycle; }
++    // When the host is past the next vblank and the guest's cycles are not,
++    // moves the clock up to the host's, a field past that vblank at most
++    // (the catch-up vblankBoundary keeps). Otherwise does nothing. Executor
++    // only; the vblank comes at the next safe point (Rogue Galaxy: added).
++    void catchUpWithHost();
+     uint32_t setGsVSyncCallback(uint32_t callback, uint32_t gp, uint32_t sp);
+ 
+     [[noreturn]] void waitVSync(uint64_t afterTick, int fixedResult = -1, std::function<void(R5900Context &)> completion = {});
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 39f969a..f00dd65 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -2676,6 +2676,36 @@ void EeScheduler::processPendingEvents()
+     applyPendingPreemption();
+ }
+ 
++// The clock counts the guest's work, not the host's time: a guest charged
++// less than its host needs is still before its vblank when the host is past
++// it, and what it times with an EE timer reads short (Rogue Galaxy: added).
++void EeScheduler::catchUpWithHost()
++{
++    assertExecutor();
++    uint64_t target = 0u;
++    {
++        std::lock_guard lock(m_eventMutex);
++        const auto next = std::find_if(m_deadlines.begin(), m_deadlines.end(), [](const ScheduledEvent &item)
++                                       { return item.event.type == EeEventType::VBlankStart; });
++        if (next == m_deadlines.end() || m_eeCycle >= next->deadlineCycle + kVBlankPeriodCycles)
++        {
++            return;
++        }
++        const auto now = pacingNow();
++        if (now <= next->hostDeadline)
++        {
++            return;
++        }
++        const auto late = std::chrono::duration_cast<std::chrono::microseconds>(now - next->hostDeadline);
++        target = next->deadlineCycle +
++                 (late < kVBlankPeriod ? microsecondsToEeCycles(static_cast<uint64_t>(late.count())) : kVBlankPeriodCycles);
++    }
++    if (m_eeCycle < target)
++    {
++        m_eeCycle = target;
++    }
++}
++
+ void EeScheduler::processDueDeadlines()
+ {
+     // Runs after every guest dispatch, so the common "nothing is due" case must
+diff --git a/ps2xTest/src/ps2_ee_safe_point_tests.cpp b/ps2xTest/src/ps2_ee_safe_point_tests.cpp
+index 62d365e..5ace0dd 100644
+--- a/ps2xTest/src/ps2_ee_safe_point_tests.cpp
++++ b/ps2xTest/src/ps2_ee_safe_point_tests.cpp
+@@ -81,6 +81,8 @@ struct EeSafePointTestAccess
+         s.m_chargeCall = std::max<uint64_t>(1u, EeScheduler::kGuestDispatchCycles) * scale;
+         s.m_chargeBackEdge = std::max<uint64_t>(1u, EeScheduler::kGeneratedCheckpointCycles) * scale;
+     }
++    static void setClock(EeScheduler &s, uint64_t cycle) { s.m_eeCycle = cycle; }
++    static void pump(EeScheduler &s) { s.processDueDeadlines(); }
+     static void alwaysSlow(EeScheduler &s, bool on)
+     {
+         s.m_safePointAlwaysSlow = on;
+@@ -969,5 +971,89 @@ void register_ps2_ee_safe_point_tests()
+             t.IsTrue(expected != 0u, "the reference should raise the interrupt");
+             t.Equals(firstInterrupt, expected, "the interrupt comes at the same safe point");
+         });
++
++        // catchUpWithHost, from here on.
++        tc.Run("a guest behind the host catches up, a field past its vblank at most", [](TestCase &t)
++        {
++            constexpr auto period = std::chrono::microseconds(16667);
++            constexpr auto cycles = [](uint64_t us) { return (us * EeScheduler::kEeClockHz + 999999u) / 1000000u; };
++            constexpr uint64_t field = cycles(16667u);
++            constexpr uint64_t work = field / 2u;
++            struct Late
++            {
++                std::chrono::microseconds elapsed;
++                uint64_t clock;
++                uint64_t ticks;
++            };
++            for (const Late &item : {Late{period / 2, work, 0u}, Late{period, work, 0u},
++                                     Late{period + std::chrono::microseconds(3000), field + cycles(3000u), 1u},
++                                     Late{period * 2, field * 2u, 2u}, Late{std::chrono::seconds(10), field * 2u, 2u}})
++            {
++                FakeClock clock;
++                PS2Runtime runtime;
++                t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++                EeScheduler &scheduler = runtime.eeScheduler();
++                R5900Context context{};
++                scheduler.reset(runtime.memory().getRDRAM(), context);
++                clock.time += item.elapsed;
++                const auto called = clock.time;
++                Access::setClock(scheduler, work);
++                scheduler.catchUpWithHost();
++                t.Equals(Access::clock(scheduler), item.clock, "the clock moves only for a late host");
++                scheduler.catchUpWithHost();
++                t.Equals(Access::clock(scheduler), item.clock, "a second call changes nothing");
++                Access::pump(scheduler);
++                t.Equals(scheduler.currentVSyncTick(), item.ticks, "every vblank passed comes");
++                t.IsTrue(clock.time == called, "the guest waits for nothing");
++            }
++        });
++
++        tc.Run("a guest ahead of the host keeps its clock", [](TestCase &t)
++        {
++            FakeClock clock;
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++            EeScheduler &scheduler = runtime.eeScheduler();
++            R5900Context context{};
++            scheduler.reset(runtime.memory().getRDRAM(), context);
++            clock.time += std::chrono::microseconds(17667);
++            Access::setClock(scheduler, 6000000u);
++            scheduler.catchUpWithHost();
++            t.Equals(Access::clock(scheduler), uint64_t{6000000u}, "the clock never goes back");
++        });
++
++        tc.Run("time under a host pause is not caught up", [](TestCase &t)
++        {
++            FakeClock clock;
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++            EeScheduler &scheduler = runtime.eeScheduler();
++            R5900Context context{};
++            scheduler.reset(runtime.memory().getRDRAM(), context);
++            scheduler.setHostPaused(true);
++            clock.time += std::chrono::seconds(10);
++            scheduler.setHostPaused(false);
++            Access::setClock(scheduler, 2000000u);
++            scheduler.catchUpWithHost();
++            t.Equals(Access::clock(scheduler), uint64_t{2000000u}, "the guest saw no time pass");
++        });
++
++        tc.Run("a timer reads the cycles caught up", [](TestCase &t)
++        {
++            FakeClock clock;
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++            EeScheduler &scheduler = runtime.eeScheduler();
++            R5900Context context{};
++            scheduler.reset(runtime.memory().getRDRAM(), context);
++            // Timer 0 at BUSCLK / 256, from zero: 576,000 ticks a second.
++            runtime.memory().writeIORegister(0x10000010u, (1u << 7) | 2u);
++            runtime.memory().writeIORegister(0x10000000u, 0u);
++            clock.time += std::chrono::microseconds(20000);
++            Access::setClock(scheduler, Access::clock(scheduler) + 2000000u);
++            scheduler.catchUpWithHost();
++            const uint32_t ticks = runtime.memory().readIORegister(0x10000000u);
++            t.IsTrue(ticks >= 11510u && ticks <= 11530u, "20 ms read as 20 ms, " + std::to_string(ticks) + " ticks");
++        });
+     });
+ }
