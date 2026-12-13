@@ -42,8 +42,7 @@ python -I tools/typeface/make_table.py \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
     words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
     words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf \
-    words_herosrecorder=thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf \
-    words_heroscnmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
+    words_mainmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
     battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
     words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
     words_attack=thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf \
@@ -54,8 +53,7 @@ python -I tools/typeface/make_table.py \
     words_down=thirdparty/fonts/rogue-letters/RogueLettersDown-Regular.otf \
     words_shop=thirdparty/fonts/rogue-letters/RogueLettersShop-Regular.otf \
     words_infinity=thirdparty/fonts/rogue-letters/RogueLettersInfinity-Regular.otf \
-    words_labels=thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf \
-    words_soldout=thirdparty/fonts/rogue-letters/RogueLettersSoldOut-Regular.otf
+    words_labels=thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -71,10 +69,9 @@ numbers, hashes and glyph indices.
 
 `check_table.py` checks the table as it is, without writing anything:
 each font row's glyph against its comment, each word's glyphs against its
-letters, each kWords row pointing at its own word, no word box twice, the
-system table (`src/typeface_table_system.inc`) against
-`system_words.WORDS`, and the fonts on the table's second line against the
-command above. With `--refit` it also fits every word of `pieces.WORDS`
+letters, each kWords row pointing at its own word, no word box twice, and
+the fonts on the table's second line against the command above. With
+`--refit` it also fits every word of `pieces.WORDS`
 again (about 40 s on 8 processes, the disc extracted) and finds its block
 and its row in the table as they are. It exits 1 on a difference; run it
 after `make_table.py` or a change to `pieces.WORDS`:
@@ -514,9 +511,9 @@ A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
 letters.
 
-### Fonts made from another's letters: Digits, Story, Press, Level, Recorder, Column, Party, the battle's
+### Fonts made from another's letters: Digits, Story, Press, Level, Column, Party, the battle's
 
-Sixteen small fonts are another typeface with a few glyphs changed to what
+These small fonts are another typeface with some glyphs changed to what
 the console draws, each by a script that builds the same file from the same
 source and renames it:
 
@@ -534,11 +531,6 @@ source and renames it:
   and the r with points put by hand after them.
 - `level_font.py`: Rogue Letters Level, from TeX Gyre Heros Regular: the
   exclamation mark of "LEVEL UP !", a straight bar over its dot.
-- `recorder_font.py`: Rogue Letters Recorder, from TeX Gyre Heros Condensed
-  Bold: the Q, the R and the r of the Battle Recorder's "Quarries",
-  "Hunting Record" and "Ranking", their measures the ones nearest to the
-  console's pixels: the Q narrow, its short tail under its oval, the R
-  narrow with a straight leg, the r's arm shorter (needs skia-pathops).
 - `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold, now the
   letters of "Acquired Items" and of the plate "Complete" alone: the 21
   letters drawn for the Battle Recorder's list words ("Hunter", "Name", "Points",
@@ -560,20 +552,30 @@ source and renames it:
   Lock-On". Rogue Letters Battle is the second: the battle's slanted
   "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
   had a font each, its letters upright and leant by each word's `set=`.
-  Their letters were traced from drawings Gemini made of the console's
-  words, cleaned and levelled; `letters_labels.json` and
-  `letters_battle.json` are the sources. The glyphs' order is fixed, with an empty slot at its end for each
-  accent of the European texts, so that drawing them later moves no glyph's
-  number in the table.
+  Those two's letters were traced from drawings Gemini made of the
+  console's words, cleaned and levelled. Rogue Letters Main Menu is the
+  third: the 41 words of the main menu, the transporter, the slots, the
+  Factory's menu and its materials, the Battle Recorder's titles and the
+  shop's "Buy", "Sell", "Sold-out" and "Hunter's License", which had five
+  fonts between them, and on Windows the system's Arial Black in 27. Its
+  letters are TeX Gyre Heros Condensed Bold's redrawn on the console's
+  pixels, those words' and the larger ones of the bosses' name cards.
+  `letters_labels.json`, `letters_battle.json` and `letters_mainmenu.json`
+  are the sources. The glyphs' order is fixed, with an empty slot at its
+  end for each accent of the European texts, so that drawing them later
+  moves no glyph's number in the table.
 - `place_letters.py`: the places of those letters in each word, on the
   console's own (the words of `letters_labels.json` and the others, the rows'
   `pens=`), leant where the row's `set=` leans them; `letters_menu.json` holds
   places alone, for "Team Command" and the shop's "(In Development)" and
   "(Coming Soon)" in the game text's Rogue Letters Menu. The console spaced
-  its words by hand, and the places count for more than the drawing: with the font's own spacing the new letters were no nearer the
-  console than the old fonts. Run it after a letter changes or a word joins
-  the family, with `--word` for each word that changed (the others' places
-  were judged in the game), then `remake_words.py labels`.
+  its words by hand, and the places count for more than the drawing: with
+  the font's own spacing the new letters were no nearer the console than
+  the old fonts. The main menu's letters, heavy and squeezed, keep half a
+  texel between them (`CLEAR`), or "co" would run into one shape. Run it
+  after a letter changes or a word joins the family, with `--word` for each
+  word that changed (the others' places were judged in the game), then
+  `remake_words.py labels`.
 - `party_font.py`: Rogue Letters Party, the members' names in the menus,
   from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
   lighter level strokes and heavier upright ones, the small capitals the
@@ -584,7 +586,7 @@ source and renames it:
   "WARNING!!" and "ATTACK!", from Rogue Letters Main Menu: each word's
   letters moved toward the console's pixels (`letters_warning.json`,
   `letters_attack.json`, made by `adapt_word.py`), some put right by hand
-  after them (`REDRAWN`, `AFTER`; Sold-out's S too). The table puts each
+  after them (`REDRAWN`, `AFTER`). The table puts each
   letter where its file has it (`pens=` in `pieces.WORDS`).
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros

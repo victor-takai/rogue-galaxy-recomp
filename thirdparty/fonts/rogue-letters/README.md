@@ -34,21 +34,18 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersLevel-Regular.otf` (the battle's "LEVEL UP !"): TeX Gyre
   Heros Regular's printable ASCII with the exclamation mark redrawn as the
   console's, a straight bar over its dot (`level_font.py`).
-- `RogueLettersRecorder-Regular.otf` (the Battle Recorder's "Quarries",
-  "Hunting Record" and "Ranking"): TeX Gyre Heros Condensed Bold's
-  printable ASCII with the Q, the R and the r redrawn after the console's:
-  the Q narrow, its short tail under its oval, the R narrow with a straight
-  leg, the r's arm shorter
-  (`recorder_font.py`).
 - `RogueLettersColumn-Regular.otf` ("Acquired Items" after a battle, the
   plate "Complete"): TeX Gyre Heros Bold's printable ASCII with 21 letters
   redrawn after the console's, wider and lighter, the g with two
   bowls, the M with a thinner left stem and a short vertex
   (`column_font.py`, `column_letters.json`).
-- `RogueLettersMainMenu-Regular.otf` (the main menu's words: "Items",
-  "Allies", "Strategy"...): TeX Gyre Heros Condensed Bold's printable ASCII
-  with the 24 letters of those words redrawn after the console's, which
-  are heavier (`mainmenu_font.py`, `mainmenu_letters.json`).
+- `RogueLettersMainMenu-Regular.otf` (the words of the main menu, the
+  transporter, the slots, the Factory's menu and its materials: "Items",
+  "Save", "Blueprints", "Metal"...; the Battle Recorder's "Quarries",
+  "Hunting Record" and "Ranking"; the shop's "Buy", "Sell", "Sold-out" and
+  "Hunter's License"; "MASTERED", "START" and "button"): TeX Gyre Heros
+  Condensed Bold's printable ASCII with 42 letters redrawn after the
+  console's, which are heavier (`family_font.py`, `letters_mainmenu.json`).
 - `RogueLettersWarning-Regular.otf` and `RogueLettersAttack-Regular.otf`
   (the battle's "WARNING!!" and "ATTACK!"): Rogue Letters Main Menu with
   each word's letters moved toward the console's pixels, the exclamation
@@ -94,10 +91,6 @@ made for this project after the console's (`tools/typeface/strokes`):
   parentheses drawn after the console's, and the G, O and U reshaped to the
   other letters' height and weight (`family_font.py`, `letters_labels.json`).
   After them, an h and an l no taller than the capitals, the shop's.
-- `RogueLettersSoldOut-Regular.otf` (the "Sold-out" of the shop's list):
-  Rogue Letters Main Menu with the word's letters traced the same way
-  (`letters_soldout.json`), but the S, traced from the shop's "(Sell)", made
-  heavier and bent onto the console's pixels (`battle_font.py`'s REDRAWN).
 
-The last twenty are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
+The last eighteen are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
 renamed as it asks; the originals are in `../tex-gyre`.

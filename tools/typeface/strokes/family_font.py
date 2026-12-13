@@ -30,6 +30,21 @@ writes in one design drawn with the same letters, each letter drawn once
   letter drawn anew in each; measured on the console's edges the one family
   is as near as they were (0.19 to 0.28 texels a word against 0.18 to 0.25).
   The other glyphs are TeX Gyre Heros Condensed Bold's.
+- mainmenu: Rogue Letters Main Menu, the menus' own words in a squeezed
+  heavy grotesque: the main menu's ("Items", "Allies", "Strategy"...), the
+  transporter's and the load screen's, the Factory's menu and its materials,
+  the Battle Recorder's "Quarries", "Hunting Record" and "Ranking", the
+  shop's "Buy", "Sell", "Sold-out" and "Hunter's License", "MASTERED",
+  "START" and "button". Its 42 letters are TeX Gyre Heros Condensed Bold's
+  redrawn after the console's, stems two pixels wide, small counters: 26 of
+  them on those words' pixels, and the others brought to the same height,
+  stems and bars, as wide as the bosses' and area masters' name cards have
+  them, the same typeface in capitals 21 rows tall (the u, h and b are the
+  family's own n and p turned; the C, c, G and S are cut as open as
+  the cards'; the Q keeps the tail the user chose on 2026-12-03). Some of these
+  words had a font of their own, and on Windows 27 of them were drawn with
+  the system's Arial Black: one font on every system now (the user,
+  2026-12-13). The other glyphs are TeX Gyre Heros Condensed Bold's.
 
 A family's file, letters_NAME.json, is the source: "letters", each one's
 "width" (its advance) and "contours" (M, L and C commands, a thousandth of an
@@ -74,6 +89,10 @@ FAMILIES = {
                "RogueLettersBattle-Regular",
                "The letters of the slanted battle words of Rogue Galaxy Recompiled, redrawn after the PlayStation 2 "
                "game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
+    "mainmenu": (column_font.SOURCE.with_name("texgyreheroscn-bold.otf"), "Rogue Letters Main Menu",
+                 "RogueLettersMainMenu-Regular",
+                 "The letters of the main menu's words of Rogue Galaxy Recompiled, redrawn after the PlayStation 2 "
+                 "game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
 }
 
 #: Letters a family's words also have with a shorter ascender: how far its top
