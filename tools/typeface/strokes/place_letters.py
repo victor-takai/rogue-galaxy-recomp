@@ -218,6 +218,12 @@ def main():
     missing = set(a.word) - {w.text for w in mine}
     if missing:
         raise SystemExit(f"no word of the family in pieces.WORDS: {', '.join(sorted(missing))}")
+    # A letter nobody drew is the base font's, thinner and lower than the
+    # family's: Rose Nebula had its N so until it was seen (2026-12-13).
+    drawn_letters = json.loads(file.read_text(encoding="utf-8")).get("letters")
+    for w in mine:
+        if undrawn := sorted({c for c in w.text if c != " " and drawn_letters and c not in drawn_letters}):
+            print(f"{w.text:20s} the family has no drawing of {' '.join(undrawn)}: the base font's is used", flush=True)
     sizes = {}
     for w in mine:
         sizes.setdefault(w.text, set()).add(tuple(w.held[:2]))

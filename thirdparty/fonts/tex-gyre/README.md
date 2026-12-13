@@ -38,7 +38,7 @@ the same license:
   Rogue Letters Main Menu
   (`../rogue-letters/RogueLettersMainMenu-Regular.otf`, the words of the
   main menu, the transporter and the Factory's menu, and others in their
-  typeface) is made from it: 42 letters redrawn after the console's
+  typeface) is made from it: 46 letters redrawn after the console's
   (`tools/typeface/strokes/family_font.py`); so is Rogue Letters Press
   (`../rogue-letters/RogueLettersPress-Regular.otf`, the briefing screen's
   "Press"): the word's four letters moved toward the console's pixels

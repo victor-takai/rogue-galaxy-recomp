@@ -198,7 +198,10 @@ class PieceSet:
 # the frame put back under the new word as art's is (Word.frame),
 # "balloon" printed on a balloon of its own colour (the "SHOP" over the
 # shopkeeper): as "plate", its dark edge lighter (balloon_kind), the balloon
-# put back by the distance from its oval's middle (Word.balloon).
+# put back by the distance from its oval's middle (Word.balloon),
+# "label" printed, with its dark edge, over a dark label the game draws apart
+# (the Galaxy Map's planets): the edge's colour its darkest texels'
+# (Word.label).
 WORDS = [
     # The main menu's, the transporter's, the slots' and the Factory's words,
     # and the other type=mainmenu ones, are one typeface on the console, a
@@ -465,6 +468,16 @@ WORDS = [
         ("(Coming Soon)", 44, 236, 94, 20, "shadow edge type=roguemenu grow=1 set=11.7,15.4,0 pens=menu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
         ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu")]),
+    # The Galaxy Map's planets (2026-12-13), at one size, and its title,
+    # which the console has a step thinner: the main menu's typeface on the
+    # planets (the edge error 0.22 of a texel), and the title in it too, for
+    # one lettering on the screen (0.26; TeX Gyre Heros Condensed 0.23).
+    ("menu\\rc\\spacewarp_rc_en.pac", "g_map_b_EN.img", 1, [
+        ("Rosa", 0, 257, 32, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Rose Nebula", 100, 257, 70, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Juraika", 0, 275, 44, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Zerard", 100, 275, 44, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Vedan", 0, 293, 40, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Mariglenn", 100, 293, 54, 17, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Ghost Ship", 0, 311, 62, 17, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Alistia", 100, 311, 40, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Galaxy Map", 40, 330, 88, 21, "shadow type=mainmenu grow=-1 set=16.5,16,0 pens=mainmenu")]),
 ]
 
 
@@ -561,6 +574,13 @@ class Word:
     # Put in the game for the user to judge by eye, its letters' fit below
     # the other words' (Gemini's drawing 0.54 of the console's fill).
     balloon: bool = False
+    # Over a dark label the game draws apart (the Galaxy Map's planets,
+    # 2026-12-13): the mean of the texels round the word, which holds the
+    # letters' own half tones, drew a grey ring on the label, 13 to 26 where
+    # the console has 10 and the label 9; the edge is the darker half of them
+    # (typeface_letters.cpp's pieceColours). The other edged words' edges stay
+    # the mean, as they were judged.
+    label: bool = False
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -989,6 +1009,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon"} & set(flags)
             if len(backings) > 1 and backings & {"frame", "balloon"}:
                 raise ValueError(f"{entry}#{tim}: {text!r}: one backing, not {sorted(backings)}")
+            if "label" in flags and (backings or "shadow" in flags or any(f.startswith(("band=", "ring=")) for f in flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: label is for a plain edged word")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -1131,7 +1153,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             "plate" in flags,
                             float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
-                            "frame" in flags, "balloon" in flags))
+                            "frame" in flags, "balloon" in flags, "label" in flags))
     return out
 
 

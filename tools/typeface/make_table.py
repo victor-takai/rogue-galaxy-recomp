@@ -719,6 +719,10 @@ def word_row(n, w):
         if not word.edge:
             shadow += ("" if backed else ", 0") + ", 0.000f"
         shadow += f", {word.ring:.3f}f"
+    if word.label:
+        # The fields before it at PieceWord's defaults: a label's word has
+        # neither shadow, backing nor ring (load_words).
+        shadow = ", 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true"
     return (f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
             f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
             f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")
