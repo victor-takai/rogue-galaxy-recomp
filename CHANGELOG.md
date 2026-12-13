@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The picture in the main menu's circle no longer has a blue tone.
+- "WARNING!!" and the battle's panels no longer disappear from the fades into
+  and out of a battle above 1x.
+- What stands behind a transporter's beam no longer disappears.
+- The glow the game gives to a transporter's painting and to the flash of a
+  blow shows again.
 - The game's main thread does about 5% less work per frame on the Steam
   Deck, and 6 to 10% less on a PC, with the same picture.
 - The game's main thread does about a third less work per frame (29 to 35% on
