@@ -10,6 +10,7 @@
 #if defined(RG_HAS_SDLGPU)
 #include "gfx/gs/gs_vram.h"
 #endif
+#include "native_producer.h"
 #include "runtime/gs/ps2_gs_memory.h"
 
 namespace rg::debug
@@ -202,6 +203,10 @@ bool runSelfTestIfRequested(int &status)
         ok = vramRunWriters() && ok;
     }
 #endif
+    if (std::string(which) == "texreuse" || std::string(which) == "all")
+    {
+        ok = rg::nativeproducer::selfTestTextureReuse() && ok;
+    }
     status = ok ? 0 : 1;
     return true;
 }
