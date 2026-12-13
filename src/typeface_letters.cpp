@@ -97,12 +97,6 @@ extern const unsigned char rg_typeface_rogue_letters_infinity_regular[];
 extern const size_t rg_typeface_rogue_letters_infinity_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_money_regular[];
 extern const size_t rg_typeface_rogue_letters_money_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_shop_title_regular[];
-extern const size_t rg_typeface_rogue_letters_shop_title_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_buy_regular[];
-extern const size_t rg_typeface_rogue_letters_buy_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_sell_regular[];
-extern const size_t rg_typeface_rogue_letters_sell_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_labels_regular[];
 extern const size_t rg_typeface_rogue_letters_labels_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_sold_out_regular[];
@@ -595,19 +589,10 @@ Typeface g_typefaces[] = {
     // digits traced from a drawing of the console's.
     {"RogueLettersMoney-Regular.otf", rg_typeface_rogue_letters_money_regular,
      &rg_typeface_rogue_letters_money_regular_size},
-    // The shop's title "Shop" and headings "(Buy)" and "(Sell)": TeX Gyre
-    // Heros Condensed Bold's, each word's letters traced from a drawing of
-    // the console's.
-    {"RogueLettersShopTitle-Regular.otf", rg_typeface_rogue_letters_shop_title_regular,
-     &rg_typeface_rogue_letters_shop_title_regular_size},
-    {"RogueLettersBuy-Regular.otf", rg_typeface_rogue_letters_buy_regular,
-     &rg_typeface_rogue_letters_buy_regular_size},
-    {"RogueLettersSell-Regular.otf", rg_typeface_rogue_letters_sell_regular,
-     &rg_typeface_rogue_letters_sell_regular_size},
     // The menus' list and column titles ("Settings", "Hunter", "Equipment",
-    // "Item List"...) and the battle's "SKIP:", 25 words in one lettering:
-    // traced from drawings of the console's
-    // (tools/typeface/strokes/family_font.py).
+    // "Item List"...), the shop's "Shop", "(Buy)" and "(Sell)" and the
+    // battle's "SKIP:" and others, in one lettering: traced from drawings of
+    // the console's (tools/typeface/strokes/family_font.py).
     {"RogueLettersLabels-Regular.otf", rg_typeface_rogue_letters_labels_regular,
      &rg_typeface_rogue_letters_labels_regular_size},
     // The main menu's "Sold-out": Rogue Letters Main Menu's, the word's

@@ -26,6 +26,7 @@ fontTools (pip install pillow fonttools). The console glyphs are read from
 the disc into memory; only numbers, hashes and glyph indices are written.
 """
 import argparse
+import io
 import json
 import site
 import sys
@@ -360,13 +361,15 @@ def word_table(word, path: Path, menu):
     table = menu["table"] if menu else {}
     if not menu and (word.small_caps or word.alternates):
         # A word of another typeface than the menu font's that takes small
-        # capitals or a named drawing: that typeface's own alternates copy.
-        copy = Path("build/typeface") / f"{path.stem}-alternates{path.suffix}"
-        copy.parent.mkdir(parents=True, exist_ok=True)
+        # capitals or a named drawing: that typeface's own alternates copy,
+        # in memory (words of one typeface are fitted side by side by
+        # check_table.py and the other tools: a file would be written by one
+        # while another reads it).
+        copy = io.BytesIO()
         table = alternates.drawable_copy(path, copy)
         if table:
             # (No copy is written for a typeface without alternates.)
-            render_inst = fit.Instance(str(copy))
+            render_inst = fit.Instance(copy.getvalue())
         names = {chr(cp): glyph for alts in table.values() for cp, glyph, _ in alts}
     if word.small_caps:
         # A small-capital word's lower-case letters as the typeface's small

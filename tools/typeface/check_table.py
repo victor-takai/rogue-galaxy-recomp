@@ -33,7 +33,6 @@ system_words.py's --out) before it goes into src/.
     row must be in the table as they are. Needs the extracted disc.
 """
 import argparse
-import os
 import re
 import sys
 import time
@@ -66,8 +65,6 @@ def refit_one(job):
     face's file), and written as make_table.py writes it."""
     global _words
     root, n, faces = job
-    # word_table keeps alternates copies under build/typeface, from the checkout
-    os.chdir(root)
     import make_table
     import pieces
     if _words is None:

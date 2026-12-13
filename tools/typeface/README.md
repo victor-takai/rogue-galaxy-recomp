@@ -54,9 +54,6 @@ python -I tools/typeface/make_table.py \
     words_down=thirdparty/fonts/rogue-letters/RogueLettersDown-Regular.otf \
     words_shop=thirdparty/fonts/rogue-letters/RogueLettersShop-Regular.otf \
     words_infinity=thirdparty/fonts/rogue-letters/RogueLettersInfinity-Regular.otf \
-    words_shoptitle=thirdparty/fonts/rogue-letters/RogueLettersShopTitle-Regular.otf \
-    words_buy=thirdparty/fonts/rogue-letters/RogueLettersBuy-Regular.otf \
-    words_sell=thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf \
     words_labels=thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf \
     words_soldout=thirdparty/fonts/rogue-letters/RogueLettersSoldOut-Regular.otf
 ```
@@ -90,7 +87,7 @@ A change to one face's file (a `words_` font: `labels`, `shop`...)
 needs only its words fitted again: `remake_words.py` fits the words of the
 faces named (or `--all`) with the files the table's second line names, and
 puts their blocks and kWords rows in place of the old ones, the rest kept
-(the 29 words of `labels` in about 10 s, all 160 in about 40 s on 8
+(the 32 words of `labels` in about 10 s, all 163 in about 40 s on 8
 processes). Anything else (a font row's typeface, a word added to or taken
 from `pieces.WORDS`, another argument) needs `make_table.py`, and so does a
 face file that font rows or other faces draw with too (`RogueLetters`,
@@ -557,6 +554,8 @@ source and renames it:
   design, each letter drawn once (the user, 2026-12-11: not "uma letra
   diferente para cada palavra"). Rogue Letters Labels is the first: 24
   list and column titles of the menus, which had five fonts between them,
+  the shop's titles "Shop", "(Buy)" and "(Sell)" (their h and l no taller
+  than the capitals: the glyphs `h.Low` and `l.Low` at its end, `LOWERED`),
   and the battle's "SKIP:", "CAMERA: HIGH", "CAMERA: LOW" and "AUTO
   Lock-On". Rogue Letters Battle is the second: the battle's slanted
   "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
@@ -569,9 +568,9 @@ source and renames it:
 - `place_letters.py`: the places of those letters in each word, on the
   console's own (the words of `letters_labels.json` and the others, the rows'
   `pens=`), leant where the row's `set=` leans them; `letters_menu.json` holds
-  places alone, for "Team Command" in the game text's Rogue Letters Menu. The
-  console spaced its words by hand, and the places count for more than the
-  drawing: with the font's own spacing the new letters were no nearer the
+  places alone, for "Team Command" and the shop's "(In Development)" and
+  "(Coming Soon)" in the game text's Rogue Letters Menu. The console spaced
+  its words by hand, and the places count for more than the drawing: with the font's own spacing the new letters were no nearer the
   console than the old fonts. Run it after a letter changes or a word joins
   the family, with `--word` for each word that changed (the others' places
   were judged in the game), then `remake_words.py labels`.
@@ -585,8 +584,7 @@ source and renames it:
   "WARNING!!" and "ATTACK!", from Rogue Letters Main Menu: each word's
   letters moved toward the console's pixels (`letters_warning.json`,
   `letters_attack.json`, made by `adapt_word.py`), some put right by hand
-  after them (`REDRAWN`, `AFTER`; Sold-out's S too; the S of the shop's Shop
-  and (Sell) is Rogue Letters Labels', `BORROWED`). The table puts each
+  after them (`REDRAWN`, `AFTER`; Sold-out's S too). The table puts each
   letter where its file has it (`pens=` in `pieces.WORDS`).
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
@@ -616,12 +614,12 @@ source and renames it:
 
 `bar_i.py` gives the menu font (`build_font.py --font menu`) a plain I
 beside its own, `I.Bar` under the feature `cv01`, for a word whose I the
-console drew without serifs (the Factory's "Incomplete": `I=I.Bar` in
-`pieces.WORDS`). `tilde.py` gives it a "~": the console's menu font has
-one and its message font, which the strokes were fitted to, has none, so
-it is a wave of one pen drawn to the menu font's cell. It holds its own
-copy of the menu font's em and baseline (`make_table.HELD["menu"]`): change
-both together.
+console drew without serifs (the Factory's "Incomplete", the shop's "(In
+Development)": `I=I.Bar` in `pieces.WORDS`). `tilde.py` gives it a "~": the
+console's menu font has one and its message font, which the strokes were
+fitted to, has none, so it is a wave of one pen drawn to the menu font's
+cell. It holds its own copy of the menu font's em and baseline
+(`make_table.HELD["menu"]`): change both together.
 
 Make the table again after building one.
 

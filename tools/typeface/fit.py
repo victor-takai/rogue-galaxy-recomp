@@ -13,6 +13,7 @@ horizontal scale, the baseline row and a growth or thinning of the strokes
 (in 1/R pixel steps), and for slanted digits (pieces.py) a slant; per glyph
 only its horizontal place.
 """
+import io
 import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -32,7 +33,7 @@ SMOOTH = bytes(range(256))
 
 @dataclass
 class Instance:
-    path: str
+    path: str | bytes  # the font's file, or its bytes
     axes: dict = field(default_factory=dict)  # axis name -> value, for a variable font
 
 
@@ -48,7 +49,8 @@ class Params:
 
 
 def open_font(inst: Instance, size: int):
-    f = ImageFont.truetype(inst.path, size, layout_engine=ImageFont.Layout.BASIC)
+    source = io.BytesIO(inst.path) if isinstance(inst.path, bytes) else inst.path
+    f = ImageFont.truetype(source, size, layout_engine=ImageFont.Layout.BASIC)
     if inst.axes:
         values = []
         for a in f.get_variation_axes():
