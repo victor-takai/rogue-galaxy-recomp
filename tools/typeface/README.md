@@ -262,7 +262,10 @@ word is added.
   shopkeeper, marked "balloon") is told from it by lightness, as on a
   plate, its dark edge lighter, and the balloon is put back as a plate is,
   by the distance from its oval's middle (the rows at least half as wide as
-  the widest, its tail left out). A word of a design of
+  the widest, its tail left out). A word over a dark label the game draws
+  apart (the Galaxy Map's planets, marked "label") takes its edge's colour
+  from the darker half of its edge's texels, the others being the letters'
+  half tones. A word of a design of
   its own (the title screen's NEW GAME,
   CONTINUE, OPTIONS and INSECTRON; the Factory's title), marked
   `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
@@ -557,7 +560,8 @@ source and renames it:
   third: the 41 words of the main menu, the transporter, the slots, the
   Factory's menu and its materials, the Battle Recorder's titles and the
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", which had five
-  fonts between them, and on Windows the system's Arial Black in 27. Its
+  fonts between them, and on Windows the system's Arial Black in 27; and the
+  Galaxy Map's title and eight planets. Its
   letters are TeX Gyre Heros Condensed Bold's redrawn on the console's
   pixels, those words' and the larger ones of the bosses' name cards.
   `letters_labels.json`, `letters_battle.json` and `letters_mainmenu.json`

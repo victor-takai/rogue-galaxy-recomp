@@ -43,9 +43,10 @@ made for this project after the console's (`tools/typeface/strokes`):
   transporter, the slots, the Factory's menu and its materials: "Items",
   "Save", "Blueprints", "Metal"...; the Battle Recorder's "Quarries",
   "Hunting Record" and "Ranking"; the shop's "Buy", "Sell", "Sold-out" and
-  "Hunter's License"; "MASTERED", "START" and "button"): TeX Gyre Heros
-  Condensed Bold's printable ASCII with 42 letters redrawn after the
-  console's, which are heavier (`family_font.py`, `letters_mainmenu.json`).
+  "Hunter's License"; "MASTERED", "START" and "button"; the Galaxy Map's
+  title and planets): TeX Gyre Heros Condensed Bold's printable ASCII with
+  46 letters redrawn after the console's, which are heavier
+  (`family_font.py`, `letters_mainmenu.json`).
 - `RogueLettersWarning-Regular.otf` and `RogueLettersAttack-Regular.otf`
   (the battle's "WARNING!!" and "ATTACK!"): Rogue Letters Main Menu with
   each word's letters moved toward the console's pixels, the exclamation

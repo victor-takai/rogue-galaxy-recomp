@@ -238,6 +238,9 @@ struct PieceWord
     // The dark edge's width, of a cell pixel (the briefing's "Press": the
     // console's is thinner than a pixel there).
     float edgeWidth = 1.0f;
+    // On a dark label the game draws apart (the Galaxy Map's planets): the
+    // edge as dark as the console's darkest there (pieceColours' onLabel).
+    bool onLabel = false;
 };
 // kOnPlate: on a plate of the word's own colour (the Factory's Complete, gold
 // on a gold oval), its texels told by their lightness and the plate put back
@@ -523,7 +526,7 @@ Typeface g_typefaces[] = {
     {"RogueLettersColumn-Regular.otf", rg_typeface_rogue_letters_column_regular, &rg_typeface_rogue_letters_column_regular_size},
     // The menus' own words ("Items", "Save", "Blueprints", "Quarries", "Buy",
     // "Sold-out"...), in one lettering: TeX Gyre Heros Condensed Bold with
-    // their 42 letters redrawn after the console's, which are heavier
+    // their 46 letters redrawn after the console's, which are heavier
     // (tools/typeface/strokes/family_font.py).
     {"RogueLettersMainMenu-Regular.otf", rg_typeface_rogue_letters_main_menu_regular, &rg_typeface_rogue_letters_main_menu_regular_size},
     // The battle's "WARNING!!" and "ATTACK!": Rogue Letters Main Menu with
@@ -2975,10 +2978,14 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bo
 // the opaque texels at least two thirds of the way from the edge's
 // lightness to the row's lightest (`coreShare` of the way, where given).
 // Rows without core (and a bevel's darker
-// first or last row) take the nearest row's. False when it has no edge or no
-// core.
+// first or last row) take the nearest row's. On a dark label (`onLabel`) the
+// edge is the darker half of its texels, the others being the letters' own
+// half tones: their mean, up to 26 on a label of 9, ringed the planets'
+// names in grey. A first or last row of half tones alone (the tops of Ghost
+// Ship's G and S, the tail of Mariglenn's g) takes the row inside sooner
+// there. False when it has no edge or no core.
 bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false,
-                  float coreShare = 0.65f)
+                  float coreShare = 0.65f, bool onLabel = false)
 {
     auto at = [&](uint32_t x, uint32_t y) { return rgba + (size_t(y) * width + x) * 4u; };
     auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
@@ -2986,6 +2993,7 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     uint32_t edges = 0u;
     uint8_t edgeAlpha = 0u;
     float top = 0.0f;
+    std::vector<const uint8_t *> rim;
     for (uint32_t i = 0; i < width * height && shadowed; ++i)
     {
         if (rgba[i * 4u + 3u] != 0u)
@@ -3005,7 +3013,11 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
                          : t[3] >= 0x40u && (x == 0 || y == 0 || x + 1 == width || y + 1 == height ||
                                              at(x - 1, y)[3] < 0x20u || at(x + 1, y)[3] < 0x20u ||
                                              at(x, y - 1)[3] < 0x20u || at(x, y + 1)[3] < 0x20u);
-            if (counted)
+            if (counted && onLabel)
+            {
+                rim.push_back(t);
+            }
+            else if (counted)
             {
                 for (int c = 0; c < 3; ++c)
                 {
@@ -3014,6 +3026,20 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
                 ++edges;
                 edgeAlpha = std::max(edgeAlpha, t[3]);
             }
+        }
+    }
+    if (!rim.empty())
+    {
+        std::sort(rim.begin(), rim.end(), [&](const uint8_t *a, const uint8_t *b) { return light(a) < light(b); });
+        rim.resize((rim.size() + 1u) / 2u);
+        for (const uint8_t *t : rim)
+        {
+            for (int c = 0; c < 3; ++c)
+            {
+                edge[c] += t[c];
+            }
+            ++edges;
+            edgeAlpha = std::max(edgeAlpha, t[3]);
         }
     }
     if (edges == 0u && !shadowed)
@@ -3050,6 +3076,7 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     // or lower than the console's, would carry it over more rows (a shade
     // on Allies' l): those rows take the colour inside. A gradient (Press,
     // Story) darkens row by row and stays.
+    const float bevel = onLabel ? 0.75f : 0.6f;
     auto inner = [&](int y, int step) {
         for (int i = y + step; i >= first && i <= last; i += step)
         {
@@ -3060,11 +3087,11 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
         }
         return -1;
     };
-    if (const int next = first >= 0 ? inner(first, 1) : -1; next >= 0 && rise[first] < 0.6f * rise[next])
+    if (const int next = first >= 0 ? inner(first, 1) : -1; next >= 0 && rise[first] < bevel * rise[next])
     {
         rise[first] = 0.0f;
     }
-    if (const int next = last >= 0 ? inner(last, -1) : -1; next >= 0 && rise[last] < 0.6f * rise[next])
+    if (const int next = last >= 0 ? inner(last, -1) : -1; next >= 0 && rise[last] < bevel * rise[next])
     {
         rise[last] = 0.0f;
     }
@@ -3391,7 +3418,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         else
         {
             coloured = roomy && pieceColours(only.data(), request.width, request.height, colours,
-                                             word.shadowStrength > 0.0f);
+                                             word.shadowStrength > 0.0f, 0.65f, word.onLabel);
         }
         if (coloured && backed && count)
         {
