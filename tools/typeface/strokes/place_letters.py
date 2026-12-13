@@ -10,11 +10,12 @@ Each word whose row in pieces.WORDS has pens=FAMILY is drawn whole at the
 row's size (set=) and weight (grow=), from where the table centres each
 letter; then each letter, alone or with all after it, moved by eighths of a
 texel to where the word comes nearest the console's core, over and over until
-none moves, on each of seven baselines. A letter away from the font's own spacing costs
-PULL texels of error for each texel: where the console's pixels do not say,
-the font's spacing stays. The places go to the words of
-letters_FAMILY.json, which make_table.py reads; the ones there already stay
-unless the new ones are nearer by more than KEEP.
+none moves, on each of seven baselines. A letter away from the font's own
+spacing costs PULL texels of error for each texel: where the console's pixels
+do not say, the font's spacing stays. Two letters of a heavy family keep CLEAR
+between them. The places go to the words of letters_FAMILY.json, which make_table.py reads, by the word's text (a text
+in two sizes, MASTERED, by its size too); the ones there already stay unless
+the new ones are nearer by more than KEEP.
 
     python -I tools/typeface/strokes/place_letters.py labels [--word TEXT ...] [--dry-run]
 
@@ -53,6 +54,10 @@ KEEP = 0.01  # texels
 SPACE = 0.28  # em, a space's width where the font has none
 Z = 8  # samples a texel, each way: a letter's step is one
 PAD = 6  # texels kept clear round the console's word
+# The room two neighbours keep where their outlines come closest, in texels: a
+# heavy family's letters, squeezed, would run into one shape ("co", "ch").
+CLEAR = {"mainmenu": 0.5}
+CROWDED = 20.0  # texels of error a texel short of that room costs
 STEPS = [s for d in (4, 3, 2, 1) for s in (-d, d)]
 # A typeface of the game's text whose words' places are kept the same way,
 # its letters drawn elsewhere (letters_NAME.json holds "words" alone).
@@ -137,14 +142,25 @@ def place(word, font_path, old=None):
     inner = fill[1:-1, 1:-1] & fill[:-2, 1:-1] & fill[2:, 1:-1] & fill[1:-1, :-2] & fill[1:-1, 2:]
     boundary = max(1, (fill[1:-1, 1:-1] & ~inner).sum())
 
+    def sides(image):
+        """The first inked sample of each row and the one after its last."""
+        ink = image.any(1)
+        return np.where(ink, image.argmax(1), np.inf), np.where(ink, image.shape[1] - image[:, ::-1].argmax(1), -np.inf)
+
     def error(images, at):
-        """|coverage - core| over the word, in texels, and what the pull costs."""
+        """|coverage - core| over the word, in texels, and what the pull and
+        too little room between two letters cost."""
         whole = np.zeros((rows * Z, (cols + 2 * PAD) * Z), bool)
         for image, x in zip(images, at):
             x = int(x)
             whole[:, x:x + image.shape[1]] |= image[:, :max(0, whole.shape[1] - x)]
         cover = whole[:, PAD * Z:(PAD + cols) * Z].reshape(rows, Z, cols, Z).mean((1, 3))
-        return np.abs(cover - core).sum() + PULL * np.abs(np.diff(at) / Z - np.diff(own)).sum()
+        cost = np.abs(cover - core).sum() + PULL * np.abs(np.diff(at) / Z - np.diff(own)).sum()
+        if clear:
+            for n in range(1, len(at)):
+                room = (at[n] + edges[n][0] - at[n - 1] - edges[n - 1][1]).min() / Z
+                cost += CROWDED * max(0.0, clear - room)
+        return cost
 
     # The table's growth is in eighths of a texel times the pen's width; a
     # sample is an eighth.
@@ -153,8 +169,10 @@ def place(word, font_path, old=None):
     # word's array PAD texels left of the core's.
     first = np.round(start * Z)
     best = kept = None
+    clear = CLEAR.get(word.pens, 0.0)
     for d in BASELINES:
         images = [grown(drawn(g, ex, ey, slant, PAD + fit["baseline"] + d, rows), *growth) for g in contours]
+        edges = [sides(image) for image in images]
         at, now, moved = first.copy(), error(images, first), True
         while moved:
             moved = False
@@ -175,6 +193,18 @@ def place(word, font_path, old=None):
     return [round(float(v), 3) for v in (best[1] - best[1][0]) / Z], best[0] / boundary, kept and kept / boundary
 
 
+def drop_stale(words, keys, texts):
+    """Without the rows of these texts under a key no row of pieces.WORDS has
+    now: a text that had two sizes and has one leaves its sized keys, which
+    make_table.py reads before the text's own, and the other way round."""
+    def of(key):
+        text, _, size = key.rpartition(" ")
+        return text if key not in keys and size.replace(".", "", 1).isdigit() else key
+    for key in [k for k in words if k not in keys and of(k) in texts]:
+        print(f"{key:20s} dropped: no word of the family has this size", flush=True)
+        del words[key]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("family", choices=sorted([*family_font.FAMILIES, *TEXT]))
@@ -188,10 +218,14 @@ def main():
     missing = set(a.word) - {w.text for w in mine}
     if missing:
         raise SystemExit(f"no word of the family in pieces.WORDS: {', '.join(sorted(missing))}")
+    sizes = {}
     for w in mine:
+        sizes.setdefault(w.text, set()).add(tuple(w.held[:2]))
+    keys = [pieces.sized_key(w) if len(sizes[w.text]) > 1 else w.text for w in mine]
+    for key, w in zip(keys, mine):
         if a.word and w.text not in a.word:
             continue
-        row = words.get(w.text, {})
+        row = words.get(key, {})
         # (At another size, or of other letters, the old places say nothing.)
         old = row.get("pens") if row.get("em") == list(w.held[:2]) else None
         pens, error, before = place(w, font, old)
@@ -199,7 +233,8 @@ def main():
             print(f"{w.text:20s} error {before:.3f}: its places stay (new ones {error:.3f})", flush=True)
             continue
         print(f"{w.text:20s} error {error:.3f}" + ("" if before is None else f", was {before:.3f}"), flush=True)
-        words[w.text] = {"word": w.text.replace(" ", ""), "em": list(w.held[:2]), "pens": pens}
+        words[key] = {"word": w.text.replace(" ", ""), "em": list(w.held[:2]), "pens": pens}
+    drop_stale(words, set(keys), {w.text for w in mine if not a.word or w.text in a.word})
     if not a.dry_run:
         family_font.write_words(file, words)
 

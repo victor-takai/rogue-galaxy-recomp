@@ -173,8 +173,6 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/tex-gyre/texgyreh
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_cn_bold.cpp" rg_typeface_tex_gyre_heros_cn_bold)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_level_regular.cpp" rg_typeface_rogue_letters_level_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_recorder_regular.cpp" rg_typeface_rogue_letters_recorder_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_column_regular.cpp" rg_typeface_rogue_letters_column_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf"
@@ -205,8 +203,6 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_money_regular.cpp" rg_typeface_rogue_letters_money_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_labels_regular.cpp" rg_typeface_rogue_letters_labels_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersSoldOut-Regular.otf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sold_out_regular.cpp" rg_typeface_rogue_letters_sold_out_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_big_digits_regular.cpp" rg_typeface_rogue_letters_big_digits_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/kenney-input/kenney_input_keyboard_mouse.ttf"
@@ -225,7 +221,6 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_story_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_press_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_level_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_recorder_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_column_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_main_menu_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_warning_regular.cpp"
@@ -239,7 +234,6 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_infinity_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_money_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_labels_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sold_out_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_big_digits_regular.cpp")
 target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

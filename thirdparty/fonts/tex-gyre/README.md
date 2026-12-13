@@ -35,11 +35,11 @@ the same license:
   (`../rogue-letters/RogueLettersBattle-Regular.otf`, the battle's slanted
   "Hits!", "Miss!", "PUSH!!" and others) is made from it: 21 letters traced
   from drawings of the console's (`tools/typeface/strokes/family_font.py`).
-  Rogue Letters Recorder
-  (`../rogue-letters/RogueLettersRecorder-Regular.otf`, the Battle
-  Recorder's "Quarries", "Hunting Record" and "Ranking") is made from it:
-  the Q, the R and the r redrawn after the console's
-  (`tools/typeface/strokes/recorder_font.py`); so is Rogue Letters Press
+  Rogue Letters Main Menu
+  (`../rogue-letters/RogueLettersMainMenu-Regular.otf`, the words of the
+  main menu, the transporter and the Factory's menu, and others in their
+  typeface) is made from it: 42 letters redrawn after the console's
+  (`tools/typeface/strokes/family_font.py`); so is Rogue Letters Press
   (`../rogue-letters/RogueLettersPress-Regular.otf`, the briefing screen's
   "Press"): the word's four letters moved toward the console's pixels
   (`tools/typeface/strokes/press_font.py`).

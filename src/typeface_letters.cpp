@@ -71,8 +71,6 @@ extern const unsigned char rg_typeface_rogue_letters_press_regular[];
 extern const size_t rg_typeface_rogue_letters_press_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_level_regular[];
 extern const size_t rg_typeface_rogue_letters_level_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_recorder_regular[];
-extern const size_t rg_typeface_rogue_letters_recorder_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_column_regular[];
 extern const size_t rg_typeface_rogue_letters_column_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_main_menu_regular[];
@@ -99,8 +97,6 @@ extern const unsigned char rg_typeface_rogue_letters_money_regular[];
 extern const size_t rg_typeface_rogue_letters_money_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_labels_regular[];
 extern const size_t rg_typeface_rogue_letters_labels_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_sold_out_regular[];
-extern const size_t rg_typeface_rogue_letters_sold_out_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
 extern const size_t rg_typeface_rogue_letters_big_digits_regular_size;
 
@@ -469,26 +465,6 @@ ButtonTexel backingKind(uint8_t backing, const uint8_t *t)
 
 #include "typeface_table.inc"
 
-// A word fitted again with a typeface of the player's system (Arial Black,
-// which the console's menu words are closest to and which is not ours to
-// ship): the word's own fit in the table it stands for, and the fit, glyphs
-// (named by character: a system file's glyph numbers are its own) and shift
-// with the system's face. tools/typeface/system_words.py writes them.
-struct SystemWord
-{
-    const TypefaceFont *of;
-    const TypefaceFont *style;
-    const WordGlyph *glyphs;
-    size_t count;
-    float shift;
-};
-struct SystemAdvance
-{
-    char character;
-    int advance;
-};
-#include "typeface_table_system.inc"
-
 // The English pages' fonts, then the European text's (their pages named EUR).
 constexpr const TypefaceFont *kFonts[] = {&kNormalFont,    &kSystemFont,    &kNameFont,
                                           &kNormalEurFont, &kSystemEurFont, &kNameEurFont};
@@ -502,12 +478,8 @@ struct Typeface
     // drawnAfterConsole. It holds for single glyphs; the title's and the
     // Factory's faces draw only words, each letter where the console's is.
     bool afterConsole = false;
-    // Read from the player's system, not held in the game (no data): its
-    // words name their glyphs by character.
-    bool system = false;
     stbtt_fontinfo info{};
     bool tried = false, ready = false;
-    std::vector<unsigned char> loaded;
 };
 Typeface g_typefaces[] = {
     {"RogueLetters-Regular.ttf", rg_typeface_rogue_letters_regular, &rg_typeface_rogue_letters_regular_size, true},
@@ -545,17 +517,14 @@ Typeface g_typefaces[] = {
     // The battle's end "LEVEL UP !": TeX Gyre Heros Regular with the console's
     // straight exclamation mark (tools/typeface/strokes/level_font.py).
     {"RogueLettersLevel-Regular.otf", rg_typeface_rogue_letters_level_regular, &rg_typeface_rogue_letters_level_regular_size},
-    // The Battle Recorder's "Quarries", "Hunting Record" and "Ranking": TeX
-    // Gyre Heros Condensed Bold with the console's Q, R and r
-    // (tools/typeface/strokes/recorder_font.py).
-    {"RogueLettersRecorder-Regular.otf", rg_typeface_rogue_letters_recorder_regular, &rg_typeface_rogue_letters_recorder_regular_size},
     // "Acquired Items" and the plate "Complete": TeX Gyre Heros Bold with 21
     // letters redrawn after the console's
     // (tools/typeface/strokes/column_font.py).
     {"RogueLettersColumn-Regular.otf", rg_typeface_rogue_letters_column_regular, &rg_typeface_rogue_letters_column_regular_size},
-    // The main menu's words ("Items", "Allies", "Strategy"...): TeX Gyre Heros
-    // Condensed Bold with their 24 letters redrawn after the console's, which
-    // are heavier (tools/typeface/strokes/mainmenu_font.py).
+    // The menus' own words ("Items", "Save", "Blueprints", "Quarries", "Buy",
+    // "Sold-out"...), in one lettering: TeX Gyre Heros Condensed Bold with
+    // their 42 letters redrawn after the console's, which are heavier
+    // (tools/typeface/strokes/family_font.py).
     {"RogueLettersMainMenu-Regular.otf", rg_typeface_rogue_letters_main_menu_regular, &rg_typeface_rogue_letters_main_menu_regular_size},
     // The battle's "WARNING!!" and "ATTACK!": Rogue Letters Main Menu with
     // the word's letters moved to the console's pixels
@@ -595,16 +564,9 @@ Typeface g_typefaces[] = {
     // the console's (tools/typeface/strokes/family_font.py).
     {"RogueLettersLabels-Regular.otf", rg_typeface_rogue_letters_labels_regular,
      &rg_typeface_rogue_letters_labels_regular_size},
-    // The main menu's "Sold-out": Rogue Letters Main Menu's, the word's
-    // letters traced from a drawing of the console's.
-    {"RogueLettersSoldOut-Regular.otf", rg_typeface_rogue_letters_sold_out_regular,
-     &rg_typeface_rogue_letters_sold_out_regular_size},
     // The battle's large orange digits (the suggestions' counter, the
     // damage): TeX Gyre Heros Bold's, the 2 moved to the console's.
     {"RogueLettersBigDigits-Regular.otf", rg_typeface_rogue_letters_big_digits_regular, &rg_typeface_rogue_letters_big_digits_regular_size},
-    // Arial Black, where the system has it (kSystemWords): the main menu's
-    // and the transporter's words, which the console set in it, squeezed.
-    {"ariblk.ttf", nullptr, nullptr, false, true},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus
@@ -1384,86 +1346,6 @@ void refreshPictures()
 // The drawer's thread and the sheets' open the typefaces.
 std::mutex g_typefacesMutex;
 
-// RG_TYPEFACE_SYSTEM_FONT=0: the system's Arial Black is not looked for (the
-// words keep the table's own fit, as on a system without it).
-std::atomic<bool> g_systemFace{true};
-
-// The system's file of a face, read whole: the Windows fonts folder, the
-// user's own there, and where Linux packages of the Microsoft core fonts and
-// a user put it. Used only when it is the file the words were fitted with:
-// its units per em and the advances of the letters used (kSystemAdvances).
-bool loadSystemFace(Typeface &face)
-{
-    namespace fs = std::filesystem;
-    std::vector<fs::path> places;
-    const auto folder = [&places](const char *variable, const char *below) {
-        if (const char *root = std::getenv(variable); root && *root)
-        {
-            places.push_back(fs::path(root) / below);
-        }
-    };
-    folder("WINDIR", "Fonts");
-    folder("SystemRoot", "Fonts");
-    folder("LOCALAPPDATA", "Microsoft/Windows/Fonts");
-    folder("HOME", ".fonts");
-    folder("HOME", ".local/share/fonts");
-    for (const char *place : {"/usr/share/fonts/truetype/msttcorefonts", "/usr/share/fonts/msttcore",
-                              "/usr/share/fonts/TTF", "/usr/share/fonts/corefonts", "/usr/local/share/fonts"})
-    {
-        places.emplace_back(place);
-    }
-    for (const fs::path &place : places)
-    {
-        for (const char *name : {face.file, "Arial_Black.ttf", "Arial Black.ttf"})
-        {
-            std::error_code error;
-            const fs::path path = place / name;
-            const uintmax_t size = fs::file_size(path, error);
-            if (error || size < 1024u || size > (8u << 20u))
-            {
-                continue;
-            }
-            std::vector<unsigned char> data(static_cast<size_t>(size));
-            std::FILE *file = std::fopen(path.string().c_str(), "rb");
-            const bool read = file && std::fread(data.data(), 1, data.size(), file) == data.size();
-            if (file)
-            {
-                std::fclose(file);
-            }
-            if (!read)
-            {
-                continue;
-            }
-            stbtt_fontinfo info{};
-            const int start = stbtt_GetFontOffsetForIndex(data.data(), 0);
-            if (start < 0 || stbtt_InitFont(&info, data.data(), start) == 0)
-            {
-                continue;
-            }
-            // The em of the mapping scale is the units per em.
-            bool same = std::lround(1.0f / stbtt_ScaleForMappingEmToPixels(&info, 1.0f)) == kSystemUnitsPerEm;
-            for (const SystemAdvance &known : kSystemAdvances)
-            {
-                int advance = 0, bearing = 0;
-                const int glyph = stbtt_FindGlyphIndex(&info, known.character);
-                stbtt_GetGlyphHMetrics(&info, glyph, &advance, &bearing);
-                same = same && glyph != 0 && advance == known.advance;
-            }
-            if (!same)
-            {
-                std::fprintf(stderr, "[rg] typeface letters: %s is not the file the words were fitted with\n",
-                             path.string().c_str());
-                continue;
-            }
-            face.loaded = std::move(data);
-            face.data = face.loaded.data();
-            std::fprintf(stderr, "[rg] typeface letters: the system's %s for the menu's words\n", path.string().c_str());
-            return true;
-        }
-    }
-    return false;
-}
-
 Typeface *typefaceFor(const char *file)
 {
     std::lock_guard<std::mutex> lock(g_typefacesMutex);
@@ -1476,11 +1358,6 @@ Typeface *typefaceFor(const char *file)
         if (!face.tried)
         {
             face.tried = true;
-            if (face.system && !(g_systemFace && loadSystemFace(face)))
-            {
-                // Not on this system: its words keep the table's own fit.
-                return nullptr;
-            }
             const int start = stbtt_GetFontOffsetForIndex(face.data, 0);
             face.ready = start >= 0 && stbtt_InitFont(&face.info, face.data, start) != 0;
             if (!face.ready)
@@ -1491,38 +1368,6 @@ Typeface *typefaceFor(const char *file)
         return face.ready ? &face : nullptr;
     }
     return nullptr;
-}
-
-// The word as it is drawn: fitted with the system's face where one is named
-// for it (kSystemWords) and the system has that face, the table's otherwise.
-// The copies are made once; everything but the fit is the table's word's.
-const PieceWord &wordDrawn(const PieceWord &word)
-{
-    static std::once_flag once;
-    static std::vector<PieceWord> system;
-    std::call_once(once, [] {
-        system.assign(std::begin(kWords), std::end(kWords));
-        for (PieceWord &copy : system)
-        {
-            const TypefaceFont *own = copy.style;
-            copy.style = nullptr;
-            for (const SystemWord &fitted : kSystemWords)
-            {
-                // The fit is the same word's (a table made again moves the
-                // words' numbers: typeface_table_system.inc is made after it).
-                if (fitted.of == own && std::strcmp(fitted.style->name, own->name) == 0 &&
-                    typefaceFor(fitted.style->file))
-                {
-                    copy.style = fitted.style;
-                    copy.glyphs = fitted.glyphs;
-                    copy.count = fitted.count;
-                    copy.shift = fitted.shift;
-                }
-            }
-        }
-    });
-    const PieceWord &fitted = system[size_t(&word - kWords)];
-    return fitted.style ? fitted : word;
 }
 
 // Along one axis (alongY: down the columns), each texel takes the largest
@@ -1970,9 +1815,7 @@ Picture draw(const Job &job)
     {
         for (size_t i = 0; i < job.word->count; ++i)
         {
-            const int glyph = face->system ? stbtt_FindGlyphIndex(&face->info, job.word->glyphs[i].glyph)
-                                           : int(job.word->glyphs[i].glyph);
-            drawn.emplace_back(glyph, int(std::lround(job.word->glyphs[i].pen * float(r))));
+            drawn.emplace_back(int(job.word->glyphs[i].glyph), int(std::lround(job.word->glyphs[i].pen * float(r))));
         }
     }
     else
@@ -3296,9 +3139,8 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
     // wider than kPieceColumns or taller than kPieceRows: only a word on a
     // screen's fill (the GAME OVER).
     const bool whole = request.width > kPieceColumns || request.height > kPieceRows;
-    for (const PieceWord &own : kWords)
+    for (const PieceWord &word : kWords)
     {
-        const PieceWord &word = own.style ? wordDrawn(own) : own;
         if (!word.style || word.palette != clut || word.x < request.x || word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
@@ -4592,10 +4434,6 @@ void install(PS2Runtime &runtime)
     if (const char *ahead = std::getenv("RG_TYPEFACE_AHEAD"); ahead && *ahead)
     {
         g_drawAhead = *ahead != '0';
-    }
-    if (const char *system = std::getenv("RG_TYPEFACE_SYSTEM_FONT"); system && *system == '0')
-    {
-        g_systemFace = false;
     }
     if (const char *gap = std::getenv("RG_TYPEFACE_GAP"); gap && *gap)
     {

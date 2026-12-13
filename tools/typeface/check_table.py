@@ -1,11 +1,11 @@
-"""Checks src/typeface_table.inc and src/typeface_table_system.inc after a
-change to them (make_table.py, system_words.py, an edit by hand), without the
-game. Nothing is written; the exit status is 1 when a check fails.
+"""Checks src/typeface_table.inc after a change to it (make_table.py, an edit
+by hand), without the game. Nothing is written; the exit status is 1 when a
+check fails.
 
-    python -I tools/typeface/check_table.py [--table FILE] [--system FILE] [--refit]
+    python -I tools/typeface/check_table.py [--table FILE] [--refit]
 
---table and --system check a table written elsewhere (make_table.py's or
-system_words.py's --out) before it goes into src/.
+--table checks a table written elsewhere (make_table.py's --out) before it
+goes into src/.
 
 (a) Glyph numbers. A rebuilt font moves its glyph numbers, and the table
     names glyphs by number:
@@ -14,20 +14,13 @@ system_words.py's --out) before it goes into src/.
       character the cmap gives that glyph, or the glyph name before a dot),
       against the word's own letters, spaces left out;
     - each kWords row points at its own kWordN, with that word's text.
-(c) The system table. The game uses a row of kSystemWords only when its
-    kWordN has the row's text, and then draws that word with the system's
-    Arial Black instead of the table's fit (on Windows): a word number that
-    moved takes a word's Arial Black away, or gives it to another word (the
-    Factory's menu and Sold-out, #128). Each row's kWordN against the row's
-    comment and against the picture system_words.py lists for that text;
-    every (picture, text) of system_words.py once, and no other row.
-(d) No word twice: the game draws the first kWords row whose palette, box and
+(b) No word twice: the game draws the first kWords row whose palette, box and
     hash match (lookupWord), so a second row with the same palette, hash and
     box is never reached.
-(e) The command: the fonts make_table.py was given, which it writes on the
+(c) The command: the fonts make_table.py was given, which it writes on the
     table's second line, are README.md's command, in its order (the order
     shows only in that line), and every file named is in the checkout.
-(b) With --refit: every word fitted again offline (make_table.word_table,
+(d) With --refit: every word fitted again offline (make_table.word_table,
     with the face file the table names on its second line) and written as
     make_table.py writes it (word_block, word_row): its block and its kWords
     row must be in the table as they are. Needs the extracted disc.
@@ -52,16 +45,13 @@ WORD_BLOCK = re.compile(
     r"constexpr TypefaceFont kWord\d+Font\{\"((?:[^\"\\]|\\.)*)\", \d+, \d+, \"([^\"]+)\"")
 WORD_ROW = re.compile(r"^\s*\{0x([0-9A-F]+)ull, 0x([0-9A-F]+)ull, (\d+), (\d+), (\d+), (\d+), [^&]*"
                       r"&kWord(\d+)Font, kWord(\d+)Glyphs, std::size\(kWord(\d+)Glyphs\)[^}]*\}, // (.*)$", re.M)
-SYSTEM_ROW = re.compile(r"\{&kWord(\d+)Font, &kSystemWord(\d+)Font, kSystemWord(\d+)Glyphs.*?\}, // (.*)")
-SYSTEM_BLOCK = re.compile(r"// word ('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\") \(([^)]*), error [\d.]+\)\n"
-                          r"constexpr WordGlyph kSystemWord(\d+)Glyphs")
 
 
 _words = None
 
 
 def refit_one(job):
-    """(b), one word: fitted again as make_table.py does (word_table with its
+    """(d), one word: fitted again as make_table.py does (word_table with its
     face's file), and written as make_table.py writes it."""
     global _words
     root, n, faces = job
@@ -125,21 +115,19 @@ class Report:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--table", help="the table to check (default: ROOT/src/typeface_table.inc)")
-    ap.add_argument("--system", help="the system table (default: ROOT/src/typeface_table_system.inc)")
     ap.add_argument("--refit", action="store_true",
-                    help="(b): every word fitted again offline against the table (about 40 s on 8 processes; "
+                    help="(d): every word fitted again offline against the table (about 40 s on 8 processes; "
                          "needs the extracted disc)")
     ap.add_argument("--jobs", type=int, default=8, help="processes for --refit")
     ap.add_argument("--details", type=int, default=12, help="bad rows shown per check")
     a = ap.parse_args()
     # The words hold characters a Windows console's code page has not (∞).
     sys.stdout.reconfigure(errors="backslashreplace")
-    # The checkout is this file's: its modules (pieces, make_table,
-    # system_words) and README.md go with its disc and fonts.
+    # The checkout is this file's: its modules (pieces, make_table) and
+    # README.md go with its disc and fonts.
     root = HERE.parents[1]
     t0 = time.time()
     inc = Path(a.table or root / "src/typeface_table.inc").read_text(encoding="utf-8")
-    sysinc = Path(a.system or root / "src/typeface_table_system.inc").read_text(encoding="utf-8")
     fonts = Fonts(root)
     rep = Report()
 
@@ -205,48 +193,16 @@ def main() -> int:
     bad += [f"kWord{n} ({words[n]['text']!r}) in no row" for n in sorted(words) if n not in used]
     rep.line("(a) kWords rows: each its own word", len(rows), bad, a.details)
 
-    # (c) the system table
-    sys.path.insert(0, str(HERE))
-    import system_words  # noqa: E402  (its WORDS: picture and text, no fitting at import)
-    want = Counter((picture, text) for picture, texts in system_words.WORDS for text in texts)
-    sys_pictures = {int(n): (picture, c_string(t[1:-1])) for t, picture, n in SYSTEM_BLOCK.findall(sysinc)}
-    sysrows = SYSTEM_ROW.findall(sysinc)
-    bad = []
-    seen = Counter()
-    for wn, sn, sg, comment in sysrows:
-        wn, sn = int(wn), int(sn)
-        word = words.get(wn)
-        if word is None:
-            bad.append(f"system row {comment!r}: no kWord{wn}")
-            continue
-        if not sn == int(sg) == wn:
-            bad.append(f"system row {comment!r}: kWord{wn} with kSystemWord{sn}/{sg}")
-        if word["text"] != comment:
-            bad.append(f"system row {comment!r}: kWord{wn} is {word['text']!r} (the game skips the row)")
-        sp = sys_pictures.get(sn)
-        if sp and sp != (word["picture"], word["text"]):
-            bad.append(f"system row {comment!r}: kSystemWord{sn} was fitted on {sp}, kWord{wn} is "
-                       f"{(word['picture'], word['text'])}")
-        key = (word["picture"], word["text"])
-        seen[key] += 1
-        if key not in want:
-            bad.append(f"system row {comment!r}: kWord{wn} {key} is not in system_words.WORDS "
-                       f"(Arial Black would take it over on Windows)")
-    for key, count in want.items():
-        if seen[key] != count:
-            bad.append(f"system_words.WORDS {key}: {seen[key]} rows in the system table, {count} wanted")
-    rep.line("(c) system table: rows against system_words.WORDS", len(sysrows), bad, a.details)
-
-    # (d) no word twice
+    # (b) no word twice
     keys = Counter((pal, h, x, y, w, ht) for pal, h, x, y, w, ht, *_ in rows)
     bad = []
     for key, count in keys.items():
         if count > 1:
             names = [r[9] for r in rows if tuple(r[:6]) == key]
             bad.append(f"palette {key[0]} hash {key[1]} box {key[2]},{key[3]} {key[4]}x{key[5]}: {count} rows {names}")
-    rep.line("(d) kWords: no palette, hash and box twice", len(rows), bad, a.details)
+    rep.line("(b) kWords: no palette, hash and box twice", len(rows), bad, a.details)
 
-    # (e) the make_table command: the table's second line holds the fonts it
+    # (c) the make_table command: the table's second line holds the fonts it
     # was made with; the README's command must be that one, so a table made
     # again from the README is the same table
     header = inc.split("\n")[1]
@@ -268,10 +224,10 @@ def main() -> int:
     for key, path in made_by.items():
         if not (root / path.split("+")[0]).is_file():
             bad.append(f"{key}: {path} is not in the checkout")
-    rep.line("(e) make_table's fonts: the table's against README.md", len(made), bad, a.details)
+    rep.line("(c) make_table's fonts: the table's against README.md", len(made), bad, a.details)
 
     if a.refit:
-        # (b) every word fitted again offline, with the face file the table
+        # (d) every word fitted again offline, with the face file the table
         # was made with, and written as make_table.py writes it: its block
         # and its kWords row must be in the table as they are
         from multiprocessing import Pool
@@ -299,7 +255,7 @@ def main() -> int:
                            f"not in the table: {have[0] if have else body[:120]}")
             if row not in table_lines:
                 bad.append(f"kWord{n} {text!r}: its kWords row is not the table's; fitted again: {row.strip()[:160]}")
-        rep.line(f"(b) words fitted again offline ({time.time() - t1:.0f} s, {cpu:.0f} s of CPU, {a.jobs} processes)",
+        rep.line(f"(d) words fitted again offline ({time.time() - t1:.0f} s, {cpu:.0f} s of CPU, {a.jobs} processes)",
                  len(done), bad, a.details)
 
     print(f"{time.time() - t0:.1f} s")

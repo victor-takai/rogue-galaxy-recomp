@@ -1,5 +1,5 @@
 """Rogue Letters Warning, Attack, Game Over, Suggestions, Status, Big Digits
-and Down, and the shop's Shop, Sold Out, Money and Infinity: the letters of
+and Down, and the shop's Shop, Money and Infinity: the letters of
 the battle's picture words that are alone in their design on the console
 (battle_menu_fix_b_EN.img, ga_last.img), "WARNING!!" when a battle starts,
 "ATTACK!" over the field, the defeat's "GAME OVER", the balloon
@@ -7,9 +7,9 @@ the battle's picture words that are alone in their design on the console
 battle's large digits (the suggestions' counter, the damage) and the red
 "Down..." over a fallen member's portrait (the battle's slanted words are
 one family: family_font.py); and of the shop's pictures (shop_menu_rc_en.pac
-and the main menu's), the balloon "SHOP" over the shopkeeper, "Sold-out",
-the money's digits and the infinity sign (its titles "Shop", "(Buy)" and
-"(Sell)" are the menus' titles' letters: family_font.py). No typeface has
+and the main menu's), the balloon "SHOP" over the shopkeeper, the money's
+digits and the infinity sign (its other words are of the menus' families:
+family_font.py). No typeface has
 the console's letters: against the faces we ship and commercial ones as
 rulers (Arial Bold and Black, Franklin Gothic, Segoe UI Black), letter by
 letter, the best changes from letter to letter (the user, 2026-12-09: "o
@@ -35,14 +35,12 @@ GUST Font License asks:
   toward the console's pixels (2026-12-09: "o C parece melhor").
 - Down...: Rogue Letters Main Menu with the word's letters traced from
   Gemini's drawing (closer than the font's letters: 0.18 against 0.27);
-- the shop's words, each traced from Gemini's drawing of the console's
-  word: SHOP and the money's digits on TeX Gyre Heros Condensed Bold,
-  Sold-out on Rogue Letters Main Menu (the user, 2026-12-11, of the balloon
-  and the digits: "ta bom"), but Sold-out's S (REDRAWN);
+- SHOP and the money's digits: TeX Gyre Heros Condensed Bold, each traced
+  from Gemini's drawing of the console's (the user, 2026-12-11: "ta bom");
 - the infinity sign: drawn here (DRAWN), two rings crossing, as the
   console's.
 
-    python -I tools/typeface/strokes/battle_font.py warning|attack|gameover|suggestions|status|bigdigits|down|shop|infinity|money|soldout [--out FILE] [--letters FILE]
+    python -I tools/typeface/strokes/battle_font.py warning|attack|gameover|suggestions|status|bigdigits|down|shop|infinity|money [--out FILE] [--letters FILE]
 
 Needs fontTools and skia-pathops (the infinity sign).
 """
@@ -85,8 +83,6 @@ FACES = {
     "shop": (HEROSCN, "Shop", "SHOP", "balloon \"SHOP\" over the shopkeeper", "TeX Gyre Heros Condensed Bold's"),
     "infinity": (HEROSCN, "Infinity", None, "shop's infinity sign", "TeX Gyre Heros Condensed Bold's"),
     "money": (HEROSCN, "Money", "0123456789", "menus' money digits", "TeX Gyre Heros Condensed Bold's"),
-    "soldout": (MENU, "SoldOut", "Sold-out", "main menu's \"Sold-out\"",
-                "Rogue Letters Main Menu's (TeX Gyre Heros Condensed Bold's)"),
 }
 # The letters with flat feet and tops. adapt_word.py leaves them a few units
 # off level, each foot its own way (WARNING!!'s W: -12 and -4, a fifth of a
@@ -125,14 +121,6 @@ def level(adapted, flat):
 #   to the dot.
 # - WARNING!!'s A: the console's hole is two pixels wide at its top (row 9)
 #   and four at its foot (row 13); the typeface's was one and two.
-# - Sold-out's S: a traced letter, drawn again. The console's ends are cut
-#   at a slant (its lower end one pixel at row 9, two at row 10); Gemini's
-#   drawing cut them level, and Rogue Letters Main Menu's S, tried after it,
-#   too (the user, 2026-12-12: "parece errado ainda ... parece lembrar o S
-#   do Shop"; of the options sheet: "acho que o D faz sentido"). This one is
-#   the S traced for the shop's "(Sell)", 24 units heavier, bent as a whole
-#   (a smooth lattice) onto the console's pixels. For now: only this word has
-#   it, until the main menu's words share one font.
 REDRAWN = {
     "warning": {
         "!": {"coords": [[196, 0], [78, 0], [78, 145], [196, 145], [196, 194], [78, 194], [78, 733], [196, 733]],
@@ -141,25 +129,6 @@ REDRAWN = {
     "attack": {
         "!": {"coords": [[200, 6], [57, 6], [57, 103], [200, 103], [219, 190], [57, 190], [57, 721], [219, 721]],
               "on": [1] * 8, "ends": [3, 7]},
-    },
-    "soldout": {
-        "S": {"coords": [[181, -8], [231, -7], [274, 2], [304, 34], [333, 67], [347, 118], [360, 169], [357, 232],
-                         [352, 306], [325, 358], [311, 380], [304, 389], [292, 402], [278, 414], [267, 422],
-                         [238, 441], [212, 458], [197, 470], [185, 478], [179, 485], [174, 491], [169, 497],
-                         [165, 507], [163, 515], [161, 536], [164, 565], [169, 579], [177, 585], [187, 592],
-                         [202, 591], [233, 589], [254, 545], [273, 514], [282, 514], [290, 513], [297, 520],
-                         [304, 527], [310, 533], [320, 546], [330, 558], [336, 568], [346, 581], [346, 593],
-                         [346, 605], [337, 622], [329, 639], [323, 649], [315, 664], [306, 675], [280, 707],
-                         [247, 721], [214, 735], [180, 732], [145, 729], [118, 706], [50, 650], [48, 525], [48, 481],
-                         [55, 448], [63, 410], [80, 379], [91, 358], [101, 346], [113, 332], [130, 318], [146, 305],
-                         [172, 288], [200, 269], [215, 257], [227, 247], [233, 238], [238, 230], [241, 217],
-                         [244, 207], [244, 190], [243, 173], [241, 166], [235, 147], [224, 139], [212, 131],
-                         [192, 132], [171, 133], [159, 145], [144, 158], [127, 196], [103, 236], [38, 165],
-                         [31, 148], [39, 123], [46, 104], [55, 88], [77, 48], [106, 26], [133, 4]],
-              "on": [1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1,
-                     1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
-                     1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0],
-              "ends": [93]},
     },
 }
 # - WARNING!!'s R (the user, 2026-12-09: "o buraco/barriga do R do warning

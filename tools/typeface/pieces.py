@@ -200,33 +200,32 @@ class PieceSet:
 # shopkeeper): as "plate", its dark edge lighter (balloon_kind), the balloon
 # put back by the distance from its oval's middle (Word.balloon).
 WORDS = [
-    # The main menu's, the save menu's and the slots' words are one family on
-    # the console, a condensed Helvetica Bold: all drawn with TeX Gyre Heros
-    # Condensed Bold, a step thinner than they fit (the user, 2026-12-01:
-    # Andika's Revelation and Battle Recorder stood out among them, and the
-    # fit's weight read fatter than the console's). But Sold-out (the shop's
-    # list): its letters traced from Gemini's drawing of the console's (the
-    # agent Gemini 4 Neon XHigh, 2026-12-11), its S drawn again on the
-    # console's pixels (2026-12-12; battle_font.py's REDRAWN), fitted
-    # freely: the error 0.11 (Rogue Letters Main Menu's letters all, 0.26),
-    # and not taken over by the system's Arial Black, as the main menu's
-    # other words are (system_words.py).
+    # The main menu's, the transporter's, the slots' and the Factory's words,
+    # and the other type=mainmenu ones, are one typeface on the console, a
+    # heavy grotesque squeezed across: one font here, Rogue Letters Main Menu
+    # (family_font.py), each letter on the console's own place (pens=; the
+    # user, 2026-12-13, from a sheet of the 41 words). Their sizes are the
+    # console's own two: capitals 13 rows tall where a word of the same list
+    # has a descender, 14 where none has, and the small pictures' apart; a
+    # word's width is its own. Not grown (grow=0: the fit's weight read
+    # fatter than the console's, the user, 2026-12-01), but the slots and
+    # "Hunter's License", which the console has a step heavier.
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
-        ("Items", 0, 45, 40, 18, "type=heroscnmenu grow=0"), ("Allies", 0, 65, 41, 18, "type=heroscnmenu grow=0"), ("Strategy", 0, 84, 60, 20, "type=heroscnmenu grow=0"),
-        ("Revelation", 0, 105, 73, 18, "type=heroscnmenu grow=0"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscnmenu grow=0"), ("Frog Log", 86, 64, 62, 20, "type=heroscnmenu grow=0"),
-        ("Factory", 86, 84, 53, 20, "type=heroscnmenu grow=0"), ("System", 86, 104, 51, 20, "type=heroscnmenu grow=0"), ("Settings", 172, 84, 59, 20, "type=heroscnmenu grow=0"),
-        ("Help", 172, 104, 33, 20, "type=heroscnmenu grow=0"), ("Sold-out", 204, 64, 48, 16, "type=soldout"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
+        ("Items", 0, 45, 40, 18, "type=mainmenu grow=0 set=16.05,18.51,0 pens=mainmenu"), ("Allies", 0, 65, 41, 18, "type=mainmenu grow=0 set=16.74,18.51,0 pens=mainmenu"), ("Strategy", 0, 84, 60, 20, "type=mainmenu grow=0 set=16.38,16.72,0 pens=mainmenu"),
+        ("Revelation", 0, 105, 73, 18, "type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"), ("Battle Recorder", 86, 45, 86, 18, "type=mainmenu grow=0 set=13.07,18.51,0 pens=mainmenu"), ("Frog Log", 86, 64, 62, 20, "type=mainmenu grow=0 set=16.62,16.72,0 pens=mainmenu"),
+        ("Factory", 86, 84, 53, 20, "type=mainmenu grow=0 set=15.78,16.72,0 pens=mainmenu"), ("System", 86, 104, 51, 20, "type=mainmenu grow=0 set=16.41,16.72,0 pens=mainmenu"), ("Settings", 172, 84, 59, 20, "type=mainmenu grow=0 set=16.41,16.72,0 pens=mainmenu"),
+        ("Help", 172, 104, 33, 20, "type=mainmenu grow=0 set=16.56,16.72,0 pens=mainmenu"), ("Sold-out", 204, 64, 48, 16, "type=mainmenu grow=0 set=12.96,15.33,0 pens=mainmenu"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
         ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue place=15.9572,17.1080,12.1274,0,0.5"), ("AP", 238, 28, 18, 13, "type=heros"),
         ("Lv", 238, 42, 15, 13, "type=rogue place=11.7189,12.5031,10.0,0,0.25")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
-        ("Save", 0, 14, 86, 20, "type=heroscnmenu grow=0"), ("Teleport", 0, 34, 86, 20, "type=heroscnmenu grow=0"), ("Exchange Points", 86, 14, 86, 20, "type=heroscnmenu grow=0"),
-        ("Load", 172, 14, 84, 20, "type=heroscnmenu grow=0"), ("Item Storage", 86, 34, 86, 20, "type=heroscnmenu grow=0"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
+        ("Save", 0, 14, 86, 20, "type=mainmenu grow=0 set=16.16,18.51,0 pens=mainmenu"), ("Teleport", 0, 34, 86, 20, "type=mainmenu grow=0 set=15.88,16.72,0 pens=mainmenu"), ("Exchange Points", 86, 14, 86, 20, "type=mainmenu grow=0 set=11.84,16.72,0 pens=mainmenu"),
+        ("Load", 172, 14, 84, 20, "type=mainmenu grow=0 set=16.37,18.51,0 pens=mainmenu"), ("Item Storage", 86, 34, 86, 20, "type=mainmenu grow=0 set=15.36,16.72,0 pens=mainmenu"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
         ("Settings", 72, 0, 56, 18, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("On", 87, 38, 25, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue shade=0.7"),
         ("Normal", 4, 74, 52, 18, "shadow edge type=rogue shade=0.7"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
         ("Mono", 68, 92, 43, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
-        ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.5"), ("Slot 2", 56, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.75")]),
+        ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu"), ("Slot 2", 56, 40, 56, 16, "type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
         ("Player", 2, 0, 44, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels"), ("Party", 5, 17, 39, 15, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels"),
         # The framed button with Player printed on its fill (Allies, Strategy):
@@ -257,14 +256,14 @@ WORDS = [
         ("Hunter", 164, 0, 49, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Name", 164, 16, 41, 15, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Points", 164, 32, 46, 15, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Monster", 164, 48, 57, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Target", 164, 64, 48, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("List", 164, 80, 29, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Total", 164, 96, 39, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Rank", 164, 112, 37, 15, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Hunted", 164, 128, 51, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
-        ("Quarries", 13, 129, 64, 19, "type=herosrecorder thin=2"), ("Hunting Record", 2, 149, 86, 19, "type=herosrecorder thin=4"), ("Ranking", 15, 169, 60, 19, "type=herosrecorder thin=2"),
+        ("Quarries", 13, 129, 64, 19, "type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"), ("Hunting Record", 2, 149, 86, 19, "type=mainmenu grow=0 set=13.24,15.69,0 pens=mainmenu"), ("Ranking", 15, 169, 60, 19, "type=mainmenu grow=0 set=14.95,15.69,0 pens=mainmenu"),
         ("Hunter Points", 162, 184, 94, 19, "type=roguemenu set=14.2,19.5,0")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
         ("Power", 0, 0, 47, 16, "type=rogue"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "type=heros"), ("P", 52, 16, 12, 16, "type=heros")]),
     # A weapon's Skills when they are all learned (MAX, its letters apart on
     # a blue band) and when mastered.
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
-        ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscnmenu grow=0")]),
+        ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=mainmenu grow=0 set=11.43,13.8,0 pens=mainmenu")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
         ("Rare Items", 160, 70, 75, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Power of the Heart", 1, 104, 132, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
@@ -275,7 +274,7 @@ WORDS = [
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
         ("Acquired Items", 0, 64, 112, 23, "shadow type=heroscolumn"),
-        ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=heroscnmenu grow=0"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
+        ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
         ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
@@ -297,7 +296,7 @@ WORDS = [
         ("Suggestions", 52, 177, 60, 17, "panel type=suggestions grow=0 pens=suggestions set=17.334,17.334,0")]),
     # The pause screen's "START button": two words of the battle's picture.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
-        ("button", 144, 142, 42, 16, "type=roguemenu grow=1"), ("START", 144, 158, 38, 17, "type=heros"),
+        ("button", 144, 142, 42, 16, "type=mainmenu grow=0 set=14.23,14.99,0 pens=mainmenu"), ("START", 144, 158, 38, 17, "type=mainmenu grow=0 set=13.38,15.9,0 pens=mainmenu"),
         # A scene's pause screen: ":Skip", set as ":Continue" is.
         (":Skip", 196, 20, 37, 18, "type=roguemenu set=12.0,17.7,0"),
         # The battle's "SKIP: L3 button", beside the analog stick's drawing.
@@ -314,12 +313,12 @@ WORDS = [
     # Manual's box takes those two columns and Run's starts after them. Its
     # apostrophe straight, as the console's (the fit took the curly one).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("Blueprints", 0, 0, 80, 20, "type=heroscnmenu grow=0"), ("Place", 84, 0, 42, 20, "type=heroscnmenu grow=0"), ("Move", 170, 0, 42, 20, "type=heroscnmenu grow=0"),
-        ("Remove", 254, 0, 58, 20, "type=heroscnmenu grow=0"), ("Set Material", 0, 20, 85, 19, "type=heroscnmenu grow=0"),
-        ("User's Manual", 86, 20, 86, 19, "'=quotesingle type=heroscnmenu grow=0"),
-        ("Run", 172, 20, 30, 19, "type=heroscnmenu grow=0"), ("Go Back", 254, 20, 61, 19, "type=heroscnmenu grow=0"), ("Metal", 0, 213, 43, 21, "type=heros thin=1"),
-        ("Mecha", 51, 213, 46, 21, "type=heros thin=1"), ("Circuit", 103, 213, 47, 21, "type=heros thin=1"), ("Gem", 155, 213, 36, 21, "type=heros thin=1"),
-        ("Alchemy", 206, 213, 54, 21, "type=heros thin=1")]),
+        ("Blueprints", 0, 0, 80, 20, "type=mainmenu grow=0 set=16.25,16.72,0 pens=mainmenu"), ("Place", 84, 0, 42, 20, "type=mainmenu grow=0 set=15.28,18.51,0 pens=mainmenu"), ("Move", 170, 0, 42, 20, "type=mainmenu grow=0 set=16.59,18.51,0 pens=mainmenu"),
+        ("Remove", 254, 0, 58, 20, "type=mainmenu grow=0 set=16.05,18.51,0 pens=mainmenu"), ("Set Material", 0, 20, 85, 19, "type=mainmenu grow=0 set=16.6,18.51,0 pens=mainmenu"),
+        ("User's Manual", 86, 20, 86, 19, "type=mainmenu grow=0 set=13.94,18.51,0 pens=mainmenu"),
+        ("Run", 172, 20, 30, 19, "type=mainmenu grow=0 set=15.49,18.51,0 pens=mainmenu"), ("Go Back", 254, 20, 61, 19, "type=mainmenu grow=0 set=16.28,18.51,0 pens=mainmenu"), ("Metal", 0, 213, 43, 21, "type=mainmenu grow=0 set=18,17.4,0 pens=mainmenu"),
+        ("Mecha", 51, 213, 46, 21, "type=mainmenu grow=0 set=16.15,17.4,0 pens=mainmenu"), ("Circuit", 103, 213, 47, 21, "type=mainmenu grow=0 set=15.51,17.4,0 pens=mainmenu"), ("Gem", 155, 213, 36, 21, "type=mainmenu grow=0 set=17.06,17.4,0 pens=mainmenu"),
+        ("Alchemy", 206, 213, 54, 21, "type=mainmenu grow=0 set=14.3,17.4,0 pens=mainmenu")]),
     # The Factory's title, printed on its frame's metal, in letters of their
     # own design (Rogue Letters Factory, strokes/), as heavy as they were
     # fitted (the word's fit took a step thinner, lighter than the console's).
@@ -407,7 +406,7 @@ WORDS = [
     # both: "sim"): the edge error, place_letters.py's, 0.25 and 0.22 (the
     # letters free, 0.22 and 0.21; their own fonts' 0.21 and 0.25).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
-        ("Buy", 0, 0, 30, 21, "type=heroscnmenu grow=0"), ("Sell", 0, 23, 30, 20, "type=heroscnmenu grow=0")]),
+        ("Buy", 0, 0, 30, 21, "type=mainmenu grow=0 set=17.05,19.6,0 pens=mainmenu"), ("Sell", 0, 23, 30, 20, "type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
         ("(Buy)", 159, 156, 48, 24, "shadow edge type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"), ("(Sell)", 208, 156, 47, 24, "shadow edge l=l.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"),
         ("Sell", 70, 180, 28, 16, "type=heroscn"), ("Item List", 98, 180, 62, 16, "type=labels grow=1 set=12.7,11.5,0 pens=labels"),
@@ -465,7 +464,7 @@ WORDS = [
         ("(In Development)", 32, 216, 106, 20, "shadow edge I=I.Bar type=roguemenu grow=1 set=11.7,15.4,0 pens=menu"),
         ("(Coming Soon)", 44, 236, 94, 20, "shadow edge type=roguemenu grow=1 set=11.7,15.4,0 pens=menu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
-        ("Hunter's License", 168, 37, 88, 19, "type=heroscnmenu grow=0")]),
+        ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu")]),
 ]
 
 
@@ -1134,6 +1133,13 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
                             "frame" in flags, "balloon" in flags))
     return out
+
+
+def sized_key(word: Word) -> str:
+    """A word's key in its family's "words" (strokes/letters_NAME.json) where
+    the console has its text in two sizes (MASTERED): the text and its em
+    across."""
+    return f"{word.text} {word.held[0]:g}"
 
 
 def letter_runs(word: Word, core: int = 64):
