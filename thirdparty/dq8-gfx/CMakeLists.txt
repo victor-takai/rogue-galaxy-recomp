@@ -64,14 +64,37 @@ target_link_libraries(dq8_gfx_native PUBLIC SDL3::SDL3-static)
 foreach(shader IN ITEMS
         "native_view.vert;vert;kNativeViewVertSpirv"
         "native_view.frag;frag;kNativeViewFragSpirv"
-        "native_mesh.vert;vert;kNativeMeshVertSpirv"
-        "native_mesh.frag;frag;kNativeMeshFragSpirv")
+        "native_mesh.vert;vert;kNativeMeshVertSpirv")
     list(GET shader 0 file)
     list(GET shader 1 stage)
     list(GET shader 2 symbol)
     dq8_add_shader(dq8_gfx_native
         SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/gfx/native/shaders/${file}"
         STAGE ${stage} SYMBOL ${symbol})
+endforeach()
+# The mesh's pixel shader, by what a draw needs: "Dual" gives the blend its
+# source-alpha factor as a second output, so the target keeps the exact
+# alpha; "Solid" has no discard, for a draw that loses no pixel; "Reads0" and
+# "Reads3" are for one that reads nothing, or a target.
+foreach(dual IN ITEMS "" "Dual")
+    foreach(solid IN ITEMS "" "Solid")
+        foreach(reads IN ITEMS "" "Reads0" "Reads3")
+            set(options)
+            if(dual)
+                list(APPEND options DUAL_SOURCE)
+            endif()
+            if(solid)
+                list(APPEND options SOLID)
+            endif()
+            if(reads)
+                string(REPLACE "Reads" "" number "${reads}")
+                list(APPEND options READS ${number})
+            endif()
+            dq8_add_shader(dq8_gfx_native
+                SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/gfx/native/shaders/native_mesh.frag"
+                STAGE frag SYMBOL kNativeMesh${dual}${solid}${reads}FragSpirv ${options})
+        endforeach()
+    endforeach()
 endforeach()
 
 add_library(dq8_gfx_sdlgpu STATIC

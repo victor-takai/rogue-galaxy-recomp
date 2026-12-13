@@ -118,6 +118,9 @@ inline constexpr uint32_t kFragFlagLinear = 1u << 5u;
 // the GS would, at the native pixel's sample point. The target's scale sits
 // at kFragTargetScaleShift.
 inline constexpr uint32_t kFragFlagNativeGrid = 1u << 6u;
+// The texture function's colors cut to whole steps, as the GS's are (a target
+// drawn over itself, the game's glow; Rogue Galaxy: added).
+inline constexpr uint32_t kFragFlagWholeSteps = 1u << 7u;
 inline constexpr uint32_t kFragTargetScaleShift = 24u;
 
 struct GsPipelineKey {

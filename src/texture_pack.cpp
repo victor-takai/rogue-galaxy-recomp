@@ -729,6 +729,7 @@ struct FirstSource
     bool yields = false;
 };
 std::vector<FirstSource> g_firstSources;
+std::atomic<uint64_t> g_refreshes{1u}; // refresh()'s count
 
 // Whether the backend should hash the regions drawn with a palette at all.
 bool wanted(uint64_t clut)
@@ -836,8 +837,30 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
 
 } // namespace
 
+bool installed()
+{
+    return g_backend != nullptr;
+}
+
+bool wantsPalette(uint64_t clut)
+{
+    return wanted(clut);
+}
+
+int lookupRegion(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
+                 std::vector<uint8_t> &rgba)
+{
+    return lookup(request, width, height, rgba);
+}
+
+uint64_t generation()
+{
+    return g_refreshes.load(std::memory_order_relaxed);
+}
+
 void refresh()
 {
+    g_refreshes.fetch_add(1u, std::memory_order_relaxed);
     if (g_backend)
     {
         g_backend->invalidateRegionReplacements();

@@ -7,6 +7,17 @@
 #include "gfx/native/native_pipeline.h"
 
 #include "native_mesh.frag.spv.h"
+#include "native_mesh.frag.reads0.spv.h"
+#include "native_mesh.frag.reads3.spv.h"
+#include "native_mesh.frag.solid.spv.h"
+#include "native_mesh.frag.solid.reads0.spv.h"
+#include "native_mesh.frag.solid.reads3.spv.h"
+#include "native_mesh.frag.dual.spv.h"
+#include "native_mesh.frag.dual.reads0.spv.h"
+#include "native_mesh.frag.dual.reads3.spv.h"
+#include "native_mesh.frag.dual.solid.spv.h"
+#include "native_mesh.frag.dual.solid.reads0.spv.h"
+#include "native_mesh.frag.dual.solid.reads3.spv.h"
 #include "native_mesh.vert.spv.h"
 
 #include <algorithm>
@@ -48,6 +59,7 @@ struct MaterialUniforms
     float texa[4];
     uint32_t region[4]; // min u, max u, min v, max v (the GS's CLAMP)
     uint32_t wrap[4];   // u, v: 0 repeat, 1 clamp, 2 region clamp, 3 region repeat
+    float alpha[4];     // x: what the source target's alpha is a fraction of, y: what the one written is, z: FBA
 };
 
 // a x b x c in double, rounded once: the clip matrix of a model under a
@@ -93,26 +105,121 @@ void clipAndDepth(const float a[16], const float b[16], const float c[16], float
 // The pipeline's state as one key: depth compare (3 bits), depth write (1),
 // depth used at all (1), color write mask (4), a depth target attached to
 // the pass (1), blending (1), its source and destination factors (3 each)
-// and op (2).
-uint32_t pipelineKey(const Material &m, bool attached)
+// and op (2), the source alpha from the shader's second output (1), the
+// shader with no discard (1), what it reads (2: a texture, nothing, a target).
+uint32_t pipelineKey(const Material &m, bool attached, bool dualSource = false, bool solid = false,
+                     uint32_t reads = 0u)
 {
     const bool depth = m.depthTest != Compare::Always || m.depthWrite;
     uint32_t key = static_cast<uint32_t>(m.depthTest) | (m.depthWrite ? 1u << 3 : 0u) | (depth ? 1u << 4 : 0u) |
-                   (static_cast<uint32_t>(m.colorWrite & 0xFu) << 5) | (attached ? 1u << 9 : 0u);
+                   (static_cast<uint32_t>(m.colorWrite & 0xFu) << 5) | (attached ? 1u << 9 : 0u) |
+                   (solid ? 1u << 20 : 0u) | (reads << 21);
     if (m.blending)
         key |= (1u << 10) | (static_cast<uint32_t>(m.srcFactor) << 11) | (static_cast<uint32_t>(m.dstFactor) << 14) |
-               (static_cast<uint32_t>(m.blendOp) << 17);
+               (static_cast<uint32_t>(m.blendOp) << 17) | (dualSource ? 1u << 19 : 0u);
     return key;
 }
 
-SDL_GPUBlendFactor blendFactor(BlendFactor f)
+// A vertex's alpha as the shader takes it.
+uint8_t vertexAlpha(float a)
+{
+    return static_cast<uint8_t>(std::clamp(a + 1.0f / 256.0f, 0.0f, 255.0f));
+}
+
+// A window-space draw's triangles in runs, in order, for the steps of Over:
+// those whose alpha can pass 0x80 (by their vertices', `passes`; or `all`)
+// apart from those it cannot, and the former cut where one lies over another
+// of its run (a letter over the one before), since a run is drawn whole, one
+// step after the other.
+struct OverRun
+{
+    uint32_t first = 0, count = 0; // indices
+    bool over = false;
+};
+
+template <typename Passes>
+const std::vector<OverRun> &overRuns(const MeshDraw &d, bool all, const Passes &passes)
+{
+    struct Box
+    {
+        float x0, y0, x1, y1;
+        bool operator==(const Box &) const = default;
+    };
+    static thread_local std::vector<OverRun> runs;
+    static thread_local std::vector<Box> boxes; // the open run's, a sprite's two triangles as one
+    runs.clear();
+    boxes.clear();
+    uint32_t sameBox = 0u;
+    for (uint32_t k = 0; k + 3u <= d.indices.size(); k += 3u)
+    {
+        const Vertex &a = d.vertices[d.indices[k]], &b = d.vertices[d.indices[k + 1u]],
+                     &c = d.vertices[d.indices[k + 2u]];
+        const bool over = all || passes(vertexAlpha(std::max({a.color[3], b.color[3], c.color[3]})));
+        const Box box{std::min({a.position[0], b.position[0], c.position[0]}),
+                      std::min({a.position[1], b.position[1], c.position[1]}),
+                      std::max({a.position[0], b.position[0], c.position[0]}),
+                      std::max({a.position[1], b.position[1], c.position[1]})};
+        bool open = !runs.empty() && runs.back().over == over;
+        if (over && open)
+        {
+            if (sameBox == 1u && boxes.back() == box)
+                sameBox = 2u; // the sprite's other half
+            else
+            {
+                sameBox = 1u;
+                for (const Box &o : boxes)
+                    if (box.x0 < o.x1 && o.x0 < box.x1 && box.y0 < o.y1 && o.y0 < box.y1)
+                        open = false;
+                if (!open)
+                    boxes.clear();
+                boxes.push_back(box);
+            }
+        }
+        else if (over)
+        {
+            boxes.assign(1u, box);
+            sameBox = 1u;
+        }
+        if (open)
+            runs.back().count += 3u;
+        else
+            runs.push_back({k, 3u, over});
+    }
+    return runs;
+}
+
+// Whether a window-space draw with texel UVs takes about one texel a pixel,
+// upright, in each of its triangles.
+bool texelForPixel(const MeshDraw &d)
+{
+    const auto near = [](float value, float wanted) { return std::abs(value - wanted) < 0.05f; };
+    for (size_t k = 0; k + 3u <= d.indices.size(); k += 3u)
+    {
+        const Vertex &a = d.vertices[d.indices[k]], &b = d.vertices[d.indices[k + 1u]],
+                     &c = d.vertices[d.indices[k + 2u]];
+        const float x1 = b.position[0] - a.position[0], y1 = b.position[1] - a.position[1];
+        const float x2 = c.position[0] - a.position[0], y2 = c.position[1] - a.position[1];
+        const float det = x1 * y2 - x2 * y1;
+        if (det == 0.0f)
+            continue; // covers nothing
+        const float u1 = b.uv[0] - a.uv[0], v1 = b.uv[1] - a.uv[1], u2 = c.uv[0] - a.uv[0], v2 = c.uv[1] - a.uv[1];
+        if (!near((u1 * y2 - u2 * y1) / det, 1.0f) || !near((u2 * x1 - u1 * x2) / det, 0.0f) ||
+            !near((v1 * y2 - v2 * y1) / det, 0.0f) || !near((v2 * x1 - v1 * x2) / det, 1.0f))
+            return false;
+    }
+    return true;
+}
+
+SDL_GPUBlendFactor blendFactor(BlendFactor f, bool dualSource)
 {
     switch (f)
     {
     case BlendFactor::Zero: return SDL_GPU_BLENDFACTOR_ZERO;
     case BlendFactor::One: return SDL_GPU_BLENDFACTOR_ONE;
-    case BlendFactor::SrcAlpha: return SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-    case BlendFactor::InvSrcAlpha: return SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    case BlendFactor::SrcAlpha:
+        return dualSource ? SDL_GPU_BLENDFACTOR_SRC1_ALPHA : SDL_GPU_BLENDFACTOR_SRC_ALPHA;
+    case BlendFactor::InvSrcAlpha:
+        return dualSource ? SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC1_ALPHA : SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
     case BlendFactor::DstAlpha: return SDL_GPU_BLENDFACTOR_DST_ALPHA;
     case BlendFactor::InvDstAlpha: return SDL_GPU_BLENDFACTOR_ONE_MINUS_DST_ALPHA;
     case BlendFactor::Fixed: return SDL_GPU_BLENDFACTOR_CONSTANT_COLOR;
@@ -135,6 +242,92 @@ SDL_GPUCompareOp compareOp(Compare c)
     case Compare::NotEqual: return SDL_GPU_COMPAREOP_NOT_EQUAL;
     }
     return SDL_GPU_COMPAREOP_ALWAYS;
+}
+
+// The largest source alpha a draw can have, by its vertices' largest and its
+// texture's, as the shader combines them; by their smallest, the smallest.
+uint32_t boundAlpha(const Material &m, bool textured, uint32_t vertex, uint32_t texel)
+{
+    if (!textured || !m.textureAlpha)
+        return vertex;
+    switch (m.function)
+    {
+    case TextureFunction::Modulate: return std::min(vertex * texel / 128u, 255u);
+    case TextureFunction::Highlight: return std::min(vertex + texel, 255u);
+    default: return texel;
+    }
+}
+
+// Whether no alpha from `least` to `most` fails the test.
+bool alwaysPasses(Compare test, uint32_t ref, uint32_t least, uint32_t most)
+{
+    switch (test)
+    {
+    case Compare::Always: return true;
+    case Compare::Never: return false;
+    case Compare::Less: return most < ref;
+    case Compare::LessEqual: return most <= ref;
+    case Compare::Equal: return least == ref && most == ref;
+    case Compare::GreaterEqual: return least >= ref;
+    case Compare::Greater: return least > ref;
+    case Compare::NotEqual: return least > ref || most < ref;
+    }
+    return false;
+}
+
+// A window-space rectangle over all of a target's first `width` by `height`
+// pixels (the last can be cut, toLastPixel in src/native_producer.cpp).
+bool covers(const MeshDraw &d, float width, float height)
+{
+    if (d.hasModel || d.vertices.size() != 4u || d.indices.size() != 6u || d.material.alphaTest != Compare::Always ||
+        d.material.depthTest != Compare::Always || d.material.destinationAlphaTest >= 0 || d.scissor.x0 > 0 ||
+        d.scissor.y0 > 0 || float(d.scissor.x1) < width || float(d.scissor.y1) < height)
+        return false;
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    for (const Vertex &v : d.vertices)
+    {
+        x0 = std::min(x0, v.position[0]);
+        y0 = std::min(y0, v.position[1]);
+        x1 = std::max(x1, v.position[0]);
+        y1 = std::max(y1, v.position[1]);
+    }
+    return x0 <= 0.0f && y0 <= 0.0f && x1 >= width - 1.0f && y1 >= height - 1.0f;
+}
+
+// The shader's `wrap.z`: how a blend whose factor C (As, or FIX) passes 1.0
+// is made. The GS's factors go to 255 / 128; a GPU's stop at 1, and what is
+// blended into an 8-bit target is clamped before the blend too.
+enum class Over : uint32_t
+{
+    None,
+    // Cs * C in the shader, with Cd whole or gone: exact.
+    Weighted,
+    // (Cs - Cd) * C + Cd, the usual blend, is Cs * C - Cd * (C - 1) for a C
+    // over 1: subtracted in two steps that each stay within 0 and 1, so the
+    // GS's clamp comes out of the two. With S = Cs * C:
+    Within, // the pixels where C is at most 1, as any draw's
+    First,  // the others: Cd = max(0, Cd * (C - 1) - max(0, S - 1))
+    Second, // and then Cd = min(1, S) - Cd
+    // Added or taken away by an As of at most 1: weighed in the shader too,
+    // so one output does. The blend's factor in a second one halves what the
+    // GPU draws.
+    Added,
+};
+
+// DQ8_GFX_GPU_TIMES=1 (the GS backend's, docs/DEVELOPMENT.md): what follows
+// in `commands` is timed on the GPU under `what`.
+bool gpuTimes()
+{
+    static const bool on = [] {
+        const char *v = std::getenv("DQ8_GFX_GPU_TIMES");
+        return v && *v && *v != '0';
+    }();
+    return on;
+}
+void timeLabel(SDL_GPUCommandBuffer *commands, const std::string &what)
+{
+    if (gpuTimes())
+        SDL_InsertGPUDebugLabel(commands, what.c_str());
 }
 
 bool growBuffer(SDL_GPUDevice *device, SDL_GPUBuffer *&buffer, uint32_t &capacity, uint32_t needed,
@@ -160,10 +353,10 @@ bool growBuffer(SDL_GPUDevice *device, SDL_GPUBuffer *&buffer, uint32_t &capacit
 
 bool Renderer::ensureMeshes(SDL_GPUDevice *device, std::string &error)
 {
-    if (m_meshVertex && m_meshFragment)
-        return true;
     if (m_meshFailed)
         return false;
+    if (m_meshVertex && m_meshFragments[0][0][0])
+        return true;
     m_meshFailed = true; // until made
     if (!(SDL_GetGPUShaderFormats(device) & SDL_GPU_SHADERFORMAT_SPIRV))
     {
@@ -177,17 +370,42 @@ bool Renderer::ensureMeshes(SDL_GPUDevice *device, std::string &error)
     vertexInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
     vertexInfo.stage = SDL_GPU_SHADERSTAGE_VERTEX;
     vertexInfo.num_uniform_buffers = 1u;
-    SDL_GPUShaderCreateInfo fragmentInfo{};
-    fragmentInfo.code = reinterpret_cast<const uint8_t *>(kNativeMeshFragSpirv);
-    fragmentInfo.code_size = sizeof(kNativeMeshFragSpirv);
-    fragmentInfo.entrypoint = "main";
-    fragmentInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
-    fragmentInfo.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-    fragmentInfo.num_samplers = 2u;
-    fragmentInfo.num_uniform_buffers = 1u;
     m_meshVertex = SDL_CreateGPUShader(device, &vertexInfo);
-    m_meshFragment = m_meshVertex ? SDL_CreateGPUShader(device, &fragmentInfo) : nullptr;
-    if (!m_meshVertex || !m_meshFragment)
+    static const struct
+    {
+        const void *code;
+        size_t size;
+    } kFragments[2][2][3] = {
+        {{{kNativeMeshFragSpirv, sizeof(kNativeMeshFragSpirv)},
+          {kNativeMeshReads0FragSpirv, sizeof(kNativeMeshReads0FragSpirv)},
+          {kNativeMeshReads3FragSpirv, sizeof(kNativeMeshReads3FragSpirv)}},
+         {{kNativeMeshSolidFragSpirv, sizeof(kNativeMeshSolidFragSpirv)},
+          {kNativeMeshSolidReads0FragSpirv, sizeof(kNativeMeshSolidReads0FragSpirv)},
+          {kNativeMeshSolidReads3FragSpirv, sizeof(kNativeMeshSolidReads3FragSpirv)}}},
+        {{{kNativeMeshDualFragSpirv, sizeof(kNativeMeshDualFragSpirv)},
+          {kNativeMeshDualReads0FragSpirv, sizeof(kNativeMeshDualReads0FragSpirv)},
+          {kNativeMeshDualReads3FragSpirv, sizeof(kNativeMeshDualReads3FragSpirv)}},
+         {{kNativeMeshDualSolidFragSpirv, sizeof(kNativeMeshDualSolidFragSpirv)},
+          {kNativeMeshDualSolidReads0FragSpirv, sizeof(kNativeMeshDualSolidReads0FragSpirv)},
+          {kNativeMeshDualSolidReads3FragSpirv, sizeof(kNativeMeshDualSolidReads3FragSpirv)}}}};
+    const auto makeFragments = [&](bool dual) {
+        for (int solid = 0; solid < 2; ++solid)
+            for (int reads = 0; reads < 3; ++reads)
+            {
+                SDL_GPUShaderCreateInfo info{};
+                info.code = static_cast<const uint8_t *>(kFragments[dual][solid][reads].code);
+                info.code_size = kFragments[dual][solid][reads].size;
+                info.entrypoint = "main";
+                info.format = SDL_GPU_SHADERFORMAT_SPIRV;
+                info.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
+                info.num_samplers = 3u;
+                info.num_uniform_buffers = 1u;
+                if (!(m_meshFragments[dual][solid][reads] = SDL_CreateGPUShader(device, &info)))
+                    return false;
+            }
+        return true;
+    };
+    if (!m_meshVertex || !makeFragments(false))
     {
         error = std::string("SDL_CreateGPUShader(native mesh): ") + SDL_GetError();
         return false;
@@ -203,6 +421,19 @@ bool Renderer::ensureMeshes(SDL_GPUDevice *device, std::string &error)
         return false;
     static const Bytes white = std::make_shared<const std::vector<uint8_t>>(std::vector<uint8_t>{255, 255, 255, 255});
     m_uploads.push_back({m_white, 1u, 1u, white});
+    // Dual-source blending, where a pipeline using it can be made (the
+    // device's dualSrcBlend), as the GS backend has it.
+    const char *noDualSource = std::getenv("DQ8_GFX_NO_DUAL_SOURCE");
+    if (!(noDualSource && *noDualSource && *noDualSource != '0'))
+    {
+        Material probe;
+        probe.blending = true;
+        probe.srcFactor = BlendFactor::SrcAlpha;
+        probe.dstFactor = BlendFactor::InvSrcAlpha;
+        m_dualSource = makeFragments(true) && meshPipeline(device, pipelineKey(probe, false, true));
+        if (!m_dualSource)
+            std::fprintf(stderr, "[native-pipeline] no dual-source blending: targets cut alpha at 0x80\n");
+    }
     m_meshFailed = false;
     return true;
 }
@@ -232,6 +463,7 @@ SDL_GPUTexture *Renderer::targetTexture(SDL_GPUDevice *device, Id id, bool depth
     if (!t.texture)
         error = std::string("SDL_CreateGPUTexture(native target): ") + SDL_GetError();
     fresh = t.texture != nullptr;
+    m_wholeAlpha.erase(id);
     return t.texture;
 }
 
@@ -267,8 +499,9 @@ SDL_GPUGraphicsPipeline *Renderer::meshPipeline(SDL_GPUDevice *device, uint32_t 
     b.enable_color_write_mask = true;
     b.color_write_mask = static_cast<SDL_GPUColorComponentFlags>((key >> 5) & 0xFu);
     b.enable_blend = (key >> 10) & 1u;
-    b.src_color_blendfactor = blendFactor(static_cast<BlendFactor>((key >> 11) & 7u));
-    b.dst_color_blendfactor = blendFactor(static_cast<BlendFactor>((key >> 14) & 7u));
+    const bool dualSource = (key >> 19) & 1u;
+    b.src_color_blendfactor = blendFactor(static_cast<BlendFactor>((key >> 11) & 7u), dualSource);
+    b.dst_color_blendfactor = blendFactor(static_cast<BlendFactor>((key >> 14) & 7u), dualSource);
     const BlendOp op = static_cast<BlendOp>((key >> 17) & 3u);
     b.color_blend_op = op == BlendOp::Subtract          ? SDL_GPU_BLENDOP_SUBTRACT
                        : op == BlendOp::ReverseSubtract ? SDL_GPU_BLENDOP_REVERSE_SUBTRACT
@@ -290,7 +523,7 @@ SDL_GPUGraphicsPipeline *Renderer::meshPipeline(SDL_GPUDevice *device, uint32_t 
 
     SDL_GPUGraphicsPipelineCreateInfo info{};
     info.vertex_shader = m_meshVertex;
-    info.fragment_shader = m_meshFragment;
+    info.fragment_shader = m_meshFragments[dualSource][(key >> 20) & 1u][(key >> 21) & 3u];
     info.vertex_input_state.vertex_buffer_descriptions = &buffer;
     info.vertex_input_state.num_vertex_buffers = 1u;
     info.vertex_input_state.vertex_attributes = attributes;
@@ -318,6 +551,8 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
 {
     m_firstIndex.clear();
     m_vertexOffset.clear();
+    m_maxAlpha.clear();
+    m_minAlpha.clear();
     uint64_t vertices = 0u, indices = 0u;
     for (const MeshDraw &d : m_frameMeshes)
     {
@@ -365,14 +600,19 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
     auto *ix = reinterpret_cast<uint32_t *>(mapped + vertexBytes);
     for (const MeshDraw &d : m_frameMeshes)
     {
+        float maxAlpha = 0.0f, minAlpha = 255.0f;
         for (const Vertex &in : d.vertices)
         {
+            maxAlpha = std::max(maxAlpha, in.color[3]);
+            minAlpha = std::min(minAlpha, in.color[3]);
             std::memcpy(v->position, in.position, sizeof(v->position));
             std::memcpy(v->uv, in.uv, sizeof(v->uv));
             std::memcpy(v->color, in.color, sizeof(v->color));
             v->fog = in.fog;
             ++v;
         }
+        m_maxAlpha.push_back(vertexAlpha(maxAlpha));
+        m_minAlpha.push_back(vertexAlpha(minAlpha));
         std::memcpy(ix, d.indices.data(), d.indices.size() * sizeof(uint32_t));
         ix += d.indices.size();
     }
@@ -399,6 +639,7 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
     const SDL_GPUBufferBinding indexBinding{m_indexBuffer, 0u};
     SDL_BindGPUIndexBuffer(pass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
     SDL_GPUGraphicsPipeline *bound = nullptr;
+    std::string timed; // the last label
     for (size_t n = first; n < last; ++n)
     {
         const MeshDraw &d = m_frameMeshes[n];
@@ -410,8 +651,7 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         const Material &m = d.material;
         // A 3D draw needs its camera; a window-space one only to map its
         // depth when it tests it. One that only writes depth (test ALWAYS:
-        // the menus' text, with no 3D drawn yet) writes a constant without
-        // one.
+        // a clear or the menus' text, with no 3D drawn yet) does without.
         if (d.hasModel ? !camera : (m.depthTest != Compare::Always && !camera))
         {
             ++m_meshCounts.noCamera;
@@ -420,8 +660,14 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         MaterialUniforms mu{};
         mu.texa[0] = m.fixedTextureAlpha;
         mu.texa[1] = m.alphaZeroOnBlack ? 1.0f : 0.0f;
-        SDL_GPUTexture *image = m_white, *palette = m_white;
+        SDL_GPUTexture *image = m_white, *palette = m_white, *destination = m_white;
         float ownW = 1.0f, ownH = 1.0f;
+        uint32_t texelAlpha = 0x80u; // the largest the texture has, or a target that does not store it whole
+        uint32_t texelLeast = 0u;    // and the smallest
+        const bool sourceWhole = m.sourceTarget != 0u && storesWholeAlpha(m.sourceTarget);
+        if (sourceWhole)
+            texelAlpha = 0xFFu;
+        mu.alpha[0] = sourceWhole ? 255.0f : 128.0f;
         if (m.sourceTarget != 0u)
         {
             // A target drawn earlier this frame (or kept from before), read
@@ -471,10 +717,13 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
                 ++m_meshCounts.noTexture;
                 continue;
             }
+            it->second.lastDrawn = m_meshCounts.frames;
             const Image &img = it->second;
             image = palette = img.texture;
             ownW = float(img.width);
             ownH = float(img.height);
+            texelAlpha = img.maxAlpha;
+            texelLeast = img.minAlpha;
             mu.mode[0] = 1u;
             if (img.format == PixelFormat::Index8)
             {
@@ -485,36 +734,114 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
                     continue;
                 }
                 palette = p->second.texture;
+                texelAlpha = p->second.maxAlpha;
+                texelLeast = p->second.minAlpha;
                 mu.mode[0] = 2u;
                 mu.mode[3] = p->second.width;
             }
             mu.mode[1] = static_cast<uint32_t>(m.function);
             mu.mode[2] = m.textureAlpha ? 1u : 0u;
         }
+        if (m.fixedTextureAlpha >= 0)
+        {
+            texelAlpha = static_cast<uint32_t>(m.fixedTextureAlpha);
+            texelLeast = m.alphaZeroOnBlack ? 0u : texelAlpha;
+        }
         if (m.destinationAlphaTest >= 0)
         {
-            // The target's alpha, from the copy, at the pixel (the palette
-            // slot, which an Index8 texture would need too).
-            if (!copy || n != first || mu.mode[0] == 2u)
+            // The target's alpha, from the copy, at the pixel.
+            if (!copy || n != first)
             {
                 ++m_meshCounts.feedback;
                 continue;
             }
-            palette = copy;
+            destination = copy;
             mu.texa[2] = 1.0f + float(m.destinationAlphaTest);
+            mu.texa[3] = storesWholeAlpha(target) ? 0.5f : 0.999f; // 0x80, between two of its steps
             ++m_meshCounts.destinationAlpha;
         }
-        SDL_GPUGraphicsPipeline *pipeline = meshPipeline(device, pipelineKey(m, depthAttached));
-        if (!pipeline)
+        // The source alpha's bounds. Where no pixel can fail the alpha test,
+        // the shader has no discard; where all have 0x80, the usual blend is
+        // the source itself, and no blend is made.
+        const bool textured = mu.mode[0] != 0u;
+        const uint32_t mostAlpha = boundAlpha(m, textured, m_maxAlpha[n], texelAlpha);
+        const bool ownAlpha = m.shuffle == ChannelShuffle::None; // not made of another channel
+        const uint32_t leastAlpha = ownAlpha ? boundAlpha(m, textured, m_minAlpha[n], texelLeast) : 0u;
+        const bool passesAll = m.destinationAlphaTest < 0 &&
+                               (m.alphaFail != AlphaFail::Nothing ||
+                                alwaysPasses(m.alphaTest, m.alphaRef, leastAlpha, ownAlpha ? mostAlpha : 255u));
+        const bool opaque = m.blending && leastAlpha == 0x80u && mostAlpha == 0x80u &&
+                            m.srcFactor == BlendFactor::SrcAlpha && m.dstFactor == BlendFactor::InvSrcAlpha &&
+                            m.blendOp == BlendOp::Add;
+        // A blend weighted past 1 (Over): its C, As or FIX, and how far.
+        Over over = Over::None;
+        bool split = false;
+        if (m.blending)
         {
-            ++m_meshCounts.noPipeline;
-            continue;
+            const bool bySource = m.srcFactor == BlendFactor::SrcAlpha || m.srcFactor == BlendFactor::InvSrcAlpha ||
+                                  m.dstFactor == BlendFactor::SrcAlpha || m.dstFactor == BlendFactor::InvSrcAlpha;
+            const bool byFixed = m.srcFactor == BlendFactor::Fixed || m.srcFactor == BlendFactor::InvFixed ||
+                                 m.dstFactor == BlendFactor::Fixed || m.dstFactor == BlendFactor::InvFixed;
+            if ((bySource && mostAlpha > 0x80u) ||
+                (byFixed && m.blendFactor > 0x80u))
+            {
+                const bool weighted = m.srcFactor == BlendFactor::SrcAlpha || m.srcFactor == BlendFactor::Fixed;
+                const bool inverse = m.dstFactor == BlendFactor::InvSrcAlpha || m.dstFactor == BlendFactor::InvFixed;
+                if (weighted && (m.dstFactor == BlendFactor::One || m.dstFactor == BlendFactor::Zero))
+                    over = Over::Weighted;
+                // A model's triangles can lie over each other, which the two
+                // steps cannot tell apart: its factor stays clamped.
+                else if (weighted && inverse && m.blendOp == BlendOp::Add && !d.hasModel)
+                    split = true;
+                ++(over != Over::None || split ? m_meshCounts.overOne : m_meshCounts.overOneClamped);
+                mu.wrap[3] = byFixed ? 1u + m.blendFactor : 0u;
+            }
+            else if (m.srcFactor == BlendFactor::SrcAlpha &&
+                     (m.dstFactor == BlendFactor::One || m.dstFactor == BlendFactor::Zero))
+                over = Over::Added;
         }
-        if (pipeline != bound)
+        const auto blendsBy = [](const Material &b, BlendFactor f, BlendFactor inverse) {
+            return b.blending &&
+                   (b.srcFactor == f || b.srcFactor == inverse || b.dstFactor == f || b.dstFactor == inverse);
+        };
+        // A factor of the target's alpha, stored whole, is A / 0xFF where the
+        // GS's is A / 0x80: Cs * Ad goes in twice. Asked before this draw may
+        // end a mask below: it blends by the alpha the target still has.
+        const bool byTarget =
+            storesWholeAlpha(target) && blendsBy(m, BlendFactor::DstAlpha, BlendFactor::InvDstAlpha);
+        const bool twice = byTarget && m.srcFactor == BlendFactor::DstAlpha && m.blendOp == BlendOp::Add &&
+                           (m.dstFactor == BlendFactor::Zero || m.dstFactor == BlendFactor::One);
+        if (byTarget && !twice)
+            ++m_meshCounts.alphaMixed;
+        // Without dual-source blending, how the target stores the alpha this
+        // draw leaves: whole where a mask is made (green into alpha), or
+        // passed on over all of the target, by a draw that does not blend by
+        // it. The next draw over all of the mask decides again.
+        if (!m_dualSource && (m.colorWrite & 0x8u) != 0u)
         {
-            SDL_BindGPUGraphicsPipeline(pass, pipeline);
-            bound = pipeline;
+            const bool factor =
+                split || (over == Over::None && blendsBy(m, BlendFactor::SrcAlpha, BlendFactor::InvSrcAlpha));
+            const bool shuffled = m.shuffle == ChannelShuffle::GreenToAlpha;
+            const bool passed = sourceWhole && m.textureAlpha && m.fixedTextureAlpha < 0;
+            auto mask = m_wholeAlpha.find(target);
+            if (!factor && (shuffled || (passed && covers(d, targetW, targetH))))
+            {
+                // Its size: a buffer also drawn as CT16 is declared twice as high.
+                if (mask == m_wholeAlpha.end())
+                    mask = m_wholeAlpha.emplace(target, std::array<float, 2>{}).first;
+                for (const Vertex &v : d.vertices)
+                    for (int i = 0; i < 2; ++i)
+                        mask->second[i] = std::max(mask->second[i], std::min(v.position[i], i ? targetH : targetW));
+            }
+            else if (mask != m_wholeAlpha.end() && !passed && covers(d, mask->second[0], mask->second[1]))
+            {
+                m_wholeAlpha.erase(mask);
+                mask = m_wholeAlpha.end();
+            }
+            if (mask != m_wholeAlpha.end() ? factor : passed)
+                ++m_meshCounts.alphaMixed;
         }
+        const bool whole = storesWholeAlpha(target);
         mu.test[0] = static_cast<uint32_t>(m.alphaTest);
         mu.test[1] = m.alphaRef;
         mu.test[2] = m.alphaFail == AlphaFail::Nothing ? 1u : 0u;
@@ -529,12 +856,29 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         mu.blend[3] = m.clampV ? 1.0f : 0.0f;
         mu.wrap[0] = m.wrapU;
         mu.wrap[1] = m.wrapV;
-        mu.region[0] = m.regionU[0];
-        mu.region[1] = m.regionU[1];
-        mu.region[2] = m.regionV[0];
-        mu.region[3] = m.regionV[1];
+        if (m.sourceTarget == 0u)
+        {
+            mu.region[0] = m.regionU[0];
+            mu.region[1] = m.regionU[1];
+            mu.region[2] = m.regionV[0];
+            mu.region[3] = m.regionV[1];
+        }
+        else if (m.sourceTarget == target)
+        {
+            // Its own pixels of the copy, which other targets may have grown.
+            mu.region[2] = std::max(scale, 1u);
+            mu.region[0] = uint32_t(targetW) * mu.region[2];
+            mu.region[1] = uint32_t(targetH) * mu.region[2];
+        }
         for (int i = 0; i < 3; ++i)
             mu.fogColor[i] = float(d.fogColor[i]) / 255.0f;
+        // Texel UVs, unfiltered: read on the game's own pixel grid. A target
+        // only near its own size: larger or smaller, each host pixel reads
+        // its own place, which keeps the target's detail.
+        const bool onGrid = !d.hasModel && (m.texture != 0u || m.sourceTarget != 0u) && !m.linear &&
+                            m.textureWidth == 1u && (m.sourceTarget == 0u || texelForPixel(d));
+        if (onGrid)
+            mu.fogColor[3] = float(std::max(scale, 1u));
 
         DrawUniforms du{};
         if (d.hasModel)
@@ -559,26 +903,25 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
             // game's window depth is linear in the projection's z / w
             // (Zgs = V22 * z / w + V32, V the camera's viewport), so the
             // clip z the vertex shader turns into reversed depth is
-            // (Zgs - V32) / V22. With no camera, depth is unused.
+            // (Zgs - V32) / V22. With no camera yet, the V22 and V32 all the
+            // game's cameras have: the clear before the first model must
+            // leave the farthest depth behind it.
             for (int i = 0; i < 4; ++i)
                 du.clip[i * 5] = du.viewport[i * 5] = 1.0f;
-            du.clip[10] = 0.0f;
-            if (camera && camera->viewport[10] != 0.0f)
-            {
-                du.clip[10] = 1.0f / camera->viewport[10];
-                du.clip[14] = -camera->viewport[14] / camera->viewport[10];
-                // (w - z) / 2 with w = 1 and z = (Zgs - V32) / V22, in double.
-                const double v22 = camera->viewport[10], v32 = camera->viewport[14];
-                du.depthRow[2] = float(-0.5 / v22);
-                du.depthRow[3] = float(0.5 * (1.0 + v32 / v22));
-            }
-            else
-                du.depthRow[3] = 0.5f; // (1 - 0) / 2, as before
+            const bool mapped = camera && camera->viewport[10] != 0.0f;
+            const double v22 = mapped ? camera->viewport[10] : -8.34999e6, v32 = mapped ? camera->viewport[14] : 8.35e6;
+            du.clip[10] = float(1.0 / v22);
+            du.clip[14] = float(-v32 / v22);
+            // (w - z) / 2 with w = 1 and z = (Zgs - V32) / V22, in double.
+            du.depthRow[2] = float(-0.5 / v22);
+            du.depthRow[3] = float(0.5 * (1.0 + v32 / v22));
             ++m_meshCounts.window;
         }
         du.target[0] = targetW;
         du.target[1] = targetH;
         du.target[2] = d.hasModel ? 0.0f : 1.0f; // fog per vertex
+        // Half a host pixel, to where the GS samples (native_mesh.frag).
+        du.target[3] = 0.5f / float(std::max(scale, 1u));
         std::memcpy(du.fog, d.fog, sizeof(du.fog));
 
         if (m.blending && (m.srcFactor == BlendFactor::Fixed || m.srcFactor == BlendFactor::InvFixed ||
@@ -588,11 +931,10 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
             SDL_SetGPUBlendConstants(pass, SDL_FColor{f, f, f, f});
         }
         SDL_PushGPUVertexUniformData(commands, 0, &du, sizeof(du));
-        SDL_PushGPUFragmentUniformData(commands, 0, &mu, sizeof(mu));
         const uint32_t samplerKey = (m.linear ? 1u : 0u) | (m.clampU ? 2u : 0u) | (m.clampV ? 4u : 0u);
         SDL_GPUSampler *sampler = meshSampler(device, samplerKey);
-        const SDL_GPUTextureSamplerBinding bindings[2] = {{image, sampler}, {palette, sampler}};
-        SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
+        const SDL_GPUTextureSamplerBinding bindings[3] = {{image, sampler}, {palette, sampler}, {destination, sampler}};
+        SDL_BindGPUFragmentSamplers(pass, 0, bindings, 3);
 
         const int32_t sx0 = std::clamp(d.scissor.x0, 0, int32_t(targetW));
         const int32_t sy0 = std::clamp(d.scissor.y0, 0, int32_t(targetH));
@@ -601,9 +943,88 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         const int32_t s = int32_t(std::max(scale, 1u));
         const SDL_Rect scissor{sx0 * s, sy0 * s, (sx1 - sx0) * s, (sy1 - sy0) * s};
         SDL_SetGPUScissor(pass, &scissor);
-        SDL_DrawGPUIndexedPrimitives(pass, static_cast<uint32_t>(d.indices.size()), 1, m_firstIndex[n],
-                                     m_vertexOffset[n], 0);
-        ++m_meshCounts.drawn;
+        // `count` of the draw's indices from `from`, blended as `step` says.
+        bool drawn = true;
+        const auto draw = [&](uint32_t from, uint32_t count, Over step, int half = 0) {
+            Material made = m;
+            if (opaque)
+                made.blending = false;
+            if (half == 1)
+                made.colorWrite &= 0x7u; // the second half reads the same alpha
+            else if (half == 2)
+                made.dstFactor = BlendFactor::One;
+            if (step != Over::None && step != Over::Within)
+                made.srcFactor = BlendFactor::One;
+            if (step == Over::First)
+            {
+                made.dstFactor = BlendFactor::SrcAlpha; // C - 1
+                made.blendOp = BlendOp::ReverseSubtract;
+                made.colorWrite &= 0x7u;
+                made.depthWrite = false; // the second step's test would meet it
+            }
+            else if (step == Over::Second)
+            {
+                made.dstFactor = BlendFactor::One;
+                made.blendOp = BlendOp::Subtract;
+            }
+            // The alpha stored, apart from the blend's factor where both are needed.
+            const bool factor = blendsBy(made, BlendFactor::SrcAlpha, BlendFactor::InvSrcAlpha);
+            const bool dual = m_dualSource && factor && (made.colorWrite & 0x8u) != 0u;
+            mu.alpha[1] = whole && (!factor || dual) ? 255.0f : 128.0f;
+            // Where one alpha is both, the blend's factor keeps it.
+            mu.alpha[2] = m.alphaTopBit && (!factor || dual) ? 1.0f : 0.0f;
+            const bool solid = passesAll && (step == Over::None || step == Over::Weighted || step == Over::Added);
+            const uint32_t reads = mu.mode[0] == 0u ? 1u : mu.mode[0] == 3u ? 2u : 0u;
+            SDL_GPUGraphicsPipeline *pipeline =
+                meshPipeline(device, pipelineKey(made, depthAttached, dual, solid, reads));
+            if (!pipeline)
+            {
+                drawn = false;
+                return;
+            }
+            if (gpuTimes())
+            {
+                const std::string kind =
+                    std::string("native ") + (target == m_sceneTarget ? "scene" : "t" + std::to_string(target)) +
+                    (d.hasModel ? " 3d" : " 2d") +
+                    (m.blending ? " blend" + std::to_string(int(m.srcFactor)) + "/" + std::to_string(int(m.dstFactor))
+                                : std::string(" opaque")) +
+                    (m.alphaTest != Compare::Always ? " test" : "") + (m.depthWrite ? " z" : "") +
+                    (mu.mode[0] == 2u ? " index" : mu.mode[0] == 3u ? " target" : mu.mode[0] == 1u ? " rgba" : "");
+                if (kind != timed)
+                    timeLabel(commands, timed = kind);
+            }
+            if (pipeline != bound)
+            {
+                SDL_BindGPUGraphicsPipeline(pass, pipeline);
+                bound = pipeline;
+            }
+            mu.wrap[2] = static_cast<uint32_t>(step);
+            SDL_PushGPUFragmentUniformData(commands, 0, &mu, sizeof(mu));
+            SDL_DrawGPUIndexedPrimitives(pass, count, 1, m_firstIndex[n] + from, m_vertexOffset[n], 0);
+        };
+        const uint32_t total = static_cast<uint32_t>(d.indices.size());
+        if (twice)
+        {
+            draw(0u, total, over, 1);
+            draw(0u, total, over, 2);
+        }
+        else if (!split)
+            draw(0u, total, over);
+        else
+            for (const OverRun &run : overRuns(d, m.blendFactor > 0x80u && mu.wrap[3] != 0u, [&](uint32_t vertex) {
+                     return boundAlpha(m, mu.mode[0] != 0u, vertex, texelAlpha) > 0x80u;
+                 }))
+            {
+                draw(run.first, run.count, run.over ? Over::Within : Over::None);
+                if (!run.over)
+                    continue;
+                draw(run.first, run.count, Over::First);
+                draw(run.first, run.count, Over::Second);
+            }
+        ++(drawn ? m_meshCounts.drawn : m_meshCounts.noPipeline);
+        m_meshCounts.solid += drawn && passesAll && !split;
+        m_meshCounts.opaque += drawn && opaque;
     }
 }
 
@@ -617,7 +1038,8 @@ bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, 
         clear.texture = m_scene;
         clear.load_op = SDL_GPU_LOADOP_CLEAR;
         clear.store_op = SDL_GPU_STOREOP_STORE;
-        clear.clear_color = SDL_FColor{0.0f, 0.0f, 0.0f, 1.0f};
+        // An alpha of 0x80, as the target stores it.
+        clear.clear_color = SDL_FColor{0.0f, 0.0f, 0.0f, m_dualSource ? 128.0f / 255.0f : 1.0f};
         SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &clear, 1, nullptr);
         if (!pass)
         {
@@ -625,6 +1047,7 @@ bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, 
             return false;
         }
         SDL_EndGPURenderPass(pass);
+        m_wholeAlpha.erase(m_sceneTarget);
     }
     if (!uploadMeshes(device, commands, error))
         return false;
@@ -639,32 +1062,53 @@ bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, 
     {
         std::fprintf(stderr, "[frame-dump] frame %llu (%zu draws)\n", (unsigned long long)m_meshCounts.frames,
                      m_frameMeshes.size());
-        m_dumpTargets = true;
     }
     if ((dumpFrame != 0u && m_meshCounts.frames == dumpFrame) || triggered)
     {
+        m_dumpTargets = true;
         for (size_t n = 0; n < m_frameMeshes.size(); ++n)
         {
             const MeshDraw &d = m_frameMeshes[n];
             float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+            // A model's box is of its corners in the window, in front of the
+            // camera or behind it alike; its z the window depth there.
+            float z0 = 1e9f, z1 = -1e9f;
+            const auto seen = m_cameras.find(d.camera);
+            float clip[16]{}, row[4]{};
+            const float *vp = nullptr;
+            if (d.hasModel && seen != m_cameras.end())
+            {
+                clipAndDepth(d.model, seen->second.view, seen->second.projection, clip, row, 1.0, 0.0);
+                vp = seen->second.viewport;
+            }
             for (const Vertex &v : d.vertices)
             {
-                x0 = std::min(x0, v.position[0]);
-                y0 = std::min(y0, v.position[1]);
-                x1 = std::max(x1, v.position[0]);
-                y1 = std::max(y1, v.position[1]);
+                float at[3] = {v.position[0], v.position[1], v.position[2]};
+                if (vp)
+                {
+                    float c4[4];
+                    for (int j = 0; j < 4; ++j)
+                        c4[j] = at[0] * clip[j] + at[1] * clip[4 + j] + at[2] * clip[8 + j] + clip[12 + j];
+                    for (int j = 0; j < 3; ++j)
+                        at[j] = c4[j] / c4[3] * vp[j * 5] + vp[12 + j];
+                }
+                x0 = std::min(x0, at[0]);
+                y0 = std::min(y0, at[1]);
+                z0 = std::min(z0, at[2]);
+                x1 = std::max(x1, at[0]);
+                y1 = std::max(y1, at[1]);
+                z1 = std::max(z1, at[2]);
             }
             const Material &m = d.material;
             const float *c = d.vertices.empty() ? nullptr : d.vertices[0].color;
             std::fprintf(stderr,
-                         "[frame-dump] %4zu target %u depth %u %s src %s%u fn %d tcc %d blend %d/%d/%d fix %u write %x "
-                         "atest %d/%u ztest %d zw %d tris %zu box %.0f,%.0f-%.0f,%.0f rgba %.0f,%.0f,%.0f,%.0f z %.0f fog %.0f cam %u%s\n",
+                         "[frame-dump] %4zu target %u depth %u %s src %s%u fn %d tcc %d blend %d/%d/%d fix %u write %x%s "
+                         "atest %d/%u ztest %d zw %d tris %zu box %.0f,%.0f-%.0f,%.0f rgba %.0f,%.0f,%.0f,%.0f z %.0f..%.0f fog %.0f cam %u%s\n",
                          n, d.target, d.depthTarget, d.hasModel ? "3d" : "2d", m.sourceTarget ? "target " : "tex ",
                          m.sourceTarget ? m.sourceTarget : m.texture, int(m.function), int(m.textureAlpha),
-                         m.blending ? int(m.srcFactor) : -1, int(m.dstFactor), int(m.blendOp), m.blendFactor, m.colorWrite, int(m.alphaTest), m.alphaRef, int(m.depthTest),
-                         int(m.depthWrite), d.indices.size() / 3, d.hasModel ? 0.f : x0, d.hasModel ? 0.f : y0,
-                         d.hasModel ? 0.f : x1, d.hasModel ? 0.f : y1, c ? c[0] : 0.f, c ? c[1] : 0.f,
-                         c ? c[2] : 0.f, c ? c[3] : 0.f, d.vertices.empty() ? 0.f : d.vertices[0].position[2],
+                         m.blending ? int(m.srcFactor) : -1, int(m.dstFactor), int(m.blendOp), m.blendFactor, m.colorWrite, m.alphaTopBit ? " fba" : "", int(m.alphaTest), m.alphaRef, int(m.depthTest),
+                         int(m.depthWrite), d.indices.size() / 3, x0, y0, x1, y1, c ? c[0] : 0.f, c ? c[1] : 0.f,
+                         c ? c[2] : 0.f, c ? c[3] : 0.f, z0, z1,
                          d.vertices.empty() ? 0.f : d.vertices[0].fog, d.camera, m.known ? "" : " (unknown)");
         }
     }
@@ -750,6 +1194,7 @@ bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, 
             SDL_GPUTexture *copy = nullptr;
             if (reads)
             {
+                timeLabel(commands, "native copy");
                 bool copyFresh = false;
                 copy = targetTexture(device, kFeedbackCopy, false, colorW, colorH, copyFresh, error);
                 if (!copy)
@@ -781,6 +1226,7 @@ bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, 
             a = b;
         }
     }
+    timeLabel(commands, "other");
     return true;
 }
 
@@ -798,12 +1244,19 @@ void Renderer::releaseMeshes(SDL_GPUDevice *device)
     }
     if (m_meshVertex)
         SDL_ReleaseGPUShader(device, m_meshVertex);
-    if (m_meshFragment)
-        SDL_ReleaseGPUShader(device, m_meshFragment);
+    for (auto &dual : m_meshFragments)
+        for (auto &solid : dual)
+            for (SDL_GPUShader *&shader : solid)
+            {
+                if (shader)
+                    SDL_ReleaseGPUShader(device, shader);
+                shader = nullptr;
+            }
     for (auto &[id, target] : m_gpuTargets)
         if (target.texture)
             SDL_ReleaseGPUTexture(device, target.texture);
     m_gpuTargets.clear();
+    m_wholeAlpha.clear();
     if (m_white)
         SDL_ReleaseGPUTexture(device, m_white);
     if (m_vertexBuffer)
@@ -812,7 +1265,8 @@ void Renderer::releaseMeshes(SDL_GPUDevice *device)
         SDL_ReleaseGPUBuffer(device, m_indexBuffer);
     if (m_meshTransfer)
         SDL_ReleaseGPUTransferBuffer(device, m_meshTransfer);
-    m_meshVertex = m_meshFragment = nullptr;
+    m_meshVertex = nullptr;
+    m_dualSource = false;
     m_white = nullptr;
     m_vertexBuffer = m_indexBuffer = nullptr;
     m_meshTransfer = nullptr;

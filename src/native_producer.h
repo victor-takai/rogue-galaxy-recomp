@@ -15,8 +15,7 @@ struct GSNativeEffect;
 // here, for the producers of draws (step 4). A producer may know the GS
 // (this file does: the layouts the game uploads in); the renderer may not.
 //
-// Every function is a no-op unless the native pipeline is on
-// (RG_NATIVE_PIPELINE=1 under the native renderer flag).
+// Every function is a no-op unless the native pipeline is on.
 namespace rg::nativeproducer
 {
 // Whether the native pipeline is on (for the game's other switches that
@@ -159,9 +158,9 @@ bool readDepth(uint32_t base, uint32_t psm, uint32_t x, uint32_t y, uint32_t wid
                std::vector<uint8_t> &out);
 
 // Step 7c: the target a colour read of the GS buffer at `base` reads: the
-// one drawn there, or the scene (for the display buffer, or a buffer never
-// drawn).
-uint32_t captureTarget(uint32_t base);
+// one drawn there (`open`: with the open frame's draws), or the last frame's
+// scene (for the display buffer, or a buffer never drawn).
+uint32_t captureTarget(uint32_t base, bool &open);
 
 // The scene target's id (the frame's).
 constexpr uint32_t kSceneTarget = 1u;

@@ -2,8 +2,8 @@
 
 ## The goal
 
-With the native pipeline on (`RG_NATIVE_PIPELINE=1`, under the F1 menu's
-"Native renderer" switch; the switch alone keeps the GS), the GS does not
+With the native pipeline on (the F1 menu's "Native renderer" switch;
+`RG_NATIVE_PIPELINE=0` keeps the GS under it), the GS does not
 exist as a concept on the renderer's side. There is no GS local memory, no GS registers, no GS
 addresses or pages, no GIF packets, and no `GSRasterBackend`. The renderer
 gets scene data it understands: geometry with its transforms, cameras,
@@ -70,7 +70,8 @@ game built them. Every reference is an id (`native_records.h`):
   getters.
 - **VU1 meshes as mesh draws**: each mesh a native VU1 program builds
   (`RG_VU1_NATIVE=gpu`, on with the native renderer) is made a mesh draw
-  with its camera and model split, under the material of the GS registers
+  with its camera and model split (a matrix that is not their product
+  gives a model of its own, `modelOf`), under the material of the GS registers
   of that moment (`src/draw_state_mirror.h`: it follows every packet the
   VIF1 thread sends, and reads the registers back after a libgraph stub
   writes them, patch 0031). A mesh made a draw no longer goes to the GS.
@@ -124,7 +125,70 @@ game built them. Every reference is an id (`native_records.h`):
   took is gathered on its way to the GS and kept by the producer as an
   image per base and format (`hostUpload`), which pieces reading that
   memory sample; a local copy (`TRXDIR 2`) is mirrored between what the
-  producer holds (`noteLocalCopy`).
+  producer holds (`noteLocalCopy`), of one format or between two of
+  indices; memory only copies write becomes such an image too (not for a
+  16-bit copy out of a texture, which is kept as RGBA8). A picture sent
+  over a buffer the game also draws into is what the next draw there
+  starts from (`startFromUpload`; a 32-bit one as wide as the buffer): an
+  explosion's flash adds to a picture sent each frame.
+- **The GS's rules in the mesh draws** (`native_meshes.cpp`,
+  `native_mesh.frag`; the last pixel in `src/native_producer.cpp`):
+  - *Where a pixel is sampled.* The GS samples at whole window coordinates,
+    the host at n + 0.5: every draw moves half a host pixel right and down,
+    copies of a target included. An unfiltered sprite with texel UVs reads,
+    on each host pixel of a game pixel, the texel the GS reads for that one;
+    a copy of a target near its own size (the map) does the same and keeps
+    the target's detail inside the pixel.
+  - *An effect's last pixel.* A rectangle that ends inside the scissor's
+    last pixel goes on to that pixel's end (`toLastPixel`).
+  - *Blends weighted past 1.0.* As and FIX go to 255 / 128, a GPU's factors
+    and what goes into an 8-bit blend stop at 1. Additive blends are
+    weighted in the shader; `(Cs - Cd) * As + Cd` in window space is made in
+    two steps for the pixels over 1 (`Over`). A model's stays clamped, and
+    is counted ("blends past 1.0").
+  - *The alpha a target stores* goes to 0xFF, as the GS's does: the shadow
+    and glow masks use all of it. The blend's factor (As / 0x80) is the
+    shader's second output (dual-source blending). A device without it has
+    one alpha for both, which stops at 0x80; there only a mask, made by
+    green into alpha, is stored whole (`m_wholeAlpha`; "alphas cut at
+    0x80" counts the rest), and the game's glow, which adds the frame's
+    alphas past 0x80, is missing (the GS path keeps it: its alphas are
+    stored by a second pass). `DQ8_GFX_NO_DUAL_SOURCE=1` tries that path.
+  - *FBA* gives the alpha stored its top bit, never the one the test and
+    the blend take (`Material::alphaTopBit`). The game draws a weapon into
+    its character's layer with alpha 0 and FBA, and lays the layer over the
+    frame where alpha is set: without it a gun is gone while its holder
+    fades. A transporter's painting glows by it too.
+  - *Black as transparent* (CT24 with AEM, a character's layer laid over
+    the frame) is decided texel by texel before the filter (`filterLayer`).
+  - *Larger pictures of the 2D art* (the buttons' icons, the Typeface
+    letters, a texture pack's regions) are put in by the producer
+    (`src/native_regions.cpp`), above 1x: each sprite's texture rectangle is
+    named by the hashes the GS backend names it by
+    (`sdlgpu_region_hash.h`), the same makers are asked
+    (`rg::texturePack::lookupRegion`), and the sprite is drawn from its
+    picture alone, with the GS backend's rules for a glyph's marked border
+    and shadow copies (`SdlGpuBackend::submit`, `largerRegion`).
+  - *Colors and fog* are stepped along the screen (`noperspective`), as the
+    GS steps them; only the UVs follow the perspective. So a triangle that
+    crosses the VU1 program's clip planes is cut in the producer
+    (`clipTriangle`), as the program's slot E cuts it: the new corners get
+    the color that far along the edge. Cut by the GPU, the walls beside the
+    camera were stepped from a corner behind the eye, up to a fifth too
+    bright ("cut N" in the `[native-producer]` line).
+  - *The destination alpha test* reads a copy of the target, in a texture
+    slot of its own.
+  - *What a draw costs the GPU.* The pixel shader comes in versions, chosen
+    draw by draw (`m_meshFragments`): with the second output only for a
+    blend of `(Cs - Cd) * As + Cd` whose alpha is stored; with no discard
+    where the least and the largest alpha the draw can have (its vertices',
+    its texture's: `boundAlpha`) both pass the alpha test, so the depth test
+    runs first; and for a draw that reads nothing, or a target. A blend by
+    an alpha of 0x80 everywhere is the source itself and is not made.
+    `DQ8_GFX_GPU_TIMES=1` times the draws by kind.
+  - *A window-space draw's depth* goes through the newest camera's range;
+    before a frame's first model ever, through the range all the game's
+    cameras have, so the clear leaves the farthest depth.
 
 - **The stubs' registers** (step 7a): libgraph's stubs (`sceGsPutDrawEnv`,
   `sceGsSwapDBuff`'s environments and clear) write the GS's registers
@@ -137,9 +201,12 @@ game built them. Every reference is an id (`native_records.h`):
   depth read (the lens flare's 8x8 block of Z) comes from the renderer's
   depth a frame or two late (`readDepth`; it needs D32_FLOAT depth). A
   colour read (the fades' and menus' captured frame) comes from the target
-  drawn at that address, or the scene, as the last frame drawn left it
-  (`captureTarget`, `native::beginColorRead`), answered on the presenting
-  thread. Targets clamp alpha above 0x80, so a capture's alpha does too.
+  drawn at that address with the draws the game has made so far of its frame
+  (the menu takes its picture before the map and the HUD), or, of the
+  display buffer, from the last frame drawn (`captureTarget`,
+  `native::beginColorRead`), answered on the presenting thread. The open
+  frame is drawn for the read alone (`drawOpenFrame`): the scene shown is
+  put back, and the frame is drawn whole once it closes.
 - **The pipeline's own present** (step 7d): the runtime's loop calls a host
   present hook (patch 0033) that shows the frame each flip's `Present`
   closed, through the backend's `presentNativeFrame`, instead of the GS's
@@ -161,15 +228,19 @@ game built them. Every reference is an id (`native_records.h`):
   run's log (`build/run/NAME.log`) against these.
 
 Under the pipeline the screen shows the renderer's frame alone. Known
-limits: targets clamp alpha above 0x80; 7b needs D32_FLOAT depth; 7c is
-served from the last frame drawn; the title screen has 2D pieces whose
-source is unknown; the Flash Sword's trail is parked (it draws wrong on
-the archive branch too). A mesh into a buffer the game never named has
-no target and is dropped with the absorbed packets (counted as a target
-miss in the `[native-producer]` line), not sent to the tripwire.
+limits: a model's blend weighted past 1.0 stays at 1.0; a filtered texel's
+alpha is rounded where the console cuts it, so a glow that starts where the
+alpha leaves 0 can have its edge a few pixels off; 7b needs D32_FLOAT depth;
+a texture pack made for PCSX2 (whole textures, on the 3D: `wholeReplacement`) does not show; the
+two display circuits the GS blends a line apart are one here, so the picture
+is always as F1's Sharper picture gives it. A
+mesh into a buffer the game never named has no target and is dropped with the
+absorbed packets (counted as a target miss in the `[native-producer]` line),
+not sent to the tripwire.
 
 Memory: the renderer keeps the cameras the producer can still name (the
-newest `2 * kCameraWindow`); textures are evicted over a byte budget and
+newest `2 * kCameraWindow`); textures are evicted over a byte budget, the
+oldest first but for those drawn in the last 60 frames (`kImageKept`), and
 sent again. Palettes are kept for the session: they are few and small
 (one per distinct palette seen, 1 KiB at most), and the producer cannot
 send one again once the game's copy is gone, so freeing them needs the
@@ -177,10 +248,11 @@ producer to keep its colours first.
 
 ## Running it
 
-`RG_NATIVE_PIPELINE=1` with the native renderer on (the F1 menu's "Native
-renderer", or `RG_NATIVE_RENDERER=1`). It is decided once, at its first use
-after the menu's settings (`native::setOuterSwitch` in `graphics.cpp`);
-without the native renderer it is ignored and says so. The log says
+The F1 menu's "Native renderer", or `RG_NATIVE_RENDERER=1`;
+`RG_NATIVE_PIPELINE=0` keeps the GS drawing the meshes under either. It is
+decided once, at its first use after the menu's settings
+(`native::setOuterSwitch` in `graphics.cpp`). It presents to the SDL
+backend's window, so with `RG_GS=sw` or `RG_GS_NO_WINDOW=1` it stays off. The log says
 `[native-pipeline] on`. With `DQ8_GFX_STATS_EVERY`, the stats report gets
 the renderer's `[native-pipeline]` line (records by kind; the readiness
 counters, over the mesh draws: R1 a camera and model split, R2 an object

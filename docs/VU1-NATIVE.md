@@ -212,10 +212,10 @@ patch 0028) and `gs_native.vert` clips there with `gl_ClipDistance`, so no
 driver cuts at the eye on its own. With the native renderer and
 `RG_VU1_CLIP_ON_GPU=1` the clipping chunks of the programs with a mesh
 (`hasMesh`) go to the GPU (`src/vif1_thread.cpp`); by default they stay
-on the VU1 (review of 2026-11-05), except under the native pipeline
-(`RG_NATIVE_PIPELINE=1`), which has no GS to draw the VU1's packets: there
-they would be 2D pieces whose textures twist near the camera, so they go
-to the GPU unless `RG_VU1_CLIP_ON_GPU=0`. The October 29 field walk is 30% off
+on the VU1 (review of 2026-11-05), except under the native pipeline. That
+one has no GS to draw the VU1's packets: there they would be 2D pieces whose
+textures twist near the camera, so they go on as meshes, which its producer
+cuts as slot E does (`clipTriangle`), unless `RG_VU1_CLIP_ON_GPU=0`. The October 29 field walk is 30% off
 with them on the GPU (no texture on the near left wall, part of the ledge
 in front of the camera missing), exact with them on the VU1. One cause
 found by reading, not yet fixed: `gs_native.vert` writes `depth * w` from
@@ -261,8 +261,15 @@ recording (31 vertices, matched exactly).
 Not ported, and why:
 
 - **E** `ab37fe79`, `6e420ef8`, `860dd144`: clipping. `identify` does not
-  read slot E (the GPU clips), so none of them blocks a program; the packet
-  paths decline a chunk with 81.x & 2.
+  read slot E (the renderer clips), so none of them blocks a program; the
+  packet paths decline a chunk with 81.x & 2. The native pipeline's producer
+  cuts the triangles as `6e420ef8` and `860dd144` do (`clipTriangle` in
+  `src/native_producer.cpp`): against |x| <= w, |y| <= w (x and y times
+  0.999) and |z| <= w, far and near first, positions, UVs and colors (after
+  the clamp at quad 39) in proportion along the edge, then a fan, with the
+  backface test of the cut polygon when 87.y & 0x40. What is cut is drawn
+  before the chunk's whole triangles. `860dd144` draws nothing of a triangle
+  with a corner past the far plane.
 - **E** `56d6683a`, `c9e1cecc` and **A** `8855d9e7`: an indexed
   per-triangle renderer (A calls B, F, C, sets the guard band and ends with
   E, which transforms, culls or polygon-clips against the planes and kicks
@@ -303,8 +310,9 @@ Left to the VU1, chunk by chunk:
   in every mode by default. The native pipeline, or the native renderer
   with `RG_VU1_CLIP_ON_GPU=1`, sends the clipping chunks of the programs
   made a mesh (`hasMesh`: the strips, except the affine and float-colour D,
-  and the projected texture) to the GPU, which clips them; it never needs
-  E.
+  and the projected texture) on as meshes: the GS backend's shader clips
+  them, the pipeline's producer cuts them itself (see E above); neither
+  needs E.
 - **Paths no recording took**: 87.y & 0x100 in the vertex-color C pieces
   (70362be4, 2460e528). The backface D pieces' and the projected texture's
   triangle lists and the shadow skinning's four bones, which play reached

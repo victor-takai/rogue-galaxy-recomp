@@ -790,6 +790,9 @@ struct SdlGpuBackend::Impl {
         // A vertex alpha past 0x80 would take this state's blend to the
         // destination copy (vertexAlphaWeighs), decided once per state.
         bool vertexAlphaWeighs = false;
+        // The vertex alpha the open batch blends by, as a constant
+        // (constantVertexAlpha); -1: the shader's alpha is the factor.
+        int32_t constantAlpha = -1;
     } last;
 
     // Whether a source-alpha blend can weigh past one under this state, by
@@ -813,6 +816,16 @@ struct SdlGpuBackend::Impl {
         return textured && tex0.tfx == 0u && !native;
     }
 
+    // The one alpha of a primitive's vertices, or -1 where they differ.
+    static int32_t constantVertexAlpha(const GSPrimitiveBatch &batch) {
+        const GSDrawState &state = batch.state;
+        const uint8_t a = batch.vertices[batch.vertexCount - 1u].a;
+        const bool constant = !state.prim.iip || state.prim.type == GS_PRIM_SPRITE ||
+            std::all_of(batch.vertices.begin(), batch.vertices.begin() + batch.vertexCount,
+                        [a](const GSVertex &v) { return v.a == a; });
+        return constant ? a : -1;
+    }
+
     static bool vertexAlphaPastOne(const GSPrimitiveBatch &batch) {
         for (uint8_t index = 0u; index < batch.vertexCount; ++index)
             if (batch.vertices[index].a > 0x80u)
@@ -826,6 +839,10 @@ struct SdlGpuBackend::Impl {
         // state of the one before can still need its blend done in the
         // shader (each glyph's fill, after its black copies at 0x80).
         if (last.vertexAlphaWeighs && vertexAlphaPastOne(batch))
+            return false;
+        // Nor the constant it was turned into: the picture in the main
+        // menu's circle, opaque, after its shadow at 0x33.
+        if (last.constantAlpha >= 0 && constantVertexAlpha(batch) != last.constantAlpha)
             return false;
         GsSurface *color = last.color;
         GsRegion written = primitiveBounds(batch);
@@ -1650,6 +1667,11 @@ struct SdlGpuBackend::Impl {
             const uint32_t sbw = std::max<uint32_t>(blt.sbw, 1u);
             const uint32_t x = command.trxpos.ssax, y = command.trxpos.ssay;
             if ((blt.spsm & 0x3fu) != GS_PSM_CT32 || width == 0u || height == 0u)
+                return;
+            // The draws still queued are in what the host reads: without
+            // them the copy lacked the last of the frame (a label over the
+            // field, gone from the fade into a battle; Rogue Galaxy: added).
+            if (!flushDraws())
                 return;
             GsPageSet sourcePages;
             gsMarkPages(sourcePages, blt.sbp, sbw, GS_PSM_CT32, width, height, x, y);
@@ -2735,16 +2757,15 @@ struct SdlGpuBackend::Impl {
                     written.width(), written.height(), written.x0, written.y0);
 
         GsAlphaState alpha = gsDecodeAlpha(context.alpha);
+        int32_t constantAlpha = -1;
         // A constant factor leaves the shader free to store the original alpha.
         if (!device.framebufferFetch() && state.prim.abe && alpha.c == kBlendAlphaSource &&
             (!state.prim.tme || !context.tex0.tcc)) {
-            const uint8_t a = batch.vertices[batch.vertexCount - 1u].a;
-            const bool constant = !state.prim.iip || state.prim.type == GS_PRIM_SPRITE ||
-                std::all_of(batch.vertices.begin(), batch.vertices.begin() + batch.vertexCount,
-                            [a](const GSVertex &v) { return v.a == a; });
-            if (constant && a <= 0x80u) {
+            const int32_t a = constantVertexAlpha(batch);
+            if (a >= 0 && a <= 0x80) {
                 alpha.c = kBlendAlphaFixed;
-                alpha.fix = a;
+                alpha.fix = static_cast<uint8_t>(a);
+                constantAlpha = a;
             }
         }
         const GsBlendTranslation blend = gsTranslateBlend(alpha, state.prim.abe);
@@ -2763,6 +2784,14 @@ struct SdlGpuBackend::Impl {
         // up to 0xB4), and where it is modulated (the menus' text).
         bool overOne = blend.enabled && alpha.c == kBlendAlphaFixed && alpha.fix > 0x80u;
         if (blend.enabled && vertexAlphaWeighs(state, alpha, nativeMesh != nullptr) && vertexAlphaPastOne(batch))
+            overOne = true;
+        // And Cs * As alone, As the texture's: the game's glow. It copies the
+        // frame's pixels of alpha past 0x80 (a transporter's painting, a
+        // blow's flash), multiplies them by that alpha and takes the color
+        // away again, so a factor kept at one left nothing (Rogue Galaxy:
+        // added).
+        if (blend.enabled && alpha.c == kBlendAlphaSource && (context.alpha & 0xffu) == 0x88u && state.prim.tme &&
+            context.tex0.tcc && context.tex0.psm != GS_PSM_CT24 && nativeMesh == nullptr)
             overOne = true;
         const bool destinationRead = !framebufferFetch && device.destinationCopy() &&
             (test.destinationAlphaTestEnabled || (blend.enabled && alpha.c == kBlendAlphaDest) || overOne);
@@ -3100,6 +3129,17 @@ struct SdlGpuBackend::Impl {
                     control |= kFragFlagFst;
                 if (context.tex0.tcc != 0u)
                     control |= kFragFlagTcc;
+                // The game's glow adds a buffer to itself twenty times, at 4
+                // to 23 of 128: fractions the GS cuts off grow sevenfold, and
+                // gave it colors the console's has not. The two draws that
+                // make the buffer too: the copy weighted by its alpha, then
+                // the copy taken away (Rogue Galaxy: added).
+                const uint32_t equation = context.alpha & 0xffu;
+                const bool ownPixels = draw.feedback || (feedbackRecorded && sampled == color);
+                const bool glowStart = (draw.source || feedbackRecorded) && state.prim.abe &&
+                    (equation == 0x88u || equation == 0x62u);
+                if ((ownPixels || glowStart) && (color->psm == GS_PSM_CT32 || color->psm == GS_PSM_CT24))
+                    control |= kFragFlagWholeSteps;
                 // The host's larger version is filtered across its own
                 // texels, as an upscaled target is (Rogue Galaxy: added).
                 // Unless the host asked for its texels as they are (a pack of
@@ -3295,6 +3335,7 @@ struct SdlGpuBackend::Impl {
             last.boxPages = pushedNew;
             last.reach = plainBounded ? plainReach : GsRegion{};
             last.reachAll = state.prim.tme && plainTexture && !plainBounded;
+            last.constantAlpha = constantAlpha;
             last.vertexAlphaWeighs = device.destinationCopy() && !framebufferFetch && blend.enabled &&
                                      vertexAlphaWeighs(state, gsDecodeAlpha(context.alpha), false);
         }

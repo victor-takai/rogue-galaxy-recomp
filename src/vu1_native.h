@@ -40,6 +40,11 @@
 namespace rg::vu1native
 {
 
+// GSNativeMesh::Header::clips of a program whose slot E draws nothing of a
+// triangle with a corner past the far plane (the projected texture's,
+// 860dd144), where the others cut it there (1).
+constexpr uint32_t kClipsNotFar = 2u;
+
 // How the D piece sets ADC on a strip's vertices.
 enum class Cull : uint8_t
 {

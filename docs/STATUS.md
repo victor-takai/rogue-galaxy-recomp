@@ -61,11 +61,10 @@ Windows, `install.sh` on Linux and the Steam Deck;
     60 fps.
   - Drawing the game with the PC's renderer instead of through the
     emulation of the PS2's graphics chip
-    ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)). Off by default, for
-    development: the VU1 programs done natively (`RG_VU1_NATIVE`,
-    [VU1-NATIVE.md](VU1-NATIVE.md)), which the menu's "Native renderer"
-    switch turns on, and the native pipeline behind it
-    (`RG_NATIVE_PIPELINE=1`, [NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)).
+    ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)). Off by default,
+    experimental: the menu's "Native renderer" turns on the VU1 programs
+    done natively (`RG_VU1_NATIVE`, [VU1-NATIVE.md](VU1-NATIVE.md)) and the
+    native pipeline ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)).
   - The native Linux build, in 0.4.0, marked experimental: tested mostly
     on the Steam Deck, where the busiest spots still dip below 60 fps.
   - The European release's languages, read from the player's own disc of

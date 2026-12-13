@@ -208,10 +208,11 @@ void texBuildUpload(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 // sceGsExecStoreImage(si, buf) and sceGsSyncPath(0, 0)) answered from the
 // renderer instead: a depth read (the lens flare's 8x8 block of Z at the
 // sun) from its depth a frame or two late, a colour read (the fades' and
-// the menus' frame captures) from its targets as the last frame drawn left
-// them. Straight into buf, with no GS transfer. The sceGsSyncPath after it
-// is left alone: the game drains VIF1 before these reads, so it has nothing
-// to wait for. A colour read the renderer does not answer in time gets the
+// the menus' frame captures) from its targets as the frame so far left
+// them (the display buffer, as the last frame drawn did). Straight into
+// buf, with no GS transfer. The sceGsSyncPath after it is left alone: the
+// game drains VIF1 before these reads, so it has nothing to wait for. A
+// colour read the renderer does not answer in time gets the
 // last answer of its size, or black (under the pipeline the GS has nothing
 // to give); a depth read it cannot place goes to the GS as before.
 constexpr uint32_t kSceGsSetDefStoreImage = 0x00109348u;
@@ -278,7 +279,7 @@ bool answer(const StoreImageCall &q, std::vector<uint8_t> &bytes)
         return false;
     namespace native = dq8::gfx::native;
     native::ColorRead read;
-    read.target = rg::nativeproducer::captureTarget(q.base);
+    read.target = rg::nativeproducer::captureTarget(q.base, read.open);
     read.rect = {static_cast<int32_t>(q.x), static_cast<int32_t>(q.y), static_cast<int32_t>(q.x + q.width),
                  static_cast<int32_t>(q.y + q.height)};
     // The presenting thread answers it (step 7d), nothing on the GS queue.
