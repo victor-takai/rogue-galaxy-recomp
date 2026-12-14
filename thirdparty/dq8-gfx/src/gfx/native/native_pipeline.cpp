@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <span>
 #include <type_traits>
 #include <utility>
 
@@ -23,6 +24,22 @@ namespace
 {
 std::atomic<bool (*)()> g_outer{nullptr};
 std::atomic<uint32_t> g_renderScale{1u};
+std::atomic<uint32_t> g_sampledFormats{0u};
+
+SDL_GPUTextureFormat gpuFormat(PixelFormat format)
+{
+    switch (format)
+    {
+    case PixelFormat::Rgba8: return SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+    case PixelFormat::Index8: return SDL_GPU_TEXTUREFORMAT_R8_UNORM;
+    case PixelFormat::Bc1: return SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM;
+    case PixelFormat::Bc2: return SDL_GPU_TEXTUREFORMAT_BC2_RGBA_UNORM;
+    case PixelFormat::Bc3: return SDL_GPU_TEXTUREFORMAT_BC3_RGBA_UNORM;
+    case PixelFormat::Bc7: return SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM;
+    case PixelFormat::Depth32: break;
+    }
+    return SDL_GPU_TEXTUREFORMAT_INVALID;
+}
 
 // Kept storage goes by size class: capacities of 64, 128, ... 8192
 // elements. A draw takes from its count's class, and new storage is
@@ -69,6 +86,31 @@ std::pair<uint8_t, uint8_t> texelAlphas(const std::vector<uint8_t> &texels, size
     {
         smallest = std::min(smallest, texels[i]);
         largest = std::max(largest, texels[i]);
+    }
+    return {smallest, largest};
+}
+
+// The same of BC3 blocks, from each one's two alphas (those between lie
+// between them) and the 0 and 255 its indices may name.
+std::pair<uint8_t, uint8_t> blockAlphas(const std::vector<uint8_t> &blocks, size_t bytes)
+{
+    uint8_t smallest = 255u, largest = 0u;
+    for (size_t i = 0u; i + 16u <= bytes; i += 16u)
+    {
+        uint64_t block;
+        std::memcpy(&block, blocks.data() + i, sizeof(block));
+        const uint8_t a = static_cast<uint8_t>(block), b = static_cast<uint8_t>(block >> 8);
+        smallest = std::min({smallest, a, b});
+        largest = std::max({largest, a, b});
+        if (a > b)
+            continue;
+        const uint64_t indices = block >> 16; // 16 of 3 bits: 6 is 0, 7 is 255
+        constexpr uint64_t kLow = 0x249249249249ull;
+        const uint64_t named = (indices >> 1) & (indices >> 2) & kLow;
+        if (named & ~indices)
+            smallest = 0u;
+        if (named & indices)
+            largest = 255u;
     }
     return {smallest, largest};
 }
@@ -238,8 +280,11 @@ constexpr uint32_t kDefaultHeight = 448u;
 // told, takeEvicted), but for those drawn in the last kImageKept frames or
 // about to be: a draw whose texture is gone is lost, and what it drew
 // blinked for a frame.
-constexpr uint64_t kImageBudget = 256ull << 20;
+constexpr uint64_t kImageBudget[2] = {256ull << 20, kLargerBudget};
 constexpr uint64_t kImageKept = 60u;
+// The frames after which a larger picture the GPU refused is asked for
+// again.
+constexpr uint64_t kAskedAgain = 600u;
 // The debug view's grid.
 constexpr uint32_t kViewColumns = 8u;
 constexpr uint32_t kViewRows = 6u;
@@ -485,6 +530,11 @@ uint32_t renderScale()
     return g_renderScale.load(std::memory_order_relaxed);
 }
 
+uint32_t sampledFormats()
+{
+    return g_sampledFormats.load(std::memory_order_relaxed);
+}
+
 std::vector<Id> takeEvicted()
 {
     Queue &q = queue();
@@ -577,31 +627,35 @@ void Renderer::apply(SDL_GPUDevice *device, Record &record, std::string &error)
             }
             else if constexpr (std::is_same_v<T, Texture>)
             {
-                const uint32_t bpp = r.format == PixelFormat::Rgba8 ? 4u : r.format == PixelFormat::Index8 ? 1u : 0u;
-                const uint64_t bytes = uint64_t(r.width) * r.height * bpp;
-                if (r.id == 0u || bpp == 0u || bytes == 0u || !r.texels || r.texels->size() < bytes)
+                if (r.width == 0u && r.height == 0u)
+                {
+                    m_letGo.push_back(r.id);
+                    return;
+                }
+                const uint64_t bytes = textureBytes(r.format, r.width, r.height);
+                if (r.id == 0u || bytes == 0u || !r.texels || r.texels->size() < bytes || r.scale == 0u)
                 {
                     ++m_refused;
                     return;
                 }
-                SDL_GPUTexture *texture = createTexture(
-                    device, bpp == 4u ? SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM : SDL_GPU_TEXTUREFORMAT_R8_UNORM,
-                    r.width, r.height, error);
+                SDL_GPUTexture *texture = createTexture(device, gpuFormat(r.format), r.width, r.height, error);
                 if (!texture)
-                    return;
-                if (const auto old = m_images.find(r.id); old != m_images.end())
                 {
-                    SDL_ReleaseGPUTexture(device, old->second.texture);
-                    m_imageBytes -= old->second.bytes;
-                    m_imageOrder.erase(std::find(m_imageOrder.begin(), m_imageOrder.end(), r.id));
+                    if (r.scale > 1u)
+                        m_again.emplace_back(r.id, m_meshCounts.frames);
+                    return;
                 }
+                if (const auto old = m_images.find(r.id); old != m_images.end())
+                    letGo(device, old);
                 const auto [least, most] =
-                    bpp == 4u ? texelAlphas(*r.texels, bytes) : std::pair<uint8_t, uint8_t>(uint8_t(0), uint8_t(255));
-                m_images[r.id] = Image{texture, r.format, r.width, r.height, r.palette, bytes, most, least};
-                m_imageOrder.push_back(r.id);
-                m_imageBytes += bytes;
-                m_uploads.push_back({texture, r.width, r.height, r.texels});
-                m_recent.erase(std::remove(m_recent.begin(), m_recent.end(), r.id), m_recent.end());
+                    r.format == PixelFormat::Rgba8 ? texelAlphas(*r.texels, bytes)
+                    : r.format == PixelFormat::Bc3 ? blockAlphas(*r.texels, bytes)
+                                                   : std::pair<uint8_t, uint8_t>(uint8_t(0), uint8_t(255));
+                const Image &image = m_images[r.id] =
+                    Image{texture, r.format, r.width, r.height, r.palette, bytes, most, least, 0u, r.scale};
+                heldOf(image).order.push_back(r.id);
+                heldOf(image).bytes += bytes;
+                m_uploads.push_back({texture, r.width, r.height, r.texels, r.scale > 1u ? r.id : 0u});
                 m_recent.push_front(r.id);
                 if (m_recent.size() > kViewColumns * kViewRows)
                     m_recent.pop_back();
@@ -630,13 +684,59 @@ void Renderer::apply(SDL_GPUDevice *device, Record &record, std::string &error)
         record);
 }
 
+// What an upload takes of a transfer buffer: a multiple of 16 bytes, which a
+// copy of blocks starts at.
+size_t uploadRoom(size_t bytes)
+{
+    return (bytes + 15u) & ~size_t(15u);
+}
+
+// The game's textures and palettes first, in one transfer buffer, then the
+// larger pictures, some at a time: one the GPU has no memory for costs the
+// pictures sent with it, whose draws take the game's textures.
 bool Renderer::upload(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, std::string &error)
 {
     if (m_uploads.empty())
         return true;
+    constexpr size_t kTogether = 32u << 20;
+    const auto larger = std::stable_partition(m_uploads.begin(), m_uploads.end(),
+                                              [](const PendingUpload &u) { return u.larger == 0u; });
+    const size_t games = static_cast<size_t>(larger - m_uploads.begin());
+    const bool sent = games == 0u || send(device, commands, m_uploads.data(), games, error);
+    for (auto first = larger; first != m_uploads.end();)
+    {
+        auto last = first;
+        for (size_t bytes = 0u; last != m_uploads.end(); ++last)
+            if ((bytes += uploadRoom(last->bytes->size())) > kTogether && last != first)
+                break;
+        std::string refused;
+        if (!send(device, commands, &*first, static_cast<size_t>(last - first), refused))
+        {
+            static bool told = false;
+            if (!told)
+                std::fprintf(stderr, "[native-pipeline] larger pictures refused: %s\n", refused.c_str());
+            told = true;
+            for (auto u = first; u != last; ++u)
+                if (const auto image = m_images.find(u->larger); image != m_images.end())
+                {
+                    letGo(device, image);
+                    m_again.emplace_back(u->larger, m_meshCounts.frames);
+                    ++m_refused;
+                }
+        }
+        first = last;
+    }
+    m_uploads.clear();
+    return sent;
+}
+
+bool Renderer::send(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, const PendingUpload *uploads,
+                    size_t count, std::string &error)
+{
+    const std::span<const PendingUpload> sent(uploads, count);
     uint64_t total = 0u;
-    for (const PendingUpload &u : m_uploads)
-        total += u.bytes->size();
+    for (const PendingUpload &u : sent)
+        total += uploadRoom(u.bytes->size());
     SDL_GPUTransferBufferCreateInfo info{};
     info.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
     info.size = static_cast<uint32_t>(total);
@@ -654,15 +754,15 @@ bool Renderer::upload(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, std
         return false;
     }
     uint32_t offset = 0u;
-    for (const PendingUpload &u : m_uploads)
+    for (const PendingUpload &u : sent)
     {
         std::memcpy(mapped + offset, u.bytes->data(), u.bytes->size());
-        offset += static_cast<uint32_t>(u.bytes->size());
+        offset += static_cast<uint32_t>(uploadRoom(u.bytes->size()));
     }
     SDL_UnmapGPUTransferBuffer(device, buffer);
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     offset = 0u;
-    for (const PendingUpload &u : m_uploads)
+    for (const PendingUpload &u : sent)
     {
         SDL_GPUTextureTransferInfo source{};
         source.transfer_buffer = buffer;
@@ -675,44 +775,72 @@ bool Renderer::upload(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, std
         destination.h = u.height;
         destination.d = 1u;
         SDL_UploadToGPUTexture(copy, &source, &destination, false);
-        offset += static_cast<uint32_t>(u.bytes->size());
+        offset += static_cast<uint32_t>(uploadRoom(u.bytes->size()));
     }
     SDL_EndGPUCopyPass(copy);
     // Freed once the GPU is done with it.
     SDL_ReleaseGPUTransferBuffer(device, buffer);
-    m_uploads.clear();
     return true;
+}
+
+void Renderer::letGo(SDL_GPUDevice *device, std::unordered_map<Id, Image>::iterator image)
+{
+    const Id id = image->first;
+    Held &held = heldOf(image->second);
+    held.bytes -= image->second.bytes;
+    if (const auto at = std::find(held.order.begin(), held.order.end(), id); at != held.order.end())
+        held.order.erase(at);
+    m_recent.erase(std::remove(m_recent.begin(), m_recent.end(), id), m_recent.end());
+    SDL_ReleaseGPUTexture(device, image->second.texture);
+    m_images.erase(image);
 }
 
 void Renderer::evict(SDL_GPUDevice *device)
 {
-    if (m_imageBytes <= kImageBudget)
+    if (m_letGo.empty() && m_again.empty() && m_held[0].bytes <= kImageBudget[0] && m_held[1].bytes <= kImageBudget[1])
         return;
     const uint64_t frame = m_meshCounts.frames;
     for (const std::vector<MeshDraw> *draws : {&m_frameMeshes, &m_meshes})
         for (const MeshDraw &d : *draws)
-            if (d.material.texture != 0u)
-                if (const auto it = m_images.find(d.material.texture); it != m_images.end())
-                    it->second.lastDrawn = frame;
-    std::vector<Id> gone;
-    for (size_t left = m_imageOrder.size(); left != 0u && m_imageBytes > kImageBudget; --left)
-    {
-        const Id id = m_imageOrder.front();
-        m_imageOrder.pop_front();
+            for (const Id id : {d.material.texture, d.material.larger})
+                if (id != 0u)
+                    if (const auto it = m_images.find(id); it != m_images.end())
+                        it->second.lastDrawn = frame;
+    std::erase_if(m_letGo, [&](Id id) {
         const auto it = m_images.find(id);
         if (it == m_images.end())
-            continue;
-        if (it->second.lastDrawn != 0u && it->second.lastDrawn + kImageKept > frame)
+            return true;
+        if (it->second.lastDrawn == frame)
+            return false;
+        letGo(device, it);
+        return true;
+    });
+    std::vector<Id> gone;
+    std::erase_if(m_again, [&](const std::pair<Id, uint64_t> &refused) {
+        if (refused.second + kAskedAgain > frame)
+            return false;
+        gone.push_back(refused.first);
+        return true;
+    });
+    for (int pool = 0; pool < 2; ++pool)
+    {
+        Held &held = m_held[pool];
+        for (size_t left = held.order.size(); left != 0u && held.bytes > kImageBudget[pool]; --left)
         {
-            m_imageOrder.push_back(id);
-            continue;
+            const Id id = held.order.front();
+            held.order.pop_front();
+            const auto it = m_images.find(id);
+            if (it == m_images.end())
+                continue;
+            if (it->second.lastDrawn != 0u && it->second.lastDrawn + kImageKept > frame)
+            {
+                held.order.push_back(id);
+                continue;
+            }
+            letGo(device, it);
+            gone.push_back(id);
+            ++m_evicted;
         }
-        SDL_ReleaseGPUTexture(device, it->second.texture);
-        m_imageBytes -= it->second.bytes;
-        m_images.erase(it);
-        m_recent.erase(std::remove(m_recent.begin(), m_recent.end(), id), m_recent.end());
-        gone.push_back(id);
-        ++m_evicted;
     }
     if (gone.empty())
         return;
@@ -840,6 +968,15 @@ void Renderer::drawView(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass)
 
 void Renderer::takeRecords(SDL_GPUDevice *device)
 {
+    if (g_sampledFormats.load(std::memory_order_relaxed) == 0u)
+    {
+        uint32_t formats = 1u << uint32_t(PixelFormat::Rgba8) | 1u << uint32_t(PixelFormat::Index8);
+        for (const PixelFormat f : {PixelFormat::Bc1, PixelFormat::Bc2, PixelFormat::Bc3, PixelFormat::Bc7})
+            if (SDL_GPUTextureSupportsFormat(device, gpuFormat(f), SDL_GPU_TEXTURETYPE_2D,
+                                             SDL_GPU_TEXTUREUSAGE_SAMPLER))
+                formats |= 1u << uint32_t(f);
+        g_sampledFormats.store(formats, std::memory_order_relaxed);
+    }
     {
         Queue &q = queue();
         std::lock_guard lock(q.mutex);
@@ -984,8 +1121,8 @@ std::string Renderer::statsLine()
         m_reported[i] = m_records[i];
     }
     const auto d = [](uint64_t a, uint64_t b) { return std::to_string(a - b); };
-    line += " | held: textures " + std::to_string(m_images.size()) + " (" + std::to_string(m_imageBytes >> 20) +
-            " MiB), palettes " + std::to_string(m_palettes.size()) + ", evicted " + d(m_evicted, m_evictedReported) +
+    line += " | held: textures " + std::to_string(m_images.size()) + " (" + std::to_string(m_held[0].bytes >> 20) +
+            " MiB, larger pictures " + std::to_string(m_held[1].bytes >> 20) + "), palettes " + std::to_string(m_palettes.size()) + ", evicted " + d(m_evicted, m_evictedReported) +
             ", refused " + d(m_refused, m_refusedReported);
     {
         Queue &q = queue();
@@ -1516,9 +1653,10 @@ void Renderer::release(SDL_GPUDevice *device)
         SDL_ReleaseGPUSampler(device, m_viewSampler);
     m_images.clear();
     m_palettes.clear();
-    m_imageOrder.clear();
+    for (Held &held : m_held)
+        held = {};
+    m_letGo.clear();
     m_recent.clear();
-    m_imageBytes = 0u;
     m_scene = nullptr;
     m_viewPipeline = nullptr;
     m_viewSampler = nullptr;

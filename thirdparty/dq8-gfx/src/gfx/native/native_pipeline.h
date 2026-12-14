@@ -54,10 +54,20 @@ void giveBack(std::vector<Vertex> &vertices, std::vector<uint32_t> &indices);
 // producer whose art depends on it. Any thread.
 uint32_t renderScale();
 
+// The formats the GPU samples, a bit each (1 << PixelFormat); 0 until the
+// renderer has its device. Any thread.
+uint32_t sampledFormats();
+
 // Textures the renderer let go of (its memory budget): a producer that sends
 // a texture once and names it by id afterwards drains these and sends them
 // again when next used. Any thread.
 std::vector<Id> takeEvicted();
+
+// The larger pictures' budget (Texture::scale), the GS backend's. Those drawn
+// in the last second are kept past it, so a producer holds new ones back
+// from kLargerMost on: their draws have the game's textures.
+constexpr uint64_t kLargerBudget = 512ull << 20;
+constexpr uint64_t kLargerMost = 640ull << 20;
 
 // Step 7b: depth reads (the game's lens flare tests the sun against the
 // scene's depth), answered a frame or two late, without waiting for the GPU.
@@ -155,6 +165,7 @@ private:
         uint8_t maxAlpha = 255u; // the largest of its texels' (an Index8's are its palette's)
         uint8_t minAlpha = 0u;   // and the smallest
         uint64_t lastDrawn = 0u; // the frame (MeshCounts::frames) that last drew it
+        uint32_t scale = 1u;     // Texture::scale
     };
     struct PendingUpload
     {
@@ -162,6 +173,7 @@ private:
         uint32_t width = 0;
         uint32_t height = 0;
         Bytes bytes;
+        Id larger = 0; // of a larger picture, its id: the draws do without it if it cannot be sent
     };
 
     // Every record pushed so far.
@@ -179,9 +191,12 @@ private:
     SDL_GPUTexture *createTexture(SDL_GPUDevice *device, SDL_GPUTextureFormat format, uint32_t width,
                                   uint32_t height, std::string &error);
     bool upload(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, std::string &error);
+    bool send(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, const PendingUpload *uploads, size_t count,
+              std::string &error);
     bool ensureView(SDL_GPUDevice *device, std::string &error);
     void drawView(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass);
     void evict(SDL_GPUDevice *device);
+    void letGo(SDL_GPUDevice *device, std::unordered_map<Id, Image>::iterator image);
 
     // Step 4b's mesh draws (native_meshes.cpp): the frame's draws into the
     // scene target, with a depth target of its own.
@@ -229,8 +244,18 @@ private:
     Id m_newestCamera = 0;
     std::unordered_map<Id, Image> m_images;   // textures
     std::unordered_map<Id, Image> m_palettes; // as 16x1 or 256x1 RGBA
-    std::deque<Id> m_imageOrder;              // oldest first, those in use put back last, for the budget
-    uint64_t m_imageBytes = 0;
+    // The textures held against a budget: the game's, and apart from them the
+    // larger pictures of a pack (Texture::scale), which left to the one budget
+    // would push out the textures they stand for, sent again each time.
+    struct Held
+    {
+        std::deque<Id> order; // oldest first, those in use put back last
+        uint64_t bytes = 0;
+    };
+    Held m_held[2];
+    Held &heldOf(const Image &image) { return m_held[image.scale > 1u ? 1 : 0]; }
+    std::vector<Id> m_letGo; // asked to go (a Texture of no size), gone once no draw waits for them
+    std::vector<std::pair<Id, uint64_t>> m_again; // larger pictures refused, and the frame
     std::vector<PendingUpload> m_uploads;
     std::deque<Id> m_recent; // the newest textures, for the view
     Id m_sceneTarget = 0;

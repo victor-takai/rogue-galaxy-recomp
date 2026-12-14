@@ -169,6 +169,19 @@ game built them. Every reference is an id (`native_records.h`):
     (`rg::texturePack::lookupRegion`), and the sprite is drawn from its
     picture alone, with the GS backend's rules for a glyph's marked border
     and shadow copies (`SdlGpuBackend::submit`, `largerRegion`).
+  - *Whole textures of a pack made for PCSX2*
+    ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)) are put in by the producer too
+    (`src/native_wholes.cpp`), at any scale, on the meshes and the 2D pieces
+    that are not sprites, as on the GS path (`wholeReplacement`). The
+    producer holds a texture's indices row by row, so they are put in the
+    GS's block order to be hashed, once for each texture and only while a
+    pack that is on has whole textures. The draw names the picture beside
+    the texture and its palette (`Material::larger`), which are drawn while
+    the renderer does not hold it. `Texture::scale` is the picture's texels
+    to each of the game's, a side: UVs, wrapping and regions still count the
+    game's. It stays in its BC1, BC2, BC3 or BC7 blocks where the GPU samples
+    them.
+    `RG_SELFTEST=gs` checks the names against those made from GS memory.
   - *Colors and fog* are stepped along the screen (`noperspective`), as the
     GS steps them; only the UVs follow the perspective. So a triangle that
     crosses the VU1 program's clip planes is cut in the producer
@@ -230,8 +243,7 @@ game built them. Every reference is an id (`native_records.h`):
 Under the pipeline the screen shows the renderer's frame alone. Known
 limits: a model's blend weighted past 1.0 stays at 1.0; a filtered texel's
 alpha is rounded where the console cuts it, so a glow that starts where the
-alpha leaves 0 can have its edge a few pixels off; 7b needs D32_FLOAT depth;
-a texture pack made for PCSX2 (whole textures, on the 3D: `wholeReplacement`) does not show; the
+alpha leaves 0 can have its edge a few pixels off; 7b needs D32_FLOAT depth; the
 two display circuits the GS blends a line apart are one here, so the picture
 is always as F1's Sharper picture gives it. A
 mesh into a buffer the game never named has no target and is dropped with the
@@ -241,10 +253,12 @@ not sent to the tripwire.
 Memory: the renderer keeps the cameras the producer can still name (the
 newest `2 * kCameraWindow`); textures are evicted over a byte budget, the
 oldest first but for those drawn in the last 60 frames (`kImageKept`), and
-sent again. Palettes are kept for the session: they are few and small
-(one per distinct palette seen, 1 KiB at most), and the producer cannot
-send one again once the game's copy is gone, so freeing them needs the
-producer to keep its colours first.
+sent again. A pack's whole textures have a budget of their own (512 MiB, the
+GS backend's; with more than 640 MiB in use, the rest of the scene keeps the
+game's textures), and go when a pack is switched. Palettes are kept for the
+session: they are few and small (one per distinct palette seen, 1 KiB at
+most), and the producer cannot send one again once the game's copy is gone,
+so freeing them needs the producer to keep its colours first.
 
 ## Running it
 

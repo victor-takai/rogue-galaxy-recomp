@@ -1250,14 +1250,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     };
     // One switch for each pack found, on a page of their own in the menu (F1 > Settings > Textures).
     // A pack of 2D art alone does nothing at 1x.
-    // One of a PCSX2 pack's textures alone does nothing with the native renderer (docs/NATIVE-PIPELINE.md).
-    std::unordered_set<std::string> flatPacks, wholePacks;
+    std::unordered_set<std::string> flatPacks;
     for (const rg::texturePack::PackInfo &pack : rg::texturePack::packs())
     {
         if (pack.wholes == 0u)
             flatPacks.insert("texture_pack_" + pack.key);
-        else if (pack.wholes == pack.regions)
-            wholePacks.insert("texture_pack_" + pack.key);
         dq8::ui::GameOption option{"texture_pack_" + pack.key, "Pack: " + pack.name,
                                    "The game's art is drawn from this pack's " + std::to_string(pack.regions) +
                                        (pack.regions == 1u ? " picture" : " pictures") +
@@ -1298,14 +1295,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     host.setGameOption = &applyGameOption;
     host.gameOptionState = [](const std::string &key) { return key == "free_camera" && rg::freecamera::enabled(); };
     host.setGameNumber = &applyGameNumber;
-    host.gameOptionBlocked = [&backend, flatPacks = std::move(flatPacks),
-                              wholePacks = std::move(wholePacks)](const std::string &key) -> const char * {
+    host.gameOptionBlocked = [&backend, flatPacks = std::move(flatPacks)](const std::string &key) -> const char * {
         // The scale as Display shows it: one picked while paused counts.
         const uint32_t scale = g_menu ? g_menu->shownResolutionScale() : backend.activeResolutionScale();
         if (flatPacks.count(key) != 0u && scale <= 1u)
             return "Its 2D art shows above 1\xC3\x97: raise Display > Internal resolution for this.";
-        if (wholePacks.count(key) != 0u && dq8::gfx::native::enabled())
-            return "Its textures do not show with the Native renderer yet: turn it off for this.";
         if (key == "typeface_letters" && scale <= 1u)
             return "It shows above 1\xC3\x97: raise Display > Internal resolution for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);

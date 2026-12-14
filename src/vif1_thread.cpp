@@ -2051,7 +2051,7 @@ void deliverPiece(GS &gs, const rg::native2d::Piece &piece)
         g_thread->drain(); // the lists in flight first, as for the GS
     }
     const GSDrawState state = rg::drawstate::current();
-    if (rg::nativeproducer::piece(piece.mesh, &state, piece.texelUvs))
+    if (rg::nativeproducer::piece(piece.mesh, &state, piece.texelUvs, piece.sprites))
     {
         ++g_piecesMade;
         return;

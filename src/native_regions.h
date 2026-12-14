@@ -14,8 +14,8 @@
 // letters put on a glyph's border and shadow copies are read here too, with
 // the same rules.
 //
-// A texture pack's whole textures (RegionRequest::whole, a pack made for
-// PCSX2) are not looked up here.
+// A texture pack's whole textures (a pack made for PCSX2) are
+// src/native_wholes.h's.
 //
 // Every call is the producer's, under its lock.
 namespace rg::nativeregions
