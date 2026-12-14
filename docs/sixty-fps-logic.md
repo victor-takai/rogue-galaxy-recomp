@@ -116,10 +116,13 @@ loading screen, the Factory and the game's own 60 Hz overlays flip at the
 interval the game set and are charged whole, as everything is at 30 fps.
 f20 and f21 halve with the charge, which the lower clamp hides while the
 host keeps up. When it does not, they would read a frame of 1.2 vblanks as
-0.6 and the game would play slow, so where the game reads T0 (`GfxEndFrame`
-and `Vif1IntcHandler`) the clock first moves up to the host's if the host
-is past the frame's vblank (`catchUp`; `EeScheduler::catchUpWithHost`,
-patch 0052).
+0.6 and the game would play slow. So the flip of a frame charged half first
+moves the clock up to the host's (`EeScheduler::catchUpWithHost`, patch
+0052), and the frame's time is the clock's from one flip to the next,
+written over the game's (`afterEndFrame`): one for a frame on time, 1.2 for
+that one. A frame that starts late and makes its vblank had less than one;
+it takes one all the same, as the lower clamp has it, and the rest comes off
+the next longer frame, so the 0.2 is not counted twice.
 
 ### 1.3 Per-frame driver
 

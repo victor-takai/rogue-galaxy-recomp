@@ -64,11 +64,11 @@ constexpr uint32_t kPlayTime = 0x8u;
 // 2 at boot (SystemHeapsInit) and from SceneOverlayModeOff, 1 from
 // SceneOverlayModeOn (its 60 Hz menus).
 constexpr uint32_t kDrawEnvSetVsyncInterval = 0x00144140u;
-// Where the game reads the frame's time off EE timer 0, which it restarts at
-// the end of each frame: GfxEndFrame for its own work, and VIF1's interrupt
-// handler (Vif1IntcHandler) for the drawing's. The longer becomes kFrameTime.
+// Flips, then leaves the frame's time in kFrameTime: the longer of its own
+// work and the drawing's, off EE timer 0, which it restarts at its end.
 constexpr uint32_t kGfxEndFrame = 0x00141C20u;
-constexpr uint32_t kVif1IntcHandler = 0x0015E170u;
+// The scheduler's vblank, 16,667 us of EE cycles.
+constexpr uint64_t kVBlankCycles = (16667u * EeScheduler::kEeClockHz + 999999u) / 1000000u;
 // GetGameMode's word. The modes that lock the scale while the game's
 // interval is still 2 (TransporterWarp 11, CharaInteract 12, TreasureBox
 // 13: whole steps at 30 Hz for a scripted sequence) are field modes, and
@@ -121,7 +121,6 @@ uint32_t g_logicInterval = 0u;
 uint32_t g_intervalRewrites = 0u;
 PS2Runtime::RecompiledFunction g_setIntervalOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_endFrameOriginal = nullptr;
-PS2Runtime::RecompiledFunction g_vif1HandlerOriginal = nullptr;
 // The interval the game itself last set (the hook, or a write seen at the
 // flip): 2 outside its own overlays.
 uint32_t g_gameInterval = 2u;
@@ -130,6 +129,12 @@ uint32_t g_gameInterval = 2u;
 bool g_budget = true; // RG_EE_BUDGET=0: off
 uint64_t g_chargeCall = 0u, g_chargeBackEdge = 0u;
 uint32_t g_budgetDivisor = 1u;
+// The time of a frame charged less (afterEndFrame): the clock at the end of
+// the frame before (0: not measured), and the vblanks passed that no frame
+// has taken yet, below zero when one took a whole one for less.
+bool g_flipped = false;
+uint64_t g_frameEnd = 0u;
+float g_frameDue = 0.0f;
 // The scale written after this frame's update, and whether it was ours.
 float g_lastScale = 1.0f;
 bool g_ours = false;
@@ -436,28 +441,45 @@ void frameBudget(PS2Runtime *runtime)
     state.m_chargeBackEdge = std::max<uint64_t>(1u, g_chargeBackEdge / divisor);
 }
 
-// Charged half, a frame of 1.2 vblanks of cycles that the host needs 1.2
-// vblanks for reads as 0.6: the game would take a half step for it and play
-// slow. Where it reads its time the clock first moves up to the host's, if
-// the host is past the vblank the frame was for.
-void catchUp(PS2Runtime *runtime)
+// A frame charged half reads short on timer 0: one the host needs 1.2 vblanks
+// for, as 0.6, and the game would take a half step for it and play slow. Such
+// a frame's time is the clock's since the flip before its own, and the host's
+// too, the clock being caught up with it at the flip (beforeFlip). No frame
+// takes less than one, as in the game's own reading (the play clock's events
+// count on it: EventFireIntervalTriggers fires on every frame within its
+// mark): a frame of 0.8 after one of 1.2 takes one, and the 0.2 it did not
+// have comes off the next longer one, or the game would play fast. Frames on
+// time take one exactly, so the half steps stay even.
+void afterEndFrame(uint8_t *rdram, R5900Context *, PS2Runtime *runtime, uint32_t drawCtx)
 {
-    if (g_budgetDivisor > 1u)
+    // Returned without a flip, it wrote no time either.
+    if (!g_flipped)
     {
-        runtime->eeScheduler().catchUpWithHost();
+        return;
     }
+    g_flipped = false;
+    const uint64_t now = runtime->eeScheduler().eeCycle();
+    const uint64_t before = g_budgetDivisor > 1u ? g_frameEnd : 0u;
+    g_frameEnd = g_budgetDivisor > 1u ? now : 0u;
+    if (before == 0u)
+    {
+        g_frameDue = 0.0f;
+        return;
+    }
+    g_frameDue += static_cast<float>(static_cast<double>(now - before) / static_cast<double>(kVBlankCycles));
+    float frameTime = std::clamp(g_frameDue, 1.0f, 2.0f);
+    if (frameTime < 1.0f + 1.0f / 32.0f)
+    {
+        frameTime = 1.0f;
+    }
+    // Past two vblanks the game slows down, as on the console.
+    g_frameDue = frameTime < 2.0f ? g_frameDue - frameTime : 0.0f;
+    writeGuest(rdram, drawCtx + kFrameTime, frameTime);
 }
 
 void endFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
-    catchUp(runtime);
-    g_endFrameOriginal(rdram, ctx, runtime);
-}
-
-void vif1Handler(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
-{
-    catchUp(runtime);
-    g_vif1HandlerOriginal(rdram, ctx, runtime);
+    rg::hooks::callThen(g_endFrameOriginal, rdram, ctx, runtime, &afterEndFrame, getRegU32(ctx, 4));
 }
 
 // A button went down at this frame's PadUpdate.
@@ -664,7 +686,14 @@ void beforeFlip(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         g_gameInterval = before;
     }
     g_interval = movie != 0u || factory != 0u ? 2u : 1u;
+    if (g_budgetDivisor > 1u)
+    {
+        // The frame that ends here was charged less: the clock goes where
+        // the host is.
+        runtime->eeScheduler().catchUpWithHost();
+    }
     frameBudget(runtime);
+    g_flipped = true;
     if (g_trace)
     {
         static uint32_t shown = 0u;
@@ -736,8 +765,7 @@ void install(PS2Runtime &runtime)
         {
             std::fprintf(stderr, "[rg] 60 fps: the game's own menus may take half steps\n");
         }
-        if (g_budget && (!hookFunction(runtime, kGfxEndFrame, &endFrame, g_endFrameOriginal) ||
-                         !hookFunction(runtime, kVif1IntcHandler, &vif1Handler, g_vif1HandlerOriginal)))
+        if (g_budget && !hookFunction(runtime, kGfxEndFrame, &endFrame, g_endFrameOriginal))
         {
             std::fprintf(stderr, "[rg] 60 fps: frames are charged whole, busy ones may take two vblanks\n");
             g_budget = false;

@@ -2889,25 +2889,35 @@ puts it to sleep until the host's vblank once they reach the next one
 and the plaza takes 1.1 to 1.3, so the sleep came in the middle of
 building the scene. A frame flipped after one vblank where the game asked
 for two is now charged half (`frameBudget`, `src/scene_timing.cpp`;
-`RG_EE_BUDGET=0`: whole). That alone made the game slow on a host that
-needs more than a vblank for a frame: its frame time comes from EE timer
-0, which runs on the same clock, so 1.2 vblanks read as 0.6 and the step
-stayed half (a battle held to two logical processors: the play clock at
-53 a second in its worst stretch, 60 being right). Where the game reads
-the timer the clock now moves up to the host's when the host is past the
-vblank (`catchUp`; `EeScheduler::catchUpWithHost`, patch 0052).
-Measured with the same build, the fix off and on, alternated, in game
-frames a second. PC, 4x, the plaza's worst second with "Native renderer"
-on: 51 and 59 without, 59 and 60 with; with it off the emulated GS is the
-limit (45 to 55 in the plaza) and only the frames over 25 ms fall (61 and
-71 to 43 and 46). Steam Deck, 2x, "Native renderer" on: the first
-chapter's battle 56.6 to 57.8 without, 60.0 in all three runs with; the
-town walk 56.8 to 60.2 without, 60.0 to 60.2 with; with it off nothing
-changes, and Zerard at 31 frames a second keeps its play clock at 58 a
-second both ways. Sound, the opening movie and the play clock are as
-before; the 30 fps mode never takes this path, and its frame gate (the
-walk at 1x and 3x, a battle, the gate bench) has no byte of VRAM
-different.
+`RG_EE_BUDGET=0`: whole).
+
+That alone made the game slow on a host that needs more than a vblank for
+a frame: its frame time comes from EE timer 0, on the same clock, so 1.2
+vblanks read as 0.6 and the step stayed half (a battle held to two
+logical processors: the play clock at 53 a second in its worst stretch,
+60 being right). So the flip moves the clock up to the host's
+(`EeScheduler::catchUpWithHost`, patch 0052) and the frame's time is the
+clock's from flip to flip (`afterEndFrame`). Two ways of doing it were
+tried and dropped, both found by review: the timer read with the clock
+caught up counted a late frame's excess twice (the play clock at up to
+62.4), and times under one vblank would fire the play clock's events
+(`EventFireIntervalTriggers`) twice, with steps jumping between 0.6 and
+2.0 at a steady 1.2 vblanks a frame. Now no frame takes less than one, and
+what it did not have comes off the next longer one.
+
+In game frames a second. Steam Deck, 2x, "Native renderer" on: the first
+chapter's battle 56.6 to 57.8 with the fix off (three runs), 60.0 on; the
+town walk 56.8 to 60.2 off (three runs), 60.0 to 60.2 on. With it off the
+emulated GS is the limit and nothing changes there (the battle about 50,
+Zerard 30 with the play clock at 58 both ways). PC, 4x, "Native renderer"
+on: the plaza's worst second 51 and 59 off, 60 on. With the game held to
+two logical processors the play clock keeps the pace it had with the fix
+off in a battle (59.0 a second against 59.4, within what runs differ by)
+and gains in the walk on the emulated GS (56.8 against 52.5). Sound and the opening movie are as before. The 30 fps mode
+never takes this path, and its frame gate (the walk at 1x and 3x, a
+battle, the gate bench) has no byte of VRAM different from main's. One
+trap: the plaza does not drop in every run without the fix, so compare
+several, alternated.
 
 ## Open questions
 
