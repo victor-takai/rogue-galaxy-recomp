@@ -42,6 +42,8 @@
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
 - `Update.bat` no longer runs a copy of itself from the temp folder
   ([#114](https://github.com/victor-takai/rogue-galaxy-recomp/issues/114)).
+- With "Seventh bag page" on, a shop's Sell screen, and the one where an event
+  asks for an item, open the seventh tab, and no "0" is left beside the tabs.
 
 ## 0.4.0 (pre-release)
 
