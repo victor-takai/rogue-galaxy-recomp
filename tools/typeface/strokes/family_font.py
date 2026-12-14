@@ -35,18 +35,21 @@ writes in one design drawn with the same letters, each letter drawn once
   transporter's and the load screen's, the Factory's menu and its materials,
   the Battle Recorder's "Quarries", "Hunting Record" and "Ranking", the
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", "MASTERED",
-  "START" and "button", the Galaxy Map's title and planets. Its 46 letters
-  are TeX Gyre Heros Condensed Bold's redrawn after the console's, stems two
-  pixels wide, small counters: 26 of
-  them on those words' pixels, and the others brought to the same height,
-  stems and bars, as wide as the bosses' and area masters' name cards have
-  them, the same typeface in capitals 21 rows tall (the u, h and b are the
-  family's own n and p turned; the C, c, G and S are cut as open as
-  the cards'; the Q keeps the tail the user chose on 2026-12-03; the J, N,
-  V and Z, of the Galaxy Map's planets alone, are drawn anew). Some of these
-  words had a font of their own, and on Windows 27 of them were drawn with
-  the system's Arial Black: one font on every system now (the user,
-  2026-12-13). The other glyphs are TeX Gyre Heros Condensed Bold's.
+  "START" and "button", the Galaxy Map's title and planets, and the name
+  cards of the bosses and the area masters (the names at an em of 35 texels
+  across and 28.2 down, the epithets over them at 25.5 and 17.9). Its 53
+  letters were traced from four drawings Gemini made of the console's words:
+  45 of them from three of the cards' names, the same typeface as the menus'
+  in capitals 21 rows tall, and the N, Q, U, Z, 1, 2 and hyphen, which were
+  not on those, from one of the menus' words; the apostrophe alone, which it
+  drew curled, is a straight wedge as the console's. The drawings are not
+  kept here (the user, 2026-12-13, of letters redrawn by code: "voce precisa
+  usar gemini, sempre"). Each was cleaned, brought to one baseline, x-height and
+  capitals' height, to the cards' own stem (five pixels, 143 units) and to
+  the width the console's has. Some of these words had a font of their own,
+  and on Windows 27 of them were drawn with the system's Arial Black: one
+  font on every system now (the user, 2026-12-13). The other glyphs are TeX
+  Gyre Heros Condensed Bold's.
 
 A family's file, letters_NAME.json, is the source: "letters", each one's
 "width" (its advance) and "contours" (M, L and C commands, a thousandth of an
@@ -117,6 +120,25 @@ def path_of(letter):
     return path
 
 
+def check_holes(letters):
+    """A hole that runs the way its outside does would be filled in the game
+    (the cards' p and b were, 2026-12-13)."""
+    def points(contour):
+        return [p for _, drawn in contour for p in drawn]
+
+    def turn(p):
+        return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) > 0
+
+    def inside(a, b):
+        return all(min(q[k] for q in b) < min(p[k] for p in a) and max(p[k] for p in a) < max(q[k] for q in b)
+                   for k in (0, 1))
+
+    for c, letter in letters.items():
+        shapes = [points(contour) for contour in letter["contours"]]
+        if any(a is not b and inside(a, b) and turn(a) == turn(b) for a in shapes for b in shapes):
+            raise SystemExit(f"{c}: a hole runs the way its outside does")
+
+
 def lowered(letter, down):
     """The letter with its ascender's top `down` lower."""
     contours = [[[op, [[x, y - down if y > X_HEIGHT else y] for x, y in points]] for op, points in contour]
@@ -178,6 +200,7 @@ def main():
     source, family, ps_name, what = FAMILIES[a.family]
     out = Path(a.out or column_font.OUT.with_name(f"{ps_name}.otf"))
     letters = json.loads((HERE / f"letters_{a.family}.json").read_text(encoding="utf-8"))["letters"]
+    check_holes(letters)
     column_font.build({c: (path_of(g), g["width"]) for c, g in letters.items()}, source, out, family, ps_name, what,
                       reserve=pages.EUR_ACCENTS)
     if a.family in LOWERED:

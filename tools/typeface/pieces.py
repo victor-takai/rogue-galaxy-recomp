@@ -201,7 +201,11 @@ class PieceSet:
 # put back by the distance from its oval's middle (Word.balloon),
 # "label" printed, with its dark edge, over a dark label the game draws apart
 # (the Galaxy Map's planets): the edge's colour its darkest texels'
-# (Word.label).
+# (Word.label),
+# "card" on a name card, a whole picture of a name, or of an epithet and a
+# name, and nothing else (Card): every word of the picture has the mark, with
+# "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
+# the game's.
 WORDS = [
     # The main menu's, the transporter's, the slots' and the Factory's words,
     # and the other type=mainmenu ones, are one typeface on the console, a
@@ -478,7 +482,145 @@ WORDS = [
         ("Vedan", 0, 293, 40, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Mariglenn", 100, 293, 54, 17, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
         ("Ghost Ship", 0, 311, 62, 17, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Alistia", 100, 311, 40, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
         ("Galaxy Map", 40, 330, 88, 21, "shadow type=mainmenu grow=-1 set=16.5,16,0 pens=mainmenu")]),
+    # The name cards (2026-12-13): the bosses', then the area masters', each a
+    # whole picture a scene shows as they come in.
+    ("event\\boss_name\\en\\04110boss_en.img", "04110boss_en.img", 0, [
+        ("Rosencaster", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\05030boss_en.img", "05030boss_en.img", 0, [
+        ("Max", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\06040boss_en.img", "06040boss_en.img", 0, [
+        ("Morarty Clan", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\08010boss_en.img", "08010boss_en.img", 0, [
+        ("Longardian Soldier", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\08100boss_en.img", "08100boss_en.img", 0, [
+        ("Dark Gigants", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\09060boss_en.img", "09060boss_en.img", 0, [
+        ("Beast Seed", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e001_bn_en.img", "e001_bn_en.img", 0, [
+        ("Mark VIII Salamander", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e002_bn_en.img", "e002_bn_en.img", 0, [
+        ("Giants", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e003_bn_en.img", "e003_bn_en.img", 0, [
+        ("Mud Whooper", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e004_bn_en.img", "e004_bn_en.img", 0, [
+        ("Individer", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e005_bn_en.img", "e005_bn_en.img", 0, [
+        ("Rosencaster", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e006_bn_en.img", "e006_bn_en.img", 0, [
+        ("Jupis Robot", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e006a_bn_en.img", "e006a_bn_en.img", 0, [
+        ("Jupis Robot DX", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e007_bn_en.img", "e007_bn_en.img", 0, [
+        ("Early Model Drill Rig", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e009_bn_en.img", "e009_bn_en.img", 0, [
+        ("Attack Walkers", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e011_bn_en.img", "e011_bn_en.img", 0, [
+        ("Phantom Logan", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e012_bn_en.img", "e012_bn_en.img", 0, [
+        ("Phantom Gazel", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e013_bn_en.img", "e013_bn_en.img", 0, [
+        ("Seed", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e015_bn_en.img", "e015_bn_en.img", 0, [
+        ("Ragnar", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e016_bn_en.img", "e016_bn_en.img", 0, [
+        ("Sand Kraken", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e017_bn_en.img", "e017_bn_en.img", 0, [
+        ("Johanna", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e018_bn_en.img", "e018_bn_en.img", 0, [
+        ("Beast Albioth", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e019a_bn_en.img", "e019a_bn_en.img", 0, [
+        ("Mother", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e021_bn_en.img", "e021_bn_en.img", 0, [
+        ("Arabis", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e022_bn_en.img", "e022_bn_en.img", 0, [
+        ("Mad Witch", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e023_bn_en.img", "e023_bn_en.img", 0, [
+        ("The Jungle Master", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Beast Leone", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e025_bn_en.img", "e025_bn_en.img", 0, [
+        ("Demon Battleship", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e033_bn_en.img", "e033_bn_en.img", 0, [
+        ("Arabis", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e035_bn_en.img", "e035_bn_en.img", 0, [
+        ("Gale", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e064_bn_en.img", "e064_bn_en.img", 0, [
+        ("Ganymedis", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e435boss_en.img", "e435boss_en.img", 0, [
+        ("Assault Walkers", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e232_en.img", "e232_en.img", 0, [
+        ("The Winged Traveler", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Brutish Hawk", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e233_en.img", "e233_en.img", 0, [
+        ("The Rogue Pirates", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Lil' Devils", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e234_en.img", "e234_en.img", 0, [
+        ("The Shapeless Assassin", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Megalomantis", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e235_en.img", "e235_en.img", 0, [
+        ("The Desert Idol", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Demonlord Ronfaoh", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e236_en.img", "e236_en.img", 0, [
+        ("The Fallen Monarch", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Winged Garuda VII", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e237_en.img", "e237_en.img", 0, [
+        ("The Steel Shipwright", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Strike Ogre", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e238boss_en.img", "e238boss_en.img", 0, [
+        ("The Wayward Phantasm", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Dark Messiah", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e240_en.img", "e240_en.img", 0, [
+        ("The Tower Predator", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Lepognon Mammoth", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e241_en.img", "e241_en.img", 0, [
+        ("The Tomb Guardian", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Flabbergazer", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e242_en.img", "e242_en.img", 0, [
+        ("The Voracious Wanderer", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Hammerhead", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e243_en.img", "e243_en.img", 0, [
+        ("The Cave Bandit", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Paul the Ripper", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e244_en.img", "e244_en.img", 0, [
+        ("The Sin-Steeped Drifter", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tengulsam", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e245_en.img", "e245_en.img", 0, [
+        ("The Ancient Fairy", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Kemkul Muk", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e246_en.img", "e246_en.img", 0, [
+        ("The Rock 'n' Roller", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Burning Tortoise", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e247_en.img", "e247_en.img", 0, [
+        ("The Envoy From On High", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Sacred Thunder Dragon", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e248_en.img", "e248_en.img", 0, [
+        ("The Labyrinth Terror", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Pandora", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e249_en.img", "e249_en.img", 0, [
+        ("The Rumored Ladyhunter", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuski", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e250_en.img", "e250_en.img", 0, [
+        ("The Tower Matador", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("King Raiden", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e495_en.img", "e495_en.img", 0, [
+        ("The Seaside Terror", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Skeldon", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e496_en.img", "e496_en.img", 0, [
+        ("The Ferry to the Underworld", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Oedious's Vessel", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
 ]
+
+
+@dataclass
+class Card:
+    """A name card: the picture a scene shows whole as a boss or an area
+    master comes in (event\\boss_name, event\\area_master_name)."""
+    # The picture's file, in lower case, and the others of its folder that hold
+    # the same picture (the Mother's three): a scene asks for it by its file.
+    files: tuple
+    size: tuple
+    hash: int  # hash_rgba of the whole picture
+    letters: tuple  # its letters' one flat colour
+    shadow: tuple  # its shadow's: the dark texels' mean, weighted by their alpha
 
 
 @dataclass
@@ -581,6 +723,8 @@ class Word:
     # (typeface_letters.cpp's pieceColours). The other edged words' edges stay
     # the mean, as they were judged.
     label: bool = False
+    # The name card it is on, the same one for each of the card's words.
+    card: Card | None = None
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -917,6 +1061,14 @@ def panel_frame(rgba, w, x0, y0, bw, bh):
     return frame
 
 
+#: The name cards' shadow (dx, dy, sigma, strength), one for the 51 of them:
+#: the letters' cover blurred and raised, at most 1, then drawn at the
+#: console's 0.84 of opacity (cardJob in src/typeface_letters.cpp): flat and
+#: dark right at the letters, gone six texels away. A fit for each word, which
+#: shadow_core makes with neither limit, came out wider and paler.
+CARD_SHADOW = (0, 0, 2.25, 2.5)
+
+
 def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
     """A shadowed word's core as coverage (rows), and its shadow fitted: the
     core is its light texels (their alpha, toward their row's lightest), the
@@ -959,11 +1111,14 @@ def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
 
 def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
     """{palette hash: picture} of a European language's copies of the WORDS
-    pictures (a picture the language has no copy of left out)."""
+    pictures (a picture the language has no copy of left out, and the name
+    cards, which the game knows by the whole picture's texels)."""
     read = pack_reader(disc_folder, lang)
     packs = {}
     out = {}
-    for pack, entry, tim, _words in WORDS:
+    for pack, entry, tim, words in WORDS:
+        if any("card" in "".join(style).split() for _, _, _, _, _, *style in words):
+            continue
         try:
             if pack not in packs and pack.lower().endswith(".img"):
                 name = re.sub(r"_en(?=\.img$)", f"_{lang.lower()}", pack, flags=re.IGNORECASE)
@@ -981,6 +1136,39 @@ def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
         _w, _h, _idx, pal = tim2(d, at)
         out[palette_hash(pal, 16 if len(pal) <= 16 else 256)] = f"{lang} {entry}#{tim}"
     return out
+
+
+def same_pictures(disc, name: str) -> tuple:
+    """`name`, a loose picture file, and the others of its folder that hold the
+    same picture (all but the name in their headers), the folder left out. Not
+    the European languages' copies: the one alike (Rosencaster's, e005) is in a
+    file no scene asks for."""
+    def picture(file):
+        data = disc.read(file)
+        return data[data.find(b"TIM2"):]
+
+    folder = name.lower().rpartition("\\")[0]
+    mine = picture(name)
+    others = sorted(n for n in disc.names() if n and n.lower().rpartition("\\")[0] == folder
+                    and n.lower() != name.lower() and picture(n) == mine)
+    return tuple(n.lower().rpartition("\\")[2] for n in (name, *others))
+
+
+def name_card(entry: str, files: tuple, rgba, w: int, h: int, boxes) -> Card:
+    """The card of a picture whose words are all marked "card", at `boxes`."""
+    if any(rgba[y * w + x][3] and not any(bx <= x < bx + bw and by <= y < by + bh for bx, by, bw, bh in boxes)
+           for y in range(h) for x in range(w)):
+        raise ValueError(f"{entry}: a card's picture holds only its words")
+    inked = [t for t in rgba[:w * h] if t[3]]
+    top = max(lightness(*t[:3]) for t in inked)
+    letters = [t for t in inked if t[3] >= 0x70 and lightness(*t[:3]) >= 0.97 * top]
+    dark = [t for t in inked if lightness(*t[:3]) < 0.35 * top]
+    strength = sum(t[3] for t in dark)
+    if not letters or not dark:
+        raise ValueError(f"{entry}: a card is light letters over a dark shadow")
+    return Card(files, (w, h), hash_rgba(bytes(v for t in rgba[:w * h] for v in t)),
+                tuple(int(sum(t[c] for t in letters) / len(letters) + 0.5) for c in range(3)),
+                tuple(int(sum(t[c] * t[3] for t in dark) / strength + 0.5) for c in range(3)))
 
 
 def load_words(disc_folder: Path = ROOT / "disc"):
@@ -1009,6 +1197,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon"} & set(flags)
             if len(backings) > 1 and backings & {"frame", "balloon"}:
                 raise ValueError(f"{entry}#{tim}: {text!r}: one backing, not {sorted(backings)}")
+            if "card" in flags and (backings or "label" in flags or "shadow" not in flags):
+                raise ValueError(f"{entry}#{tim}: {text!r}: card is for a shadowed word on a clear background")
             if "label" in flags and (backings or "shadow" in flags or any(f.startswith(("band=", "ring=")) for f in flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: label is for a plain edged word")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
@@ -1024,6 +1214,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             shadow = None
             if "shadow" in flags:
                 core, shadow = shadow_core(rgba, w, x0, y0, bw, bh, "edge" in flags)
+                if "card" in flags:
+                    shadow = CARD_SHADOW
             elif "button" in flags:
                 # Printed on a button: the button's fill cleared out of the
                 # box first, the word's core then read as any word's.
@@ -1154,6 +1346,13 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
                             "frame" in flags, "balloon" in flags, "label" in flags))
+        marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
+        if any(marked):
+            if not all(marked) or len(words) > 2:
+                raise ValueError(f"{entry}#{tim}: a card is one word or two, each marked \"card\"")
+            card = name_card(entry, same_pictures(disc, pack), rgba, w, h, [word.box for word in out[-len(words):]])
+            for word in out[-len(words):]:
+                word.card = card
     return out
 
 

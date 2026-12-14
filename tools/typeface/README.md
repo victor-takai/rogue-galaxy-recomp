@@ -265,8 +265,15 @@ word is added.
   the widest, its tail left out). A word over a dark label the game draws
   apart (the Galaxy Map's planets, marked "label") takes its edge's colour
   from the darker half of its edge's texels, the others being the letters'
-  half tones. A word of a design of
-  its own (the title screen's NEW GAME,
+  half tones. A name card (a boss's or an area master's, up to 384x128,
+  each word marked "card") is a whole picture of a name, or of an epithet
+  over a name, and nothing else: `kNameCards` has its file (and the others
+  of the disc with the same picture, as the Mother's three), its texels'
+  hash, its words and its two colours, so the game draws every word of it
+  in one picture, or leaves the card as it is, and starts when the scene
+  asks for the file, seconds before the card shows (`cardRequested`). Its
+  shadow is one for all the cards (`CARD_SHADOW`). A
+  word of a design of its own (the title screen's NEW GAME,
   CONTINUE, OPTIONS and INSECTRON; the Factory's title), marked
   `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
   for it with `strokes/`, below), at the size its letters were drawn at,
@@ -555,15 +562,17 @@ source and renames it:
   Lock-On". Rogue Letters Battle is the second: the battle's slanted
   "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
   had a font each, its letters upright and leant by each word's `set=`.
-  Those two's letters were traced from drawings Gemini made of the
-  console's words, cleaned and levelled. Rogue Letters Main Menu is the
+  Rogue Letters Main Menu is the
   third: the 41 words of the main menu, the transporter, the slots, the
   Factory's menu and its materials, the Battle Recorder's titles and the
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", which had five
-  fonts between them, and on Windows the system's Arial Black in 27; and the
-  Galaxy Map's title and eight planets. Its
-  letters are TeX Gyre Heros Condensed Bold's redrawn on the console's
-  pixels, those words' and the larger ones of the bosses' name cards.
+  fonts between them, and on Windows the system's Arial Black in 27; the
+  Galaxy Map's title and eight planets; and the 72 words of the name cards,
+  wider than the menus' (the rows' `set=`, one size for the names and one
+  for the epithets). The three's letters were traced from drawings Gemini
+  made of the console's words, cleaned and levelled; the main menu's from
+  the name cards, which have them largest, and the few no card has from the
+  menus'.
   `letters_labels.json`, `letters_battle.json` and `letters_mainmenu.json`
   are the sources. The glyphs' order is fixed, with an empty slot at its
   end for each accent of the European texts, so that drawing them later
