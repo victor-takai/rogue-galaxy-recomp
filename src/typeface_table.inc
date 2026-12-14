@@ -2119,7 +2119,7 @@ constexpr TypefaceFont kWord223Font{"Hammerhead", 200, 33, "RogueLettersMainMenu
 constexpr WordGlyph kWord224Glyphs[] = {{78, 0.000f}, {37, 12.125f}, {24, 24.625f}, {16, 43.000f}, {2, 57.125f}, {86, 68.250f}, {24, 79.625f}, {8, 99.250f}, {2, 112.125f}, {51, 124.250f}, {21, 137.000f}, {40, 150.000f}, {79, 155.375f}};
 constexpr TypefaceFont kWord224Font{"The Cave Bandit", 173, 25, "RogueLettersMainMenu-Regular.otf", 25.5000f, 17.9000f, 18.9306f, 0, 1.2143f, 0.8524f, 0.0000f, nullptr, 0};
 
-// word 'Paul the Ripper' (e243_en.img#0, error 0.08)
+// word 'Paul the Ripper' (e243_en.img#0, error 0.09)
 constexpr WordGlyph kWord225Glyphs[] = {{57, 0.000f}, {2, 18.875f}, {83, 36.500f}, {46, 54.375f}, {79, 74.875f}, {37, 86.750f}, {24, 105.500f}, {69, 135.125f}, {40, 154.125f}, {58, 162.750f}, {58, 181.750f}, {24, 199.500f}, {70, 218.125f}};
 constexpr TypefaceFont kWord225Font{"Paul the Ripper", 238, 37, "RogueLettersMainMenu-Regular.otf", 35.0000f, 28.2000f, 26.8496f, 0, 0.9622f, 0.7753f, 0.0000f, nullptr, 0};
 
@@ -13224,7 +13224,7 @@ constexpr PieceWord kWords[] = {
     {0xF4316CA59C88B748ull, 0x39079810853E8788ull, 1, 216, 40, 15, 1, 39, 14, 0.125f, &kWord120Font, kWord120Glyphs, std::size(kWord120Glyphs)}, // Metal
     {0xF4316CA59C88B748ull, 0xAEF6EF6DB807467Eull, 53, 216, 44, 15, 1, 43, 14, 0.000f, &kWord121Font, kWord121Glyphs, std::size(kWord121Glyphs)}, // Mecha
     {0xF4316CA59C88B748ull, 0x1A2634A0EC16C315ull, 105, 215, 45, 16, 1, 43, 15, 0.125f, &kWord122Font, kWord122Glyphs, std::size(kWord122Glyphs)}, // Circuit
-    {0xF4316CA59C88B748ull, 0x0292A7923679230Full, 157, 215, 34, 16, 1, 33, 15, -0.375f, &kWord123Font, kWord123Glyphs, std::size(kWord123Glyphs)}, // Gem
+    {0xF4316CA59C88B748ull, 0x0292A7923679230Full, 157, 215, 34, 16, 1, 33, 15, -0.500f, &kWord123Font, kWord123Glyphs, std::size(kWord123Glyphs)}, // Gem
     {0xF4316CA59C88B748ull, 0xBEE67D497D36967Aull, 208, 216, 51, 17, 2, 50, 16, -0.250f, &kWord124Font, kWord124Glyphs, std::size(kWord124Glyphs)}, // Alchemy
     {0xCC23655E8B735539ull, 0x4452BD334F1E396Full, 53, 18, 101, 19, 1, 101, 18, -0.250f, &kWord125Font, kWord125Glyphs, std::size(kWord125Glyphs), 0, 0, 0.00f, 0.000f, 3}, // Factory
     {0x965318A3D3241704ull, 0x97F817C926BC98E9ull, 86, 87, 60, 13, 8, 53, 12, 0.000f, &kWord126Font, kWord126Glyphs, std::size(kWord126Glyphs), 0, 0, 0.00f, 0.000f, 2}, // MAX
@@ -13290,7 +13290,7 @@ constexpr PieceWord kWords[] = {
     {0xA1A7CC7B4EFE17EAull, 0xB84BB24159F6FDBEull, 12, 4, 231, 33, 5, 226, 28, -0.125f, &kWord186Font, kWord186Glyphs, std::size(kWord186Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Attack Walkers
     {0xFC77F1C6D9FC030Cull, 0x1A67CC084F30283Aull, 74, 4, 237, 38, 5, 232, 33, 0.000f, &kWord187Font, kWord187Glyphs, std::size(kWord187Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Phantom Logan
     {0x1224B04A2B11A8E6ull, 0xB25E4D8C9A9F04E9ull, 78, 4, 229, 33, 5, 224, 28, 0.000f, &kWord188Font, kWord188Glyphs, std::size(kWord188Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Phantom Gazel
-    {0x382FB1F8EBE2D37Dull, 0xF5E87110E58E2D9Dull, 24, 4, 80, 33, 5, 75, 28, 0.000f, &kWord189Font, kWord189Glyphs, std::size(kWord189Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Seed
+    {0x382FB1F8EBE2D37Dull, 0xF5E87110E58E2D9Dull, 24, 4, 80, 33, 5, 75, 28, 0.125f, &kWord189Font, kWord189Glyphs, std::size(kWord189Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Seed
     {0x20DCB0C70B17674Full, 0xD41823F37EC750DAull, 8, 4, 112, 38, 5, 107, 33, 0.125f, &kWord190Font, kWord190Glyphs, std::size(kWord190Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Ragnar
     {0x7ABBDAFB283C6A3Eull, 0x171AFC71B56B8F8Bull, 31, 4, 195, 33, 5, 190, 28, 0.000f, &kWord191Font, kWord191Glyphs, std::size(kWord191Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Sand Kraken
     {0xA35F43FC5805A925ull, 0x47B5738D05CBC726ull, 61, 4, 134, 33, 5, 129, 28, 0.125f, &kWord192Font, kWord192Glyphs, std::size(kWord192Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Johanna
