@@ -1,0 +1,320 @@
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index 10543dc..f93361d 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -364,6 +364,19 @@ public:
+     int cancelWakeup(int id);
+     int changePriority(int id, int priority, bool interruptSafe, int &oldPriority);
+     int rotateReadyQueue(int priority, bool interruptSafe);
++    // Whether the end of a time slice hands the EE to a thread ready at the
++    // running one's priority. Off, as on the console: the EE kernel has no
++    // time slices, and a thread keeps the EE from those at its priority until
++    // it waits or rotates the queue. Games count on it: two threads may use
++    // one structure without a lock (Rogue Galaxy: added).
++    void setTimeSlices(bool on) noexcept { m_timeSlices = on; }
++    // For a call that waits on the console and that the host completes at
++    // once (a disc read): the threads ready at the caller's priority get the
++    // turn they would have had during the wait. The call's result must be in
++    // the context already. The threads below that priority, which would run
++    // too on the console, get none. Does nothing with time slices on, whose
++    // turns were the only ones before (Rogue Galaxy: added).
++    void yieldForInstantWait();
+     int releaseWait(int id, bool interruptSafe);
+     void transferIfRequested(bool interruptSafe);
+ 
+@@ -513,10 +526,13 @@ private:
+     template <typename Predicate>
+     bool pacingWaitUntil(std::unique_lock<std::mutex> &lock, std::chrono::steady_clock::time_point deadline,
+                          Predicate predicate);
+-    [[nodiscard]] bool hasReadyAtOrAbovePriority(int priority) const;
++    // A thread ready above `priority`, or at it too with time slices on
++    // (Rogue Galaxy: changed).
++    [[nodiscard]] bool hasReadyForSliceEnd(int priority) const;
+     void renewTimeSlice();
+-    // checkpointDue past the slice's end: a ready thread at the running one's
+-    // priority or above takes the EE, else a new slice.
++    // checkpointDue past the slice's end: a ready thread above the running
++    // one's priority (with time slices on, at it too) takes the EE, else a
++    // new slice.
+     bool sliceEnded() noexcept;
+     void copyMainContextToRuntime();
+ 
+@@ -566,6 +582,7 @@ private:
+     }
+     bool m_rescheduleRequested = false;
+     bool m_timeSliceExpired = false;
++    bool m_timeSlices = false; // setTimeSlices
+     bool m_insideInterrupt = false;
+     uint32_t m_pendingEeTimerInterrupts = 0;
+     // m_eeCycle, m_stopRequested and m_checkpointPending are the base's.
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index b117094..90ffdc1 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -869,8 +869,9 @@ void EeScheduler::checkFastPath() noexcept
+ bool EeScheduler::sliceEnded() noexcept
+ {
+     const GuestThread *running = currentThread();
+-    // The slice itself has ended: a thread ready at the running one's
+-    // priority or above takes the EE after it. A switch already asked for
++    // The slice itself has ended: a thread ready above the running one's
++    // priority takes the EE after it, and with time slices on (setTimeSlices)
++    // one at its priority. A switch already asked for
+     // (a thread above it woken by a handler or under a di, held back below)
+     // stays a preemption, the preempted thread keeping the queue's front
+     // (Rogue Galaxy: changed; m_sliceEndCycle also serves the di's look
+@@ -879,8 +880,8 @@ bool EeScheduler::sliceEnded() noexcept
+     {
+         if (!m_rescheduleRequested)
+         {
+-            m_timeSliceExpired = running != nullptr && hasReadyAtOrAbovePriority(running->currentPriority);
+-            m_rescheduleRequested = m_timeSliceExpired;
++            m_rescheduleRequested = running != nullptr && hasReadyForSliceEnd(running->currentPriority);
++            m_timeSliceExpired = m_rescheduleRequested && m_timeSlices;
+         }
+         m_sliceDueCycle = m_eeCycle + kDefaultTimeSliceCycles;
+     }
+@@ -1332,6 +1333,19 @@ int EeScheduler::rotateReadyQueue(int priority, bool interruptSafe)
+     return KE_OK;
+ }
+ 
++void EeScheduler::yieldForInstantWait()
++{
++    const GuestThread *self = currentThread();
++    // Where transferIfRequested would refuse the switch, no rotation either:
++    // it leaves no thread current.
++    if (m_timeSlices || m_insideInterrupt || self == nullptr || inInterruptContext(*self))
++    {
++        return;
++    }
++    rotateReadyQueue(self->currentPriority, false);
++    transferIfRequested(false);
++}
++
+ int EeScheduler::releaseWait(int id, bool interruptSafe)
+ {
+     assertExecutor();
+@@ -3045,9 +3059,9 @@ void EeScheduler::updateNextDeadline()
+     m_nextDeadlineCycle.store(it->deadlineCycle, std::memory_order_release);
+ }
+ 
+-bool EeScheduler::hasReadyAtOrAbovePriority(int priority) const
++bool EeScheduler::hasReadyForSliceEnd(int priority) const
+ {
+-    const int last = std::clamp(priority, 0, kPriorityCount - 1);
++    const int last = std::clamp(priority, 0, kPriorityCount - 1) - (m_timeSlices ? 0 : 1);
+     const int first = firstReadyPriority();
+     return first >= 0 && first <= last;
+ }
+diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/CD.cpp b/ps2xRuntime/src/lib/Kernel/Stubs/CD.cpp
+index 56a978e..b84f397 100644
+--- a/ps2xRuntime/src/lib/Kernel/Stubs/CD.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Stubs/CD.cpp
+@@ -30,6 +30,9 @@ namespace ps2_stubs
+ 
+         uint32_t g_cdStReadTraceCount = 0u;
+         CdStreamTimingState g_cdStreamTiming;
++        // A read asked for and not waited for yet (sceCdRead, sceCdSync); the
++        // EE executor's alone (Rogue Galaxy: added).
++        bool g_cdReadToWaitFor = false;
+ 
+         uint64_t currentCdStreamTick(PS2Runtime *runtime)
+         {
+@@ -206,6 +209,7 @@ namespace ps2_stubs
+ 
+     void sceCdRead(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+     {
++        g_cdReadToWaitFor = true;
+         const uint32_t a0 = getRegU32(ctx, 4); // usually lbn
+         const uint32_t a1 = getRegU32(ctx, 5); // usually sector count
+         const uint32_t a2 = getRegU32(ctx, 6); // usually destination buffer
+@@ -325,7 +329,17 @@ namespace ps2_stubs
+ 
+     void sceCdSync(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+     {
++        const bool waits = getRegU32(ctx, 4) == 0u;
+         setReturnS32(ctx, 0); // 0 = completed/not busy
++        // Mode 0 waits for the read, done already here. On the console other
++        // threads run meanwhile: a loading screen's, at the priority of the
++        // one that loads. With no read to wait for it returns at once there
++        // too (Rogue Galaxy: added).
++        if (waits && g_cdReadToWaitFor && runtime != nullptr)
++        {
++            g_cdReadToWaitFor = false;
++            runtime->eeScheduler().yieldForInstantWait();
++        }
+     }
+ 
+     void sceCdGetError(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+diff --git a/ps2xTest/src/ps2_runtime_interrupt_tests.cpp b/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
+index abe43c4..3b7acf1 100644
+--- a/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
+@@ -1,5 +1,6 @@
+ #include "MiniTest.h"
+ #include "ps2_runtime.h"
++#include "ps2_stubs.h"
+ #include "ps2_syscalls.h"
+ #include "runtime/ee_scheduler.h"
+ 
+@@ -80,6 +81,9 @@ namespace
+     constexpr uint32_t kSliceRivalPc = 0x00160840u;
+     constexpr uint32_t kSliceHandlerPc = 0x00160850u;
+     constexpr uint32_t kSliceHandlerTailPc = 0x00160860u;
++    constexpr uint32_t kPeersWaitPc = 0x00160870u;
++    constexpr uint32_t kCdSyncPc = 0x00160880u;
++    constexpr uint32_t kCdPeerPc = 0x00160890u;
+     constexpr uint32_t kEiWaitPc = 0x00160900u;
+     constexpr uint32_t kEiResumePc = 0x00160910u;
+     constexpr uint32_t kEiDriverPc = 0x00160920u;
+@@ -554,6 +558,59 @@ namespace
+         scheduler.waitSemaphore(g_testSemaphoreId);
+     }
+ 
++    // Two threads of one priority, the first with g_peersEntry, the second
++    // with g_peersRival, under a main thread that waits for a signal.
++    uint32_t g_peersEntry = 0u;
++    uint32_t g_peersRival = 0u;
++    uint32_t g_cdSyncMode = 0u;
++    bool g_cdReadFirst = false;
++
++    void schedulerPeersWait(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(1);
++        EeScheduler &scheduler = runtime->eeScheduler();
++        g_testSemaphoreId = scheduler.createSemaphore(0, 1, 0u, 0u);
++
++        EeThreadCreateParams first{};
++        first.entry = g_peersEntry;
++        first.stack = 0x1E000u;
++        first.stackSize = 0x1000u;
++        first.priority = 30;
++        scheduler.startThread(scheduler.createThread(first), 0u, *ctx, false);
++        EeThreadCreateParams second = first;
++        second.entry = g_peersRival;
++        second.stack = 0x1F000u;
++        scheduler.startThread(scheduler.createThread(second), 0u, *ctx, false);
++
++        ctx->pc = kSliceResumePc;
++        scheduler.waitSemaphore(g_testSemaphoreId);
++    }
++
++    // Waits for a disc read and goes on in the same call.
++    void schedulerCdSync(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_dispatchTrace.push_back(2);
++        if (g_cdReadFirst)
++        {
++            setRegU32(*ctx, 4, 0u); // no sectors: the read itself does nothing
++            setRegU32(*ctx, 5, 0u);
++            setRegU32(*ctx, 6, 0x10000u);
++            ps2_stubs::sceCdRead(rdram, ctx, runtime);
++        }
++        setRegU32(*ctx, 4, g_cdSyncMode);
++        ctx->pc = 0u;
++        ps2_stubs::sceCdSync(rdram, ctx, runtime);
++        g_dispatchTrace.push_back(getRegU32(ctx, 2) == 0u ? 6 : 8);
++        runtime->eeScheduler().signalSemaphore(g_testSemaphoreId, false);
++        runtime->eeScheduler().transferIfRequested(false);
++    }
++
++    void schedulerCdPeer(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        g_dispatchTrace.push_back(7);
++        ctx->pc = 0u;
++    }
++
+     void schedulerSliceResume(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
+     {
+         g_dispatchTrace.push_back(5);
+@@ -983,6 +1040,7 @@ void register_ps2_runtime_interrupt_tests()
+             g_dispatchTrace.clear();
+             R5900Context mainContext{};
+             mainContext.pc = kSliceWaitPc;
++            env.runtime.eeScheduler().setTimeSlices(true);
+             env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
+             env.runtime.eeScheduler().run();
+ 
+@@ -993,6 +1051,73 @@ void register_ps2_runtime_interrupt_tests()
+                      "the slice's end must wait for the handler's return, then go to the waiting thread");
+         });
+ 
++        tc.Run("a thread keeps the EE from one at its priority until it ends or waits, unless time slices are on", [](TestCase &t)
++        {
++            for (const bool slices : {false, true})
++            {
++                TestEnv env;
++                env.runtime.registerFunction(kPeersWaitPc, schedulerPeersWait);
++                env.runtime.registerFunction(kSliceResumePc, schedulerSliceResume);
++                env.runtime.registerFunction(kSliceRivalPc, schedulerSliceRival);
++                env.runtime.registerFunction(kSliceHandlerPc, schedulerSliceHandler);
++                env.runtime.registerFunction(kSliceHandlerTailPc, schedulerSliceHandlerTail);
++                g_peersEntry = kSliceHandlerPc;
++                g_peersRival = kSliceRivalPc;
++
++                g_dispatchTrace.clear();
++                R5900Context mainContext{};
++                mainContext.pc = kPeersWaitPc;
++                env.runtime.eeScheduler().setTimeSlices(slices);
++                env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
++                env.runtime.eeScheduler().run();
++
++                // Several slices of work (3) end whole (4) before the other
++                // thread (7) wakes main (5); with slices it is cut (9).
++                const std::vector<int> expected = slices ? std::vector<int>{1, 3, 9, 7, 5} : std::vector<int>{1, 3, 4, 7, 5};
++                t.IsTrue(g_dispatchTrace == expected,
++                         slices ? "with time slices the other thread must cut in" : "without time slices no thread of the same priority may cut in");
++            }
++        });
++
++        tc.Run("sceCdSync gives a thread at its priority a turn when it waits (mode 0) for a read, and only then", [](TestCase &t)
++        {
++            struct Case
++            {
++                uint32_t mode;
++                bool read;
++                bool slices;
++                const char *says;
++            };
++            // The case that asks (mode 1) comes last: it leaves its read
++            // waited for by nobody.
++            for (const Case &c : {Case{0u, true, false, "the other thread must run during the wait, and the call return 0 after it"},
++                                  Case{0u, false, false, "with no read to wait for the call must not switch threads"},
++                                  Case{0u, true, true, "with time slices on the call must not switch threads, as before"},
++                                  Case{1u, true, false, "a status question must not switch threads"}})
++            {
++                TestEnv env;
++                env.runtime.registerFunction(kPeersWaitPc, schedulerPeersWait);
++                env.runtime.registerFunction(kSliceResumePc, schedulerSliceResume);
++                env.runtime.registerFunction(kCdSyncPc, schedulerCdSync);
++                env.runtime.registerFunction(kCdPeerPc, schedulerCdPeer);
++                g_peersEntry = kCdSyncPc;
++                g_peersRival = kCdPeerPc;
++                g_cdSyncMode = c.mode;
++                g_cdReadFirst = c.read;
++
++                g_dispatchTrace.clear();
++                R5900Context mainContext{};
++                mainContext.pc = kPeersWaitPc;
++                env.runtime.eeScheduler().setTimeSlices(c.slices);
++                env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
++                env.runtime.eeScheduler().run();
++
++                const bool turn = c.mode == 0u && c.read && !c.slices;
++                const std::vector<int> expected = turn ? std::vector<int>{1, 2, 7, 6, 5} : std::vector<int>{1, 2, 6, 5};
++                t.IsTrue(g_dispatchTrace == expected, c.says);
++            }
++        });
++
+         tc.Run("an IRQ raised after di waits for ei", [](TestCase &t)
+         {
+             TestEnv env;
+@@ -1026,6 +1151,8 @@ void register_ps2_runtime_interrupt_tests()
+             g_dispatchTrace.clear();
+             R5900Context mainContext{};
+             mainContext.pc = kEiWaitPc;
++            // On: an early end of the slice would let the peer in.
++            env.runtime.eeScheduler().setTimeSlices(true);
+             env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
+             env.runtime.eeScheduler().run();
+ 
