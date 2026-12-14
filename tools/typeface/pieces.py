@@ -202,6 +202,7 @@ class PieceSet:
 # "label" printed, with its dark edge, over a dark label the game draws apart
 # (the Galaxy Map's planets): the edge's colour its darkest texels'
 # (Word.label),
+# "flat" its console letters of one colour, every row in it (Word.flat),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -607,6 +608,40 @@ WORDS = [
     ("event\\area_master_name\\en\\e496_en.img", "e496_en.img", 0, [
         ("The Ferry to the Underworld", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
         ("Oedious's Vessel", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    # The Insectron's words (2026-12-14): its Vs. menu's titles, the menus'
+    # titles' typeface twice as large, at one size but the first (the edge
+    # error 0.18 to 0.23 of a texel), each drawn in a piece as wide as the
+    # picture, over a shadow a texel right and two down; Load and Save (0.14
+    # to 0.17) and the insect's sheet, in two pictures alike but for their
+    # palettes (0.14 to 0.21), in the main menu's. The sheet's HP and EXP
+    # stay the console's: HP is 0.30 off at its best size, and the game draws
+    # EXP from a piece that starts two texels inside its edge, where a word
+    # is looked for whole. And the Frog Log's title over a member's weapons,
+    # Combine List.
+    ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
+        ("Insectron", 0, 89, 160, 26, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("2-Player Battle", 0, 116, 184, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Password Battle", 0, 144, 196, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Watch Battle", 0, 172, 156, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Registration", 0, 200, 145, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Register from password", 0, 228, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Register from save data", 0, 256, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("View registered team", 0, 284, 254, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Delete registered team", 0, 312, 270, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
+    ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
+        ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("Str", 216, 89, 28, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 216, 109, 30, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+    ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("Str", 0, 54, 24, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 50, 54, 30, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Knockback", 0, 257, 64, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Confusion", 64, 257, 60, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Cut", 128, 257, 24, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Explosion", 190, 257, 60, 19, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Throw", 0, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Poison", 64, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+    ("menu\\rc\\insect_box_rc_en.pac", "ins_cap_EN.img", 1, [
+        ("Str", 0, 54, 24, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 50, 54, 30, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Knockback", 0, 257, 64, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Confusion", 64, 257, 60, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Cut", 128, 257, 24, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Explosion", 190, 257, 60, 19, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Throw", 0, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Poison", 64, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+    ("menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 0, [
+        ("Combine List", 0, 112, 122, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
 ]
 
 
@@ -723,6 +758,12 @@ class Word:
     # (typeface_letters.cpp's pieceColours). The other edged words' edges stay
     # the mean, as they were judged.
     label: bool = False
+    # Its console letters of one colour (2026-12-14, the Insectron's words):
+    # every row takes the lightest texel's, not the row's mean, which its half
+    # tones darken where a bar is thinner than a texel: a grey band across the
+    # word (typeface_letters.cpp's flatRows). The words before them keep the
+    # mean, as they were judged.
+    flat: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
 
@@ -1201,6 +1242,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                 raise ValueError(f"{entry}#{tim}: {text!r}: card is for a shadowed word on a clear background")
             if "label" in flags and (backings or "shadow" in flags or any(f.startswith(("band=", "ring=")) for f in flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: label is for a plain edged word")
+            if "flat" in flags and (backings or {"label", "card"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: flat is for a word on a clear background, not on a label or a card")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -1345,7 +1388,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             "plate" in flags,
                             float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
-                            "frame" in flags, "balloon" in flags, "label" in flags))
+                            "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:

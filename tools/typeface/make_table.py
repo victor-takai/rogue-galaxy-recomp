@@ -737,6 +737,12 @@ def word_row(n, w):
         # The fields before it at PieceWord's defaults: a label's word has
         # neither shadow, backing nor ring (load_words).
         shadow = ", 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true"
+    if word.flat:
+        # The fields before it, as PieceWord has them by default (load_words:
+        # neither backed, on a label nor on a card).
+        dx, dy, sigma, strength = word.shadow or (0, 0, 0.0, 0.0)
+        shadow = (f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f, 0, {word.edge:.3f}f, {word.ring:.3f}f, "
+                  "false, false, true")
     if word.card:
         dx, dy, sigma, strength = word.shadow
         shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f, 0, {word.edge:.3f}f, {word.ring:.3f}f, false, true"
