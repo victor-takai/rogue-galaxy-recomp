@@ -41,10 +41,48 @@
   Spanish and Italian; run `Install-European.bat` again (on Linux,
   `python3 setup.py extract-european --iso FILE`)
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
-- `Update.bat` no longer runs a copy of itself from the temp folder
-  ([#114](https://github.com/victor-takai/rogue-galaxy-recomp/issues/114)).
 - With "Seventh bag page" on, a shop's Sell screen, and the one where an event
   asks for an item, open the seventh tab, and no "0" is left beside the tabs.
+
+## 0.4.1 (pre-release)
+
+0.4.0 with a new `Update.bat`; the game itself is the same. No game data is
+included.
+
+**Requires:** Windows 10/11 (64-bit) with about 16 GB free, or Linux or a
+Steam Deck with about 20 GB free; and your own image of Rogue Galaxy (USA,
+SCUS-97490).
+
+### Install
+
+1. Download **RogueGalaxy-0.4.1.zip** (not "Source code").
+2. Extract it outside OneDrive, such as to `C:\`. It holds a `RogueGalaxy`
+   folder.
+3. Run `Install.bat` and pick your disc image.
+4. Wait about 20 minutes on a fast PC (up to an hour on a slower one), then
+   play with `Rogue Galaxy.exe`.
+
+On Linux and the Steam Deck, run `./install.sh` in the `RogueGalaxy` folder
+instead, then play with `./rogue-galaxy.sh`
+([README](README.md#install-linux-and-steam-deck)).
+
+### Update from 0.4.0
+
+Run `Update.bat` in your game folder; it takes a few minutes. If your
+antivirus removed it, extract the new zip over the folder and run
+`Install.bat`, which builds the whole game again. Your saves (`disc\mc0`),
+settings, textures, the undub and the European texts stay
+([INSTALL.md](docs/INSTALL.md#update)).
+
+### Changed
+
+- `Update.bat` no longer runs a copy of itself from the temp folder; seven
+  antivirus engines on VirusTotal flagged the old one
+  ([#114](https://github.com/victor-takai/rogue-galaxy-recomp/issues/114)).
+
+### Known issues
+
+- The same as in [0.4.0](CHANGELOG.md#040-pre-release).
 
 ## 0.4.0 (pre-release)
 

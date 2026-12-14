@@ -13,7 +13,7 @@ limited by the VIF1 thread, which runs the VU1 programs.
 Known gaps: the CHANGELOG's known issues, and the open questions at the
 end of this file. The rare hang after the Story loading screen (below)
 may be the checkpoint unwind that patch 0010 fixed; that is not
-confirmed. Each release (0.4.0 the latest) is the source with an
+confirmed. Each release (0.4.1 the latest) is the source with an
 installer that builds the game from the player's disc (`Install.bat` on
 Windows, `install.sh` on Linux and the Steam Deck;
 [`CHANGELOG.md`](../CHANGELOG.md)).
@@ -27,7 +27,7 @@ Windows, `install.sh` on Linux and the Steam Deck;
 | 4 | Field, battle, movies, sound | done |
 | 5 | Performance, widescreen, 60 fps, launcher | 60 fps mode by default (50-60 in the heaviest scenes on a desktop PC), launcher, in-game menu, widescreen option, installer (0.1.0), `Update.bat` (0.2.0), the Linux and Steam Deck build (0.4.0, experimental) |
 
-## Where things stand (2026-12-05)
+## Where things stand (2026-12-14)
 
 - The whole game plays: field, battles, movies, sound. It has not been
   played from start to finish: most testing covers the early game, and
@@ -35,7 +35,10 @@ Windows, `install.sh` on Linux and the Steam Deck;
   seen, from a player's save. The 60 fps mode is on by default (Game > 60
   frames per second); widescreen up to 32:9 and up to 8x internal
   resolution are menu options ([OPTIONS.md](OPTIONS.md)).
-- Release 0.4.0 is out. Since 0.3.0, it brought, in
+- Release 0.4.1 is out: 0.4.0 with an `Update.bat` that no longer runs a
+  copy of itself from the temp folder
+  ([#114](https://github.com/victor-takai/rogue-galaxy-recomp/issues/114)).
+  Since 0.3.0, 0.4.0 brought, in
   [`CHANGELOG.md`](../CHANGELOG.md): the native Linux build, for Linux PCs
   and the Steam Deck (experimental, `install.sh`;
   [BUILDING.md](BUILDING.md#linux-and-steam-deck)), an FSR 1 scaling
