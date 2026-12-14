@@ -63,6 +63,7 @@
 #include "vu0_flags.h"
 #include "vu0_native.h"
 #include "ps2_runtime.h"
+#include "runtime/ee_scheduler.h"
 #include "runtime/ps2_native_iop.h"
 
 namespace
@@ -170,6 +171,13 @@ int run(int argc, char **argv)
         PS2Runtime::IoPaths paths = PS2Runtime::getIoPaths();
         paths.mcRoot = std::filesystem::absolute(mc0).lexically_normal();
         PS2Runtime::setIoPaths(paths);
+    }
+    // RG_EE_TIME_SLICES=1: the threads of one priority take turns by time
+    // again, as before the fix of the walls missing after a load (the loading
+    // screen's thread set up memory the main one was building a map mesh in).
+    if (const char *slices = std::getenv("RG_EE_TIME_SLICES"); slices && *slices && *slices != '0')
+    {
+        runtime.eeScheduler().setTimeSlices(true);
     }
     // After loadELF(): it sets the defaults these override, and fills the
     // function table the hooks replace entries of.

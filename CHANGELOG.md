@@ -12,6 +12,7 @@
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.
 - What stands behind a transporter's beam no longer disappears.
+- Walls, stairs and floors no longer go missing now and then after a load.
 - The glow the game gives to a transporter's painting and to the flash of a
   blow shows again.
 - The game's main thread does about 5% less work per frame on the Steam

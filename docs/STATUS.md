@@ -2919,6 +2919,34 @@ battle, the gate bench) has no byte of VRAM different from main's. One
 trap: the plaza does not drop in every run without the fix, so compare
 several, alternated.
 
+**Map pieces missing after a load (2026-12-14).** Now and then a wall, a
+flight of stairs or a terrace's floor was missing from its first frame
+to the next load, on the GS path and the native one alike. Of 82 equal
+loads of one save with main's build, 2 had it, and the RAM of each, beside
+a good load's, showed one map mesh short of its last material groups and
+nothing else but moved addresses. The main thread builds each mesh's
+groups in the draw context's scratch heap (`ModelMeshLinksBuildFromRes`,
+0x15AF00), and the loading screen's thread sets that heap up again at each
+of its frames (`DrawListFrameBegin`, 0x1425D0). Both have priority 20, and
+the EE kernel switches threads of one priority only when one waits or
+rotates the queue, so on the console they never meet there. The scheduler
+also switched them every 65536 cycles: one such switch inside a mesh's
+build, and the next allocation returned 0 and the game left out the
+groups still to come.
+
+Patch 0053 takes those turns away (`RG_EE_TIME_SLICES=1` brings them
+back). The host reads the disc at once, so `sceCdSync`, where the console
+waits for a read, hands the EE to the threads of the caller's priority,
+and the loading screen goes on. With a test hook that charged each
+material group 400000 cycles more, the two met in every load with the
+turns on (5 of 5) and in none of 6 without them, whose 125 meshes had no
+difference from the good load's. The loading screen pauses a little more:
+in nine saves, 4 to 8 times a load for more than 40 ms, 116 at most,
+against once or twice, 48 at most, in stretches where the game computes without waiting.
+The 30 fps frame gate (the walk at 1x and 3x, a battle, the gate bench)
+has no byte of VRAM different from main's, and the opening's three movies
+play to their end at the same pace.
+
 ## Open questions
 
 - What leaves the data table's VM pointer stale before the Story hang.
