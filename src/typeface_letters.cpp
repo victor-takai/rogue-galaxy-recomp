@@ -241,6 +241,24 @@ struct PieceWord
     // On a dark label the game draws apart (the Galaxy Map's planets): the
     // edge as dark as the console's darkest there (pieceColours' onLabel).
     bool onLabel = false;
+    // On a name card (NameCard): drawn with its whole card, never looked for
+    // in a piece (lookupWord).
+    bool onCard = false;
+};
+
+// A name card: the picture a scene shows whole as a boss or an area master
+// comes in (EvCmdMenuWinCastImage), a name of one flat colour with a soft
+// shadow, alone or under an epithet, and nothing else.
+struct NameCard
+{
+    // Its picture's file, the folder left out, in lower case; a space, then
+    // the next one, where several hold the same picture (the Mother's three).
+    const char *files;
+    uint64_t palette, hash; // the picture's, as a piece's
+    uint16_t width, height;
+    uint16_t word; // its first word in kWords, the others after it
+    uint8_t words;
+    uint8_t letters[3], shadow[3]; // its colours
 };
 // kOnPlate: on a plate of the word's own colour (the Factory's Complete, gold
 // on a gold oval), its texels told by their lightness and the plate put back
@@ -1164,6 +1182,9 @@ struct Job
     // its texels screen) as it is handed over (Picture::screen).
     uint16_t screenWidth = 0u, screenHeight = 0u, screenX = 0u, screenY = 0u;
     std::vector<uint8_t> screen;
+    // A name card's words (cardJob), each a job of its own in a box of the
+    // card around it (at screenX, screenY).
+    std::vector<Job> parts;
 };
 
 // The screen shape a font's glyph is drawn for: the current one for the "+"
@@ -1278,6 +1299,11 @@ std::unordered_map<uint64_t, Waiting> g_waiting;
 // ahead.
 std::atomic<bool> g_drawAhead{true};
 
+// The name card whose file a scene asked for last, until the renderer asks
+// for its picture (cardRequested, lookupCard).
+const NameCard *g_awaitedCard = nullptr;
+void queueAwaitedCard();
+
 // Every picture made or asked for is forgotten: what is asked again is made
 // again (under g_jobsMutex).
 void forgetPicturesLocked()
@@ -1333,6 +1359,7 @@ void forgetPictures()
 {
     std::lock_guard<std::mutex> lock(g_jobsMutex);
     forgetPicturesLocked();
+    queueAwaitedCard();
 }
 
 void refreshPictures()
@@ -1741,35 +1768,34 @@ std::vector<float> softShadow(const std::vector<float> &cover, int ow, int oh, c
     {
         k /= total;
     }
+    // Each tap over the whole row at once, in the kernel's order: the sums are
+    // a pixel-by-pixel loop's, and the compiler takes several pixels a step
+    // (a name card at 8x, 3000 pixels wide: 340 ms the other way round).
     std::vector<float> across(cover.size(), 0.0f), down(cover.size(), 0.0f);
     for (int y = 0; y < oh; ++y)
     {
-        for (int x = 0; x < ow; ++x)
+        const float *from = cover.data() + size_t(y) * ow;
+        float *to = across.data() + size_t(y) * ow;
+        for (int k = -radius; k <= radius; ++k)
         {
-            float sum = 0.0f;
-            for (int k = -radius; k <= radius; ++k)
+            const float weight = kernel[size_t(k + radius)];
+            for (int x = std::max(0, -k), end = std::min(ow, ow - k); x < end; ++x)
             {
-                if (x + k >= 0 && x + k < ow)
-                {
-                    sum += kernel[size_t(k + radius)] * cover[size_t(y) * ow + x + k];
-                }
+                to[x] += weight * from[x + k];
             }
-            across[size_t(y) * ow + x] = sum;
         }
     }
     for (int y = 0; y < oh; ++y)
     {
-        for (int x = 0; x < ow; ++x)
+        float *to = down.data() + size_t(y) * ow;
+        for (int k = std::max(-radius, -y), last = std::min(radius, oh - 1 - y); k <= last; ++k)
         {
-            float sum = 0.0f;
-            for (int k = -radius; k <= radius; ++k)
+            const float weight = kernel[size_t(k + radius)];
+            const float *from = across.data() + size_t(y + k) * ow;
+            for (int x = 0; x < ow; ++x)
             {
-                if (y + k >= 0 && y + k < oh)
-                {
-                    sum += kernel[size_t(k + radius)] * across[size_t(y + k) * ow + x];
-                }
+                to[x] += weight * from[x];
             }
-            down[size_t(y) * ow + x] = sum;
         }
     }
     const int dx = int(word.shadowX) * int(scale), dy = int(word.shadowY) * int(scale);
@@ -2354,7 +2380,8 @@ Picture draw(const Job &job)
             }
         }
     }
-    const float strength = shadowed ? 1.0f : job.colours.edgeAlpha / 128.0f;
+    // (A card's shadow is never quite opaque: cardJob.)
+    const float strength = shadowed && !job.word->onCard ? 1.0f : job.colours.edgeAlpha / 128.0f;
     // The big battle digits (the suggestions' counter, the damage) are
     // shaded on the console: the core's last row above each lower edge about
     // half as light as the row above it (its 3: 89 under 188 at the foot, 75
@@ -2594,6 +2621,56 @@ void writePieceSheet(const Job &job, const Picture &picture)
     stbi_write_png((g_sheetDirectory + name).c_str(), int(width), int(height), 3, image.data(), int(width * 3u));
 }
 
+// A name card: its words, each drawn in its box, laid on a clear picture of
+// the card's size. Where the shadow of one reaches the other word, the
+// lighter stays in front: no letter is darkened by its neighbour's shadow.
+Picture drawCard(const Job &job)
+{
+    Picture card;
+    const uint32_t s = job.scale;
+    card.width = uint32_t(job.regionWidth) * s;
+    card.height = uint32_t(job.regionHeight) * s;
+    card.rgba.assign(size_t(card.width) * card.height * 4u, 0u);
+    const auto light = [](const uint8_t *t) { return 3 * t[0] + 6 * t[1] + t[2]; };
+    for (const Job &part : job.parts)
+    {
+        const Picture word = draw(part);
+        if (word.width != uint32_t(part.regionWidth) * s || word.height != uint32_t(part.regionHeight) * s ||
+            word.rgba.size() != size_t(word.width) * word.height * 4u)
+        {
+            return Picture{};
+        }
+        for (uint32_t y = 0; y < word.height; ++y)
+        {
+            for (uint32_t x = 0; x < word.width; ++x)
+            {
+                const uint8_t *t = &word.rgba[(size_t(y) * word.width + x) * 4u];
+                uint8_t *to = &card.rgba[(size_t(part.screenY * s + y) * card.width + part.screenX * s + x) * 4u];
+                if (t[3] == 0u)
+                {
+                    continue;
+                }
+                if (to[3] == 0u)
+                {
+                    std::memcpy(to, t, 4u);
+                    continue;
+                }
+                const bool over = light(t) > light(to);
+                const uint8_t *front = over ? t : to, *back = over ? to : t;
+                const float a = front[3] / 128.0f, b = back[3] / 128.0f * (1.0f - a), sum = a + b;
+                uint8_t mixed[4];
+                for (int c = 0; c < 3; ++c)
+                {
+                    mixed[c] = static_cast<uint8_t>((front[c] * a + back[c] * b) / sum + 0.5f);
+                }
+                mixed[3] = static_cast<uint8_t>(std::min(128.0f, sum * 128.0f + 0.5f));
+                std::memcpy(to, mixed, 4u);
+            }
+        }
+    }
+    return card;
+}
+
 void drawer()
 {
     for (;;)
@@ -2611,7 +2688,7 @@ void drawer()
             }
         }
         const auto started = g_traceTiming ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-        Picture picture = draw(job);
+        Picture picture = job.parts.empty() ? draw(job) : drawCard(job);
         if (job.keep && job.word && !picture.rgba.empty() &&
             job.console.size() == size_t(job.regionWidth) * job.regionHeight * 4u)
         {
@@ -3151,13 +3228,178 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     return true;
 }
 
+// The internal scale last asked for a picture at (lookup), for a card drawn
+// before the renderer asks for it.
+std::atomic<uint32_t> g_lastScale{0u};
+
+// A name card's job at a scale, the same whether the renderer asks for it or
+// the card is drawn ahead: all of it is the table's.
+Job cardJob(const NameCard &card, uint32_t scale)
+{
+    const PieceWord &first = kWords[card.word];
+    uint64_t key = card.hash;
+    for (const uint64_t value : {card.palette, uint64_t(scale) << 3u | 0x400u})
+    {
+        key ^= value;
+        key *= 0x100000001b3ull;
+    }
+    Job job{key, first.style, 0, Ink{}, scale, false, Version::Glyph, {0u, 0u, 0u}};
+    job.piece = true;
+    job.word = &first;
+    job.regionWidth = card.width;
+    job.regionHeight = card.height;
+    PieceColours colours;
+    // The most the cards' shadow covers of the scene on the console, 0.84.
+    colours.edgeAlpha = 0x6Cu;
+    std::memcpy(colours.edge, card.shadow, 3u);
+    for (auto &row : colours.rows)
+    {
+        std::memcpy(row, card.letters, 3u);
+    }
+    for (uint32_t i = 0; i < card.words; ++i)
+    {
+        const PieceWord &word = kWords[card.word + i];
+        // Drawn in a box of kCardRoom texels around the word, for its shadow.
+        constexpr uint32_t kCardRoom = 4u;
+        const uint32_t x0 = word.x > kCardRoom ? word.x - kCardRoom : 0u;
+        const uint32_t y0 = word.y > kCardRoom ? word.y - kCardRoom : 0u;
+        const uint32_t x1 = std::min<uint32_t>(card.width, word.x + word.width + kCardRoom);
+        const uint32_t y1 = std::min<uint32_t>(card.height, word.y + word.height + kCardRoom);
+        const uint32_t ox = word.x - x0, oy = word.y - y0;
+        Job part{key, word.style, 0,
+                 Ink{static_cast<uint16_t>(word.inkLeft + ox), static_cast<uint16_t>(word.inkRight + ox),
+                     static_cast<uint16_t>(word.inkBottom + oy)},
+                 scale, false, Version::Glyph, {0u, 0u, 0u}};
+        part.piece = true;
+        part.word = &word;
+        part.regionWidth = static_cast<uint16_t>(x1 - x0);
+        part.regionHeight = static_cast<uint16_t>(y1 - y0);
+        part.screenX = static_cast<uint16_t>(x0);
+        part.screenY = static_cast<uint16_t>(y0);
+        part.offsetX = static_cast<uint16_t>(ox);
+        part.offsetY = static_cast<uint16_t>(oy);
+        part.colours = colours;
+        job.parts.push_back(std::move(part));
+    }
+    return job;
+}
+
+// lookupCard's and lookupWord's answer when the table knows nothing there.
+constexpr int kNoWord = -1;
+
+// A name card drawn, its whole picture: ours, or kNoWord.
+int lookupCard(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &width, uint32_t &height,
+               std::vector<uint8_t> &rgba)
+{
+    uint64_t hash = 0u;
+    for (const NameCard &card : kNameCards)
+    {
+        if (!card.files || card.palette != clut || request.x != 0u || request.y != 0u ||
+            card.width != request.width || card.height != request.height)
+        {
+            continue;
+        }
+        hash = hash ? hash : hashRgba(request.full, request.width * request.height);
+        if (card.hash != hash)
+        {
+            continue;
+        }
+        {
+            std::lock_guard<std::mutex> lock(g_jobsMutex);
+            g_awaitedCard = g_awaitedCard == &card ? nullptr : g_awaitedCard;
+        }
+        Job job = cardJob(card, request.scale);
+        if (!g_sheetDirectory.empty())
+        {
+            job.console.assign(request.full, request.full + size_t(request.width) * request.height * 4u);
+        }
+        if (g_trace)
+        {
+            static std::mutex loggedMutex;
+            static std::unordered_set<uint64_t> logged;
+            std::lock_guard<std::mutex> lock(loggedMutex);
+            if (logged.insert(job.key).second)
+            {
+                std::fprintf(stderr, "[typeface] card %s (%ux%u), %u words\n", card.files, request.width,
+                             request.height, unsigned(card.words));
+            }
+        }
+        return answer(job, width, height, rgba);
+    }
+    return kNoWord;
+}
+
+// PathLocalize(to, path) writes a file's name as it is in the game's
+// language ("event/boss_name/?/e002_bn_?.img", each ? an EN); the loader calls
+// it for every file asked for. A scene asks for its name card as it starts,
+// seconds before it shows it, at full strength at once (EvCmdMenuWinCastImage
+// comes a frame or two before): drawn from here on, or the console's letters
+// would show first, for as long as ours take (a third of a second for the
+// widest at 8x).
+constexpr uint32_t kPathLocalize = 0x001C28C0u;
+PS2Runtime::RecompiledFunction g_originalPathLocalize = nullptr;
+
+// The awaited card queued ahead of the glyphs, unless it is made or queued:
+// as its file is asked for, and again when the pictures are forgotten before
+// it shows (under g_jobsMutex).
+void queueAwaitedCard()
+{
+    const uint32_t scale = g_lastScale.load(std::memory_order_relaxed);
+    // The sheets show the console's card beside ours, which only the
+    // renderer's asking brings: not ahead with them.
+    if (!g_awaitedCard || scale == 0u || !g_enabled.load(std::memory_order_relaxed) ||
+        !g_drawAhead.load(std::memory_order_relaxed) || !g_sheetDirectory.empty())
+    {
+        return;
+    }
+    Job job = cardJob(*g_awaitedCard, scale);
+    if (g_ready.count(job.key) == 0u && g_asked.insert(job.key).second)
+    {
+        g_aheadKeys.insert(job.key);
+        job.generation = g_generation;
+        g_ahead.push_front(std::move(job));
+        g_wake.notify_one();
+    }
+}
+
+void cardRequested(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t path)
+{
+    constexpr size_t kLongest = 0x80u; // the loader's own buffer
+    path &= kRdramSize - 1u;
+    if (path + kLongest > kRdramSize)
+    {
+        return;
+    }
+    const char *text = reinterpret_cast<const char *>(getConstMemPtr(rdram, path));
+    std::string file(text, strnlen(text, kLongest));
+    file.erase(0u, file.find_last_of('/') + 1u);
+    std::transform(file.begin(), file.end(), file.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::string asked = ' ' + file + ' ';
+    for (const NameCard &card : kNameCards)
+    {
+        if (!card.files || (' ' + std::string(card.files) + ' ').find(asked) == std::string::npos)
+        {
+            continue;
+        }
+        std::lock_guard<std::mutex> lock(g_jobsMutex);
+        g_awaitedCard = &card;
+        queueAwaitedCard();
+        return;
+    }
+}
+
+void pathLocalize(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    rg::hooks::callThen(g_originalPathLocalize, rdram, ctx, runtime, &cardRequested, getRegU32(ctx, 4));
+}
+
 // A word of the menus' pictures in the piece drawn: its box inside the
 // piece and its texels the table's. Redrawn when the piece holds the word on
 // a clear background, other art two texels or more away kept; a word the
 // table marks as printed on a button (the framed Player) with the button's
 // fill put back under it; any other word printed on art stays the game's.
 // kNoWord when no word of the table is there.
-constexpr int kNoWord = -1;
 int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &width, uint32_t &height,
                std::vector<uint8_t> &rgba)
 {
@@ -3168,7 +3410,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
     const bool whole = request.width > kPieceColumns || request.height > kPieceRows;
     for (const PieceWord &word : kWords)
     {
-        if (!word.style || word.palette != clut || word.x < request.x || word.y < request.y ||
+        if (!word.style || word.onCard || word.palette != clut || word.x < request.x || word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
             (request.height > kWordRows && word.backing != kOnArt && word.backing != kOnPlate &&
@@ -4031,6 +4273,13 @@ void traceUnknown(const dq8::gfx::RegionRequest &request);
 int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &width, uint32_t &height,
                 std::vector<uint8_t> &rgba)
 {
+    if (!request.border && !request.shadow && request.height >= kPieceRows)
+    {
+        if (const int answered = lookupCard(request, clut, width, height, rgba); answered != kNoWord)
+        {
+            return answered;
+        }
+    }
     if (!request.border && !request.shadow && (request.width > kPieceColumns || request.height > kPieceRows))
     {
         // A whole picture: a word of the table on its fill (the GAME OVER).
@@ -4309,6 +4558,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     {
         return dq8::gfx::kRegionNone;
     }
+    g_lastScale.store(request.scale, std::memory_order_relaxed);
     if (const uint64_t clut = unaliased(request.clut); piecePalette(clut))
     {
         if (const PieceClaim claim = g_pieceClaim.load(std::memory_order_relaxed);
@@ -4474,6 +4724,10 @@ void install(PS2Runtime &runtime)
     if (!rg::timing::hookFunction(runtime, kArchiveFindEntryByName, &archiveFindEntryByName, g_originalFindEntry))
     {
         std::fprintf(stderr, "[rg] typeface letters: the font pages cannot be read, the letters stay the game's\n");
+    }
+    if (!rg::timing::hookFunction(runtime, kPathLocalize, &pathLocalize, g_originalPathLocalize))
+    {
+        std::fprintf(stderr, "[rg] typeface letters: the name cards show the console's letters first\n");
     }
     if (!rg::timing::hookFunction(runtime, kFontDrawGlyphOutline, &drawGlyphOutline, g_originalOutline))
     {

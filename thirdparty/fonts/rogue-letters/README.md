@@ -44,8 +44,10 @@ made for this project after the console's (`tools/typeface/strokes`):
   "Save", "Blueprints", "Metal"...; the Battle Recorder's "Quarries",
   "Hunting Record" and "Ranking"; the shop's "Buy", "Sell", "Sold-out" and
   "Hunter's License"; "MASTERED", "START" and "button"; the Galaxy Map's
-  title and planets): TeX Gyre Heros Condensed Bold's printable ASCII with
-  46 letters redrawn after the console's, which are heavier
+  title and planets; the name cards of the bosses and the area masters): TeX
+  Gyre Heros Condensed Bold's printable ASCII with 53 letters drawn after the
+  console's, 52 of them (all but the apostrophe) traced from drawings that
+  Gemini made of the console's words, the drawings not kept here
   (`family_font.py`, `letters_mainmenu.json`).
 - `RogueLettersWarning-Regular.otf` and `RogueLettersAttack-Regular.otf`
   (the battle's "WARNING!!" and "ATTACK!"): Rogue Letters Main Menu with

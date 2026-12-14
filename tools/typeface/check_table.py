@@ -16,14 +16,19 @@ goes into src/.
     - each kWords row points at its own kWordN, with that word's text.
 (b) No word twice: the game draws the first kWords row whose palette, box and
     hash match (lookupWord), so a second row with the same palette, hash and
-    box is never reached.
+    box is never reached. The name cards' words are left out: they are drawn
+    with their card, by kNameCards.
 (c) The command: the fonts make_table.py was given, which it writes on the
     table's second line, are README.md's command, in its order (the order
     shows only in that line), and every file named is in the checkout.
 (d) With --refit: every word fitted again offline (make_table.word_table,
     with the face file the table names on its second line) and written as
     make_table.py writes it (word_block, word_row): its block and its kWords
-    row must be in the table as they are. Needs the extracted disc.
+    row must be in the table as they are. The same for kNameCards' rows
+    (make_table.card_rows). Needs the extracted disc.
+(e) kNameCards: each card's words are kWords rows that follow each other, with
+    the card's palette, marked as a card's, and inside its picture; and every
+    row so marked is some card's, once.
 """
 import argparse
 import re
@@ -45,6 +50,8 @@ WORD_BLOCK = re.compile(
     r"constexpr TypefaceFont kWord\d+Font\{\"((?:[^\"\\]|\\.)*)\", \d+, \d+, \"([^\"]+)\"")
 WORD_ROW = re.compile(r"^\s*\{0x([0-9A-F]+)ull, 0x([0-9A-F]+)ull, (\d+), (\d+), (\d+), (\d+), [^&]*"
                       r"&kWord(\d+)Font, kWord(\d+)Glyphs, std::size\(kWord(\d+)Glyphs\)[^}]*\}, // (.*)$", re.M)
+
+CARD_ROW = re.compile(r"^    \{\"([^\"]+)\", 0x([0-9A-F]+)ull, 0x[0-9A-F]+ull, (\d+), (\d+), (\d+), (\d+), \{", re.M)
 
 
 _words = None
@@ -194,13 +201,33 @@ def main() -> int:
     rep.line("(a) kWords rows: each its own word", len(rows), bad, a.details)
 
     # (b) no word twice
-    keys = Counter((pal, h, x, y, w, ht) for pal, h, x, y, w, ht, *_ in rows)
+    on_card = ["false, true}" in ln for ln in inc.split("\n") if WORD_ROW.match(ln)]
+    keys = Counter(tuple(r[:6]) for r, card in zip(rows, on_card) if not card)
     bad = []
     for key, count in keys.items():
         if count > 1:
             names = [r[9] for r in rows if tuple(r[:6]) == key]
             bad.append(f"palette {key[0]} hash {key[1]} box {key[2]},{key[3]} {key[4]}x{key[5]}: {count} rows {names}")
     rep.line("(b) kWords: no palette, hash and box twice", len(rows), bad, a.details)
+
+    # (e) the name cards' words
+    cards = CARD_ROW.findall(inc)
+    bad = []
+    taken = Counter()
+    for file, pal, w, h, first, count in cards:
+        for i in range(int(first), int(first) + int(count)):
+            if i >= len(rows) or not on_card[i]:
+                bad.append(f"{file}: row {i} is no card's word")
+                continue
+            taken[i] += 1
+            row = rows[i]
+            if row[0] != pal:
+                bad.append(f"{file}: {row[9]!r} has the palette {row[0]}, the card {pal}")
+            if int(row[2]) + int(row[4]) > int(w) or int(row[3]) + int(row[5]) > int(h):
+                bad.append(f"{file}: {row[9]!r} reaches past the card's {w}x{h}")
+    bad += [f"row {i} ({rows[i][9]}): a card's word, on {taken[i]} cards"
+            for i in range(len(rows)) if on_card[i] and taken[i] != 1]
+    rep.line("(e) kNameCards: each card its own words", len(cards), bad, a.details)
 
     # (c) the make_table command: the table's second line holds the fonts it
     # was made with; the README's command must be that one, so a table made
@@ -231,6 +258,7 @@ def main() -> int:
         # was made with, and written as make_table.py writes it: its block
         # and its kWords row must be in the table as they are
         from multiprocessing import Pool
+        import make_table
         import pieces
         listed = [text for *_, ws in pieces.WORDS for text, *_ in ws]
         faces = {k[len("words_"):]: v.split("+")[0] for k, v in made_by.items() if k.startswith("words_")}
@@ -255,6 +283,8 @@ def main() -> int:
                            f"not in the table: {have[0] if have else body[:120]}")
             if row not in table_lines:
                 bad.append(f"kWord{n} {text!r}: its kWords row is not the table's; fitted again: {row.strip()[:160]}")
+        bad += [f"kNameCards: not in the table: {row.strip()[:160]}"
+                for row in make_table.card_rows(pieces.load_words(root / "disc")) if row not in table_lines]
         rep.line(f"(d) words fitted again offline ({time.time() - t1:.0f} s, {cpu:.0f} s of CPU, {a.jobs} processes)",
                  len(done), bad, a.details)
 

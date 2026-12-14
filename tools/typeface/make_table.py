@@ -692,6 +692,20 @@ def word_block(n, w):
             f"{w['pen_x']:.4f}f, {w['pen_y']:.4f}f, {w['slant']:.4f}f, nullptr, 0}};"]
 
 
+def card_rows(words):
+    """The rows of kNameCards, from pieces.load_words' words in kWords' order."""
+    rows = []
+    for n, word in enumerate(words):
+        card = word.card
+        if not card or (n and words[n - 1].card is card):
+            continue
+        count = sum(w.card is card for w in words[n:])
+        rows.append(f"    {{\"{' '.join(card.files)}\", 0x{word.palette:016X}ull, 0x{card.hash:016X}ull, {card.size[0]}, "
+                    f"{card.size[1]}, {n}, {count}, {{{', '.join(map(str, card.letters))}}}, "
+                    f"{{{', '.join(map(str, card.shadow))}}}}}, // " + ", ".join(w.text for w in words[n:n + count]))
+    return rows or ["    {nullptr, 0u, 0u, 0, 0, 0, 0, {0, 0, 0}, {0, 0, 0}},"]
+
+
 def word_row(n, w):
     """Word n's row of kWords (word_table's result w)."""
     word = w["word"]
@@ -723,6 +737,9 @@ def word_row(n, w):
         # The fields before it at PieceWord's defaults: a label's word has
         # neither shadow, backing nor ring (load_words).
         shadow = ", 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true"
+    if word.card:
+        dx, dy, sigma, strength = word.shadow
+        shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f, 0, {word.edge:.3f}f, {word.ring:.3f}f, false, true"
     return (f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
             f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
             f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")
@@ -929,6 +946,10 @@ def main():
     if not words:
         lines.append("    {0u, 0u, 0, 0, 0, 0, 0, 0, 0, 0.0f, nullptr, nullptr, 0},")
     lines.append("};")
+    lines += ["", "// The name cards (tools/typeface/pieces.py, the words marked \"card\"): each by its",
+              "// picture's file, palette and texels' hash; its size, its first word in kWords and",
+              "// how many, and the colours of its letters and of its shadow.",
+              "constexpr NameCard kNameCards[] = {", *card_rows([w["word"] for w in words]), "};"]
     Path(a.out).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(a.out)
 
