@@ -24,7 +24,7 @@ image; nothing of the game is distributed.
 
 ## What to expect
 
-This is an early pre-release (0.4.0). The whole game plays, but:
+This is an early pre-release (0.4.1). The whole game plays, but:
 
 - **It has not been played from start to finish.** Most testing covers the
   early game; later chapters, the Factory and Insectron are unchecked.
