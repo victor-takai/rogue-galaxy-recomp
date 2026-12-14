@@ -71,6 +71,7 @@ add_executable(roguegalaxy
     art_fixes.cpp
     battle_rates.cpp
     button_art.cpp
+    button_drawings.cpp
     button_glyphs.cpp
     camera_view.cpp
     dc_balance.cpp
@@ -104,6 +105,7 @@ add_executable(roguegalaxy
     step_fixes.cpp
     stick_response.cpp
     texture_pack.cpp
+    team_command.cpp
     typeface_letters.cpp
     vif1_thread.cpp
     vu1_native.cpp
@@ -112,6 +114,8 @@ add_executable(roguegalaxy
     native_2d.cpp
     native_effects.cpp
     native_producer.cpp
+    native_regions.cpp
+    native_wholes.cpp
     gif_events.cpp
     vu0_flags.cpp
     vu0_native.cpp
@@ -124,6 +128,7 @@ add_executable(roguegalaxy
     debug/hw_watch.cpp
     debug/input_script.cpp
     debug/pos_trace.cpp
+    debug/burning_strike.cpp
     debug/challenge.cpp
     debug/encounter.cpp
     debug/force_return.cpp
@@ -134,22 +139,104 @@ add_executable(roguegalaxy
     debug/vu1_replay.cpp
 )
 # The typefaces the Latin letters are redrawn from above 1x (typeface_letters.cpp),
-# inside the executable: SIL Open Font License, thirdparty/fonts/andika/OFL.txt
-# and thirdparty/fonts/rogue-letters/OFL.txt (the message font's and the names',
-# made from Andika).
+# inside the executable: SIL Open Font License,
+# thirdparty/fonts/rogue-letters/OFL.txt (the message font's, the menus',
+# the names' and the title screen's, made from Andika, which itself is no
+# longer inside: thirdparty/fonts/andika is what the tools build them from;
+# the digits', made from
+# Michroma; the members' names', made from Archivo Black); the
+# Factory title's, "LEVEL UP !" and the Battle Recorder's (its titles' and
+# its list words') and "Press", made from TeX Gyre Heros, and "Story", made
+# from TeX Gyre Termes: GUST Font License,
+# thirdparty/fonts/rogue-letters/GUST-FONT-LICENSE.txt; TeX Gyre Heros itself
+# (words of another family than the menu font's):
+# thirdparty/fonts/tex-gyre/GUST-FONT-LICENSE.txt.
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/embed_file.cmake")
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/andika/Andika-Regular.ttf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_regular.cpp" rg_typeface_andika_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/andika/Andika-Bold.ttf"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_bold.cpp" rg_typeface_andika_bold)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp" rg_typeface_rogue_letters_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_menu_regular.cpp" rg_typeface_rogue_letters_menu_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_party_regular.cpp" rg_typeface_rogue_letters_party_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp" rg_typeface_rogue_letters_names_regular)
-target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_andika_bold.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp")
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_title_regular.cpp" rg_typeface_rogue_letters_title_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersFactory-Regular.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_factory_regular.cpp"
+    rg_typeface_rogue_letters_factory_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/tex-gyre/texgyreheros-bold.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_bold.cpp" rg_typeface_tex_gyre_heros_bold)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/tex-gyre/texgyreheros-regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_regular.cpp" rg_typeface_tex_gyre_heros_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_digits_regular.cpp" rg_typeface_rogue_letters_digits_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_cn_bold.cpp" rg_typeface_tex_gyre_heros_cn_bold)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_level_regular.cpp" rg_typeface_rogue_letters_level_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_column_regular.cpp" rg_typeface_rogue_letters_column_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_main_menu_regular.cpp" rg_typeface_rogue_letters_main_menu_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_story_regular.cpp" rg_typeface_rogue_letters_story_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_press_regular.cpp" rg_typeface_rogue_letters_press_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_warning_regular.cpp" rg_typeface_rogue_letters_warning_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_attack_regular.cpp" rg_typeface_rogue_letters_attack_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersBattle-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_battle_regular.cpp" rg_typeface_rogue_letters_battle_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersGameOver-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_game_over_regular.cpp" rg_typeface_rogue_letters_game_over_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersSuggestions-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_suggestions_regular.cpp" rg_typeface_rogue_letters_suggestions_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersStatus-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_status_regular.cpp" rg_typeface_rogue_letters_status_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersDown-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_down_regular.cpp" rg_typeface_rogue_letters_down_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersShop-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_shop_regular.cpp" rg_typeface_rogue_letters_shop_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersInfinity-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_infinity_regular.cpp" rg_typeface_rogue_letters_infinity_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersMoney-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_money_regular.cpp" rg_typeface_rogue_letters_money_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_labels_regular.cpp" rg_typeface_rogue_letters_labels_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_big_digits_regular.cpp" rg_typeface_rogue_letters_big_digits_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/kenney-input/kenney_input_keyboard_mouse.ttf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_kenney_input_keyboard_mouse.cpp" rg_typeface_kenney_input_keyboard_mouse)
+target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_kenney_input_keyboard_mouse.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_menu_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_party_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_title_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_factory_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_bold.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_digits_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_cn_bold.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_story_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_press_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_level_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_column_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_main_menu_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_warning_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_attack_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_battle_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_game_over_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_suggestions_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_status_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_down_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_shop_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_infinity_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_money_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_labels_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_big_digits_regular.cpp")
 target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # GNU ld reads each archive once, in order: the function table defined in

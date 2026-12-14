@@ -26,7 +26,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import raster  # noqa: E402  (puts tools/typeface on the path)
 import fit  # noqa: E402
-import pages  # noqa: E402
 import stroke_fit as sf  # noqa: E402
 
 BG = (20, 28, 52)
@@ -69,7 +68,7 @@ def tint(a: Image.Image) -> Image.Image:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--font", default="normal", choices=sorted(sf.PROFILES), help="as stroke_fit.py's")
+    ap.add_argument("--font", default="normal", choices=sf.STROKE_FONTS, help="as stroke_fit.py's")
     ap.add_argument("--dir", type=Path, default=None, help="stroke_fit.py's output (default: the font's)")
     ap.add_argument("--scale", type=int, default=4)
     ap.add_argument("--grow", type=int, default=None, help="steps of growth for every face (default: as in the game)")
@@ -86,10 +85,10 @@ def main():
     rows = {r["char"]: r for r in params["rows"]}
     report = json.loads((args.dir / "fit_report.json").read_text(encoding="utf-8"))
     chars = args.chars or "".join(report)
-    fonts = pages.load_fonts(raster.ROOT / "disc")
-    console = {g.char: g for g in fonts[args.font] if g.char}
+    console = {g.char: g for g in raster.console_glyphs(args.font)}
     cw, ch = params["cw"], params["ch"]
-    cap = console["H"].ink[3] - console["H"].ink[1] + 1
+    ref = raster.console_ref(args.font)
+    cap = console[ref].ink[3] - console[ref].ink[1] + 1
     size = int(round(cap * fit.R * 1.4))
     sigma = params["em_y"] * fit.R / size
     k = params["em_x"] / params["em_y"]
@@ -105,6 +104,10 @@ def main():
     # font fitted at no growth).
     drawn = sf.table_growth(args.font)
     extra = drawn if drawn is not None else extra
+    # And as wide as the game draws them (the table's em across); Andika
+    # as its fit has it.
+    wide = (sf.table_em_x(args.font) or params["em_x"]) / params["em_y"]
+    ks = [k if args.face is None and j == 0 else wide for j in range(len(specs))]
     grows = [args.grow if args.grow is not None else
              params["grow"] + extra if args.face is None and j == 0 else extra for j in range(len(specs))]
     faces = [fit.open_font(fit.Instance(s.split("=", 1)[1]), size) for s in specs]
@@ -132,7 +135,7 @@ def main():
         oc = (o.ink[0] + o.ink[2] + 1) / 2 + rows[c]["shift"]
         for j, face in enumerate(faces):
             g = fit.grown(fit.render_glyph(face, c, 4 * fit.R, None), grows[j])
-            img = cell_at(g, sigma, k, bl, cw, ch, oc, s)
+            img = cell_at(g, sigma, ks[j], bl, cw, ch, oc, s)
             img = img.point(lambda v: min(255, v))
             out.paste(tint(img), (tx + (j + 1) * (pw + pad), ty + labh))
     name = args.name or f"preview_{s}x.png"

@@ -65,6 +65,7 @@ const uint FLAG_FGE = 1u << 3u;
 const uint FLAG_ATE = 1u << 4u;
 const uint FLAG_LINEAR = 1u << 5u;
 const uint FLAG_NATIVE_GRID = 1u << 6u;
+const uint FLAG_WHOLE_STEPS = 1u << 7u;
 
 const uint WRAP_REPEAT = 0u;
 const uint WRAP_CLAMP = 1u;
@@ -318,6 +319,9 @@ vec4 applyTextureFunction(vec4 texel, vec4 vertexColor) {
         result.a = useTextureAlpha ? texel.a : vertexColor.a;
     } else {
         result.rgb = texel.rgb * vertexColor.rgb * TFX_SCALE;
+        // Ct * Cv >> 7 as it is, for a target drawn over itself many times.
+        if ((params.control.x & FLAG_WHOLE_STEPS) != 0u)
+            result.rgb = floor(round(texel.rgb * 255.0) * round(vertexColor.rgb * 255.0) / 128.0) / 255.0;
         result.a = useTextureAlpha ? texel.a * vertexColor.a * TFX_SCALE : vertexColor.a;
     }
     return clamp(result, 0.0, 1.0);
@@ -327,8 +331,13 @@ bool alphaTestPasses(float alpha) {
     if ((params.control.x & FLAG_ATE) == 0u)
         return true;
 
-    // Compared as the GS does, on 0..255 integers.
-    const int value = int(round(alpha * 255.0));
+    // Compared as the GS does, on 0..255 integers. Its texture function cuts
+    // the fraction off (Ct * Cv >> 7), so a texel of 127 under a vertex
+    // alpha of 1 is 0 and fails "at least 1": rounded up, a transporter's
+    // beam wrote its depth and hid the railing behind it (Rogue Galaxy:
+    // changed). 1/512 covers the float's error and is under the product's
+    // step, 1/128.
+    const int value = int(floor(alpha * 255.0 + 1.0 / 512.0));
     const int reference = int(round(params.fog.w * 255.0));
     switch (params.control.y) {
     case ATST_NEVER: return false;

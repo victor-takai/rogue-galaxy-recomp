@@ -135,8 +135,8 @@ bool g_scanned = false;
 std::mutex g_mutex;
 std::condition_variable g_wake;
 std::shared_ptr<const Merged> g_merged = std::make_shared<Merged>();
-std::atomic<bool> g_anyPicture{false};
-uint64_t g_generation = 0u;
+std::atomic<bool> g_anyPicture{false}, g_anyWhole{false};
+std::atomic<uint64_t> g_generation{0u}; // rebuild()'s count
 std::deque<Pending> g_queue;
 std::unordered_set<uint64_t> g_asked;
 std::unordered_map<uint64_t, Image> g_ready;
@@ -503,12 +503,14 @@ void scan()
 void rebuild()
 {
     auto merged = std::make_shared<Merged>();
+    bool whole = false;
     for (const Pack &pack : g_packs)
     {
         if (!pack.enabled)
         {
             continue;
         }
+        whole = whole || pack.wholes != 0u;
         for (const auto &item : pack.exact)
         {
             merged->exact[item.first] = item.second;
@@ -529,6 +531,7 @@ void rebuild()
         }
     }
     g_anyPicture.store(!merged->exact.empty() || !merged->wildcard.empty(), std::memory_order_relaxed);
+    g_anyWhole.store(whole, std::memory_order_relaxed);
     g_merged = std::move(merged);
     ++g_generation;
     g_queue.clear();
@@ -719,16 +722,33 @@ void collect(const dq8::gfx::RegionRequest &request)
     g_dumpWake.notify_one();
 }
 
-// The maker asked before the packs (setFirstSource): set before the game
-// runs, read on the renderer's thread.
-dq8::gfx::RegionLookup g_firstLookup;
-dq8::gfx::RegionPalettes g_firstPalettes;
+// The makers asked before the packs, in order (addFirstSource): added before
+// the game runs, read on the renderer's thread.
+struct FirstSource
+{
+    dq8::gfx::RegionLookup lookup;
+    dq8::gfx::RegionPalettes palettes;
+    // A pack's picture of the region goes before this maker's.
+    bool yields = false;
+};
+std::vector<FirstSource> g_firstSources;
+std::atomic<uint64_t> g_refreshes{1u}; // refresh()'s count
 
 // Whether the backend should hash the regions drawn with a palette at all.
 bool wanted(uint64_t clut)
 {
-    return !g_dumpDirectory.empty() || g_anyPicture.load(std::memory_order_relaxed) ||
-           (g_firstPalettes && g_firstPalettes(clut));
+    if (!g_dumpDirectory.empty() || g_anyPicture.load(std::memory_order_relaxed))
+    {
+        return true;
+    }
+    for (const FirstSource &source : g_firstSources)
+    {
+        if (source.palettes && source.palettes(clut))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
@@ -768,9 +788,18 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     {
         collect(request);
     }
-    if (g_firstLookup)
+    for (const FirstSource &source : g_firstSources)
     {
-        if (const int first = g_firstLookup(request, width, height, rgba); first != dq8::gfx::kRegionNone)
+        if (source.yields && !request.border && !request.shadow && source.palettes && source.palettes(request.clut))
+        {
+            const uint64_t key = regionKey(request.texels, request.clut, request.width, request.height);
+            std::lock_guard<std::mutex> lock(g_mutex);
+            if (findEntry(*g_merged, request, key))
+            {
+                continue;
+            }
+        }
+        if (const int first = source.lookup(request, width, height, rgba); first != dq8::gfx::kRegionNone)
         {
             return first;
         }
@@ -811,8 +840,40 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
 
 } // namespace
 
+bool installed()
+{
+    return g_backend != nullptr;
+}
+
+bool wantsPalette(uint64_t clut)
+{
+    return wanted(clut);
+}
+
+bool anyWhole()
+{
+    return g_anyWhole.load(std::memory_order_relaxed);
+}
+
+uint64_t packsGeneration()
+{
+    return g_generation.load(std::memory_order_acquire);
+}
+
+int lookupRegion(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
+                 std::vector<uint8_t> &rgba)
+{
+    return lookup(request, width, height, rgba);
+}
+
+uint64_t generation()
+{
+    return g_refreshes.load(std::memory_order_relaxed);
+}
+
 void refresh()
 {
+    g_refreshes.fetch_add(1u, std::memory_order_relaxed);
     if (g_backend)
     {
         g_backend->invalidateRegionReplacements();
@@ -885,10 +946,10 @@ void install(dq8::gfx::SdlGpuBackend &backend)
     backend.setRegionReplacementsEnabled(true);
 }
 
-void setFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes)
+void addFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes, bool ahead, bool yields)
 {
-    g_firstLookup = std::move(lookup);
-    g_firstPalettes = std::move(palettes);
+    g_firstSources.insert(ahead ? g_firstSources.begin() : g_firstSources.end(),
+                          FirstSource{std::move(lookup), std::move(palettes), yields});
     refresh();
 }
 

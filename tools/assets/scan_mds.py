@@ -1,7 +1,8 @@
 import sys,struct,collections,json
 sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from hd6 import HD6
-D='/home/nathan/Projects/rogue-galaxy-recomp/disc/'
+# The repository's disc/ folder, two levels up from this one.
+D=__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','..','disc','')
 MAGIC=b' MDS'
 out=[]   # (archive, file, mds_off, idx, type, flags, m52)
 nfiles=nmds=0

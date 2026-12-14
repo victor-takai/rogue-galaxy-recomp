@@ -44,16 +44,20 @@ Settings has seven pages, written here as F1 > Settings > Game and so on:
 - **Language**: the text's language and the undub, [below](#language).
 - **Textures**: a switch for each texture pack found
   ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)).
-- **Interface**: the menu's size, notifications, pause and fast-forward,
-  the frame-rate counter.
+- **Interface**: the menu's size, notifications, hiding the idle mouse
+  cursor, whether Back + Start opens the menu (not on a Steam Deck), pause
+  and fast-forward, the frame-rate counter.
 
 An option that does nothing as things stand stays on its page, greyed
 out, with a line under it saying what would make it work: Mouse
-sensitivity and Invert mouse up and down until Mouse camera is on, the
-undub until `Install-Undub.bat`
-has read your Japanese disc, Borders while the picture fills the window,
-FSR sharpness while FSR 1 cannot act, a language of Text whose files are
-missing.
+sensitivity and Invert mouse up and down until Mouse camera is on,
+Widescreen while the picture is shown at 4:3, the undub and the Director's
+Cut options until `Install-Undub.bat` has read your Japanese disc, Text
+until `Install-European.bat` has run (and a language it did not make),
+Borders while the picture fills the window, FSR sharpness while FSR 1
+cannot act, Master volume and Mute in the background while Mute is on, the
+frame rate's Position while it is off, and a texture pack of 2D art alone
+at 1x.
 
 | Key | |
 |---|---|
@@ -61,14 +65,15 @@ missing.
 | F3 | Frame-rate counter |
 | F4 | Fast-forward |
 | F6 | Free camera |
+| F8 | Typeface letters |
 | F11 or Alt+Enter | Fullscreen |
 | F12 | Take screenshot |
 | Shift+F12 | Screenshot with the menu |
 
-A binding of F6 made in Controls before it became a key here stays, and
-the key does nothing else until that binding is cleared. F7 to F10 cannot
-be bound in Controls: F7, F9 and F10 are kept for diagnostics
-([DEVELOPMENT.md](DEVELOPMENT.md)), and F8 for a later version.
+A binding of F6 or F8 made in Controls before they became keys here
+stays, and the key does nothing else until that binding is cleared. F7,
+F9 and F10 cannot be bound in Controls: they are kept for diagnostics
+([DEVELOPMENT.md](DEVELOPMENT.md)).
 
 ## Game options
 
@@ -78,7 +83,7 @@ F1 > Settings > Game, in these sections:
 
 | Option | |
 |---|---|
-| 60 frames per second | On by default; off, the game's own 30. From the next start. |
+| 60 frames per second | On by default; off, the game's own 30. The movies, the loading screen and the Factory stay at 30. From the next start. |
 | Widescreen | Off by default. A wider view, from 4:3 to 32:9; with Display > Aspect ratio on Auto (the default) it fills the window. With the picture shown at 4:3 (Aspect ratio on 4:3 or Native, or a window no wider than 4:3) it does nothing, and the menu greys it out. |
 | Minimap size | 0.5x to 1.0x the game's, toward its corner. |
 | Compass size | 0.5x to 1.0x the game's, toward its corner. |
@@ -95,7 +100,8 @@ F1 > Settings > Game, in these sections:
 
 | Option | |
 |---|---|
-| Buttons in the game's text | The buttons in the game's text follow what you play with: an Xbox controller's A, B, X, Y, LB, RB, LT and RT, or on the keyboard and mouse the keys (a letter or digit, TAB, ESC and the like, the space bar) and mouse buttons, as bound in Controls. On by default. |
+| Button icons | The buttons in the game's text follow what you play with: an Xbox controller's A, B, X, Y, LB, RB, LT and RT (on a Steam Deck, L1, R1, L2 and R2), or on the keyboard and mouse the keys (a letter or digit, TAB, ESC and the like, the space bar) and mouse buttons, as bound in Controls. On by default. Above 1x every button icon, the PlayStation's too, is drawn sharp in the console's design instead of enlarged as blocks, and so are the buttons in the menus' own pictures (the battle's suggestions and Burning Strike, the pause screens, the help lines), which there follow what you play with too; the keys and the mouse are Kenney's Input Prompts in the plates' colours. |
+| Typeface letters (F8) | Above 1x, the game's Latin letters drawn sharp from free typefaces made to look like them (the dialogue's, menus', names' and title screen's from Rogue Letters, Rogue Letters Menu, Rogue Letters Names and Rogue Letters Title, drawn for this project after the console's letters; the digits from Rogue Letters Digits, made from Michroma; the members' names in the menus from Rogue Letters Party, made from Archivo Black; words of the menus' pictures from TeX Gyre Heros and fonts made from it and from TeX Gyre Termes), in their own places and widths, instead of enlarged as blocks: the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers and the words of their pictures (Items, Save, the battle's results); and the battle's team command panels (the tactic's picture at the top of the screen), drawn from shapes measured on the console's. With the text in French, German, Spanish or Italian too, accents included, except the words of the menus' pictures. Off by default; F8 turns them on or off. |
 | Skip the opening | Straight to the title screen. |
 | Quick loading recap | The story so far appears whole, and you can go on as soon as it has loaded. |
 | Instant text | Dialogue a page at a time instead of letter by letter. |
@@ -131,7 +137,7 @@ growth by 1.0x).
 
 | Option | |
 |---|---|
-| Native renderer | Off by default. For development: the work on drawing the game with the PC's renderer, instead of through the emulation of the PS2's graphics chip, goes behind it. For now, most of the work the PS2's vector unit did on the models is done on the PC and its graphics card; the models are still drawn through the emulation. Takes effect at the next start. |
+| Native renderer | Off by default, experimental. Draws the game with the PC's renderer instead of imitating the PS2's graphics chip, which is faster in heavy scenes. The picture is nearly the same: thin edges fall a little differently. With it on, Sharper picture is always on. Takes effect at the next start. |
 
 **Developers**
 
@@ -150,8 +156,8 @@ F1 > Settings > Language.
 
 | Option | |
 |---|---|
-| Text | English (the game's), Français, Deutsch, Español or Italiano: the menus, scenes and battles in that language of the European release, from your own European disc (SCES-54552). Needs that disc's texts in `disc/EU`: double-click `Install-European.bat` (after `Install.bat`) and pick your European disc image, or drop it onto the file; by hand, `python setup.py extract-european --iso "<your European disc>"`. A few lines the European disc has no words for stay English. Takes effect at the next start. |
-| Undub (Japanese voices) | The voices in scenes and the movies come from your own Japanese Director's Cut (SCPS-17013) instead of the English ones; the text stays as it is. Needs that disc's files in `disc/JA`: double-click `Install-Undub.bat` (after `Install.bat`) and pick your Japanese disc image, or drop it onto the file; by hand, `python setup.py extract-japanese --iso "<your Japanese disc>"`. A few lines (63) have no Japanese voice and play silent. Takes effect at the next start. |
+| Text | English (the game's), Français, Deutsch, Español or Italiano: the menus, scenes and battles in that language of the European release, from your own European disc (SCES-54552). Needs that disc's texts in `disc/EU`: double-click `Install-European.bat` (after `Install.bat`) and pick your European disc image, or drop it onto the file; on Linux, `python3 setup.py extract-european --iso "<your European disc>"` in the game's folder (on a Steam Deck, in the build container, as the [README](../README.md#install-linux-and-steam-deck) says; not tried on Linux yet). A few lines the European disc has no words for stay English. Takes effect at the next start. |
+| Undub (Japanese voices) | The voices in scenes and the movies come from your own Japanese Director's Cut (SCPS-17013) instead of the English ones; the text stays as it is. Needs that disc's files in `disc/JA`: double-click `Install-Undub.bat` (after `Install.bat`) and pick your Japanese disc image, or drop it onto the file; on Linux, `python3 setup.py extract-japanese --iso "<your Japanese disc>"` in the game's folder (on a Steam Deck, in the build container, as the [README](../README.md#install-linux-and-steam-deck) says; not tried on Linux yet). A few lines (63) have no Japanese voice and play silent. Takes effect at the next start. |
 
 ## In the game's own menu
 
@@ -159,7 +165,7 @@ Most of the same options are on the game's Settings screen (System >
 Settings in the main menu): L1 and R1 turn the page, and a number's - and
 + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
-Buttons in the game's text, the mouse camera's three options, Check for new
+Button icons, Typeface letters, the mouse camera's three options, Check for new
 versions, Challenge chance, the three Director's Cut options, Native renderer, the text's
 language, the undub, the texture packs and Display > Borders are in F1
 alone.
@@ -172,10 +178,10 @@ alone.
 ## Good to know
 
 - The window opens as you left it. Settings are saved in
-  `%APPDATA%\RogueGalaxy\Recompiled\settings.ini`, screenshots in
-  `%APPDATA%\RogueGalaxy\Recompiled\screenshots` (F1 > Game > Open
-  screenshots folder).
+  `%APPDATA%\RogueGalaxy\Recompiled\settings.ini` (on Linux
+  `~/.local/share/RogueGalaxy/Recompiled/settings.ini`), screenshots in the
+  `screenshots` folder beside it (F1 > Game > Open screenshots folder).
 - On a 144 Hz monitor 60 fps judders a little; 120 Hz or variable refresh
   looks smoother.
-- Each option also has an environment variable, for testing:
+- Most game options also have an environment variable, for testing:
   [DEVELOPMENT.md](DEVELOPMENT.md).

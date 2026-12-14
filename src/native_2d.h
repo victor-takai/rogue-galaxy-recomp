@@ -36,6 +36,8 @@ struct Piece
     GSNativeMesh mesh; // otherwise
     // The mesh's UVs are texels (FST), not normalised coordinates.
     bool texelUvs = false;
+    // The mesh is of sprites, which its triangles no longer tell.
+    bool sprites = false;
     bool isPacket() const { return view != nullptr || !packet.empty(); }
     const uint8_t *bytes() const { return view ? view : packet.data(); }
     uint32_t size() const { return view ? viewSize : static_cast<uint32_t>(packet.size()); }
@@ -50,7 +52,11 @@ struct Span
 // The packets, in order, as pieces: register-only packets and uploads, and
 // meshes. False, with `why`, when they hold something the converter cannot
 // express (a reserved primitive type): then they go on as they are.
-bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::string &why);
+// `vertices`, when given, tells whether they held any vertex: without one
+// and without an upload, the pieces are at most one A+D packet of their
+// register writes, in order.
+bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::string &why,
+           bool *vertices = nullptr);
 
 // Register writes as one A+D packet (PACKED, NLOOP of them, EOP).
 std::vector<uint8_t> registerPacket(const std::vector<std::pair<uint8_t, uint64_t>> &writes);

@@ -21,11 +21,15 @@
 #include "native_effect.h"
 #include "draw_state_mirror.h"
 #include "flip_pacing.h"
+#include "native_regions.h"
+#include "native_wholes.h"
+#include "vu1_native.h"
 
 #include <cmath>
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
+#include <smmintrin.h>
 
 namespace rg::nativeproducer
 {
@@ -45,10 +49,11 @@ struct Counts
     uint64_t withheldTextures = 0, withheldPalettes = 0, withheldBytes = 0;
     uint64_t passedNotProduced = 0, split = 0, continuedInPacket = 0;
     // Step 4a: VU1 meshes made mesh draws.
-    uint64_t meshes = 0, meshesNoState = 0, meshesSplit = 0, meshesWhole = 0, camerasNew = 0;
+    uint64_t meshes = 0, meshesNoState = 0, meshesSplit = 0, meshesOwnModel = 0, meshesNoCamera = 0,
+             camerasNew = 0;
     uint64_t materialKnown = 0, textureMiss = 0, textureMissPsm = 0, textureMissTarget = 0, paletteMiss = 0, targetMiss = 0;
     uint64_t unknownBlend = 0, unknownClamp = 0, unknownWriteMask = 0, unknownOther = 0;
-    uint64_t triangles = 0, trianglesSkipped = 0;
+    uint64_t triangles = 0, trianglesSkipped = 0, trianglesClipped = 0;
     // Step 5a's survey.
     uint64_t effects[8] = {}; // by command (kSprites ... kComposite, the rest last)
     uint64_t effectOps = 0, opsIntoScene = 0, opsIntoDeclared = 0, opsIntoUndeclared = 0;
@@ -65,9 +70,17 @@ struct Counts
     uint64_t hostPalettes = 0, hostReadsRefused = 0;
     // Narrow views: a buffer drawn or read narrower than its target.
     uint64_t viewsNew = 0, viewWrites = 0, viewReads = 0;
+    uint64_t targetsFromUpload = 0; // started from a picture uploaded over them (startFromUpload)
     // Stale records made again from what was sent (replaceUpload).
     uint64_t palettesReplaced = 0, texturesReplaced = 0;
     uint64_t copiesMirrored = 0, copiesOtherFormat = 0, copiesNoSource = 0, copiesNoDestination = 0;
+    // RG_TEX_HOLES.
+    HoleCounts holes;
+    // Step B1 (RG_NATIVE_TEXTURE_REUSE): levels over 16 KiB, by how their
+    // hash was had (Why), the bytes a full hash of each would read and those
+    // read, changes seen, and verify's misses.
+    uint64_t reuseWhy[10] = {};
+    uint64_t reuseBytes = 0, reuseRead = 0, reuseChanged = 0, reuseMissed = 0;
 };
 
 struct State
@@ -166,8 +179,13 @@ struct State
     // GS memory still holds (forgetEvicted sends it again); forgotten with
     // the renderer's other evictions.
     std::unordered_map<native::Id, Kept> texels;
+    // Every palette record's colors, for the larger pictures of the art
+    // drawn with it (src/native_regions.h).
+    std::unordered_map<native::Id, std::shared_ptr<std::vector<uint8_t>>> paletteColors;
     std::set<uint64_t> dumped;
     Counts counts, reported;
+    rg::nativeregions::Counts regionsReported;
+    rg::nativewholes::Counts wholesReported;
     bool statsSet = false;
 };
 // RG_NATIVE_TEXTURE_DUMP=tbp,tbp (hex): the textures 2D pieces read there,
@@ -222,14 +240,12 @@ State &state()
     return instance;
 }
 
-// The identity of an image's bytes, never 0 (as the GS path's named
-// textures hashed them; one pass of four lanes, 32 bytes a step).
-uint64_t imageHash(const uint8_t *at, size_t size)
+// imageHash's mixing: four lanes, 32 bytes a step, then the end.
+struct Lanes
 {
-    constexpr uint64_t k = 0x9E3779B97F4A7C15ull;
+    static constexpr uint64_t k = 0x9E3779B97F4A7C15ull;
     uint64_t lane[4] = {k, k ^ 1u, k ^ 2u, k ^ 3u};
-    size_t left = size;
-    while (left >= 32u)
+    void step(const uint8_t *at)
     {
         for (int i = 0; i < 4; ++i)
         {
@@ -238,19 +254,364 @@ uint64_t imageHash(const uint8_t *at, size_t size)
             lane[i] = (lane[i] ^ word) * k;
             lane[i] ^= lane[i] >> 29;
         }
+    }
+    // `left` (0-31) bytes after the steps, as 8-byte words zero-padded.
+    uint64_t finish(uint64_t seed, const uint64_t tail[4], size_t left) const
+    {
+        uint64_t h = seed;
+        const auto fold = [&](uint64_t v) {
+            h = (h ^ v) * k;
+            h ^= h >> 31;
+        };
+        for (uint64_t v : {lane[0], lane[1], lane[2], lane[3], tail[0]})
+            fold(v);
+        // A single word held the tail once, and the copy ran past it: a
+        // tail of 8 bytes or less hashes as it did.
+        for (size_t i = 1u; i < 4u && left > i * 8u; ++i)
+            fold(tail[i]);
+        return h | 1u;
+    }
+};
+
+// The identity of an image's bytes, never 0 (as the GS path's named
+// textures hashed them; one pass of four lanes, 32 bytes a step).
+uint64_t imageHash(const uint8_t *at, size_t size)
+{
+    Lanes lanes;
+    size_t left = size;
+    while (left >= 32u)
+    {
+        lanes.step(at);
         at += 32;
         left -= 32u;
     }
-    uint64_t tail = 0u;
+    uint64_t tail[4] = {0u, 0u, 0u, 0u};
     if (left)
-        std::memcpy(&tail, at, left);
-    uint64_t h = size;
-    for (uint64_t v : {lane[0], lane[1], lane[2], lane[3], tail})
+        std::memcpy(tail, at, left);
+    return lanes.finish(size, tail, left);
+}
+
+// Step B1, RG_NATIVE_TEXTURE_REUSE: a texture level over 16 KiB that the
+// game uploads frame after frame is not hashed in full each time. Its last
+// full hash is kept with the hashes of its 8 row slices (rows y with y mod 8
+// the same), and a call reads one slice, in turn: when it matches, the kept
+// hash stands. So an edit 8 rows or taller is seen at once and any lasting
+// edit within 8 calls; a level checked in neither this flip nor the one
+// before, a level a host writer wrote (touched), and every 31st call are
+// hashed in full; after a change, the next 30 calls are full ones. The hash
+// alone is kept: what follows it (the records, their keys) is as before.
+//   1 (or unset) on; 0 off; verify: a level the slice passes is hashed in
+//   full too, and that hash used (nothing changes; the misses counted).
+enum class Reuse : uint8_t
+{
+    Off,
+    On,
+    Verify,
+};
+Reuse reuseMode()
+{
+    static const Reuse mode = [] {
+        const char *value = std::getenv("RG_NATIVE_TEXTURE_REUSE");
+        if (!value || !*value || std::strcmp(value, "1") == 0)
+            return Reuse::On;
+        if (std::strcmp(value, "verify") == 0)
+            return Reuse::Verify;
+        return Reuse::Off;
+    }();
+    return mode;
+}
+
+constexpr size_t kAlwaysHashed = 16u * 1024u; // up to this, hashed in full (the VIF1 check's limit)
+constexpr uint32_t kSlices = 8u;
+constexpr uint8_t kQuiet = 30u; // full hashes after a change before slices again
+// Every 31st call of a level is a full hash: odd, so content that
+// alternates at one place every 2, 4 or 8 calls meets one in each phase (a
+// change hidden from the slices by such a rhythm is seen within about
+// period + 1 of them: 62 calls for 2, about 155 for 4 or 8).
+constexpr uint8_t kBackstop = 31u;
+
+struct Remembered
+{
+    const uint8_t *at = nullptr; // null: a free slot
+    uint32_t bytes = 0u, pitch = 0u;
+    uint64_t hash = 0u; // imageHash, at the last full hash
+    uint64_t slice[kSlices] = {};
+    uint64_t flip = 0u; // the guest flip of its last check
+    uint8_t turn = 0u, quiet = 0u, sinceFull = 0u;
+    bool slices = false;  // slice[] is of the bytes `hash` is of
+    bool touched = false; // a host writer wrote it since its last check
+};
+// Open addressing, cleared at three quarters full (a few hundred levels
+// over 16 KiB in a session).
+constexpr size_t kReuseSlots = 1024u;
+struct ReuseTable
+{
+    std::array<Remembered, kReuseSlots> slot{};
+    size_t used = 0u;
+};
+// The thread that runs the texture hook owns it (guest code runs on one
+// thread); another caller hashes in full, and its touched() forgets all.
+ReuseTable g_reuse;
+std::atomic<bool> g_reuseClaimed{false}, g_touchAll{false};
+thread_local int8_t t_reuseOwner = -1;
+bool reuseOwner()
+{
+    if (t_reuseOwner < 0)
+        t_reuseOwner = g_reuseClaimed.exchange(true) ? 0 : 1;
+    return t_reuseOwner == 1;
+}
+
+void reuseClear()
+{
+    for (Remembered &e : g_reuse.slot)
+        e.at = nullptr;
+    g_reuse.used = 0u;
+}
+
+// How a level's hash was had, counted under the lock.
+enum class Why : uint8_t
+{
+    Whole,       // not cached: hashed in full
+    OtherThread, // not the owner's call
+    First,       // new to the table
+    Reused,      // the slice matched
+    Slice,       // the slice differed: hashed in full
+    Gap,         // not checked this flip or the one before
+    Touched,     // a host writer wrote it
+    Quiet,       // changed lately
+    Backstop,    // the 31st call
+    Recheck,     // its kept hash named no record (texture())
+};
+struct Seen
+{
+    Why why = Why::Whole;
+    bool changed = false; // its bytes differ from its last full hash
+    bool missed = false;  // verify: the slice matched, the bytes had changed
+    uint32_t read = 0u;   // bytes read
+};
+
+uint64_t sliceSeed(size_t bytes, uint32_t r)
+{
+    return uint64_t(bytes) ^ (uint64_t(r + 1u) << 56);
+}
+
+void prefetchRow(const uint8_t *row, size_t pitch)
+{
+#if defined(__GNUC__) || defined(__clang__)
+    for (size_t x = 0u; x < pitch; x += 64u)
+        __builtin_prefetch(row + x);
+#else
+    (void)row;
+    (void)pitch;
+#endif
+}
+
+// Slice r of a level of `pitch`-byte rows (a multiple of 32): rows r, r + 8,
+// r + 16, ... Its rows lie a page or more apart, past the hardware
+// prefetcher's reach: the next two are asked for ahead.
+uint64_t rowsHash(const uint8_t *at, size_t bytes, size_t pitch, uint32_t r)
+{
+    Lanes lanes;
+    const size_t rows = bytes / pitch;
+    const size_t stride = pitch * kSlices;
+    if (r + kSlices < rows)
+        prefetchRow(at + (r + kSlices) * pitch, pitch);
+    for (size_t y = r; y < rows; y += kSlices)
     {
-        h = (h ^ v) * k;
-        h ^= h >> 31;
+        const uint8_t *row = at + y * pitch;
+        if (y + 2u * kSlices < rows)
+            prefetchRow(row + 2u * stride, pitch);
+        for (size_t x = 0u; x < pitch; x += 32u)
+            lanes.step(row + x);
     }
-    return h | 1u;
+    static constexpr uint64_t none[4] = {0u, 0u, 0u, 0u};
+    return lanes.finish(sliceSeed(bytes, r), none, 0u);
+}
+
+// imageHash and the 8 slices in one pass.
+uint64_t hashAndSlices(const uint8_t *at, size_t bytes, size_t pitch, uint64_t slice[kSlices])
+{
+    Lanes whole, part[kSlices];
+    const size_t rows = bytes / pitch;
+    for (size_t y = 0u; y < rows; ++y)
+    {
+        const uint8_t *row = at + y * pitch;
+        Lanes &p = part[y % kSlices];
+        for (size_t x = 0u; x < pitch; x += 32u)
+        {
+            whole.step(row + x);
+            p.step(row + x);
+        }
+    }
+    static constexpr uint64_t none[4] = {0u, 0u, 0u, 0u};
+    for (uint32_t r = 0u; r < kSlices; ++r)
+        slice[r] = part[r].finish(sliceSeed(bytes, r), none, 0u);
+    return whole.finish(bytes, none, 0u);
+}
+
+Remembered &remembered(const uint8_t *at, uint32_t bytes, uint32_t pitch, bool &fresh)
+{
+    if (g_touchAll.load(std::memory_order_relaxed) && g_touchAll.exchange(false))
+        for (Remembered &e : g_reuse.slot)
+            e.touched = true;
+    const uint64_t mixed = (uint64_t(reinterpret_cast<uintptr_t>(at)) ^ (uint64_t(bytes) << 32) ^ pitch) *
+                           0x9E3779B97F4A7C15ull;
+    const size_t start = size_t(mixed >> 54) & (kReuseSlots - 1u);
+    size_t i = start;
+    for (; g_reuse.slot[i].at; i = (i + 1u) & (kReuseSlots - 1u))
+    {
+        Remembered &e = g_reuse.slot[i];
+        if (e.at == at && e.bytes == bytes && e.pitch == pitch)
+        {
+            fresh = false;
+            return e;
+        }
+    }
+    if (g_reuse.used >= kReuseSlots * 3u / 4u)
+    {
+        reuseClear();
+        i = start;
+    }
+    Remembered &e = g_reuse.slot[i];
+    e = Remembered{};
+    e.at = at;
+    e.bytes = bytes;
+    e.pitch = pitch;
+    ++g_reuse.used;
+    fresh = true;
+    return e;
+}
+
+// A remembered level hashed in full: a change starts its quiet calls, and
+// its slices are made again in the same pass once it has been quiet.
+uint64_t fullCheck(Remembered &e, Seen &seen)
+{
+    e.touched = false;
+    e.sinceFull = 0u;
+    uint64_t fresh[kSlices];
+    const bool both = !e.slices && e.quiet <= 1u;
+    const uint64_t h = both ? hashAndSlices(e.at, e.bytes, e.pitch, fresh) : imageHash(e.at, e.bytes);
+    seen.read += e.bytes;
+    if (h != e.hash)
+    {
+        seen.changed = true;
+        e.hash = h;
+        e.quiet = kQuiet;
+        e.slices = false;
+        return h;
+    }
+    if (seen.why == Why::Slice)
+    {
+        // A slice differed and the whole did not (a collision): its slices
+        // are made again.
+        e.slices = false;
+        return h;
+    }
+    if (e.quiet > 0u)
+        --e.quiet;
+    if (both && e.quiet == 0u)
+    {
+        std::copy(fresh, fresh + kSlices, e.slice);
+        e.slices = true;
+    }
+    return h;
+}
+
+[[gnu::noinline]] uint64_t verifyReused(Remembered &e, Seen &seen)
+{
+    const uint64_t h = imageHash(e.at, e.bytes);
+    seen.read += e.bytes;
+    if (h == e.hash)
+        return h;
+    seen.missed = true;
+    seen.changed = true;
+    static int logged = 0;
+    if (logged < 16)
+    {
+        ++logged;
+        unsigned differ = 0u;
+        for (uint32_t r = 0u; r < kSlices; ++r)
+            if (rowsHash(e.at, e.bytes, e.pitch, r) != e.slice[r])
+                differ |= 1u << r;
+        std::fprintf(stderr,
+                     "[tex-reuse] reused but changed: %p, %u bytes in rows of %u, slices that differ %02x, %u calls "
+                     "since its last full hash\n",
+                     static_cast<const void *>(e.at), e.bytes, e.pitch, differ, unsigned(e.sinceFull));
+    }
+    e.hash = h;
+    e.quiet = kQuiet;
+    e.slices = false;
+    return h;
+}
+
+// The hash of a texture level of `bytes` in rows of `pitch` (0: rows that do
+// not split evenly), at guest flip `flip`: from the table when it can be.
+uint64_t levelHash(const uint8_t *at, size_t bytes, size_t pitch, uint64_t flip, Seen &seen)
+{
+    seen = Seen{};
+    if (reuseMode() == Reuse::Off || bytes <= kAlwaysHashed || bytes > 0x40000000u || pitch == 0u ||
+        pitch % 32u != 0u || bytes % pitch != 0u || bytes / pitch < kSlices)
+    {
+        seen.read = static_cast<uint32_t>(std::min<size_t>(bytes, 0xFFFFFFFFu));
+        return imageHash(at, bytes);
+    }
+    if (!reuseOwner())
+    {
+        seen.why = Why::OtherThread;
+        seen.read = static_cast<uint32_t>(bytes);
+        return imageHash(at, bytes);
+    }
+    bool fresh = false;
+    Remembered &e = remembered(at, static_cast<uint32_t>(bytes), static_cast<uint32_t>(pitch), fresh);
+    const bool gap = !fresh && flip - e.flip > 1u;
+    e.flip = flip;
+    if (fresh)
+    {
+        seen.why = Why::First;
+        seen.read = static_cast<uint32_t>(bytes);
+        e.hash = hashAndSlices(at, bytes, pitch, e.slice);
+        e.slices = true;
+        // Staggered, so the table's levels do not all go full in one frame.
+        e.sinceFull = static_cast<uint8_t>((reinterpret_cast<uintptr_t>(at) >> 6) % (kBackstop - 1u));
+        return e.hash;
+    }
+    if (!gap && !e.touched && e.quiet == 0u && e.slices && e.sinceFull + 1u < kBackstop)
+    {
+        const uint32_t r = e.turn;
+        e.turn = static_cast<uint8_t>((r + 1u) % kSlices);
+        ++e.sinceFull;
+        seen.read = static_cast<uint32_t>(bytes / kSlices);
+        if (rowsHash(at, bytes, pitch, r) == e.slice[r])
+        {
+            seen.why = Why::Reused;
+            return reuseMode() == Reuse::Verify ? verifyReused(e, seen) : e.hash;
+        }
+        seen.why = Why::Slice;
+    }
+    else
+    {
+        seen.why = gap ? Why::Gap : e.touched ? Why::Touched : e.quiet != 0u ? Why::Quiet : Why::Backstop;
+    }
+    return fullCheck(e, seen);
+}
+
+// A reused level whose kept hash names no record (it was evicted and
+// forgotten): hashed in full before a record is made, so none is ever made
+// of bytes under a hash that is not theirs.
+uint64_t levelRecheck(const uint8_t *at, size_t bytes, size_t pitch, Seen &seen)
+{
+    seen = Seen{};
+    seen.why = Why::Recheck;
+    bool fresh = false;
+    Remembered &e = remembered(at, static_cast<uint32_t>(bytes), static_cast<uint32_t>(pitch), fresh);
+    if (fresh)
+    {
+        seen.read = static_cast<uint32_t>(bytes);
+        e.hash = hashAndSlices(at, bytes, pitch, e.slice);
+        e.slices = true;
+        return e.hash;
+    }
+    return fullCheck(e, seen);
 }
 
 uint64_t keyOf(uint64_t hash, uint32_t a, uint32_t b, uint32_t c)
@@ -261,11 +622,68 @@ uint64_t keyOf(uint64_t hash, uint32_t a, uint32_t b, uint32_t c)
     return k ? k : 1u;
 }
 
+// B1's part of the stats line, when it kept any level. Must be 0: verify's
+// "reused but changed".
+std::string reuseText(const Counts &n, const Counts &r)
+{
+    uint64_t calls = 0u;
+    for (size_t i = 0; i < std::size(n.reuseWhy); ++i)
+        calls += n.reuseWhy[i] - r.reuseWhy[i];
+    if (calls == 0u)
+        return {};
+    const auto d = [&](Why why) { return std::to_string(n.reuseWhy[size_t(why)] - r.reuseWhy[size_t(why)]); };
+    std::string text = " | texture reuse: reused " + d(Why::Reused) + " of " + std::to_string(calls) +
+                       " levels over 16 KiB (read " + std::to_string((n.reuseRead - r.reuseRead) >> 10) + " of " +
+                       std::to_string((n.reuseBytes - r.reuseBytes) >> 10) + " KiB); in full: first " + d(Why::First) +
+                       ", a slice differed " + d(Why::Slice) + ", a gap " + d(Why::Gap) + ", touched " +
+                       d(Why::Touched) + ", quiet " + d(Why::Quiet) + ", every 31st " + d(Why::Backstop) +
+                       ", record gone " + d(Why::Recheck) + ", another thread " + d(Why::OtherThread) +
+                       "; changed " + std::to_string(n.reuseChanged - r.reuseChanged);
+    if (reuseMode() == Reuse::Verify)
+        text += " | verify: reused but changed " + std::to_string(n.reuseMissed - r.reuseMissed);
+    return text;
+}
+
+void countSeen(Counts &c, const Seen &seen, size_t bytes)
+{
+    if (seen.why == Why::Whole)
+        return;
+    ++c.reuseWhy[size_t(seen.why)];
+    c.reuseBytes += bytes;
+    c.reuseRead += seen.read;
+    c.reuseChanged += seen.changed ? 1u : 0u;
+    c.reuseMissed += seen.missed ? 1u : 0u;
+}
+
+// The holes' part of the stats line (RG_TEX_HOLES), when there were any.
+// Must be 0 in every log: filled (a hole read; the bytes came from RAM),
+// checked uploads over a hole, as packets, never delivered.
+std::string holesText(const HoleCounts &n, const HoleCounts &r)
+{
+    if (n.lists == r.lists && n.covered == r.covered)
+        return {};
+    const auto d = [](uint64_t a, uint64_t b) { return std::to_string(a - b); };
+    const auto k = [](uint64_t a, uint64_t b) { return std::to_string((a - b) >> 10); };
+    std::string text = " | holes: " + d(n.spans, r.spans) + " levels in " + d(n.lists, r.lists) + " lists (" +
+                       k(n.bytes, r.bytes) + " KiB not copied; notes " + d(n.notes, r.notes) + "), withheld unread " +
+                       k(n.covered, r.covered) + " KiB, filled " + d(n.fills, r.fills) + " (" + k(n.filled, r.filled) +
+                       " KiB), checked uploads over a hole " + d(n.checked, r.checked) + " B, as packets " +
+                       d(n.packets, r.packets) + " B, never delivered " + d(n.undelivered, r.undelivered) +
+                       " B (lists that failed " + d(n.threw, r.threw) + " B)";
+    if (n.differ != r.differ)
+        text += ", differ from RAM " + d(n.differ, r.differ) + " B";
+    if (n.poison != r.poison)
+        text += ", poison seen " + d(n.poison, r.poison);
+    return text;
+}
+
 std::string statsLine()
 {
     State &s = state();
     std::lock_guard lock(s.mutex);
     const Counts &n = s.counts, &r = s.reported;
+    const rg::nativeregions::Counts regions = rg::nativeregions::counts();
+    const rg::nativewholes::Counts wholes = rg::nativewholes::counts();
     const auto d = [](uint64_t a, uint64_t b) { return std::to_string(a - b); };
     std::string line = "[native-producer] texture levels " + d(n.levels, r.levels) + ": new " +
                        d(n.texturesNew, r.texturesNew) + ", known " + d(n.texturesKnown, r.texturesKnown) +
@@ -279,7 +697,8 @@ std::string statsLine()
                        std::to_string((n.bytesHashed - r.bytesHashed) >> 10) + " KiB" +
                        " | meshes " + d(n.meshes, r.meshes) + ": no draw state " +
                        d(n.meshesNoState, r.meshesNoState) + ", camera and model " + d(n.meshesSplit, r.meshesSplit) +
-                       ", whole matrix (model check failed) " + d(n.meshesWhole, r.meshesWhole) + ", cameras new " +
+                       ", a model made from the matrix " + d(n.meshesOwnModel, r.meshesOwnModel) + ", no camera " +
+                       d(n.meshesNoCamera, r.meshesNoCamera) + ", cameras new " +
                        d(n.camerasNew, r.camerasNew) + ", material known " + d(n.materialKnown, r.materialKnown) +
                        " (misses: texture " + d(n.textureMiss, r.textureMiss) + " [another format there " +
                        d(n.textureMissPsm, r.textureMissPsm) + ", a render target there " +
@@ -288,7 +707,8 @@ std::string statsLine()
                        "; unknown: blend " + d(n.unknownBlend, r.unknownBlend) + ", clamp " +
                        d(n.unknownClamp, r.unknownClamp) + ", write mask " + d(n.unknownWriteMask, r.unknownWriteMask) +
                        ", other " + d(n.unknownOther, r.unknownOther) + "), triangles " +
-                       d(n.triangles, r.triangles) + " (skipped " + d(n.trianglesSkipped, r.trianglesSkipped) + ")" +
+                       d(n.triangles, r.triangles) + " (skipped " + d(n.trianglesSkipped, r.trianglesSkipped) +
+                       ", cut " + d(n.trianglesClipped, r.trianglesClipped) + ")" +
                        " | to the GS: effects " + d(n.effects[0], r.effects[0]) + " sprites, " +
                        d(n.effects[1], r.effects[1]) + " route, " + d(n.effects[2], r.effects[2]) + " route end, " +
                        d(n.effects[3], r.effects[3]) + " object tail, " + d(n.effects[4], r.effects[4]) +
@@ -331,16 +751,24 @@ std::string statsLine()
                        d(n.hostTexturesKnown, r.hostTexturesKnown) + ", palettes " +
                        d(n.hostPalettes, r.hostPalettes) + ", reads refused " +
                        d(n.hostReadsRefused, r.hostReadsRefused) +
+                       " | targets started from an upload " + d(n.targetsFromUpload, r.targetsFromUpload) +
                        " | stale records made again: palettes " + d(n.palettesReplaced, r.palettesReplaced) +
                        ", textures " + d(n.texturesReplaced, r.texturesReplaced) + " | local copies mirrored " +
                        d(n.copiesMirrored, r.copiesMirrored) + ", other format " + d(n.copiesOtherFormat, r.copiesOtherFormat) +
                        ", no source " + d(n.copiesNoSource, r.copiesNoSource) + ", no destination " +
-                       d(n.copiesNoDestination, r.copiesNoDestination) + " | narrow views new " + d(n.viewsNew, r.viewsNew) + ", draws into them " +
+                       d(n.copiesNoDestination, r.copiesNoDestination) + " | larger pictures made " + d(regions.made, s.regionsReported.made) +
+                       ", sprites drawn from them " + d(regions.drawn, s.regionsReported.drawn) +
+                       " | a pack's whole textures made " + d(wholes.made, s.wholesReported.made) +
+                       ", draws from them " + d(wholes.drawn, s.wholesReported.drawn) +
+                       " | narrow views new " + d(n.viewsNew, r.viewsNew) + ", draws into them " +
                        d(n.viewWrites, r.viewWrites) + ", reads of them " + d(n.viewReads, r.viewReads) +
+                       holesText(n.holes, r.holes) + reuseText(n, r) +
                        " | depth reads (all so far) " +
                        std::to_string(s.depthReads) + ": answered " + std::to_string(s.depthAnswered) +
                        ", no depth target there " + std::to_string(s.depthNoTarget);
     s.reported = s.counts;
+    s.regionsReported = regions;
+    s.wholesReported = wholes;
     return line;
 }
 
@@ -377,6 +805,8 @@ void forgetEvicted(State &s)
 {
     for (const native::Id id : native::takeEvicted())
     {
+        if (rg::nativeregions::forget(id) || rg::nativewholes::forget(id))
+            continue; // asked for again at its next draw
         const auto key = s.textureKeys.find(id);
         if (key == s.textureKeys.end())
             continue;
@@ -461,50 +891,71 @@ const std::vector<uint32_t> &unswizzle(const TextureLevel &l)
 }
 } // namespace
 
-void texture(const TextureLevel &l)
+uint32_t texture(const TextureLevel &l)
 {
     if (!native::enabled())
-        return;
+        return 0u;
+    const uint32_t psm = l.psm & 0x3Fu;
+    const size_t texels = size_t(l.width) * l.height;
+    // What it occupies in EE memory, as sent, and its rows' pitch there.
+    size_t bytes = 0u, pitch = 0u;
+    bool format = true;
+    if (l.preSwizzled)
+        bytes = size_t(l.transferWidth) * l.transferHeight * 4u, pitch = size_t(l.transferWidth) * 4u;
+    else if (psm == kCT32)
+        bytes = texels * 4u, pitch = size_t(l.width) * 4u;
+    else if (psm == kCT16 || psm == kCT16S)
+        bytes = texels * 2u, pitch = size_t(l.width) * 2u;
+    else if (psm == kT8)
+        bytes = texels, pitch = l.width;
+    else if (psm == kT4)
+        bytes = (texels + 1u) / 2u, pitch = (l.width & 1u) ? 0u : l.width / 2u;
+    else
+        format = false;
+    const bool fits =
+        texels != 0u && bytes != 0u && l.ram && l.ramBytes >= bytes && l.width <= 4096u && l.height <= 4096u;
+    // E1: the hash reads guest memory alone, outside the lock the VIF1
+    // thread takes for every mesh.
+    Seen seen;
+    uint64_t hash = 0u;
+    if (format && fits)
+        hash = levelHash(l.ram, bytes, pitch, rg::graphics::guestFlips(), seen);
     State &s = state();
     std::lock_guard lock(s.mutex);
     forgetEvicted(s);
     ++s.counts.levels;
-    const uint32_t psm = l.psm & 0x3Fu;
-    const size_t texels = size_t(l.width) * l.height;
-    // What it occupies in EE memory, as sent.
-    size_t bytes = 0u;
-    if (l.preSwizzled)
-        bytes = size_t(l.transferWidth) * l.transferHeight * 4u;
-    else if (psm == kCT32)
-        bytes = texels * 4u;
-    else if (psm == kCT16 || psm == kCT16S)
-        bytes = texels * 2u;
-    else if (psm == kT8)
-        bytes = texels;
-    else if (psm == kT4)
-        bytes = (texels + 1u) / 2u;
-    else
+    if (!format)
     {
         ++s.counts.refusedFormat;
-        return;
+        return 0u;
     }
-    if (texels == 0u || bytes == 0u || !l.ram || l.ramBytes < bytes || l.width > 4096u || l.height > 4096u)
+    if (!fits)
     {
         ++s.counts.refusedBytes;
-        return;
+        return 0u;
     }
-    const uint64_t hash = imageHash(l.ram, bytes);
-    s.counts.bytesHashed += bytes;
-    const uint64_t key = keyOf(hash, psm | (l.preSwizzled ? 0x100u : 0u), l.width, l.height);
-    const native::Id palette = (psm == kT8 || psm == kT4) ? (s.paletteAt.count(l.cbp) ? s.paletteAt[l.cbp] : 0u) : 0u;
-    if (const auto known = s.textureIds.find(key); known != s.textureIds.end())
+    s.counts.bytesHashed += seen.read;
+    countSeen(s.counts, seen, bytes);
+    const uint32_t kind = psm | (l.preSwizzled ? 0x100u : 0u);
+    uint64_t key = keyOf(hash, kind, l.width, l.height);
+    auto known = s.textureIds.find(key);
+    if (known == s.textureIds.end() && seen.why == Why::Reused)
+    {
+        hash = levelRecheck(l.ram, bytes, pitch, seen);
+        s.counts.bytesHashed += seen.read;
+        countSeen(s.counts, seen, bytes);
+        key = keyOf(hash, kind, l.width, l.height);
+        known = s.textureIds.find(key);
+    }
+    if (known != s.textureIds.end())
     {
         ++s.counts.texturesKnown;
         s.textureAt[l.tbp] = {psm, known->second};
         noteProduced(s, l.tbp, l.transferBufferWidth, l.transferPsm, l.transferWidth, l.transferHeight, false, l.tbp,
                      psm, known->second, hash, static_cast<uint32_t>(bytes));
-        return;
+        return static_cast<uint32_t>(bytes);
     }
+    const native::Id palette = (psm == kT8 || psm == kT4) ? (s.paletteAt.count(l.cbp) ? s.paletteAt[l.cbp] : 0u) : 0u;
     auto out = std::make_shared<std::vector<uint8_t>>();
     native::Texture record;
     record.width = static_cast<uint16_t>(l.width);
@@ -528,7 +979,7 @@ void texture(const TextureLevel &l)
         if (byteOf.empty())
         {
             ++s.counts.refusedLayout;
-            return;
+            return 0u;
         }
         record.format = native::PixelFormat::Index8;
         out->resize(texels);
@@ -561,24 +1012,27 @@ void texture(const TextureLevel &l)
                  record.id, hash, static_cast<uint32_t>(bytes));
     ++s.counts.texturesNew;
     native::push(std::move(record));
+    return static_cast<uint32_t>(bytes);
 }
 
 void palette(const uint8_t *ram, uint32_t ramBytes, uint32_t cbp, uint32_t cpsm, uint32_t entries)
 {
     if (!native::enabled())
         return;
-    State &s = state();
-    std::lock_guard lock(s.mutex);
-    forgetEvicted(s);
     cpsm &= 0x3Fu;
     const bool is16 = cpsm == kCT16 || cpsm == kCT16S;
     const uint32_t bytes = entries * (is16 ? 2u : 4u);
-    if (!ram || (entries != 16u && entries != 256u) || (cpsm != kCT32 && !is16) || ramBytes < bytes)
+    const bool fits = ram && (entries == 16u || entries == 256u) && (cpsm == kCT32 || is16) && ramBytes >= bytes;
+    // E1: hashed outside the lock.
+    const uint64_t hash = fits ? imageHash(ram, bytes) : 0u;
+    State &s = state();
+    std::lock_guard lock(s.mutex);
+    forgetEvicted(s);
+    if (!fits)
     {
         ++s.counts.palettesRefused;
         return;
     }
-    const uint64_t hash = imageHash(ram, bytes);
     s.counts.bytesHashed += bytes;
     const uint64_t key = keyOf(hash, cpsm, entries, 0u);
     if (const auto known = s.paletteIds.find(key); known != s.paletteIds.end())
@@ -605,6 +1059,7 @@ void palette(const uint8_t *ram, uint32_t ramBytes, uint32_t cbp, uint32_t cpsm,
     record.entries = static_cast<uint16_t>(entries);
     if (dumpingTextures())
         s.keptPalettes[record.id] = {colors, record.entries, 1u, false};
+    s.paletteColors[record.id] = colors;
     record.colors = std::move(colors);
     s.paletteIds[key] = record.id;
     s.paletteAt[cbp] = record.id;
@@ -612,6 +1067,203 @@ void palette(const uint8_t *ram, uint32_t ramBytes, uint32_t cbp, uint32_t cpsm,
                  record.id, hash, bytes);
     ++s.counts.palettesNew;
     native::push(std::move(record));
+}
+
+void touched(const uint8_t *at, size_t bytes)
+{
+    if (reuseMode() == Reuse::Off)
+        return;
+    if (t_reuseOwner != 1)
+    {
+        // Not the table's thread (or before its first level): every level
+        // is hashed in full at its next call.
+        g_touchAll.store(true, std::memory_order_relaxed);
+        return;
+    }
+    if (g_reuse.used == 0u)
+        return;
+    const uintptr_t from = reinterpret_cast<uintptr_t>(at);
+    const uintptr_t to = bytes > UINTPTR_MAX - from ? UINTPTR_MAX : from + bytes;
+    for (Remembered &e : g_reuse.slot)
+    {
+        const uintptr_t start = reinterpret_cast<uintptr_t>(e.at);
+        if (e.at && start < to && from < start + e.bytes)
+            e.touched = true;
+    }
+}
+
+bool selfTestTextureReuse()
+{
+    if (reuseMode() == Reuse::Off || !reuseOwner())
+    {
+        std::fprintf(stderr, "[selftest] texture reuse: off (RG_NATIVE_TEXTURE_REUSE=0), nothing checked\n");
+        return false;
+    }
+    uint64_t rng = 0x243F6A8885A308D3ull;
+    const auto next = [&] {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        return rng;
+    };
+    bool ok = true;
+    const auto fail = [&](const char *what, size_t a, size_t b) {
+        if (ok)
+            std::fprintf(stderr, "[selftest] texture reuse: %s (%zu, %zu)\n", what, a, b);
+        ok = false;
+    };
+    // imageHash against its code before the tail was split into words: the
+    // same for every tail of 8 bytes or less.
+    std::vector<uint8_t> buffer(1u << 20);
+    for (uint8_t &b : buffer)
+        b = static_cast<uint8_t>(next());
+    const auto before = [](const uint8_t *at, size_t size) {
+        constexpr uint64_t k = 0x9E3779B97F4A7C15ull;
+        uint64_t lane[4] = {k, k ^ 1u, k ^ 2u, k ^ 3u};
+        size_t left = size;
+        for (; left >= 32u; at += 32, left -= 32u)
+            for (int i = 0; i < 4; ++i)
+            {
+                uint64_t word;
+                std::memcpy(&word, at + i * 8, 8);
+                lane[i] = (lane[i] ^ word) * k;
+                lane[i] ^= lane[i] >> 29;
+            }
+        uint64_t tail = 0u;
+        std::memcpy(&tail, at, std::min<size_t>(left, 8u));
+        uint64_t h = size;
+        for (uint64_t v : {lane[0], lane[1], lane[2], lane[3], tail})
+        {
+            h = (h ^ v) * k;
+            h ^= h >> 31;
+        }
+        return h | 1u;
+    };
+    for (size_t size = 0u; size < 4096u && ok; ++size)
+    {
+        const uint8_t *at = buffer.data() + next() % 1024u;
+        if (size % 32u <= 8u && imageHash(at, size) != before(at, size))
+            fail("imageHash differs from before", size, 0u);
+        if (size % 32u > 8u)
+        {
+            // Every byte of a longer tail counts.
+            std::vector<uint8_t> copy(at, at + size);
+            const uint64_t h = imageHash(copy.data(), size);
+            copy[size - 1u] ^= 0x40u;
+            if (imageHash(copy.data(), size) == h)
+                fail("a tail byte is not hashed", size, 0u);
+        }
+    }
+    // One pass and the slices against imageHash and rowsHash.
+    for (int round = 0; round < 200 && ok; ++round)
+    {
+        const size_t pitch = 32u * (1u + next() % 64u);
+        const size_t rows = 8u + next() % 300u;
+        const uint8_t *at = buffer.data() + 32u * (next() % 1024u);
+        uint64_t slice[kSlices];
+        if (hashAndSlices(at, pitch * rows, pitch, slice) != imageHash(at, pitch * rows))
+            fail("one pass differs from imageHash", pitch, rows);
+        for (uint32_t r = 0u; r < kSlices; ++r)
+            if (slice[r] != rowsHash(at, pitch * rows, pitch, r))
+                fail("a slice of the one pass differs from rowsHash", pitch, r);
+    }
+    // Edits: primed, then edited, a level's hash must come right within 8
+    // calls, at once for 8 rows or more, and be right on every call before.
+    uint64_t flip = 1000u;
+    for (int round = 0; round < 3000 && ok; ++round)
+    {
+        reuseClear();
+        const size_t pitch = 32u * (1u + next() % 64u);
+        const size_t rows = std::max<size_t>(8u, (kAlwaysHashed + pitch) / pitch + next() % 200u);
+        const size_t bytes = pitch * rows;
+        if (bytes > buffer.size())
+            continue;
+        uint8_t *at = buffer.data() + 32u * (next() % ((buffer.size() - bytes) / 32u + 1u));
+        Seen seen;
+        // Primed, then a few calls so the turn is anywhere.
+        const int calls = static_cast<int>(next() % 12u);
+        for (int i = 0; i <= calls; ++i)
+            if (levelHash(at, bytes, pitch, ++flip, seen) != imageHash(at, bytes))
+                fail("an unedited level's hash is wrong", pitch, rows);
+        const size_t height = 1u + next() % 20u;
+        const size_t top = next() % (rows - std::min(rows, height) + 1u);
+        for (size_t y = top; y < std::min(rows, top + height); ++y)
+            at[y * pitch + next() % pitch] ^= static_cast<uint8_t>(1u + next() % 255u);
+        const uint64_t truth = imageHash(at, bytes);
+        int took = 0;
+        while (took < 64 && levelHash(at, bytes, pitch, ++flip, seen) != truth)
+            ++took;
+        if (took >= (height >= kSlices ? 1 : static_cast<int>(kSlices)))
+            fail("an edit was seen late", height, static_cast<size_t>(took));
+    }
+    // A gap of a flip: hashed in full, its slices kept; touched: in full.
+    {
+        reuseClear();
+        uint8_t *at = buffer.data();
+        const size_t pitch = 256u, bytes = 256u * 128u;
+        Seen seen;
+        levelHash(at, bytes, pitch, ++flip, seen);
+        flip += 2u;
+        levelHash(at, bytes, pitch, flip, seen);
+        if (seen.why != Why::Gap)
+            fail("a gap was not hashed in full", 0u, size_t(seen.why));
+        levelHash(at, bytes, pitch, ++flip, seen);
+        if (seen.why != Why::Reused)
+            fail("a gap lost the slices", 0u, size_t(seen.why));
+        touched(at + 1000u, 4u);
+        levelHash(at, bytes, pitch, ++flip, seen);
+        if (seen.why != Why::Touched)
+            fail("a touched level was not hashed in full", 0u, size_t(seen.why));
+        // Two shapes at one place: each keeps its own entry.
+        levelHash(at, bytes / 2u, pitch, ++flip, seen);
+        for (int i = 0; i < 4; ++i)
+        {
+            levelHash(at, bytes, pitch, ++flip, seen);
+            const Why a = seen.why;
+            levelHash(at, bytes / 2u, pitch, flip, seen);
+            if (a == Why::First || seen.why == Why::First)
+                fail("two shapes at one place are hashed in full", size_t(a), size_t(seen.why));
+        }
+        // Rows that are not a multiple of 32 bytes: never kept.
+        levelHash(at, 200u * 100u, 200u, ++flip, seen);
+        if (seen.why != Why::Whole)
+            fail("a pitch not a multiple of 32 was kept", 200u, size_t(seen.why));
+        // A record gone: the recheck hashes in full, the true hash.
+        levelHash(at, bytes, pitch, ++flip, seen);
+        at[3u * pitch] ^= 1u;
+        if (levelRecheck(at, bytes, pitch, seen) != imageHash(at, bytes))
+            fail("the recheck is not the true hash", 0u, 0u);
+        at[3u * pitch] ^= 1u;
+    }
+    // Two images alternating at one place, differing in one row, every
+    // call, or 2 or 4 calls each: the full hashes see it, in any phase.
+    for (int round = 0; round < 192 && ok; ++round)
+    {
+        reuseClear();
+        uint8_t *at = buffer.data() + 64u * round;
+        const size_t pitch = 512u, bytes = 512u * 64u;
+        const size_t row = next() % 64u;
+        const int half = 1 << (round % 3); // calls of each image
+        const int bound = (half == 1 ? 2 : 5) * kBackstop + 2 * static_cast<int>(kSlices);
+        Seen seen;
+        levelHash(at, bytes, pitch, ++flip, seen);
+        int calls = 0;
+        bool seenB = false;
+        for (; calls < 400 && !seenB; ++calls)
+        {
+            const bool b = (calls / half) % 2 == 1;
+            at[row * pitch] ^= b ? 0x80u : 0u;
+            const uint64_t h = levelHash(at, bytes, pitch, flip += (calls % 2 == 0), seen);
+            seenB = b && h == imageHash(at, bytes);
+            at[row * pitch] ^= b ? 0x80u : 0u;
+        }
+        if (!seenB || calls > bound)
+            fail("an alternation was not seen", static_cast<size_t>(half), static_cast<size_t>(calls));
+    }
+    reuseClear();
+    if (ok)
+        std::printf("[selftest] texture reuse: hashes, slices, edits, gaps, touches, shapes and alternations hold\n");
+    return ok;
 }
 
 namespace
@@ -768,6 +1420,74 @@ native::Id viewTarget(State &s, uint32_t base, uint32_t fbw, uint32_t width, uin
     native::push(native::Target(v));
     return v.id;
 }
+
+// Locked. A window-space rectangle into `target` (x1, y1 exclusive): a clear
+// to transparent black, or, with `source` or `texture`, that target's or that
+// texture's same pixels copied.
+native::MeshDraw rectDraw(native::Id target, const int32_t box[4], native::Id source, native::Id texture = 0u)
+{
+    native::MeshDraw draw;
+    native::takeStorage(draw.vertices, draw.indices, 4u, 6u);
+    draw.target = target;
+    native::Material &m = draw.material;
+    const bool copies = source != 0u || texture != 0u;
+    if (copies)
+    {
+        m.sourceTarget = source;
+        m.texture = texture;
+        m.textureWidth = m.textureHeight = 1u; // texel UVs
+        m.function = native::TextureFunction::Decal;
+        m.textureAlpha = true;
+    }
+    m.colorWrite = 0xFu;
+    m.known = true;
+    const float x0 = float(box[0]), y0 = float(box[1]), x1 = float(box[2]), y1 = float(box[3]);
+    const float corners[4][2] = {{x0, y0}, {x1, y0}, {x0, y1}, {x1, y1}};
+    draw.vertices.resize(4);
+    for (int v = 0; v < 4; ++v)
+    {
+        native::Vertex &out = draw.vertices[v];
+        out.position[0] = out.uv[0] = corners[v][0];
+        out.position[1] = out.uv[1] = corners[v][1];
+        for (float &c : out.color)
+            c = copies ? 128.0f : 0.0f;
+    }
+    draw.indices = {0u, 1u, 2u, 1u, 3u, 2u};
+    draw.scissor = {box[0], box[1], box[2], box[3]};
+    draw.fog[0] = draw.fog[1] = 255.0f;
+    return draw;
+}
+
+// Locked. Before a draw into the buffer at `base` (its target, or its view of
+// width `fbw`, by `key`): the picture the game uploaded there since it last
+// drew into it, which is what the GS's memory holds. An explosion's flash is
+// made so: its picture sent over the last frame's, then more added to it;
+// without this the passes added to their own sum, frame after frame, to
+// white. Only a 32-bit picture as wide as the buffer, laid out as it is.
+void startFromUpload(State &s, uint32_t base, uint32_t key, uint32_t fbw, native::Id target)
+{
+    if (target == kSceneTarget || (target == s.layer && s.layer != 0u))
+        return;
+    const auto uploaded = s.uploadedSeq.find(base);
+    if (uploaded == s.uploadedSeq.end())
+        return;
+    const auto drawn = s.drawnSeq.find(key);
+    if (drawn != s.drawnSeq.end() && drawn->second > uploaded->second)
+        return;
+    const auto taken = s.takenSeq.find(base);
+    const auto resident = s.residentTexture.find(base);
+    if (taken == s.takenSeq.end() || taken->second != uploaded->second || resident == s.residentTexture.end() ||
+        resident->second.first != kCT32)
+        return; // the last upload was no such picture
+    const auto kept = s.texels.find(resident->second.second);
+    if (kept == s.texels.end() || kept->second.indexed || kept->second.width != std::max(fbw, 1u) * 64u)
+        return;
+    const int32_t box[4] = {0, 0, int32_t(kept->second.width), int32_t(kept->second.height)};
+    native::MeshDraw draw = rectDraw(target, box, 0u, resident->second.second);
+    native::push(std::move(draw));
+    ++s.counts.targetsFromUpload;
+}
+
 } // namespace
 
 void target(uint32_t base, uint32_t bufferWidth, uint32_t width, uint32_t height, uint32_t psm, int kind)
@@ -863,6 +1583,7 @@ void replaceUpload(bool palette, uint32_t dbp, uint32_t dpsm, uint32_t width, ui
             record.entries = static_cast<uint16_t>(entries);
             if (dumpingTextures())
                 s.keptPalettes[record.id] = {colors, record.entries, 1u, false};
+            s.paletteColors[record.id] = colors;
             record.colors = std::move(colors);
             s.paletteIds[key] = record.id;
             native::push(std::move(record));
@@ -958,6 +1679,26 @@ void noteContinuedInPacket()
     ++s.counts.continuedInPacket;
 }
 
+void noteHoles(const HoleCounts &c)
+{
+    State &s = state();
+    std::lock_guard lock(s.mutex);
+    HoleCounts &h = s.counts.holes;
+    h.lists += c.lists;
+    h.notes += c.notes;
+    h.spans += c.spans;
+    h.bytes += c.bytes;
+    h.covered += c.covered;
+    h.filled += c.filled;
+    h.fills += c.fills;
+    h.checked += c.checked;
+    h.packets += c.packets;
+    h.undelivered += c.undelivered;
+    h.threw += c.threw;
+    h.differ += c.differ;
+    h.poison += c.poison;
+}
+
 namespace
 {
 // A 4x4 of row vectors from VU1 data memory, quads `first` to `first + 3`.
@@ -1021,21 +1762,59 @@ void foldOffset(float m[16], float ofx, float ofy)
     }
 }
 
-// Whether model x view x projection x viewport is the program's own matrix
-// (68-71), column by column within 2e-3 of the column's largest entry.
-bool sameMatrix(const float a[16], const float (&b)[4][4])
+// Whether model x view x window is the program's own matrix (68-71), column
+// by column within 2e-3 of the column's largest entry, or of what the sums
+// round: an area lies tens of thousands of units from the origin, so a piece
+// whose own origin falls on the camera's plane leaves a w near 0 out of terms
+// that large. Judged by the entries alone, such a piece went missing for the
+// frames its origin crossed the plane.
+bool sameMatrix(const float model[16], const float view[16], const float window[16], const float (&b)[4][4])
 {
-    for (int j = 0; j < 4; ++j)
-    {
-        float scale = 0.0f, error = 0.0f;
-        for (int i = 0; i < 4; ++i)
+    float scene[16], a[16], terms[16] = {};
+    multiply(model, view, scene);
+    multiply(scene, window, a);
+    const auto within = [&](float rounding) {
+        for (int j = 0; j < 4; ++j)
         {
-            scale = std::max(scale, std::fabs(b[i][j]));
-            error = std::max(error, std::fabs(a[i * 4 + j] - b[i][j]));
+            float scale = 0.0f;
+            for (int i = 0; i < 4; ++i)
+                scale = std::max(scale, std::fabs(b[i][j]));
+            for (int i = 0; i < 4; ++i)
+                if (!(std::fabs(a[i * 4 + j] - b[i][j]) <= 2e-3f * scale + rounding * terms[i * 4 + j] + 1e-6f))
+                    return false;
         }
-        if (!(error <= 2e-3f * scale + 1e-6f))
-            return false;
+        return true;
+    };
+    if (within(0.0f))
+        return true;
+    float sizes[3][16]; // the sums' terms, all added
+    for (int i = 0; i < 16; ++i)
+    {
+        sizes[0][i] = std::fabs(model[i]);
+        sizes[1][i] = std::fabs(view[i]);
+        sizes[2][i] = std::fabs(window[i]);
     }
+    multiply(sizes[0], sizes[1], terms);
+    multiply(terms, sizes[2], terms);
+    return within(2.5e-7f);
+}
+
+// The model that view x window makes into the program's matrix; false when
+// those two have no inverse.
+bool modelOf(const float (&whole)[4][4], const float view[16], const float window[16], float model[16])
+{
+    float scene[16], back[16];
+    multiply(view, window, scene);
+    if (!invert(scene, back))
+        return false;
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j)
+        {
+            double sum = 0.0;
+            for (int k = 0; k < 4; ++k)
+                sum += double(whole[i][k]) * back[k * 4 + j];
+            model[i * 4 + j] = static_cast<float>(sum);
+        }
     return true;
 }
 
@@ -1134,6 +1913,38 @@ bool testOf(uint64_t test, bool zmask, native::Material &m)
 bool sourceOf(State &s, const GSTex0Reg &t, native::Material &m);
 namespace
 {
+// Locked. A 3D draw's texture as a pack made for PCSX2 redraws it, when one
+// does (src/native_wholes.h). Sprites, the game's 2D, stay as they are, as on
+// the GS path.
+void drawWhole(State &s, const GSTex0Reg &t, native::Material &m)
+{
+    const bool wanted = rg::nativewholes::wanted();
+    if ((!wanted && !rg::nativewholes::dumping()) || m.texture == 0u || m.palette == 0u)
+        return;
+    const auto held = s.texels.find(m.texture);
+    const auto colors = s.paletteColors.find(m.palette);
+    if (held == s.texels.end() || !held->second.indexed || !held->second.data || colors == s.paletteColors.end())
+        return;
+    rg::nativewholes::Source source;
+    source.texture = m.texture;
+    source.palette = m.palette;
+    source.psm = t.psm;
+    source.width = 1u << std::min<uint32_t>(t.tw, 10u);
+    source.height = 1u << std::min<uint32_t>(t.th, 10u);
+    source.indices = held->second.data->data();
+    source.heldWidth = held->second.width;
+    source.heldHeight = held->second.height;
+    source.colors = colors->second->data();
+    source.entries = static_cast<uint32_t>(colors->second->size() / 4u);
+    if (rg::nativewholes::dumping())
+        rg::nativewholes::dump(source);
+    rg::nativewholes::Picture picture;
+    if (!wanted || !rg::nativewholes::picture(source, s.nextTexture, picture))
+        return;
+    m.larger = picture.id;
+    m.largerNearest = picture.nearest;
+}
+
 bool materialOf(State &s, const GSDrawState &state, native::Material &m)
 {
     const GSContext &c = state.context;
@@ -1194,6 +2005,7 @@ bool materialOf(State &s, const GSDrawState &state, native::Material &m)
             native::TextureFunction::Highlight2};
         m.function = functions[t.tfx & 3u];
         m.textureAlpha = t.tcc != 0u;
+        drawWhole(s, t, m);
     }
 
     if (state.prim.abe && !blendOf(c.alpha, m))
@@ -1202,7 +2014,8 @@ bool materialOf(State &s, const GSDrawState &state, native::Material &m)
         known = false;
     }
 
-    if (!testOf(c.test, c.zbuf.zmask, m) || (c.fba & 1u))
+    m.alphaTopBit = (c.fba & 1u) != 0u;
+    if (!testOf(c.test, c.zbuf.zmask, m))
     {
         ++s.counts.unknownOther;
         known = false;
@@ -1286,15 +2099,93 @@ native::Id cameraOf(State &s, const float view[16], const float projection[16], 
 }
 } // namespace
 
+namespace
+{
+// The clipping the program does itself, in its slot E (VU1 code 6e420ef8,
+// docs/VU1-NATIVE.md), for the triangles that cross a plane of its clip
+// space: each new corner gets the color and the texture coordinates that far
+// along the edge, and only then are colors stepped along the screen. Left to
+// the GPU, a wall beside the camera was stepped from its corner behind the
+// eye, up to a fifth off in brightness, and some were judged to face away.
+struct ClipCorner
+{
+    GSNativeMesh::Vertex v;
+    float clip[4];
+};
+
+// The six planes by bit: +x, -x, +y, -y, +z, -z past |w| (the VU's CLIP).
+uint32_t clipCodes(__m128 c)
+{
+    const __m128 sign = _mm_set1_ps(-0.0f);
+    const __m128 w = _mm_andnot_ps(sign, _mm_shuffle_ps(c, c, _MM_SHUFFLE(3, 3, 3, 3)));
+    const int above = _mm_movemask_ps(_mm_cmpgt_ps(c, w)) & 7;
+    const int below = _mm_movemask_ps(_mm_cmplt_ps(c, _mm_or_ps(w, sign))) & 7;
+    static constexpr uint8_t kSpread[8] = {0u, 1u, 4u, 5u, 16u, 17u, 20u, 21u}; // x, y, z to bits 0, 2, 4
+    return uint32_t(kSpread[above]) | uint32_t(kSpread[below]) << 1;
+}
+
+constexpr uint32_t kPastFar = 16u;
+
+// The edge's point on the plane, from the corner inside to the one outside,
+// so two triangles that share the edge get the same point.
+ClipCorner onPlane(const ClipCorner &in, const ClipCorner &out, uint32_t axis, float sign)
+{
+    const float from = in.clip[3] - sign * in.clip[axis];
+    const float k = from / (from - (out.clip[3] - sign * out.clip[axis]));
+    const auto mix = [k](float a, float b) { return a + (b - a) * k; };
+    ClipCorner c;
+    c.v.x = mix(in.v.x, out.v.x);
+    c.v.y = mix(in.v.y, out.v.y);
+    c.v.z = mix(in.v.z, out.v.z);
+    c.v.u = mix(in.v.u, out.v.u);
+    c.v.v = mix(in.v.v, out.v.v);
+    c.v.r = mix(in.v.r, out.v.r);
+    c.v.g = mix(in.v.g, out.v.g);
+    c.v.b = mix(in.v.b, out.v.b);
+    c.v.a = mix(in.v.a, out.v.a);
+    for (int i = 0; i < 4; ++i)
+        c.clip[i] = mix(in.clip[i], out.clip[i]);
+    return c;
+}
+
+// The triangle cut by every plane, in the program's order (far, near, then
+// the sides): its corners, in the order of the fan the program draws. None
+// when nothing is left.
+void clipTriangle(std::vector<ClipCorner> &corners, std::vector<ClipCorner> &spare)
+{
+    for (const uint32_t plane : {4u, 5u, 0u, 1u, 2u, 3u})
+    {
+        const uint32_t bit = 1u << plane, axis = plane / 2u;
+        const float sign = (plane & 1u) ? -1.0f : 1.0f;
+        spare.clear();
+        for (size_t i = 0; i < corners.size(); ++i)
+        {
+            const ClipCorner &a = corners[i], &b = corners[(i + 1u) % corners.size()];
+            const bool aOut = (clipCodes(_mm_loadu_ps(a.clip)) & bit) != 0u;
+            const bool bOut = (clipCodes(_mm_loadu_ps(b.clip)) & bit) != 0u;
+            if (!aOut)
+                spare.push_back(a);
+            if (aOut != bOut)
+                spare.push_back(aOut ? onPlane(b, a, axis, sign) : onPlane(a, b, axis, sign));
+        }
+        corners.swap(spare);
+        if (corners.size() < 3u)
+        {
+            corners.clear();
+            return;
+        }
+    }
+}
+} // namespace
+
 bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t *vu1Data, uint32_t source)
 {
     if (!native::enabled() || !vu1Data)
         return false;
-    // A chunk the program clips (h.clips: its slot E clips at z = -w and
-    // z = w) keeps the triangles crossing the guard band: the GS backend
-    // draws them clipped by the planes, and here the GPU clips them in clip
-    // space. Skipping them left holes in floors near the camera.
-    // RG_NATIVE_GUARD_CLIPPED=1 skips them as before (for comparing).
+    // A chunk the program clips (h.clips, its slot E) keeps the triangles
+    // crossing the guard band, cut here as the program cuts them
+    // (clipTriangle). Skipping them left holes in floors near the camera.
+    // RG_NATIVE_GUARD_CLIPPED=1 skips them (for comparing).
     static const bool guardClipped = [] {
         const char *v = std::getenv("RG_NATIVE_GUARD_CLIPPED");
         return v && std::strcmp(v, "0") != 0;
@@ -1304,7 +2195,10 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
         h.guardBand = 0u;
     const uint32_t count = static_cast<uint32_t>(mesh.vertices.size());
 
+    // At most a triangle a vertex from the third on (a list's every third).
+    const size_t mostIndices = h.triangleList ? count / 3u * 3u : count >= 2u ? (count - 2u) * 3u : 0u;
     native::MeshDraw draw;
+    native::takeStorage(draw.vertices, draw.indices, count, mostIndices);
     draw.source = source;
     // The program scales its window depth and caps it (VU quad 87.z, quad
     // 1.y): decals at 1.01 and 1.02 sit in front of their surfaces.
@@ -1347,40 +2241,106 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
             }
         }
     }
+    // Slot E's clip space: quads 72-75, x and y times 0.999 (quad 105). It
+    // has a backface test of its own for what it cuts (quad 87.y & 0x40).
+    thread_local std::vector<std::array<float, 4>> clipAt;
+    thread_local std::vector<uint8_t> codes;
+    thread_local std::vector<GSNativeMesh::Vertex> cut;
+    thread_local std::vector<uint32_t> cutIndices;
+    cut.clear();
+    cutIndices.clear();
+    bool cutBackface = false;
+    uint32_t crossed = 0u; // the planes some corner is past: with none, no triangle is cut
+    if (h.clips && !guardClipped)
+    {
+        float m[16];
+        quadsMatrix(vu1Data, 72u, m);
+        uint32_t flags;
+        std::memcpy(&flags, vu1Data + 87u * 16u + 4u, sizeof(flags));
+        cutBackface = (flags & 0x40u) != 0u;
+        clipAt.resize(count);
+        codes.resize(count);
+        const __m128 mx = _mm_loadu_ps(m), my = _mm_loadu_ps(m + 4), mz = _mm_loadu_ps(m + 8);
+        const __m128 mw = _mm_loadu_ps(m + 12), narrowed = _mm_setr_ps(0.999f, 0.999f, 1.0f, 1.0f);
+        const GSNativeMesh::Vertex *from = mesh.vertices.data();
+        std::array<float, 4> *to = clipAt.data();
+        uint8_t *code = codes.data();
+        for (uint32_t k = 0; k < count; ++k)
+        {
+            const GSNativeMesh::Vertex &v = from[k];
+            const __m128 xy = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(v.x), mx), _mm_mul_ps(_mm_set1_ps(v.y), my));
+            const __m128 xyz = _mm_add_ps(xy, _mm_mul_ps(_mm_set1_ps(v.z), mz));
+            const __m128 at = _mm_mul_ps(_mm_add_ps(xyz, mw), narrowed);
+            _mm_storeu_ps(to[k].data(), at);
+            code[k] = static_cast<uint8_t>(clipCodes(at));
+            crossed |= code[k];
+        }
+    }
     const bool lists = h.triangleList != 0u;
     const bool listCull = lists && h.backface;
     float winding = listCull ? -h.winding : h.winding;
-    uint64_t skipped = 0u;
-    draw.indices.reserve(count >= 2u ? (count - 2u) * 3u : 0u);
+    uint64_t skipped = 0u, clipped = 0u;
+    draw.indices.reserve(mostIndices);
     for (uint32_t k = 1; k < count; ++k)
     {
         const bool judged = !listCull || k % 3u == 2u;
         bool skip = culls && judged && gsNativeMeshSkips(h, points.data(), k, winding);
-        // A clipping chunk's triangle with a corner behind the eye (w < 0):
-        // its projected corner lands mirrored, so the projected facing has
-        // the wrong sign and a floor in front of the camera was culled at
-        // some angles. The VU1 judges such a triangle after its slot E has
-        // clipped it; here the GPU clips after, so the facing is judged in
-        // homogeneous terms: the projected one times the sign of the three
-        // w's product (the same as before while every w is positive).
-        if (h.clips && h.backface && judged && k >= 2u)
+        const bool drawn = k >= 2u && (lists ? k % 3u == 2u : true);
+        bool drawnCut = false;
+        if (crossed != 0u && drawn)
         {
-            const float wSign = points[k - 2u].q * points[k - 1u].q * points[k].q;
-            if (wSign < 0.0f)
+            const uint32_t a = codes[k - 2u], b = codes[k - 1u], c = codes[k];
+            if ((a & b & c) != 0u || (h.clips == rg::vu1native::kClipsNotFar && ((a | b | c) & kPastFar) != 0u))
+                skip = true;
+            else if ((a | b | c) != 0u)
             {
-                GSNativeMesh::Header facingOnly = h;
-                facingOnly.guardBand = 0u;
-                skip = gsNativeMeshSkips(facingOnly, points.data(), k, -winding);
+                skip = true; // as it is; drawn cut below, if it is drawn
+                thread_local std::vector<ClipCorner> corners, spare;
+                corners.clear();
+                for (uint32_t i = k - 2u; i <= k; ++i)
+                {
+                    ClipCorner &corner = corners.emplace_back();
+                    corner.v = mesh.vertices[i];
+                    corner.v.r = std::fmin(corner.v.r, h.colorMax[0]);
+                    corner.v.g = std::fmin(corner.v.g, h.colorMax[1]);
+                    corner.v.b = std::fmin(corner.v.b, h.colorMax[2]);
+                    corner.v.a = std::fmin(corner.v.a, h.colorMax[3]);
+                    std::copy(clipAt[i].begin(), clipAt[i].end(), corner.clip);
+                }
+                clipTriangle(corners, spare);
+                bool away = corners.empty();
+                if (!away && cutBackface)
+                {
+                    // Its facing is the cut polygon's, by its first corners;
+                    // a strip's alternates from its first triangle.
+                    const float cutWinding = lists || k % 2u == 0u ? -h.winding : h.winding;
+                    GSNativeMeshPoint first[3];
+                    for (int i = 0; i < 3; ++i)
+                        first[i] = gsNativeMeshPoint(h, corners[i].v);
+                    GSNativeMesh::Header facing = h;
+                    facing.guardBand = 0u;
+                    facing.backface = 1u;
+                    away = gsNativeMeshSkips(facing, first, 2u, cutWinding);
+                }
+                if (!away)
+                {
+                    const uint32_t base = count + static_cast<uint32_t>(cut.size());
+                    for (const ClipCorner &corner : corners)
+                        cut.push_back(corner.v);
+                    for (uint32_t i = 2u; i < corners.size(); ++i)
+                        for (const uint32_t at : {0u, i - 1u, i})
+                            cutIndices.push_back(base + at);
+                    drawnCut = true;
+                }
             }
         }
         if (culls && !listCull)
             winding = -winding;
-        const bool drawn = k >= 2u && (lists ? k % 3u == 2u : true);
         if (!drawn)
             continue;
         if (skip)
         {
-            ++skipped;
+            ++(drawnCut ? clipped : skipped);
             continue;
         }
         draw.indices.push_back(k - 2u);
@@ -1388,25 +2348,32 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
         draw.indices.push_back(k);
     }
 
-    draw.vertices.resize(count);
-    for (uint32_t k = 0; k < count; ++k)
-    {
-        const GSNativeMesh::Vertex &in = mesh.vertices[k];
-        native::Vertex &out = draw.vertices[k];
-        out.position[0] = in.x;
-        out.position[1] = in.y;
-        out.position[2] = in.z;
-        out.uv[0] = in.u;
-        out.uv[1] = in.v;
-        out.color[0] = std::fmin(in.r, h.colorMax[0]);
-        out.color[1] = std::fmin(in.g, h.colorMax[1]);
-        out.color[2] = std::fmin(in.b, h.colorMax[2]);
-        out.color[3] = std::fmin(in.a, h.colorMax[3]);
-    }
+    // The program runs slot E first: what it cut is drawn before the rest.
+    draw.indices.insert(draw.indices.begin(), cutIndices.begin(), cutIndices.end());
+
+    // Each vertex written once (a resize wrote every one before the loop),
+    // its color whole, as the program hands it to the GS.
+    draw.vertices.reserve(count + cut.size());
+    const __m128 colorMax = _mm_loadu_ps(h.colorMax);
+    const auto take = [&draw, colorMax](const std::vector<GSNativeMesh::Vertex> &corners) {
+        for (const GSNativeMesh::Vertex &in : corners)
+        {
+            native::Vertex &out = draw.vertices.emplace_back();
+            out.position[0] = in.x;
+            out.position[1] = in.y;
+            out.position[2] = in.z;
+            out.uv[0] = in.u;
+            out.uv[1] = in.v;
+            const __m128 color = _mm_min_ps(_mm_setr_ps(in.r, in.g, in.b, in.a), colorMax);
+            _mm_storeu_ps(out.color, _mm_round_ps(color, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
+        }
+    };
+    take(mesh.vertices);
+    take(cut);
     std::memcpy(draw.fog, h.fog, sizeof(draw.fog));
 
     // The camera and the model, as the game keeps them in VU1 data memory.
-    float model[16], view[16], projection[16], viewport[16], whole[16];
+    float model[16], view[16], projection[16], viewport[16];
     quadsMatrix(vu1Data, 60u, model);
     quadsMatrix(vu1Data, 24u, view);
     quadsMatrix(vu1Data, 8u, projection);
@@ -1417,9 +2384,10 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
     // its clip space and the rest, inverse(8-11) x (4-7), as its viewport.
     float toWindow[16], inverse[16];
     std::memcpy(toWindow, viewport, sizeof(toWindow));
-    multiply(model, view, whole);
-    multiply(whole, toWindow, whole);
-    const bool split = sameMatrix(whole, h.matrix) && invert(projection, inverse);
+    // A program's matrix that is not their product draws by the model that
+    // makes it.
+    const bool same = sameMatrix(model, view, toWindow, h.matrix);
+    const bool split = (same || modelOf(h.matrix, view, toWindow, model)) && invert(projection, inverse);
     if (split)
         multiply(inverse, toWindow, viewport);
 
@@ -1429,35 +2397,31 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
     ++s.counts.meshes;
     s.counts.triangles += draw.indices.size() / 3u;
     s.counts.trianglesSkipped += skipped;
+    s.counts.trianglesClipped += clipped;
     if (!drawState)
     {
         ++s.counts.meshesNoState;
+        native::giveBack(draw.vertices, draw.indices);
         return false;
     }
     const GSContext &c = drawState->context;
     const float ofx = static_cast<float>(c.xyoffset.ofx) / 16.0f;
     const float ofy = static_cast<float>(c.xyoffset.ofy) / 16.0f;
-    if (split)
+    if (!split) // no camera to draw it by
     {
-        foldOffset(viewport, ofx, ofy);
-        draw.camera = cameraOf(s, view, projection, viewport);
-        s.lastCamera = draw.camera;
-        s.lastDepthScale = viewport[10];
-        s.lastDepthOffset = viewport[14];
-        draw.hasModel = true;
-        std::memcpy(draw.model, model, sizeof(draw.model));
-        draw.floatDepth = true;
-        ++s.counts.meshesSplit;
+        ++s.counts.meshesNoCamera;
+        native::giveBack(draw.vertices, draw.indices);
+        return false;
     }
-    else
-    {
-        for (int i = 0; i < 4; ++i)
-            for (int j = 0; j < 4; ++j)
-                draw.model[i * 4 + j] = h.matrix[i][j];
-        foldOffset(draw.model, ofx, ofy);
-        draw.hasModel = true;
-        ++s.counts.meshesWhole;
-    }
+    foldOffset(viewport, ofx, ofy);
+    draw.camera = cameraOf(s, view, projection, viewport);
+    s.lastCamera = draw.camera;
+    s.lastDepthScale = viewport[10];
+    s.lastDepthOffset = viewport[14];
+    draw.hasModel = true;
+    std::memcpy(draw.model, model, sizeof(draw.model));
+    draw.floatDepth = true;
+    ++(same ? s.counts.meshesSplit : s.counts.meshesOwnModel);
 
     bool known = materialOf(s, *drawState, draw.material);
     const uint32_t frameBase = c.frame.fbp * 32u;
@@ -1479,6 +2443,7 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
         // A buffer the game never named: the renderer has nowhere to draw
         // it, so the GS keeps it (review of #41).
         ++s.counts.targetMiss;
+        native::giveBack(draw.vertices, draw.indices);
         return false;
     }
     if (draw.material.depthTest != native::Compare::Always || draw.material.depthWrite)
@@ -1490,6 +2455,7 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
     draw.material.known = known;
     if (known)
         ++s.counts.materialKnown;
+    startFromUpload(s, frameBase, seqKey, c.frame.fbw, draw.target);
     if (draw.target != s.layer || s.layer == 0u) // a routed draw leaves the buffer as it was
         s.drawnSeq[seqKey] = ++s.sequence;
     if (const uint64_t dumpFlip = triggeredDumpFlip(); dumpFlip != 0u && rg::graphics::guestFlips() == dumpFlip)
@@ -1515,7 +2481,7 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
                      (unsigned long long)c.test, (unsigned long long)c.clamp, draw.vertices.size(),
                      m.known ? "" : " (unknown)");
     }
-    native::push(native::MeshDraw(std::move(draw)));
+    native::push(std::move(draw));
     return true;
 }
 
@@ -1546,6 +2512,13 @@ uint32_t wordBits(uint32_t psm)
     case 0x2Cu: return 0xF0000000u;
     default: return 0u;
     }
+}
+
+// A host image's bytes a texel: an index takes one.
+uint32_t hostBytes(uint32_t psm)
+{
+    const uint32_t bits = hostBits(psm);
+    return bits >= 16u ? bits / 8u : 1u;
 }
 
 // The bytes of GS memory an image covers, roughly (rows of whole pages
@@ -1665,6 +2638,7 @@ native::Id hostPalette(State &s, const State::HostImage &image, uint32_t cbp, ui
     record.entries = static_cast<uint16_t>(entries);
     if (dumpingTextures())
         s.keptPalettes[record.id] = {colors, record.entries, 1u, false};
+    s.paletteColors[record.id] = colors;
     record.colors = std::move(colors);
     s.paletteIds[key] = record.id;
     made.id = record.id;
@@ -1865,17 +2839,54 @@ Plane planeAt(State &s, uint32_t base, uint32_t psm, uint32_t bufferWidth)
     return p;
 }
 
+// Locked. The host image at a base, in a format and buffer width, made or
+// grown to hold `height` rows. What writing it overwrites is gone: an image
+// of another format whose memory and bits it shares (T4HL and T4HH share a
+// word, not its bits).
+State::HostImage &hostImageAt(State &s, uint32_t base, uint32_t dbw, uint32_t psm, uint32_t height)
+{
+    const uint64_t from = uint64_t(base) * 256u, to = from + hostSpan(psm, dbw, height);
+    for (auto it = s.hostImages.begin(); it != s.hostImages.end();)
+    {
+        const State::HostImage &other = it->second;
+        const uint64_t otherFrom = uint64_t(it->first.first) * 256u;
+        const uint64_t otherTo = otherFrom + hostSpan(other.psm, other.dbw, other.height);
+        const uint32_t a = wordBits(psm), b = wordBits(other.psm);
+        const bool shares = otherFrom < to && from < otherTo && (a == 0u || b == 0u || (a & b) != 0u);
+        if (shares && !(it->first.first == base && other.psm == psm))
+            it = s.hostImages.erase(it);
+        else
+            ++it;
+    }
+    State::HostImage &image = s.hostImages[{base, psm}];
+    if (image.dbw != dbw || image.psm != psm)
+    {
+        image = {};
+        image.dbw = dbw;
+        image.psm = psm;
+    }
+    if (height > image.height)
+    {
+        image.height = height;
+        image.pixels.resize(size_t(dbw) * 64u * height * hostBytes(psm), 0u);
+    }
+    return image;
+}
+
 // Locked. A local copy (TRXDIR 2) done on what the producer holds: between
-// the same format, from a host image or texture into one, the
-// destination's texture made again with the rectangle written (clipped to
-// both). Copies between formats reinterpret GS memory's layout and are
-// counted, not done (docs/NATIVE-PIPELINE.md step 6).
+// the same format, or two of indices, from a host image or texture into
+// one, the destination's texture made again with the rectangle written
+// (clipped to both). Indices go as they are, their low 4 bits into a 4-bit
+// format (the glow a monster arrives in: an 8-bit texture scrolled into a
+// 4-bit one). Other copies between formats are counted, not done
+// (docs/NATIVE-PIPELINE.md step 6).
 void mirrorCopy(State &s, uint32_t sbp, uint32_t sbw, uint32_t spsm, uint32_t sx, uint32_t sy, uint32_t dbp,
                 uint32_t dbw, uint32_t dpsm, uint32_t dx, uint32_t dy, uint32_t width, uint32_t height)
 {
     spsm &= 0x3Fu;
     dpsm &= 0x3Fu;
-    if (spsm != dpsm)
+    const bool lowBits = indexedPsm(dpsm) && dpsm != 0x13u && dpsm != 0x1Bu && (spsm == 0x13u || spsm == 0x1Bu);
+    if (spsm != dpsm && !(indexedPsm(spsm) && indexedPsm(dpsm)))
     {
         ++s.counts.copiesOtherFormat;
         return;
@@ -1886,8 +2897,29 @@ void mirrorCopy(State &s, uint32_t sbp, uint32_t sbw, uint32_t spsm, uint32_t sx
         ++s.counts.copiesNoSource;
         return;
     }
+    dbw = std::max(dbw, 1u);
     Plane to = planeAt(s, dbp, dpsm, dbw);
-    if ((!to.pixels && !to.kept) || to.bytesPer != from.bytesPer)
+    // A copy between formats goes into a host image, never into a texture's
+    // record: the one resident there can be another texture group's (they
+    // share their bases), of another size. One as wide as the copy's buffer
+    // is what the rest of the image holds.
+    const State::Kept *under = nullptr;
+    if (spsm != dpsm && to.kept)
+    {
+        if (to.stride == dbw * 64u)
+            under = to.kept;
+        to = {};
+    }
+    // Memory only copies write (that glow's texture): an image of its own,
+    // made once the source is read, since making it may drop the source.
+    const bool made = !to.pixels && !to.kept && hostBits(dpsm) != 0u;
+    if (made)
+    {
+        to.stride = dbw * 64u;
+        to.height = 2048u;
+        to.bytesPer = hostBytes(dpsm);
+    }
+    if ((!to.pixels && !to.kept && !made) || to.bytesPer != from.bytesPer)
     {
         ++s.counts.copiesNoDestination;
         return;
@@ -1910,6 +2942,16 @@ void mirrorCopy(State &s, uint32_t sbp, uint32_t sbw, uint32_t spsm, uint32_t sx
         const size_t at = (size_t(sy + y) * from.stride + sx) * bpp;
         if (at + size_t(w) * bpp <= srcSize)
             std::memcpy(rect.data() + size_t(y) * w * bpp, src + at, size_t(w) * bpp);
+    }
+    if (lowBits)
+        for (uint8_t &index : rect)
+            index &= 0x0Fu;
+    if (made)
+    {
+        to.host = &hostImageAt(s, dbp, dbw, dpsm, std::max(dy + h, under ? uint32_t(under->height) : 0u));
+        to.pixels = &to.host->pixels;
+        if (under)
+            std::copy_n(under->data->begin(), std::min(under->data->size(), to.pixels->size()), to.pixels->begin());
     }
     if (to.pixels)
     {
@@ -2003,34 +3045,8 @@ void hostUpload(uint32_t dbp, uint32_t dbw, uint32_t dpsm, uint32_t x, uint32_t 
         return;
     }
     s.counts.hostBytes += need;
-    // What it overwrites: an image of another format whose memory and bits
-    // it shares is gone (T4HL and T4HH share a word, not its bits).
-    const uint64_t from = uint64_t(dbp) * 256u, to = from + hostSpan(psm, dbw, y + height);
-    for (auto it = s.hostImages.begin(); it != s.hostImages.end();)
-    {
-        const State::HostImage &other = it->second;
-        const uint64_t otherFrom = uint64_t(it->first.first) * 256u;
-        const uint64_t otherTo = otherFrom + hostSpan(other.psm, other.dbw, other.height);
-        const uint32_t a = wordBits(psm), b = wordBits(other.psm);
-        const bool shares = otherFrom < to && from < otherTo && (a == 0u || b == 0u || (a & b) != 0u);
-        if (shares && !(it->first.first == dbp && other.psm == psm))
-            it = s.hostImages.erase(it);
-        else
-            ++it;
-    }
-    State::HostImage &image = s.hostImages[{dbp, psm}];
-    if (image.dbw != dbw || image.psm != psm)
-    {
-        image = {};
-        image.dbw = dbw;
-        image.psm = psm;
-    }
-    const uint32_t bytesPer = bits >= 16u ? bits / 8u : 1u;
-    if (y + height > image.height)
-    {
-        image.height = y + height;
-        image.pixels.resize(size_t(stride) * image.height * bytesPer, 0u);
-    }
+    State::HostImage &image = hostImageAt(s, dbp, dbw, psm, y + height);
+    const uint32_t bytesPer = hostBytes(psm);
     for (uint32_t row = 0; row < height; ++row)
     {
         uint8_t *dst = image.pixels.data() + (size_t(y + row) * stride + x) * bytesPer;
@@ -2047,7 +3063,45 @@ void hostUpload(uint32_t dbp, uint32_t dbw, uint32_t dpsm, uint32_t x, uint32_t 
     image.seq = s.uploadedSeq[dbp] = ++s.sequence;
 }
 
-bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
+namespace
+{
+// Locked. A 2D draw from an indexed texture, its sprites from the larger
+// pictures of their art where there are any; false when it is still to push.
+bool drawLarger(State &s, native::MeshDraw &draw, const GSContext &c, bool texels)
+{
+    const native::Material &m = draw.material;
+    rg::nativeregions::Source source;
+    const auto held = s.texels.find(m.texture);
+    const auto colors = s.paletteColors.find(m.palette);
+    if (!texels || m.texture == 0u || m.palette == 0u || held == s.texels.end() || !held->second.indexed ||
+        !held->second.data || colors == s.paletteColors.end() || !rg::nativeregions::available())
+    {
+        rg::nativeregions::other();
+        return false;
+    }
+    source.texture = m.texture;
+    source.palette = m.palette;
+    source.width = 1u << std::min<uint32_t>(c.tex0.tw, 10u);
+    source.height = 1u << std::min<uint32_t>(c.tex0.th, 10u);
+    source.psm = c.tex0.psm;
+    source.cpsm = c.tex0.cpsm;
+    source.csm = c.tex0.csm;
+    source.clampU = m.wrapU == 1u;
+    source.clampV = m.wrapV == 1u;
+    source.indices = held->second.data->data();
+    source.heldWidth = held->second.width;
+    source.heldHeight = held->second.height;
+    source.colors = colors->second->data();
+    source.entries = static_cast<uint32_t>(colors->second->size() / 4u);
+    const auto into = s.targets.find(c.frame.fbp * 32u);
+    const bool frame = draw.target == kSceneTarget || (into != s.targets.end() && into->second.id == draw.target &&
+                                                       into->second.role == native::TargetRole::Display);
+    return rg::nativeregions::draw(draw, source, native::renderScale(), frame,
+                                   static_cast<float>(c.xyoffset.ofy) / 16.0f, s.nextTexture);
+}
+} // namespace
+
+bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels, bool sprites)
 {
     if (!native::enabled())
         return false;
@@ -2099,6 +3153,7 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
         const float x1 = float(std::min<uint32_t>(std::max(c.frame.fbw, 1u) * 64u, c.scissor.x1 + 1u));
         const float y1 = float((c.scissor.y1 + 1u) / 2u); // the CT16 view is twice the 32-bit rows
         const float corners[4][2] = {{0.0f, 0.0f}, {x1, 0.0f}, {0.0f, y1}, {x1, y1}};
+        native::takeStorage(draw.vertices, draw.indices, 4u, 6u);
         draw.vertices.resize(4);
         for (int v = 0; v < 4; ++v)
         {
@@ -2113,13 +3168,14 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
         draw.fog[0] = draw.fog[1] = 255.0f;
         ++s.counts.piecesMade;
         ++s.counts.opsGreenToAlpha;
+        startFromUpload(s, frameBase, seqKey, c.frame.fbw, draw.target);
         s.drawnSeq[seqKey] = ++s.sequence;
-        native::push(native::MeshDraw(std::move(draw)));
+        native::push(std::move(draw));
         return true;
     }
     native::Material &m = draw.material;
     bool known = true;
-    uint32_t why = 0u; // RG_NATIVE_UNKNOWN_LOG: 1 source psm, 2 clamp, 4 blend, 8 FBA, 16 write mask, 32 fog
+    uint32_t why = 0u; // RG_NATIVE_UNKNOWN_LOG: 1 source psm, 2 clamp, 4 blend, 16 write mask
     if (drawState->prim.tme)
     {
         if (!sourceOf(s, c.tex0, m))
@@ -2192,11 +3248,7 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
             why |= 4u;
         }
     testOf(c.test, c.zbuf.zmask, m);
-    if (c.fba & 1u)
-    {
-        known = false;
-        why |= 8u;
-    }
+    m.alphaTopBit = (c.fba & 1u) != 0u;
     const uint32_t mask = c.frame.fbmsk;
     m.colorWrite = 0u;
     for (uint32_t ch = 0; ch < 4u; ++ch)
@@ -2230,17 +3282,25 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
     }
     const float ofx = static_cast<float>(c.xyoffset.ofx) / 16.0f;
     const float ofy = static_cast<float>(c.xyoffset.ofy) / 16.0f;
-    draw.vertices.resize(mesh.vertices.size());
+    // Past every refusal: storage from a drawn frame, each vertex written
+    // once.
+    native::takeStorage(draw.vertices, draw.indices, mesh.vertices.size(), mesh.vertices.size() / 3u * 3u);
+    draw.vertices.reserve(mesh.vertices.size());
     for (size_t k = 0; k < mesh.vertices.size(); ++k)
     {
         const GSNativeMesh::Vertex &in = mesh.vertices[k];
-        native::Vertex &out = draw.vertices[k];
+        native::Vertex &out = draw.vertices.emplace_back();
         const float w = fogged && in.z != 0.0f ? in.z : 1.0f;
-        out.position[0] = in.x / w - ofx;
-        out.position[1] = in.y / w - ofy;
+        // Divided back, a whole coordinate can come out a hair off it:
+        // rounded to the packet's sixteenths.
+        const auto sixteenths = [&](float scaled) {
+            return fogged ? std::round(scaled / w * 16.0f) / 16.0f : scaled;
+        };
+        out.position[0] = sixteenths(in.x) - ofx;
+        out.position[1] = sixteenths(in.y) - ofy;
         out.position[2] = in.depth >= 0.0f ? in.depth : 0.0f;
-        out.uv[0] = fogged && texels ? in.u / w : in.u;
-        out.uv[1] = fogged && texels ? in.v / w : in.v;
+        out.uv[0] = texels ? sixteenths(in.u) : in.u;
+        out.uv[1] = texels ? sixteenths(in.v) : in.v;
         out.color[0] = in.r;
         out.color[1] = in.g;
         out.color[2] = in.b;
@@ -2250,9 +3310,9 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
             out.fog = std::clamp((w - 1.0f) * 255.0f - 0.25f, 0.0f, 255.0f);
     }
     const uint32_t count = static_cast<uint32_t>(draw.vertices.size()) / 3u * 3u;
-    draw.indices.resize(count);
+    draw.indices.reserve(count);
     for (uint32_t k = 0; k < count; ++k)
-        draw.indices[k] = k;
+        draw.indices.push_back(k);
     draw.scissor = {c.scissor.x0, c.scissor.y0, c.scissor.x1 + 1, c.scissor.y1 + 1};
     draw.fog[0] = draw.fog[1] = 255.0f; // a model's F: none (the vertices carry theirs)
     m.fog = fogged;
@@ -2276,9 +3336,15 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
         }
     }
     ++s.counts.piecesMade;
+    startFromUpload(s, frameBase, seqKey, c.frame.fbw, draw.target);
     if (draw.target != s.layer || s.layer == 0u) // a routed draw leaves the buffer as it was
         s.drawnSeq[seqKey] = ++s.sequence;
-    native::push(native::MeshDraw(std::move(draw)));
+    if (!drawLarger(s, draw, c, texels))
+    {
+        if (drawState->prim.tme && !sprites)
+            drawWhole(s, c.tex0, m);
+        native::push(std::move(draw));
+    }
     return true;
 }
 
@@ -2329,39 +3395,6 @@ void noteEffect(const GSNativeEffect &e)
 
 namespace
 {
-// Locked. A window-space rectangle into `target` (x1, y1 exclusive): a clear
-// to transparent black, or, with `source`, that target's same pixels copied.
-native::MeshDraw rectDraw(native::Id target, const int32_t box[4], native::Id source)
-{
-    native::MeshDraw draw;
-    draw.target = target;
-    native::Material &m = draw.material;
-    if (source != 0u)
-    {
-        m.sourceTarget = source;
-        m.textureWidth = m.textureHeight = 1u; // texel UVs
-        m.function = native::TextureFunction::Decal;
-        m.textureAlpha = true;
-    }
-    m.colorWrite = 0xFu;
-    m.known = true;
-    const float x0 = float(box[0]), y0 = float(box[1]), x1 = float(box[2]), y1 = float(box[3]);
-    const float corners[4][2] = {{x0, y0}, {x1, y0}, {x0, y1}, {x1, y1}};
-    draw.vertices.resize(4);
-    for (int v = 0; v < 4; ++v)
-    {
-        native::Vertex &out = draw.vertices[v];
-        out.position[0] = out.uv[0] = corners[v][0];
-        out.position[1] = out.uv[1] = corners[v][1];
-        for (float &c : out.color)
-            c = source != 0u ? 128.0f : 0.0f;
-    }
-    draw.indices = {0u, 1u, 2u, 1u, 3u, 2u};
-    draw.scissor = {box[0], box[1], box[2], box[3]};
-    draw.fog[0] = draw.fog[1] = 255.0f;
-    return draw;
-}
-
 // Locked. Step 5c: the object layer commands (gs_types.h's kRouteLayer ...):
 // an object's draws into the buffer go to the layer, cleared over its box
 // when it is routed; its tail's sprites read the layer (effect() below).
@@ -2386,7 +3419,7 @@ bool layerCommand(State &s, const GSNativeEffect &e)
         s.layerBox[2] = std::min<int32_t>(e.box[2], s.layerWidth);
         s.layerBox[3] = std::min<int32_t>(e.box[3], s.layerHeight);
         if (s.layerBox[2] > s.layerBox[0] && s.layerBox[3] > s.layerBox[1])
-            native::push(native::MeshDraw(rectDraw(layer, s.layerBox, 0u)));
+            native::push(rectDraw(layer, s.layerBox, 0u));
         s.routing = true;
         s.routeBase = base;
         ++s.counts.layersRouted;
@@ -2407,7 +3440,7 @@ bool layerCommand(State &s, const GSNativeEffect &e)
             const native::Id into = targetForUnrouted(s, base, s.layerWidth, s.layerHeight, 0u);
             if (into == 0u)
                 return false;
-            native::push(native::MeshDraw(rectDraw(into, s.layerBox, s.layer)));
+            native::push(rectDraw(into, s.layerBox, s.layer));
             s.drawnSeq[base] = ++s.sequence;
             ++s.counts.tailsBack;
         }
@@ -2417,6 +3450,18 @@ bool layerCommand(State &s, const GSNativeEffect &e)
     default:
         return false;
     }
+}
+// An edge that ends inside the scissor's last pixel (`last`) goes on to that
+// pixel's end, its texel with it: the GS draws a pixel whole, and the host
+// pixels whose centres lie past the edge kept what they held. The shadow mask's blur
+// (a sprite to 191.2 in a buffer of 192) adds to itself, so a strip there
+// grew white frame after frame and darkened the screen's right and bottom.
+void toLastPixel(float from, float &to, float texelFrom, float &texelTo, float last)
+{
+    if (from > last || to <= last || to >= last + 1.0f || to <= from)
+        return;
+    texelTo += (last + 1.0f - to) * (texelTo - texelFrom) / (to - from);
+    to = last + 1.0f;
 }
 } // namespace
 
@@ -2471,6 +3516,7 @@ bool effect(const GSNativeEffect &e)
             return refuse(s.counts.opsNoTarget);
         const bool greenToAlpha = (op.flags & GSNativeEffect::kGreenToAlpha) != 0u;
         native::MeshDraw draw;
+        native::takeStorage(draw.vertices, draw.indices, 4u, 6u);
         draw.target = target;
         native::Material &m = draw.material;
         bool known = true;
@@ -2536,12 +3582,15 @@ bool effect(const GSNativeEffect &e)
             draw.depthTarget = depthTarget(s, zbp, e.buffers[op.target].base, draw.target);
             draw.camera = s.lastCamera;
         }
-        const float x0 = op.rect[0], y0 = op.rect[1], x1 = op.rect[2], y1 = op.rect[3];
+        const float x0 = op.rect[0], y0 = op.rect[1];
+        float x1 = op.rect[2], y1 = op.rect[3];
         const float z0 = static_cast<float>(op.z[0]), z1 = static_cast<float>(op.z[1]);
         // A green-to-alpha op reads each pixel of its own rect (the colour
         // filter's carries no UVs).
         const float u0 = greenToAlpha ? x0 : op.uv[0], v0 = greenToAlpha ? y0 : op.uv[1];
-        const float u1 = greenToAlpha ? x1 : op.uv[2], v1 = greenToAlpha ? y1 : op.uv[3];
+        float u1 = greenToAlpha ? x1 : op.uv[2], v1 = greenToAlpha ? y1 : op.uv[3];
+        toLastPixel(x0, x1, u0, u1, op.scissor[2]);
+        toLastPixel(y0, y1, v0, v1, op.scissor[3]);
         const float corners[4][5] = {{x0, y0, z0, u0, v0},
                                      {x1, y0, z1, u1, v0},
                                      {x0, y1, z0, u0, v1},
@@ -2570,7 +3619,7 @@ bool effect(const GSNativeEffect &e)
     {
         if (made[k].target != s.layer || s.layer == 0u)
             s.drawnSeq[bases[k]] = ++s.sequence;
-        native::push(native::MeshDraw(std::move(made[k])));
+        native::push(std::move(made[k]));
     }
     ++s.counts.effectsMade;
     if (tail)
@@ -2613,7 +3662,7 @@ uint32_t targetAt(uint32_t base)
     return it != s.targetAt.end() ? it->second : 0u;
 }
 
-uint32_t captureTarget(uint32_t base)
+uint32_t captureTarget(uint32_t base, bool &open)
 {
     State &s = state();
     std::lock_guard lock(s.mutex);
@@ -2622,7 +3671,11 @@ uint32_t captureTarget(uint32_t base)
     // The display buffer is the frame shown: natively, the scene as last drawn.
     if (at == s.targetAt.end() ||
         (declared != s.targets.end() && declared->second.role == native::TargetRole::Display))
+    {
+        open = false;
         return kSceneTarget;
+    }
+    open = true;
     return at->second;
 }
 
@@ -2685,7 +3738,7 @@ bool readDepth(uint32_t base, uint32_t psm, uint32_t x, uint32_t y, uint32_t wid
 
 namespace rg::nativeproducer
 {
-void texture(const TextureLevel &) {}
+uint32_t texture(const TextureLevel &) { return 0u; }
 void palette(const uint8_t *, uint32_t, uint32_t, uint32_t, uint32_t) {}
 void target(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, int) {}
 void noteWithheld(bool, uint32_t) {}
@@ -2693,15 +3746,18 @@ void notePassed(Passed) {}
 void noteSplit() {}
 bool takeProduced(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, bool &, uint64_t &, uint32_t &) { return false; }
 void noteContinuedInPacket() {}
+void noteHoles(const HoleCounts &) {}
+void touched(const uint8_t *, size_t) {}
+bool selfTestTextureReuse() { return true; }
 bool mesh(const GSNativeMesh &, const GSDrawState *, const uint8_t *, uint32_t) { return false; }
 bool pipelineOn() { return false; }
 uint64_t uploadHash(const uint8_t *, size_t) { return 0u; }
-uint32_t captureTarget(uint32_t) { return 0u; }
+uint32_t captureTarget(uint32_t, bool &) { return 0u; }
 bool readDepth(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, std::vector<uint8_t> &) { return false; }
 void replaceUpload(bool, uint32_t, uint32_t, uint32_t, uint32_t, const uint8_t *, uint32_t) {}
 void hostUpload(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, const uint8_t *, uint32_t) {}
 void noteEffect(const GSNativeEffect &) {}
-bool piece(const GSNativeMesh &, const GSDrawState *, bool) { return false; }
+bool piece(const GSNativeMesh &, const GSDrawState *, bool, bool) { return false; }
 bool effect(const GSNativeEffect &) { return false; }
 void noteLocalCopy(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t,
                    uint32_t, uint32_t) {}

@@ -1,7 +1,8 @@
 import sys,struct,collections,json
 sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from hd6 import HD6
-D='/home/nathan/Projects/rogue-galaxy-recomp/disc/'
+# The repository's disc/ folder, two levels up from this one.
+D=__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','..','disc','')
 hd=HD6(D+'DATA0_0.HD6'); dat=open(D+'DATA0_0.DAT','rb')
 c=collections.Counter(); ex=collections.defaultdict(set); bad=0; total=0
 for n,o,s in hd.entries:

@@ -42,6 +42,11 @@ struct RegionRequest {
     // opaque, and the glyph looks bolder than at 0x80 (Rogue Galaxy's menus
     // draw their letters at 0xFF, their black copies at 0x80).
     bool bold = false;
+    // The glyph of a border whose copies are all black and a pixel away
+    // (the host's one-sixteenth mark), drawn right after them: the console
+    // shows it at its plain weight, where a border with grey copies beside
+    // the glyph (the three-sixteenths mark) makes it read fuller.
+    bool overBlack = false;
     // A whole texture, not a region (3D art, a pack made for PCSX2): `texels`
     // is the hash PCSX2 names it by (XXH3-64 of its GS blocks), `clut` the
     // hash of its palette as PCSX2 makes it, `width` and `height` are the

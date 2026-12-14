@@ -35,11 +35,16 @@ namespace rg::texturePack
 // Before the game runs.
 void install(dq8::gfx::SdlGpuBackend &backend);
 
-// Another maker of region pictures, asked before the packs (the typeface's
-// letters, src/typeface_letters.cpp): `lookup` answers kRegionNone for the
-// regions it leaves to them, `palettes` whether it wants the regions drawn
-// with a palette. Set once, after install(), before the game runs.
-void setFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes);
+// Another maker of region pictures, asked before the packs, after the ones
+// added before it or, `ahead`, before them all (the typeface's letters,
+// src/typeface_letters.cpp; the buttons' icons ahead of them and the loading
+// screen's button after, src/button_glyphs.cpp): `lookup` answers
+// kRegionNone for the regions it leaves to the others, `palettes` whether it
+// wants the regions drawn with a palette. `yields`: a pack's picture of a
+// region goes before this maker's (the buttons' icons). Added once, after
+// install(), before the game runs.
+void addFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes, bool ahead = false,
+                    bool yields = false);
 
 // The packs found, in the order they are read (a later one over an earlier
 // one): `key` names the pack's switch in the settings (texture_pack_KEY),
@@ -56,6 +61,23 @@ struct PackInfo
 std::vector<PackInfo> packs();
 
 void setPackEnabled(const std::string &key, bool on);
+
+// The same makers and packs for the native pipeline, whose sprites the
+// backend does not draw (src/native_regions.cpp): whether install() has run,
+// whether any wants the regions drawn with a palette (its hash), and the
+// answer to one request (RegionLookup). `generation` changes with every
+// refresh(), after which the answers may be others.
+bool installed();
+bool wantsPalette(uint64_t clut);
+// Whether a pack that is on has whole textures (RegionRequest::whole), and a
+// count that changes when their answers may: a pack read or switched. The
+// icons' and the letters' pictures, which refresh() is for too, are not
+// among them.
+bool anyWhole();
+uint64_t packsGeneration();
+int lookupRegion(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
+                 std::vector<uint8_t> &rgba);
+uint64_t generation();
 
 // What dq8-gfx kept of the answers goes, so the regions and textures are
 // asked about again (a pack switched).

@@ -1,0 +1,1852 @@
+diff --git a/ps2xRuntime/include/ps2_runtime.h b/ps2xRuntime/include/ps2_runtime.h
+index f07a2d7..bed6d98 100644
+--- a/ps2xRuntime/include/ps2_runtime.h
++++ b/ps2xRuntime/include/ps2_runtime.h
+@@ -26,6 +26,7 @@
+ #include "runtime/ps2_address.h"
+ #include "runtime/gs/ps2_gif_arbiter.h"
+ #include "runtime/ps2_memory.h"
++#include "runtime/ee_safe_point.h"
+ #include "runtime/gs/gs_frontend.h"
+ #include "runtime/ps2_vu1.h"
+ #include "runtime/ps2_audio.h"
+@@ -489,7 +490,26 @@ public:
+     EeScheduler &eeScheduler();
+     const EeScheduler &eeScheduler() const;
+     void postEeEvent(EeEvent event);
+-    bool eeCheckpointDue(uint32_t cycles = 32u) noexcept;
++    // Every back edge of the generated code: the cycles charged, and true
++    // when the guest must return to the scheduler, the unwind already
++    // counted. Inline, its common path a compare with the threshold and the
++    // two flags (ee_safe_point.h; Rogue Galaxy: changed).
++    [[nodiscard]] EE_SAFE_POINT_INLINE bool eeCheckpointDue(uint32_t cycles = 32u) noexcept
++    {
++        if (EE_SAFE_POINT_LIKELY(!m_eeSafePoint->chargeAndTest(cycles)))
++        {
++#if defined(PS2X_EE_SAFE_POINT_CHECK)
++            eeSafePointCheck();
++#endif
++            return false;
++        }
++        return eeSafePointSlow();
++    }
++    // The whole checkpoint, for eeCheckpointDue (Rogue Galaxy: added).
++    EE_SAFE_POINT_SLOW bool eeSafePointSlow() noexcept;
++#if defined(PS2X_EE_SAFE_POINT_CHECK)
++    EE_SAFE_POINT_SLOW void eeSafePointCheck() noexcept;
++#endif
+     [[noreturn]] void eeWaitVSyncTicks(uint32_t ticks, uint32_t resumePc);
+ 
+     struct EeExitHandlerRegistration
+@@ -607,6 +627,9 @@ private:
+     friend class EeScheduler;
+ 
+ private:
++    // The scheduler's safe point state, first so the generated code reaches
++    // it at the runtime's own address (Rogue Galaxy: added).
++    EeSafePointState *m_eeSafePoint = nullptr;
+     PS2Memory m_memory;
+     GifArbiter m_gifArbiter;
+     GS m_gs;
+diff --git a/ps2xRuntime/include/runtime/ee_safe_point.h b/ps2xRuntime/include/runtime/ee_safe_point.h
+new file mode 100644
+index 0000000..d75c380
+--- /dev/null
++++ b/ps2xRuntime/include/runtime/ee_safe_point.h
+@@ -0,0 +1,90 @@
++#pragma once
++
++#include <atomic>
++#include <cstdint>
++
++// What a guest safe point reads on its common path (Rogue Galaxy: added).
++//
++// Every back edge of the generated code and every inter-function call is a
++// safe point: it charges EE cycles and asks whether the guest must return to
++// the scheduler. The whole checkpoint (the timers' batch, the next deadline,
++// the time slice, the two flags other threads set) ran at each one, some 46
++// x86 instructions at a back edge, at ~140,000 back edges and as many calls a
++// game frame in Rogue Galaxy's battles. Now a safe point adds its charge and
++// compares the clock with one threshold, m_nextCheckCycle: the first cycle at
++// which anything the whole checkpoint looks at can be due (the slice's end,
++// the next deadline, the timers' batch reaching its flush). Only there, or
++// when another thread asked for a checkpoint, does it run the whole
++// checkpoint, EeScheduler::checkpointSlow, which is the old one after the
++// charge; that also computes the next threshold. Whatever moves one of those
++// three earlier outside the slow path sets the threshold to 0, so it may come
++// early, never late: the scheduler takes the same decisions at the same guest
++// cycles as before.
++//
++// EeScheduler derives from this, so the fields keep their names there; the
++// runtime keeps a pointer to it, so the generated code needs only this header.
++
++#if defined(__clang__) || defined(__GNUC__)
++#define EE_SAFE_POINT_INLINE __attribute__((always_inline))
++#define EE_SAFE_POINT_SLOW __attribute__((noinline, cold))
++#define EE_SAFE_POINT_LIKELY(x) __builtin_expect(!!(x), 1)
++#elif defined(_MSC_VER)
++#define EE_SAFE_POINT_INLINE __forceinline
++#define EE_SAFE_POINT_SLOW __declspec(noinline)
++#define EE_SAFE_POINT_LIKELY(x) (x)
++#else
++#define EE_SAFE_POINT_INLINE
++#define EE_SAFE_POINT_SLOW
++#define EE_SAFE_POINT_LIKELY(x) (x)
++#endif
++
++// The charges of a call (EeScheduler::kGuestDispatchCycles) and of a back
++// edge (kGeneratedCheckpointCycles), worked out once with the scale.
++inline constexpr uint32_t kSafePointCallCycles = 8u;
++inline constexpr uint32_t kSafePointBackEdgeCycles = 32u;
++
++struct EeSafePointState
++{
++    // EE cycles charged so far. Executor only.
++    uint64_t m_eeCycle = 0;
++    // The first cycle at which a safe point must run the whole checkpoint;
++    // 0 sends the next one there. Executor only. May be early, never late.
++    uint64_t m_nextCheckCycle = 0;
++    // What a call and a back edge charge: max(1, n) times the scale, worked
++    // out once. DQ8_EE_CYCLE_SCALE multiplies the charge per guest safe
++    // point. The model charges per inter-function branch and ignores the
++    // instructions between, so it undercounts badly against a real 294 MHz
++    // EE; a spinning guest loop then gets far more iterations per emulated
++    // frame than hardware allows. Only raises the floor: a frame still cannot
++    // retire before its host deadline, so this can never run the game faster
++    // than real time.
++    uint64_t m_chargeCall = kSafePointCallCycles;
++    uint64_t m_chargeBackEdge = kSafePointBackEdgeCycles;
++    uint64_t m_cycleScale = 1;
++    // Written by any thread; loaded at every safe point.
++    std::atomic<bool> m_stopRequested{false};
++    std::atomic<bool> m_checkpointPending{false};
++
++    [[nodiscard]] EE_SAFE_POINT_INLINE uint64_t chargeFor(uint32_t cycles) const noexcept
++    {
++        if (cycles == kSafePointCallCycles)
++        {
++            return m_chargeCall;
++        }
++        if (cycles == kSafePointBackEdgeCycles)
++        {
++            return m_chargeBackEdge;
++        }
++        return (cycles == 0u ? 1u : static_cast<uint64_t>(cycles)) * m_cycleScale;
++    }
++
++    // Charges the cycles; true when the whole checkpoint must run.
++    [[nodiscard]] EE_SAFE_POINT_INLINE bool chargeAndTest(uint32_t cycles) noexcept
++    {
++        const uint64_t cycle = m_eeCycle + chargeFor(cycles);
++        m_eeCycle = cycle;
++        return cycle >= m_nextCheckCycle ||
++               m_checkpointPending.load(std::memory_order_acquire) ||
++               m_stopRequested.load(std::memory_order_acquire);
++    }
++};
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index 1ed4d4e..b3e9437 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -2,6 +2,7 @@
+ 
+ #include "ps2_runtime.h"
+ #include "runtime/ee_fiber.h"
++#include "runtime/ee_safe_point.h"
+ 
+ #include <memory>
+ 
+@@ -274,7 +275,9 @@ struct EeThreadCreateParams
+     uint32_t option = 0;
+ };
+ 
+-class EeScheduler
++// Private base: the safe point state keeps its fields' names here
++// (ee_safe_point.h; Rogue Galaxy: changed).
++class EeScheduler : private EeSafePointState
+ {
+ public:
+     static constexpr int kMainThreadId = 1;
+@@ -303,34 +306,34 @@ public:
+     void run();
+     void requestStop();
+     void postEvent(EeEvent event);
+-    // Inline with accountCycles and the timers' batch: every inter-function
+-    // transfer and back edge of the generated code comes through here, and
+-    // the three calls deep were 6% of the game's thread in Rogue Galaxy's
+-    // battles; the end of a time slice stays out of line (Rogue Galaxy:
+-    // changed).
+-    [[nodiscard]] bool checkpointDue(uint32_t cycles = kGeneratedCheckpointCycles) noexcept
++    // A safe point of the generated code's calls and of the run loop: the
++    // cycles charged, and true when the guest must return to the scheduler.
++    // Its common path is the charge, a compare with the threshold and the
++    // two flags (ee_safe_point.h); the whole checkpoint is checkpointSlow,
++    // out of line (Rogue Galaxy: changed).
++    [[nodiscard]] EE_SAFE_POINT_INLINE bool checkpointDue(uint32_t cycles = kGeneratedCheckpointCycles) noexcept
+     {
+-        accountCycles(cycles);
+-
+-        if (m_checkpointPending.load(std::memory_order_acquire) ||
+-            m_stopRequested.load(std::memory_order_acquire))
+-        {
+-            return true;
+-        }
+-
+-        const uint64_t nextEventCycle = m_nextDeadlineCycle.load(std::memory_order_acquire);
+-        if (nextEventCycle != 0u && m_eeCycle >= nextEventCycle)
+-        {
+-            m_checkpointPending.store(true, std::memory_order_release);
+-            return true;
+-        }
+-
+-        if (m_eeCycle < m_sliceEndCycle)
++        if (EE_SAFE_POINT_LIKELY(!chargeAndTest(cycles)))
+         {
++#if defined(PS2X_EE_SAFE_POINT_CHECK)
++            checkFastPath();
++#endif
+             return false;
+         }
+-        return sliceEnded();
++        return checkpointSlow();
+     }
++    // The whole checkpoint, after the charge: the timers' batch for the
++    // cycles charged since the last one, the two flags, the next deadline,
++    // the slice's end; then the next threshold (Rogue Galaxy: added).
++    EE_SAFE_POINT_SLOW bool checkpointSlow() noexcept;
++#if defined(PS2X_EE_SAFE_POINT_CHECK)
++    // A checking build: at every safe point the common path let through,
++    // what the whole checkpoint would have found there; a difference is
++    // logged as [ckpt] (Rogue Galaxy: added).
++    EE_SAFE_POINT_SLOW void checkFastPath() noexcept;
++#endif
++    // The state the runtime's inline safe point reads (Rogue Galaxy: added).
++    [[nodiscard]] EeSafePointState &safePointState() noexcept { return *this; }
+ 
+     // A checkpoint that told guest code to return to the scheduler (from the
+     // generated back edges and the dispatcher's own safe point) counts here,
+@@ -341,23 +344,9 @@ public:
+     void noteGuestUnwind() noexcept;
+     [[nodiscard]] uint64_t guestUnwindSerial() const noexcept { return m_unwindSerial; }
+     [[nodiscard]] bool guestUnwoundSince(uint64_t serial) const;
+-    // DQ8_EE_CYCLE_SCALE multiplies the charge per guest safe point. The model
+-    // charges per inter-function branch and ignores the instructions between,
+-    // so it undercounts badly against a real 294 MHz EE; a spinning guest loop
+-    // then gets far more iterations per emulated frame than hardware allows.
+-    // Only raises the floor: a frame still cannot retire before its host
+-    // deadline, so this can never run the game faster than real time.
+-    void accountCycles(uint32_t cycles) noexcept
+-    {
+-        const uint64_t elapsed = std::max<uint64_t>(1u, cycles) * s_eeCycleScale;
+-        m_eeCycle += elapsed;
+-        m_pendingEeTimerInterrupts |= m_runtime.memory().advanceEeTimers(elapsed);
+-        if (m_pendingEeTimerInterrupts != 0u)
+-        {
+-            m_checkpointPending.store(true, std::memory_order_release);
+-        }
+-    }
+-    static const uint64_t s_eeCycleScale;
++    // A charge outside the safe points (a thread switch, a wait's catch-up),
++    // with the timers serviced at once (Rogue Galaxy: changed, out of line).
++    void accountCycles(uint32_t cycles) noexcept;
+     [[nodiscard]] bool isExecutingGuest() const noexcept;
+ 
+     // Kernel object API. All calls except postEvent/requestStop execute on the
+@@ -459,6 +448,7 @@ public:
+ 
+ private:
+     friend struct EeSchedulerPacingTestAccess;
++    friend struct EeSafePointTestAccess;
+     struct ScheduledEvent
+     {
+         uint64_t deadlineCycle = 0;
+@@ -574,14 +564,25 @@ private:
+     bool m_timeSliceExpired = false;
+     bool m_insideInterrupt = false;
+     uint32_t m_pendingEeTimerInterrupts = 0;
+-    uint64_t m_eeCycle = 0;
++    // m_eeCycle, m_stopRequested and m_checkpointPending are the base's.
+     uint64_t m_unwindSerial = 0; // guest unwinds started, see noteGuestUnwind
+     uint64_t m_sliceEndCycle = kDefaultTimeSliceCycles;
++    // PS2X_EE_SAFE_POINT_SLOW=1: the threshold stays 0, so every safe point
++    // runs the whole checkpoint (Rogue Galaxy: added).
++    bool m_safePointAlwaysSlow = false;
++    // The threshold: the slice's end, the next deadline and the timers'
++    // batch's flush, whichever comes first; 0 with timer interrupts pending.
++    void refreshNextCheck() noexcept;
++    // Every write of the slice's end goes through here, so the threshold is
++    // never past it (in checkpointSlow, refreshNextCheck then sets it again).
++    void setSliceEnd(uint64_t cycle) noexcept
++    {
++        m_sliceEndCycle = cycle;
++        m_nextCheckCycle = 0u;
++    }
+     std::thread::id m_executorThread{};
+     std::atomic<bool> m_running{false};
+     std::atomic<bool> m_guestExecuting{false};
+-    std::atomic<bool> m_stopRequested{false};
+-    std::atomic<bool> m_checkpointPending{false};
+     uint32_t m_debugPublishCountdown = 0u;
+     // The time slice's end. m_sliceEndCycle is when checkpointDue next calls
+     // sliceEnded: this, or every safe point while a di holds something back
+diff --git a/ps2xRuntime/include/runtime/ps2_memory.h b/ps2xRuntime/include/runtime/ps2_memory.h
+index 6b23502..ba7808c 100644
+--- a/ps2xRuntime/include/runtime/ps2_memory.h
++++ b/ps2xRuntime/include/runtime/ps2_memory.h
+@@ -12,6 +12,8 @@
+ #include <mutex>
+ 
+ #include "gs/ps2_gif_arbiter.h"
++
++struct EeSafePointState;
+ #if defined(_MSC_VER)
+ #include <intrin.h>
+ #elif defined(USE_SSE2NEON)
+@@ -308,34 +310,37 @@ public:
+     uint32_t readIORegister(uint32_t address);
+ 
+     // EE timers advance from the scheduler's emulated EE-cycle clock. The
+-    // returned mask uses bits 0..3 for newly raised TIM0..TIM3 interrupts.
++    // returned masks use bits 0..3 for newly raised TIM0..TIM3 interrupts.
+     //
+-    // Called at every guest safe point with a handful of cycles, so the
+-    // cycles are batched: a compare or overflow interrupt arrives up to
++    // The cycles are batched: a compare or overflow interrupt arrives up to
+     // kEeTimerBatchCycles (7 us) late, and readIORegister/writeIORegister
+     // settle the batch first, so the count a register access sees is exact.
+     // A settle may have raised an interrupt as the write that cleared the
+     // last CUE went by: it is delivered whether or not a timer still runs.
+-    // Inline, the batch's flush out of line (Rogue Galaxy: changed).
+-    uint32_t advanceEeTimers(uint64_t eeCycles) noexcept
+-    {
+-        const uint32_t late = m_eeTimerLateInterrupts;
+-        m_eeTimerLateInterrupts = 0u;
+-        if (!m_anyEeTimerCued)
+-        {
+-            m_eeTimerPendingCycles = 0u;
+-            return late;
+-        }
+-        m_eeTimerPendingCycles += eeCycles;
+-        if (m_eeTimerPendingCycles < kEeTimerBatchCycles)
+-        {
+-            return late;
+-        }
+-        return late | flushEeTimerBatch();
+-    }
+-    // Applies the cycles advanceEeTimers has batched, so a register read or
++    //
++    // Bound to the scheduler (bindEeSafePoint), the batch reads its clock:
++    // the safe points' common path only charges it, and serviceEeTimers (at
++    // the scheduler's whole checkpoints and its accountCycles) or a settle
++    // takes the cycles charged since the last look, from the clock. The
++    // scheduler runs a whole checkpoint no later than
++    // eeTimerCheckCycle(), where the batch reaches its flush, so the flush
++    // lands on the same safe point with the same count as when every safe
++    // point added its cycles here (Rogue Galaxy: changed).
++    uint32_t serviceEeTimers() noexcept;
++    // The first clock value at which serviceEeTimers has something to do: 0
++    // with late interrupts waiting; never while no timer is cued.
++    [[nodiscard]] uint64_t eeTimerCheckCycle() const noexcept;
++    // Unbound (a memory of its own, as in the tests): the clock moves only
++    // here, by eeCycles, with the results a safe point had.
++    uint32_t advanceEeTimers(uint64_t eeCycles) noexcept;
++    void bindEeSafePoint(EeSafePointState *state) noexcept;
++    // For PS2X_EE_SAFE_POINT_CHECK: whether serviceEeTimers would do
++    // anything now.
++    [[nodiscard]] bool eeTimersNeedService() const noexcept;
++    // Brings the batch up to the clock and applies it, so a register read or
+     // write sees the exact count. Interrupts it finds come back from the
+-    // next advanceEeTimers.
++    // next serviceEeTimers, at the whole checkpoint it sends the next safe
++    // point to.
+     void settleEeTimers() noexcept;
+     [[nodiscard]] uint64_t cyclesUntilNextEeTimerInterrupt() const noexcept;
+     void resetEeTimers() noexcept;
+@@ -512,18 +517,24 @@ public:
+     };
+ 
+     std::array<EeTimer, 4> m_eeTimers{};
+-    // True while any timer has CUE set. advanceEeTimers runs on every guest
+-    // safe point; without this it walks all four timers each time even when
+-    // the game never armed one.
++    // True while any timer has CUE set: with none, the batch keeps nothing
++    // and the scheduler's threshold leaves the timers out.
+     bool m_anyEeTimerCued = false;
+     void refreshEeTimersCued() noexcept;
+-    // Cycles not yet applied to the timers, and the interrupts a settle
+-    // raised meanwhile (see advanceEeTimers).
++    // Cycles not yet applied to the timers as of m_eeTimerClockSeen, and the
++    // interrupts a settle raised meanwhile (see serviceEeTimers).
+     uint64_t m_eeTimerPendingCycles = 0;
+     uint32_t m_eeTimerLateInterrupts = 0;
++    // The scheduler's clock, or null and m_eeOwnClock while unbound.
++    EeSafePointState *m_eeSafePoint = nullptr;
++    uint64_t m_eeOwnClock = 0;
++    uint64_t m_eeTimerClockSeen = 0;
++    uint64_t eeClock() const noexcept;
++    // Brings m_eeTimerPendingCycles up to the clock.
++    void syncEeTimerClock() noexcept;
+     static constexpr uint64_t kEeTimerBatchCycles = 2048u;
+     uint32_t advanceEeTimersNow(uint64_t eeCycles) noexcept;
+-    // The batched cycles applied, for advanceEeTimers.
++    // The batched cycles applied, for serviceEeTimers.
+     uint32_t flushEeTimerBatch() noexcept;
+     void queueCompletedDmacCause(uint32_t cause);
+ };
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 1665794..39f969a 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -16,6 +16,7 @@
+ #include <exception>
+ #include <limits>
+ #include <stdexcept>
++#include <type_traits>
+ #include <unordered_map>
+ #include <utility>
+ #include <vector>
+@@ -195,14 +196,47 @@ namespace
+     }
+ }
+ 
++namespace
++{
++    // DQ8_EE_CYCLE_SCALE, read once. A function's static: a runtime made
++    // during static initialization would otherwise read the scale before it
++    // is set and charge nothing (Rogue Galaxy: changed).
++    uint64_t eeCycleScale() noexcept
++    {
++        static const uint64_t scale = []
++        {
++            const char *value = std::getenv("DQ8_EE_CYCLE_SCALE");
++            const long long parsed = value ? std::atoll(value) : 0;
++            return parsed > 0 ? static_cast<uint64_t>(parsed) : 1ull;
++        }();
++        return scale;
++    }
++}
++
+ EeScheduler::EeScheduler(PS2Runtime &runtime)
+     : m_runtime(runtime)
+ {
++    // A field of the same name here would hide the base's, and the safe
++    // points and the scheduler would keep two clocks (Rogue Galaxy: added).
++    static_assert(std::is_same_v<decltype(&EeScheduler::m_eeCycle), uint64_t EeSafePointState::*>);
++    static_assert(std::is_same_v<decltype(&EeScheduler::m_nextCheckCycle), uint64_t EeSafePointState::*>);
++    static_assert(std::is_same_v<decltype(&EeScheduler::m_stopRequested), std::atomic<bool> EeSafePointState::*>);
++    static_assert(std::is_same_v<decltype(&EeScheduler::m_checkpointPending), std::atomic<bool> EeSafePointState::*>);
++    static_assert(kGuestDispatchCycles == kSafePointCallCycles && kGeneratedCheckpointCycles == kSafePointBackEdgeCycles,
++                  "chargeFor keeps the two charges worked out");
++    m_cycleScale = eeCycleScale();
++    m_chargeCall = std::max<uint64_t>(1u, kGuestDispatchCycles) * m_cycleScale;
++    m_chargeBackEdge = std::max<uint64_t>(1u, kGeneratedCheckpointCycles) * m_cycleScale;
++    const char *slow = std::getenv("PS2X_EE_SAFE_POINT_SLOW");
++    m_safePointAlwaysSlow = slow != nullptr && slow[0] == '1';
++    // The timers read this scheduler's clock from now on.
++    m_runtime.memory().bindEeSafePoint(this);
+ }
+ 
+ EeScheduler::~EeScheduler()
+ {
+     requestStop();
++    m_runtime.memory().bindEeSafePoint(nullptr);
+ }
+ 
+ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+@@ -247,8 +281,11 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+     m_timeSliceExpired = false;
+     m_insideInterrupt = false;
+     m_pendingEeTimerInterrupts = 0u;
++    // The clock goes back to 0: the timers' batch is re-seeded below
++    // (resetEeTimers), and the threshold is recomputed at the first safe
++    // point (setSliceEnd).
+     m_eeCycle = 0u;
+-    m_sliceEndCycle = kDefaultTimeSliceCycles;
++    setSliceEnd(kDefaultTimeSliceCycles);
+     m_sliceDueCycle = kDefaultTimeSliceCycles;
+     m_stopRequested.store(false, std::memory_order_release);
+     m_checkpointPending.store(false, std::memory_order_release);
+@@ -353,7 +390,7 @@ void EeScheduler::run()
+         // in a suspended call (Rogue Galaxy: added).
+         if ((!m_pendingInvocations.empty() || m_rescheduleRequested) && maskedByDi(*running))
+         {
+-            m_sliceEndCycle = m_eeCycle;
++            setSliceEnd(m_eeCycle);
+         }
+ 
+         // Suspended part way through a guest call: its stack is still live, so
+@@ -729,11 +766,105 @@ void EeScheduler::postEvent(EeEvent event)
+     m_eventCv.notify_one();
+ }
+ 
+-const uint64_t EeScheduler::s_eeCycleScale = [] {
+-    const char *value = std::getenv("DQ8_EE_CYCLE_SCALE");
+-    const long long parsed = value ? std::atoll(value) : 0;
+-    return parsed > 0 ? static_cast<uint64_t>(parsed) : 1ull;
+-}();
++void EeScheduler::accountCycles(uint32_t cycles) noexcept
++{
++    m_eeCycle += std::max<uint64_t>(1u, cycles) * m_cycleScale;
++    m_pendingEeTimerInterrupts |= m_runtime.memory().serviceEeTimers();
++    if (m_pendingEeTimerInterrupts != 0u)
++    {
++        m_checkpointPending.store(true, std::memory_order_release);
++    }
++}
++
++bool EeScheduler::checkpointSlow() noexcept
++{
++    // accountCycles' timers part, for every cycle charged since the last
++    // whole checkpoint: the timers' batch reads the clock.
++    m_pendingEeTimerInterrupts |= m_runtime.memory().serviceEeTimers();
++    if (m_pendingEeTimerInterrupts != 0u)
++    {
++        m_checkpointPending.store(true, std::memory_order_release);
++    }
++
++    bool due;
++    if (m_checkpointPending.load(std::memory_order_acquire) ||
++        m_stopRequested.load(std::memory_order_acquire))
++    {
++        due = true;
++    }
++    else
++    {
++        const uint64_t nextEventCycle = m_nextDeadlineCycle.load(std::memory_order_acquire);
++        if (nextEventCycle != 0u && m_eeCycle >= nextEventCycle)
++        {
++            m_checkpointPending.store(true, std::memory_order_release);
++            due = true;
++        }
++        else if (m_eeCycle < m_sliceEndCycle)
++        {
++            due = false;
++        }
++        else
++        {
++            due = sliceEnded();
++        }
++    }
++    refreshNextCheck();
++    return due;
++}
++
++void EeScheduler::refreshNextCheck() noexcept
++{
++    uint64_t next = m_sliceEndCycle;
++    const uint64_t deadline = m_nextDeadlineCycle.load(std::memory_order_relaxed);
++    if (deadline != 0u && deadline < next)
++    {
++        next = deadline;
++    }
++    next = std::min(next, m_runtime.memory().eeTimerCheckCycle());
++    if (m_pendingEeTimerInterrupts != 0u || m_safePointAlwaysSlow)
++    {
++        next = 0u;
++    }
++    m_nextCheckCycle = next;
++}
++
++#if defined(PS2X_EE_SAFE_POINT_CHECK)
++void EeScheduler::checkFastPath() noexcept
++{
++    // What the whole checkpoint looks at, where the common path did not; the
++    // first 50 differences are logged.
++    static uint64_t s_mismatches = 0u;
++    const char *what = nullptr;
++    const uint64_t deadline = m_nextDeadlineCycle.load(std::memory_order_acquire);
++    if (m_eeCycle >= m_sliceEndCycle)
++    {
++        what = "the slice's end";
++    }
++    else if (deadline != 0u && m_eeCycle >= deadline)
++    {
++        what = "a deadline";
++    }
++    else if (m_pendingEeTimerInterrupts != 0u)
++    {
++        what = "timer interrupts pending";
++    }
++    else if (m_runtime.memory().eeTimersNeedService())
++    {
++        what = "the timers' batch";
++    }
++    if (what != nullptr && ++s_mismatches <= 50u)
++    {
++        std::fprintf(stderr,
++                     "[ckpt] cycle %llu: the common path passed %s (threshold %llu, slice end %llu, deadline %llu), #%llu\n",
++                     static_cast<unsigned long long>(m_eeCycle), what,
++                     static_cast<unsigned long long>(m_nextCheckCycle),
++                     static_cast<unsigned long long>(m_sliceEndCycle),
++                     static_cast<unsigned long long>(deadline),
++                     static_cast<unsigned long long>(s_mismatches));
++    }
++}
++#endif
+ 
+ bool EeScheduler::sliceEnded() noexcept
+ {
+@@ -760,13 +891,13 @@ bool EeScheduler::sliceEnded() noexcept
+     if (running != nullptr && interruptsMasked(*running))
+     {
+         const bool look = maskedByDi(*running) && (!m_pendingInvocations.empty() || m_rescheduleRequested);
+-        m_sliceEndCycle = look ? m_eeCycle : m_sliceDueCycle;
++        setSliceEnd(look ? m_eeCycle : m_sliceDueCycle);
+         return false;
+     }
+     // Back to the scheduler for the switch, or for what a handler or a di
+     // held back; what it cannot take yet (the invocation depth limit) waits
+     // for the next slice's end, not the next safe point.
+-    m_sliceEndCycle = m_sliceDueCycle;
++    setSliceEnd(m_sliceDueCycle);
+     return running != nullptr && (m_rescheduleRequested || !m_pendingInvocations.empty());
+ }
+ 
+@@ -2858,8 +2989,14 @@ void EeScheduler::scheduleEvent(uint64_t deadlineCycle,
+     m_eventCv.notify_one();
+ }
+ 
++// Executor only, as every scheduleEvent and cancel is: the threshold it
++// lowers is not atomic. A wake from another thread goes through postEvent.
+ void EeScheduler::updateNextDeadline()
+ {
++    // The next deadline may have come earlier (a deadline added): the next
++    // safe point runs the whole checkpoint and recomputes the threshold
++    // (Rogue Galaxy: added).
++    m_nextCheckCycle = 0u;
+     if (m_deadlines.empty())
+     {
+         m_nextDeadlineCycle.store(0u, std::memory_order_release);
+@@ -2887,7 +3024,7 @@ bool EeScheduler::hasReadyAtOrAbovePriority(int priority) const
+ void EeScheduler::renewTimeSlice()
+ {
+     m_sliceDueCycle = m_eeCycle + kDefaultTimeSliceCycles;
+-    m_sliceEndCycle = m_sliceDueCycle;
++    setSliceEnd(m_sliceDueCycle);
+     m_timeSliceExpired = false;
+ }
+ 
+diff --git a/ps2xRuntime/src/lib/ps2_memory.cpp b/ps2xRuntime/src/lib/ps2_memory.cpp
+index 1cd5194..b4d4bb7 100644
+--- a/ps2xRuntime/src/lib/ps2_memory.cpp
++++ b/ps2xRuntime/src/lib/ps2_memory.cpp
+@@ -1,9 +1,11 @@
+ #include "runtime/ps2_memory.h"
+ #include "runtime/ps2_address.h"
++#include "runtime/ee_safe_point.h"
+ #include "runtime/gs/gs_frontend.h"
+ #include "ps2_log.h"
+ #include <array>
+ #include <atomic>
++#include <cassert>
+ #include <cstring>
+ #include <limits>
+ #include <stdexcept>
+@@ -460,21 +462,114 @@ void PS2Memory::resetEeTimers() noexcept
+     m_anyEeTimerCued = false;
+     m_eeTimerPendingCycles = 0u;
+     m_eeTimerLateInterrupts = 0u;
++    // The scheduler's reset sets its clock back to 0 before it resets the
++    // timers: the batch counts from here. syncEeTimerClock's assert holds
++    // only with this re-seed.
++    m_eeTimerClockSeen = eeClock();
+ }
+ 
+ void PS2Memory::refreshEeTimersCued() noexcept
+ {
+-    // Write path only: advanceEeTimers is the hot side and just reads the
+-    // flag.
++    // Write path only, after a settle: the common path of a safe point never
++    // reads the flag.
++    const bool wasCued = m_anyEeTimerCued;
+     m_anyEeTimerCued = false;
+     for (const EeTimer &timer : m_eeTimers)
+     {
+         if ((timer.mode & kEeTimerModeCue) != 0u)
+         {
+             m_anyEeTimerCued = true;
+-            return;
++            break;
+         }
+     }
++    // A timer started: its batch's flush now bounds the scheduler's
++    // threshold, which the next safe point recomputes (Rogue Galaxy: added).
++    if (!wasCued && m_anyEeTimerCued && m_eeSafePoint != nullptr)
++    {
++        m_eeSafePoint->m_nextCheckCycle = 0u;
++    }
++}
++
++uint64_t PS2Memory::eeClock() const noexcept
++{
++    return m_eeSafePoint != nullptr ? m_eeSafePoint->m_eeCycle : m_eeOwnClock;
++}
++
++void PS2Memory::syncEeTimerClock() noexcept
++{
++    const uint64_t now = eeClock();
++    // The clock never goes back but in a reset, which re-seeds it
++    // (resetEeTimers).
++    assert(now >= m_eeTimerClockSeen);
++    if (m_anyEeTimerCued)
++    {
++        m_eeTimerPendingCycles += now >= m_eeTimerClockSeen ? now - m_eeTimerClockSeen : 0u;
++    }
++    else
++    {
++        m_eeTimerPendingCycles = 0u;
++    }
++    m_eeTimerClockSeen = now;
++}
++
++uint32_t PS2Memory::serviceEeTimers() noexcept
++{
++    syncEeTimerClock();
++    const uint32_t late = m_eeTimerLateInterrupts;
++    m_eeTimerLateInterrupts = 0u;
++    if (!m_anyEeTimerCued || m_eeTimerPendingCycles < kEeTimerBatchCycles)
++    {
++        return late;
++    }
++    return late | flushEeTimerBatch();
++}
++
++uint64_t PS2Memory::eeTimerCheckCycle() const noexcept
++{
++    if (m_eeTimerLateInterrupts != 0u)
++    {
++        return 0u;
++    }
++    if (!m_anyEeTimerCued)
++    {
++        return std::numeric_limits<uint64_t>::max();
++    }
++    return m_eeTimerPendingCycles >= kEeTimerBatchCycles
++               ? m_eeTimerClockSeen
++               : m_eeTimerClockSeen + (kEeTimerBatchCycles - m_eeTimerPendingCycles);
++}
++
++uint32_t PS2Memory::advanceEeTimers(uint64_t eeCycles) noexcept
++{
++    // Bound, the scheduler's clock is the one that moves, by its charges.
++    assert(m_eeSafePoint == nullptr);
++    if (m_eeSafePoint == nullptr)
++    {
++        m_eeOwnClock += eeCycles;
++    }
++    return serviceEeTimers();
++}
++
++void PS2Memory::bindEeSafePoint(EeSafePointState *state) noexcept
++{
++    syncEeTimerClock();
++    m_eeSafePoint = state;
++    m_eeTimerClockSeen = eeClock();
++}
++
++bool PS2Memory::eeTimersNeedService() const noexcept
++{
++    if (m_eeTimerLateInterrupts != 0u)
++    {
++        return true;
++    }
++    if (!m_anyEeTimerCued)
++    {
++        return false;
++    }
++    const uint64_t now = eeClock();
++    const uint64_t pending = m_eeTimerPendingCycles + (now >= m_eeTimerClockSeen ? now - m_eeTimerClockSeen : 0u);
++    return pending >= kEeTimerBatchCycles;
+ }
+ 
+ uint32_t PS2Memory::takePendingVifInterrupts() noexcept
+@@ -491,7 +586,7 @@ uint32_t PS2Memory::takePendingVifInterrupts() noexcept
+ uint32_t PS2Memory::flushEeTimerBatch() noexcept
+ {
+     // The walk below is cheap but it was 5% of the game's thread by sheer
+-    // count when it ran at every safe point (see advanceEeTimers).
++    // count when it ran at every safe point (see serviceEeTimers).
+     const uint64_t cycles = m_eeTimerPendingCycles;
+     m_eeTimerPendingCycles = 0u;
+     return advanceEeTimersNow(cycles);
+@@ -499,12 +594,19 @@ uint32_t PS2Memory::flushEeTimerBatch() noexcept
+ 
+ void PS2Memory::settleEeTimers() noexcept
+ {
++    syncEeTimerClock();
+     if (m_eeTimerPendingCycles != 0u)
+     {
+         const uint64_t cycles = m_eeTimerPendingCycles;
+         m_eeTimerPendingCycles = 0u;
+         m_eeTimerLateInterrupts |= advanceEeTimersNow(cycles);
+     }
++    // Interrupts to deliver: the next safe point runs the whole checkpoint
++    // (Rogue Galaxy: added).
++    if (m_eeTimerLateInterrupts != 0u && m_eeSafePoint != nullptr)
++    {
++        m_eeSafePoint->m_nextCheckCycle = 0u;
++    }
+ }
+ 
+ uint32_t PS2Memory::advanceEeTimersNow(uint64_t eeCycles) noexcept
+@@ -527,8 +629,8 @@ uint32_t PS2Memory::advanceEeTimersNow(uint64_t eeCycles) noexcept
+         uint64_t ticks = 0u;
+         if (eeCycles < kEeClockHz)
+         {
+-            // The hot case by far: this runs on every guest safe point with a
+-            // handful of cycles, so the two 64-bit divisions the general form
++            // The hot case by far: a batch of a few thousand cycles (a flush,
++            // a register access), so the two 64-bit divisions the general form
+             // needs are pure overhead. Below one EE second wholeSeconds is
+             // zero, and a sub-tick accumulation needs no division at all.
+             const uint64_t scaled = eeCycles * clockHz + timer.clockRemainder;
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+index 0fc5073..20015e9 100644
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -533,6 +533,7 @@ PS2Runtime::PS2Runtime()
+     m_iopHost = std::make_unique<PS2IopHostAdapter>(*this);
+     m_iopSubsystem = std::make_unique<ps2x::iop::IopSubsystem>(*m_iopHost);
+     m_eeScheduler = std::make_unique<EeScheduler>(*this);
++    m_eeSafePoint = &m_eeScheduler->safePointState();
+ #if defined(PS2X_IOP_ENABLE_PLUGINS) && PS2X_IOP_ENABLE_PLUGINS && \
+     !defined(PLATFORM_VITA) && (defined(_WIN32) || defined(__linux__))
+     if (const char *applicationDirectory = GetApplicationDirectory();
+@@ -2602,10 +2603,10 @@ void PS2Runtime::postEeEvent(EeEvent event)
+     m_eeScheduler->postEvent(event);
+ }
+ 
+-bool PS2Runtime::eeCheckpointDue(uint32_t cycles) noexcept
++bool PS2Runtime::eeSafePointSlow() noexcept
+ {
+     // The generated code returns to the scheduler on true.
+-    if (m_eeScheduler->checkpointDue(cycles))
++    if (m_eeScheduler->checkpointSlow())
+     {
+         m_eeScheduler->noteGuestUnwind();
+         return true;
+@@ -2613,6 +2614,13 @@ bool PS2Runtime::eeCheckpointDue(uint32_t cycles) noexcept
+     return false;
+ }
+ 
++#if defined(PS2X_EE_SAFE_POINT_CHECK)
++void PS2Runtime::eeSafePointCheck() noexcept
++{
++    m_eeScheduler->checkFastPath();
++}
++#endif
++
+ [[noreturn]] void PS2Runtime::eeWaitVSyncTicks(uint32_t ticks, uint32_t resumePc)
+ {
+     const uint64_t currentTick = m_eeScheduler->currentVSyncTick();
+diff --git a/ps2xTest/CMakeLists.txt b/ps2xTest/CMakeLists.txt
+index 456c2a6..fda9b2d 100644
+--- a/ps2xTest/CMakeLists.txt
++++ b/ps2xTest/CMakeLists.txt
+@@ -63,6 +63,7 @@ add_library(ps2_test_lib STATIC
+     src/ps2_sif_dma_tests.cpp
+     src/ps2_recompiler_tests.cpp
+     src/ps2_runtime_expansion_tests.cpp
++    src/ps2_ee_safe_point_tests.cpp
+ )
+ 
+ target_include_directories(ps2_test_lib PRIVATE
+diff --git a/ps2xTest/src/main.cpp b/ps2xTest/src/main.cpp
+index 3d7812e..7f40023 100644
+--- a/ps2xTest/src/main.cpp
++++ b/ps2xTest/src/main.cpp
+@@ -22,6 +22,7 @@ void register_ps2_sif_rpc_tests();
+ void register_ps2_sif_dma_tests();
+ void register_ps2_recompiler_tests();
+ void register_ps2_runtime_expansion_tests();
++void register_ps2_ee_safe_point_tests();
+ void reset_ps2_test_function_table();
+ 
+ int main()
+@@ -48,6 +49,7 @@ int main()
+     register_ps2_sif_dma_tests();
+     register_ps2_recompiler_tests();
+     register_ps2_runtime_expansion_tests();
++    register_ps2_ee_safe_point_tests();
+     int res = MiniTest::Run();
+     std::cout.flush();
+     std::cerr.flush();
+diff --git a/ps2xTest/src/ps2_ee_safe_point_tests.cpp b/ps2xTest/src/ps2_ee_safe_point_tests.cpp
+new file mode 100644
+index 0000000..62d365e
+--- /dev/null
++++ b/ps2xTest/src/ps2_ee_safe_point_tests.cpp
+@@ -0,0 +1,973 @@
++#include "MiniTest.h"
++#include "ps2_runtime.h"
++#include "runtime/ee_scheduler.h"
++#include "runtime/ps2_memory.h"
++#include "Kernel/EeHostPacing.h"
++
++#include <algorithm>
++#include <array>
++#include <chrono>
++#include <cstdint>
++#include <deque>
++#include <limits>
++#include <memory>
++#include <random>
++#include <sstream>
++#include <string>
++#include <vector>
++
++// The safe point's countdown (patch 0051) against the checkpoint as it was
++// before it: the same decisions, at the same guest cycles, with the same
++// timer interrupts (Rogue Galaxy: added).
++
++struct EeSafePointTestAccess
++{
++    static uint64_t clock(const EeScheduler &s) { return s.m_eeCycle; }
++    static uint64_t threshold(const EeScheduler &s) { return s.m_nextCheckCycle; }
++    static uint64_t sliceEnd(const EeScheduler &s) { return s.m_sliceEndCycle; }
++    static uint64_t sliceDue(const EeScheduler &s) { return s.m_sliceDueCycle; }
++    static uint64_t nextDeadline(const EeScheduler &s) { return s.m_nextDeadlineCycle.load(std::memory_order_acquire); }
++    static bool pending(const EeScheduler &s) { return s.m_checkpointPending.load(std::memory_order_acquire); }
++    static bool stop(const EeScheduler &s) { return s.m_stopRequested.load(std::memory_order_acquire); }
++    static uint32_t timerInterrupts(const EeScheduler &s) { return s.m_pendingEeTimerInterrupts; }
++    // What another thread's postEvent or requestStop leaves behind.
++    static void post(EeScheduler &s) { s.m_checkpointPending.store(true, std::memory_order_release); }
++    static void stopNow(EeScheduler &s) { s.m_stopRequested.store(true, std::memory_order_release); }
++    // What processPendingEvents does once the guest is back in the scheduler.
++    static void handled(EeScheduler &s)
++    {
++        s.m_pendingEeTimerInterrupts = 0u;
++        s.m_checkpointPending.store(false, std::memory_order_release);
++        dropDue(s);
++    }
++    // As processDueDeadlines: nothing before the next deadline is due.
++    static void dropDue(EeScheduler &s)
++    {
++        const uint64_t next = s.m_nextDeadlineCycle.load(std::memory_order_acquire);
++        if (next == 0u || s.m_eeCycle < next)
++        {
++            return;
++        }
++        std::lock_guard lock(s.m_eventMutex);
++        std::erase_if(s.m_deadlines, [&s](const auto &item) { return item.deadlineCycle <= s.m_eeCycle; });
++        s.updateNextDeadline();
++    }
++    // One deadline far off, an hour away on the host clock: a wait ends at
++    // the timers' next interrupt, or there if the timers have none.
++    static void onlyFarDeadline(EeScheduler &s)
++    {
++        {
++            std::lock_guard lock(s.m_eventMutex);
++            s.m_deadlines.clear();
++        }
++        schedule(s, s.m_eeCycle + (1ull << 40));
++    }
++    static bool eventsQueued(EeScheduler &s)
++    {
++        std::lock_guard lock(s.m_eventMutex);
++        return !s.m_events.empty();
++    }
++    static void schedule(EeScheduler &s, uint64_t cycle)
++    {
++        s.scheduleEvent(cycle, s.pacingNow() + std::chrono::hours(1), EeEvent{EeEventType::Alarm, 0xFFFFu, 0});
++    }
++    static void renewSlice(EeScheduler &s) { s.renewTimeSlice(); }
++    static void setSliceEnd(EeScheduler &s, uint64_t cycle) { s.setSliceEnd(cycle); }
++    static void account(EeScheduler &s, uint32_t cycles) { s.accountCycles(cycles); }
++    static void wait(EeScheduler &s) { s.waitForEvent(); }
++    static void scale(EeScheduler &s, uint64_t scale)
++    {
++        s.m_cycleScale = scale;
++        s.m_chargeCall = std::max<uint64_t>(1u, EeScheduler::kGuestDispatchCycles) * scale;
++        s.m_chargeBackEdge = std::max<uint64_t>(1u, EeScheduler::kGeneratedCheckpointCycles) * scale;
++    }
++    static void alwaysSlow(EeScheduler &s, bool on)
++    {
++        s.m_safePointAlwaysSlow = on;
++        s.m_nextCheckCycle = 0u;
++    }
++};
++
++namespace
++{
++    using Clock = ee_host_pacing::Clock;
++
++    // A host clock that jumps to every deadline it is asked to wait for.
++    struct FakeClock
++    {
++        Clock::time_point time{std::chrono::seconds(100)};
++        ee_host_pacing::ClockHooks hooks{this,
++                                         [](void *context) { return static_cast<FakeClock *>(context)->time; },
++                                         [](void *context, Clock::time_point deadline)
++                                         {
++                                             auto &self = *static_cast<FakeClock *>(context);
++                                             self.time = std::max(self.time, deadline);
++                                         }};
++        FakeClock() { ee_host_pacing::clockHooks = &hooks; }
++        ~FakeClock() { ee_host_pacing::clockHooks = nullptr; }
++    };
++
++    // The EE timers' batch as it was before patch 0051, frozen here on
++    // timers of its own (ps2_memory.h advanceEeTimers; ps2_memory.cpp
++    // flushEeTimerBatch, settleEeTimers, advanceEeTimersNow,
++    // cyclesUntilNextEeTimerInterrupt, and the timer registers' part of
++    // readIORegister and writeIORegister): the reference never runs the code
++    // under test.
++    class FrozenEeTimers
++    {
++    public:
++        void reset()
++        {
++            m_timers = {};
++            m_cued = false;
++            m_pending = 0u;
++            m_late = 0u;
++        }
++
++        uint32_t advance(uint64_t eeCycles)
++        {
++            const uint32_t late = m_late;
++            m_late = 0u;
++            if (!m_cued)
++            {
++                m_pending = 0u;
++                return late;
++            }
++            m_pending += eeCycles;
++            if (m_pending < kBatchCycles)
++            {
++                return late;
++            }
++            const uint64_t cycles = m_pending;
++            m_pending = 0u;
++            return late | advanceNow(cycles);
++        }
++
++        void settle()
++        {
++            if (m_pending != 0u)
++            {
++                const uint64_t cycles = m_pending;
++                m_pending = 0u;
++                m_late |= advanceNow(cycles);
++            }
++        }
++
++        uint64_t cyclesUntilNextInterrupt() const
++        {
++            if (!m_cued)
++            {
++                return std::numeric_limits<uint64_t>::max();
++            }
++            uint64_t nearest = std::numeric_limits<uint64_t>::max();
++            for (const Timer &timer : m_timers)
++            {
++                if ((timer.mode & kCue) == 0u)
++                {
++                    continue;
++                }
++                const uint32_t count = timer.count & 0xFFFFu;
++                const uint32_t compare = timer.compare & 0xFFFFu;
++                const uint64_t compareDistance = ticksUntilMatch(count, compare);
++                const uint64_t overflowDistance = 0x10000ull - count;
++                uint64_t eventTicks = std::numeric_limits<uint64_t>::max();
++                if ((timer.mode & kCmpe) != 0u && (timer.mode & kEquf) == 0u)
++                {
++                    eventTicks = compareDistance;
++                }
++                const bool overflowCanOccur = (timer.mode & kZret) == 0u || overflowDistance <= compareDistance;
++                if (overflowCanOccur && (timer.mode & kOvfe) != 0u && (timer.mode & kOvff) == 0u)
++                {
++                    eventTicks = std::min(eventTicks, overflowDistance);
++                }
++                if (eventTicks == std::numeric_limits<uint64_t>::max())
++                {
++                    continue;
++                }
++                const uint64_t clockHz = kClockHz[timer.mode & kClksMask];
++                const uint64_t numerator = eventTicks * kEeClockHz - timer.clockRemainder;
++                const uint64_t cycles = (numerator + clockHz - 1u) / clockHz;
++                nearest = std::min(nearest, std::max<uint64_t>(1u, cycles));
++            }
++            return nearest;
++        }
++
++        bool write(uint32_t address, uint32_t value)
++        {
++            size_t index = 0u;
++            uint32_t offset = 0u;
++            if (!decode(address, index, offset))
++            {
++                return false;
++            }
++            settle();
++            Timer &timer = m_timers[index];
++            switch (offset)
++            {
++            case kCountOffset:
++                timer.count = value & 0xFFFFu;
++                timer.clockRemainder = 0u;
++                break;
++            case kModeOffset:
++            {
++                const uint32_t previousMode = timer.mode;
++                const uint32_t status = (previousMode & kStatusMask) & ~(value & kStatusMask);
++                timer.mode = (value & kConfigMask) | status;
++                if (((previousMode ^ timer.mode) & (kClksMask | kCue)) != 0u)
++                {
++                    timer.clockRemainder = 0u;
++                }
++                m_cued = false;
++                for (const Timer &each : m_timers)
++                {
++                    if ((each.mode & kCue) != 0u)
++                    {
++                        m_cued = true;
++                        break;
++                    }
++                }
++                break;
++            }
++            case kCompareOffset:
++                timer.compare = value & 0xFFFFu;
++                break;
++            case kHoldOffset:
++                timer.hold = value & 0xFFFFu;
++                break;
++            default:
++                return false;
++            }
++            return true;
++        }
++
++        uint32_t read(uint32_t address)
++        {
++            size_t index = 0u;
++            uint32_t offset = 0u;
++            if (!decode(address, index, offset))
++            {
++                return 0xDEADBEEFu;
++            }
++            settle();
++            const Timer &timer = m_timers[index];
++            switch (offset)
++            {
++            case kCountOffset:
++                return timer.count & 0xFFFFu;
++            case kModeOffset:
++                return timer.mode & (kConfigMask | kStatusMask);
++            case kCompareOffset:
++                return timer.compare & 0xFFFFu;
++            case kHoldOffset:
++                return timer.hold & 0xFFFFu;
++            default:
++                return 0u;
++            }
++        }
++
++    private:
++        struct Timer
++        {
++            uint32_t count = 0;
++            uint32_t mode = 0;
++            uint32_t compare = 0;
++            uint32_t hold = 0;
++            uint64_t clockRemainder = 0;
++        };
++
++        static constexpr uint64_t kBatchCycles = 2048u;
++        static constexpr std::array<uint32_t, 4> kBases = {0x10000000u, 0x10000800u, 0x10001000u, 0x10001800u};
++        static constexpr uint32_t kCountOffset = 0x00u;
++        static constexpr uint32_t kModeOffset = 0x10u;
++        static constexpr uint32_t kCompareOffset = 0x20u;
++        static constexpr uint32_t kHoldOffset = 0x30u;
++        static constexpr uint32_t kClksMask = 0x3u;
++        static constexpr uint32_t kConfigMask = 0x3FFu;
++        static constexpr uint32_t kStatusMask = 0xC00u;
++        static constexpr uint32_t kZret = 1u << 6;
++        static constexpr uint32_t kCue = 1u << 7;
++        static constexpr uint32_t kCmpe = 1u << 8;
++        static constexpr uint32_t kOvfe = 1u << 9;
++        static constexpr uint32_t kEquf = 1u << 10;
++        static constexpr uint32_t kOvff = 1u << 11;
++        static constexpr uint64_t kEeClockHz = 294912000ull;
++        static constexpr std::array<uint64_t, 4> kClockHz = {147456000ull, 9216000ull, 576000ull, 15734ull};
++
++        static constexpr uint64_t ticksUntilMatch(uint32_t count, uint32_t target)
++        {
++            const uint32_t distance = (target - count) & 0xFFFFu;
++            return distance == 0u ? 0x10000ull : static_cast<uint64_t>(distance);
++        }
++
++        static bool decode(uint32_t address, size_t &timerIndex, uint32_t &offset)
++        {
++            for (size_t index = 0; index < kBases.size(); ++index)
++            {
++                const uint32_t candidate = address - kBases[index];
++                if (candidate == kCountOffset || candidate == kModeOffset || candidate == kCompareOffset ||
++                    (index < 2u && candidate == kHoldOffset))
++                {
++                    timerIndex = index;
++                    offset = candidate;
++                    return true;
++                }
++            }
++            return false;
++        }
++
++        uint32_t advanceNow(uint64_t eeCycles)
++        {
++            if (eeCycles == 0u || !m_cued)
++            {
++                return 0u;
++            }
++            uint32_t interruptMask = 0u;
++            for (size_t index = 0; index < m_timers.size(); ++index)
++            {
++                Timer &timer = m_timers[index];
++                if ((timer.mode & kCue) == 0u)
++                {
++                    continue;
++                }
++                const uint64_t clockHz = kClockHz[timer.mode & kClksMask];
++                uint64_t ticks = 0u;
++                if (eeCycles < kEeClockHz)
++                {
++                    const uint64_t scaled = eeCycles * clockHz + timer.clockRemainder;
++                    if (scaled < kEeClockHz)
++                    {
++                        timer.clockRemainder = scaled;
++                        continue;
++                    }
++                    ticks = scaled / kEeClockHz;
++                    timer.clockRemainder = scaled % kEeClockHz;
++                }
++                else
++                {
++                    const uint64_t wholeSeconds = eeCycles / kEeClockHz;
++                    const uint64_t remainingCycles = eeCycles % kEeClockHz;
++                    const uint64_t scaled = remainingCycles * clockHz + timer.clockRemainder;
++                    ticks = wholeSeconds * clockHz + scaled / kEeClockHz;
++                    timer.clockRemainder = scaled % kEeClockHz;
++                }
++                if (ticks == 0u)
++                {
++                    continue;
++                }
++                const uint32_t oldCount = timer.count & 0xFFFFu;
++                const uint32_t compare = timer.compare & 0xFFFFu;
++                const uint64_t compareDistance = ticksUntilMatch(oldCount, compare);
++                const uint64_t overflowDistance = 0x10000ull - oldCount;
++                const bool zeroReturn = (timer.mode & kZret) != 0u;
++                const bool compareReached = ticks >= compareDistance;
++                bool overflowReached = false;
++                if (zeroReturn)
++                {
++                    overflowReached = ticks >= overflowDistance && overflowDistance <= compareDistance;
++                    if (compareReached)
++                    {
++                        const uint64_t remaining = ticks - compareDistance;
++                        timer.count = compare == 0u ? static_cast<uint32_t>(remaining & 0xFFFFu)
++                                                    : static_cast<uint32_t>(remaining % compare);
++                    }
++                    else
++                    {
++                        timer.count = static_cast<uint32_t>((oldCount + ticks) & 0xFFFFu);
++                    }
++                }
++                else
++                {
++                    overflowReached = ticks >= overflowDistance;
++                    timer.count = static_cast<uint32_t>((oldCount + ticks) & 0xFFFFu);
++                }
++                if (compareReached && (timer.mode & kCmpe) != 0u && (timer.mode & kEquf) == 0u)
++                {
++                    timer.mode |= kEquf;
++                    interruptMask |= 1u << index;
++                }
++                if (overflowReached && (timer.mode & kOvfe) != 0u && (timer.mode & kOvff) == 0u)
++                {
++                    timer.mode |= kOvff;
++                    interruptMask |= 1u << index;
++                }
++            }
++            return interruptMask;
++        }
++
++        std::array<Timer, 4> m_timers{};
++        bool m_cued = false;
++        uint64_t m_pending = 0u;
++        uint32_t m_late = 0u;
++    };
++
++    // The checkpoint before patch 0051, after its charge: what the
++    // scheduler's state must be at every step.
++    struct Reference
++    {
++        FrozenEeTimers timers;
++        uint64_t clock = 0u;
++        uint64_t scale = 1u;
++        uint32_t interrupts = 0u;
++        bool pending = false;
++
++        // accountCycles as it was: every charge went into the timers' batch.
++        void account(uint32_t cycles)
++        {
++            const uint64_t elapsed = std::max<uint64_t>(1u, cycles) * scale;
++            clock += elapsed;
++            interrupts |= timers.advance(elapsed);
++            if (interrupts != 0u)
++            {
++                pending = true;
++            }
++        }
++
++        void reset()
++        {
++            timers.reset();
++            clock = 0u;
++            interrupts = 0u;
++            pending = false;
++        }
++    };
++
++    using Access = EeSafePointTestAccess;
++
++    constexpr std::array<uint32_t, 4> kTimerBases = {0x10000000u, 0x10000800u, 0x10001000u, 0x10001800u};
++
++    // What a run does most: the mix of operations changes every phase.
++    enum class Phase
++    {
++        Busy,      // timers cued, interrupts often
++        Quiet,     // no timer cued, a long stretch
++        Deadlines, // deadlines and slice ends moved often
++        Mixed,
++    };
++
++    class Driver
++    {
++    public:
++        Driver(uint64_t seed, uint64_t scale, bool alwaysSlow)
++            : m_rng(seed), m_seed(seed), m_runtime(std::make_unique<PS2Runtime>()),
++              m_scheduler(m_runtime->eeScheduler()), m_rdram(PS2_RAM_SIZE, 0u)
++        {
++            m_reference.scale = scale;
++            Access::scale(m_scheduler, scale);
++            Access::alwaysSlow(m_scheduler, alwaysSlow);
++        }
++
++        // Runs the operations; the first difference ends the run with its
++        // description, an empty string when there was none.
++        std::string run(uint32_t operations)
++        {
++            for (m_step = 0u; m_step < operations && m_failure.empty(); ++m_step)
++            {
++                if (m_step % 4000u == 0u)
++                {
++                    beginPhase(static_cast<Phase>(below(4u)));
++                }
++                m_address = 0u;
++                m_value = 0u;
++                operate();
++                if (m_failure.empty())
++                {
++                    compareState("after the operation");
++                }
++                remember();
++            }
++            return m_failure;
++        }
++
++        uint64_t safePoints() const { return m_safePoints; }
++        uint64_t slowSafePoints() const { return m_slowSafePoints; }
++        uint64_t interruptsSeen() const { return m_interruptsSeen; }
++
++    private:
++        uint32_t below(uint32_t n) { return static_cast<uint32_t>(m_rng() % n); }
++        bool chance(uint32_t perMille) { return below(1000u) < perMille; }
++
++        void fail(const std::string &what)
++        {
++            if (!m_failure.empty())
++            {
++                return;
++            }
++            std::ostringstream out;
++            out << "seed " << m_seed << ", step " << m_step << " (" << m_operation << "): " << what
++                << "; clock " << Access::clock(m_scheduler) << " vs " << m_reference.clock << ", threshold "
++                << Access::threshold(m_scheduler) << ", slice end " << Access::sliceEnd(m_scheduler)
++                << ", deadline " << Access::nextDeadline(m_scheduler) << ", pending "
++                << Access::pending(m_scheduler) << " vs " << m_reference.pending << ", timer interrupts "
++                << Access::timerInterrupts(m_scheduler) << " vs " << m_reference.interrupts;
++            out << "; the operations before it, the last one first:";
++            remember();
++            for (auto it = m_recent.rbegin(); it != m_recent.rend(); ++it)
++            {
++                out << "\n        " << it->step << " " << it->operation;
++                if (it->address != 0u)
++                {
++                    out << " [0x" << std::hex << it->address << "]=0x" << it->value << std::dec;
++                }
++                out << ": clock " << it->clock << ", threshold " << it->threshold << ", slice end " << it->sliceEnd
++                    << ", deadline " << it->deadline << ", pending " << it->pending << ", interrupts "
++                    << it->interrupts << " (" << it->referenceInterrupts << " before)";
++            }
++            m_failure = out.str();
++        }
++
++        // What each operation left, for the failure's report.
++        struct Recent
++        {
++            uint32_t step;
++            const char *operation;
++            uint32_t address, value;
++            uint64_t clock, threshold, sliceEnd, deadline;
++            bool pending;
++            uint32_t interrupts, referenceInterrupts;
++        };
++
++        void remember()
++        {
++            if (!m_recent.empty() && m_recent.back().step == m_step)
++            {
++                return;
++            }
++            m_recent.push_back(Recent{m_step, m_operation, m_address, m_value, Access::clock(m_scheduler),
++                                      Access::threshold(m_scheduler), Access::sliceEnd(m_scheduler),
++                                      Access::nextDeadline(m_scheduler), Access::pending(m_scheduler),
++                                      Access::timerInterrupts(m_scheduler), m_reference.interrupts});
++            if (m_recent.size() > 40u)
++            {
++                m_recent.pop_front();
++            }
++        }
++
++        void compareState(const char *when)
++        {
++            if (Access::clock(m_scheduler) != m_reference.clock)
++            {
++                fail(std::string("the clocks differ ") + when);
++            }
++            else if (Access::pending(m_scheduler) != m_reference.pending)
++            {
++                fail(std::string("the checkpoint flags differ ") + when);
++            }
++            else if (Access::timerInterrupts(m_scheduler) != m_reference.interrupts)
++            {
++                fail(std::string("the timer interrupts differ ") + when);
++            }
++        }
++
++        void beginPhase(Phase phase)
++        {
++            m_phase = phase;
++            if (phase == Phase::Quiet)
++            {
++                // Every timer stopped, its flags left as they are.
++                for (uint32_t base : kTimerBases)
++                {
++                    writeTimer(base + 0x10u, below(4u));
++                }
++            }
++        }
++
++        void operate()
++        {
++            const uint32_t roll = below(1000u);
++            const bool deadlineHeavy = m_phase == Phase::Deadlines;
++            if (roll < 700u)
++            {
++                safePoint();
++            }
++            else if (roll < 760u)
++            {
++                m_operation = "a timer register written";
++                timerWrite();
++            }
++            else if (roll < 800u)
++            {
++                m_operation = "a timer register read";
++                const uint32_t base = kTimerBases[below(4u)];
++                const uint32_t offset = 0x10u * below(4u);
++                const uint32_t address = base + (offset == 0x30u && base >= 0x10001000u ? 0u : offset);
++                const uint32_t got = m_runtime->memory().readIORegister(address);
++                const uint32_t expected = m_reference.timers.read(address);
++                m_address = address;
++                m_value = got;
++                if (got != expected)
++                {
++                    std::ostringstream out;
++                    out << "the timer register 0x" << std::hex << address << " reads 0x" << got << ", 0x" << expected
++                        << " before";
++                    fail(out.str());
++                }
++            }
++            else if (roll < (deadlineHeavy ? 860u : 820u))
++            {
++                m_operation = "a deadline scheduled";
++                const uint64_t now = Access::clock(m_scheduler);
++                uint64_t cycle;
++                switch (below(4u))
++                {
++                case 0u:
++                    cycle = now;
++                    break;
++                case 1u:
++                    cycle = now > 300u ? now - below(300u) : now;
++                    break;
++                case 2u:
++                    cycle = now + 1u + below(5000u);
++                    break;
++                default:
++                    cycle = now + 1u + below(200000u);
++                    break;
++                }
++                Access::schedule(m_scheduler, std::max<uint64_t>(1u, cycle));
++            }
++            else if (roll < (deadlineHeavy ? 920u : 840u))
++            {
++                m_operation = "the slice's end moved";
++                const uint64_t now = Access::clock(m_scheduler);
++                switch (below(3u))
++                {
++                case 0u:
++                    Access::renewSlice(m_scheduler);
++                    break;
++                case 1u:
++                    // The look for the ei under a di.
++                    Access::setSliceEnd(m_scheduler, now);
++                    break;
++                default:
++                    Access::setSliceEnd(m_scheduler, now + below(100000u));
++                    break;
++                }
++            }
++            else if (roll < (deadlineHeavy ? 935u : 870u))
++            {
++                m_operation = "cycles charged outside a safe point";
++                const uint32_t cycles = chance(500u) ? EeScheduler::kThreadSwitchCycles : below(100000u);
++                Access::account(m_scheduler, cycles);
++                m_reference.account(cycles);
++            }
++            else if (roll < (deadlineHeavy ? 975u : 940u))
++            {
++                m_operation = "the scheduler's handling";
++                Access::handled(m_scheduler);
++                m_reference.interrupts = 0u;
++                m_reference.pending = false;
++            }
++            else if (roll < (deadlineHeavy ? 985u : 960u))
++            {
++                m_operation = "an event from another thread";
++                Access::post(m_scheduler);
++                m_reference.pending = true;
++            }
++            else if (roll < 990u)
++            {
++                waitForEvent();
++            }
++            else if (roll < 993u)
++            {
++                m_operation = "always slow switched";
++                Access::alwaysSlow(m_scheduler, chance(300u));
++            }
++            else if (roll < 998u)
++            {
++                m_operation = "a reset";
++                m_runtime->eeScheduler().reset(m_rdram.data(), R5900Context{});
++                m_reference.reset();
++            }
++            else if (roll < 999u)
++            {
++                m_operation = "the memory initialized";
++                if (chance(100u))
++                {
++                    m_runtime->memory().initialize();
++                    m_reference.timers.reset();
++                }
++            }
++            else
++            {
++                m_operation = "a stop, then a reset";
++                if (chance(200u))
++                {
++                    Access::stopNow(m_scheduler);
++                    for (int i = 0; i < 3 && m_failure.empty(); ++i)
++                    {
++                        safePoint();
++                    }
++                    m_operation = "the reset after a stop";
++                    m_runtime->eeScheduler().reset(m_rdram.data(), R5900Context{});
++                    m_reference.reset();
++                }
++            }
++        }
++
++        void writeTimer(uint32_t address, uint32_t value)
++        {
++            m_address = address;
++            m_value = value;
++            const bool got = m_runtime->memory().writeIORegister(address, value);
++            const bool expected = m_reference.timers.write(address, value);
++            if (got != expected)
++            {
++                fail("a timer register write was taken differently");
++            }
++        }
++
++        void timerWrite()
++        {
++            const uint32_t timer = below(4u);
++            const uint32_t base = kTimerBases[timer];
++            switch (below(5u))
++            {
++            case 0u:
++            case 1u:
++            {
++                // MODE: the clock (BUSCLK and BUSCLK/16 most), ZRET, CUE,
++                // CMPE, OVFE, and the two flags cleared or kept.
++                uint32_t mode = below(8u) < 6u ? below(2u) : below(4u);
++                if (chance(400u))
++                {
++                    mode |= 1u << 6;
++                }
++                const uint32_t cue = m_phase == Phase::Quiet ? 0u : m_phase == Phase::Busy ? 850u : 500u;
++                if (chance(cue))
++                {
++                    mode |= 1u << 7;
++                }
++                if (chance(650u))
++                {
++                    mode |= 1u << 8;
++                }
++                if (chance(350u))
++                {
++                    mode |= 1u << 9;
++                }
++                mode |= below(4u) << 10;
++                writeTimer(base + 0x10u, mode);
++                break;
++            }
++            case 2u:
++                writeTimer(base + 0x20u, chance(800u) ? 1u + below(3000u) : below(0x10000u));
++                break;
++            case 3u:
++                writeTimer(base + 0x00u, chance(700u) ? 0u : below(0x10000u));
++                break;
++            default:
++                writeTimer(base + (timer < 2u ? 0x30u : 0x20u), below(0x10000u));
++                break;
++            }
++        }
++
++        void waitForEvent()
++        {
++            m_operation = "a wait for an event";
++            if (Access::stop(m_scheduler) || Access::eventsQueued(m_scheduler))
++            {
++                return;
++            }
++            // The wait ends at the timers' next interrupt, before the far
++            // deadline (an interrupt is at most about 4 s of EE cycles away).
++            m_reference.timers.settle();
++            const uint64_t cycles = m_reference.timers.cyclesUntilNextInterrupt();
++            if (cycles == std::numeric_limits<uint64_t>::max())
++            {
++                // No wait, but the settle stands on both sides, as a
++                // register access's would.
++                m_runtime->memory().settleEeTimers();
++                return;
++            }
++            Access::onlyFarDeadline(m_scheduler);
++            Access::wait(m_scheduler);
++            uint64_t remaining = cycles;
++            while (remaining > 0u)
++            {
++                const uint32_t step = static_cast<uint32_t>(
++                    std::min<uint64_t>(remaining, std::numeric_limits<uint32_t>::max()));
++                m_reference.account(step);
++                remaining -= step;
++            }
++            m_reference.pending = true;
++        }
++
++        void safePoint()
++        {
++            static constexpr std::array<uint32_t, 8> kCharges = {8u, 32u, 32u, 32u, 8u, 0u, 1u, 600u};
++            const uint32_t cycles = kCharges[below(static_cast<uint32_t>(kCharges.size()))];
++            const bool inlinePath = chance(500u);
++            m_operation = inlinePath ? "the runtime's inline safe point" : "the scheduler's safe point";
++
++            const uint64_t threshold = Access::threshold(m_scheduler);
++            const bool flag = Access::pending(m_scheduler);
++            const bool stop = Access::stop(m_scheduler);
++            const uint64_t sliceEnd = Access::sliceEnd(m_scheduler);
++            const uint64_t sliceDue = Access::sliceDue(m_scheduler);
++            const uint64_t deadline = Access::nextDeadline(m_scheduler);
++            const uint64_t serial = m_scheduler.guestUnwindSerial();
++            const uint64_t charge = std::max<uint64_t>(1u, cycles) * m_reference.scale;
++            const bool fast = Access::clock(m_scheduler) + charge < threshold && !flag && !stop;
++
++            const bool got = inlinePath ? m_runtime->eeCheckpointDue(cycles)
++                                        : m_scheduler.checkpointDue(cycles);
++            ++m_safePoints;
++            m_slowSafePoints += fast ? 0u : 1u;
++
++            m_reference.account(cycles);
++            m_interruptsSeen += m_reference.interrupts != 0u ? 1u : 0u;
++            // The slice's end and due cycle the old checkpoint left: changed
++            // only by sliceEnded, which with no thread running (never one
++            // here) renews the slice once it is due, sets the end back to
++            // the due cycle and asks for no switch.
++            uint64_t expectedEnd = sliceEnd;
++            uint64_t expectedDue = sliceDue;
++            if (m_reference.pending || stop)
++            {
++                if (!got)
++                {
++                    fail("the checkpoint passed a flag or a timer interrupt");
++                }
++            }
++            else if (deadline != 0u && m_reference.clock >= deadline)
++            {
++                m_reference.pending = true;
++                if (!got)
++                {
++                    fail("the checkpoint passed a deadline");
++                }
++            }
++            else if (m_reference.clock < sliceEnd)
++            {
++                if (got)
++                {
++                    fail("the checkpoint stopped where it did not before");
++                }
++            }
++            else
++            {
++                expectedDue = m_reference.clock >= sliceDue
++                                  ? m_reference.clock + EeScheduler::kDefaultTimeSliceCycles
++                                  : sliceDue;
++                expectedEnd = expectedDue;
++                if (fast)
++                {
++                    // sliceEnded ran here before; only the whole checkpoint
++                    // runs it.
++                    fail("the common path passed the slice's end");
++                }
++                else if (got)
++                {
++                    fail("the slice's end asked for a switch with no thread running");
++                }
++            }
++            if (Access::sliceEnd(m_scheduler) != expectedEnd || Access::sliceDue(m_scheduler) != expectedDue)
++            {
++                std::ostringstream out;
++                out << "the slice differs: end " << Access::sliceEnd(m_scheduler) << " vs " << expectedEnd
++                    << ", due " << Access::sliceDue(m_scheduler) << " vs " << expectedDue;
++                fail(out.str());
++            }
++            if (inlinePath && m_scheduler.guestUnwindSerial() != serial + (got ? 1u : 0u))
++            {
++                fail("the inline safe point counted its unwind wrongly");
++            }
++            compareState("after the safe point");
++            // Back in the scheduler, as the guest is after a true, most times.
++            if (got && m_failure.empty() && chance(900u))
++            {
++                Access::handled(m_scheduler);
++                m_reference.interrupts = 0u;
++                m_reference.pending = false;
++            }
++        }
++
++        std::mt19937_64 m_rng;
++        uint64_t m_seed;
++        std::unique_ptr<PS2Runtime> m_runtime;
++        EeScheduler &m_scheduler;
++        std::vector<uint8_t> m_rdram;
++        Reference m_reference;
++        Phase m_phase = Phase::Mixed;
++        uint32_t m_step = 0u;
++        const char *m_operation = "";
++        uint32_t m_address = 0u;
++        uint32_t m_value = 0u;
++        std::deque<Recent> m_recent;
++        std::string m_failure;
++        uint64_t m_safePoints = 0u;
++        uint64_t m_slowSafePoints = 0u;
++        uint64_t m_interruptsSeen = 0u;
++    };
++}
++
++void register_ps2_ee_safe_point_tests()
++{
++    MiniTest::Case("PS2EeSafePoint", [](TestCase &tc)
++    {
++        tc.Run("the countdown checkpoint decides as the whole one did, at every safe point", [](TestCase &t)
++        {
++            FakeClock clock;
++            uint64_t safePoints = 0u;
++            uint64_t slow = 0u;
++            uint64_t interrupts = 0u;
++            for (uint64_t seed = 1u; seed <= 24u; ++seed)
++            {
++                const uint64_t scale = seed % 3u == 0u ? 3u : 1u;
++                const bool alwaysSlow = seed % 8u == 0u;
++                Driver driver(seed, scale, alwaysSlow);
++                const std::string failure = driver.run(100000u);
++                t.IsTrue(failure.empty(), failure.empty() ? std::string("no difference") : failure);
++                safePoints += driver.safePoints();
++                slow += driver.slowSafePoints();
++                interrupts += driver.interruptsSeen();
++                if (!failure.empty())
++                {
++                    break;
++                }
++            }
++            // The run must have reached the cases it is for: many safe
++            // points on the common path, timer interrupts raised.
++            t.IsTrue(safePoints > 1000000u, "the runs should reach many safe points");
++            t.IsTrue(safePoints - slow > 500000u, "many safe points should take the common path");
++            t.IsTrue(interrupts > 10000u, "the runs should raise timer interrupts");
++        });
++
++        tc.Run("a timer cued between safe points moves the threshold", [](TestCase &t)
++        {
++            FakeClock clock;
++            PS2Runtime runtime;
++            EeScheduler &scheduler = runtime.eeScheduler();
++            // Whatever DQ8_EE_CYCLE_SCALE and PS2X_EE_SAFE_POINT_SLOW say.
++            Access::scale(scheduler, 1u);
++            Access::alwaysSlow(scheduler, false);
++            FrozenEeTimers reference;
++            // A first safe point sets the threshold at the slice's end.
++            t.IsFalse(scheduler.checkpointDue(EeScheduler::kGeneratedCheckpointCycles), "nothing is due");
++            t.IsTrue(Access::threshold(scheduler) == Access::sliceEnd(scheduler),
++                     "with no timer and no deadline the threshold is the slice's end");
++            // Timer 0 at BUSCLK, compare 64: an interrupt 128 EE cycles on,
++            // seen at the batch's flush, 2048 cycles after the cue.
++            runtime.memory().writeIORegister(0x10000020u, 64u);
++            runtime.memory().writeIORegister(0x10000010u, (1u << 7) | (1u << 8));
++            reference.write(0x10000020u, 64u);
++            reference.write(0x10000010u, (1u << 7) | (1u << 8));
++            t.IsTrue(Access::threshold(scheduler) == 0u, "the cue sends the next safe point to the whole checkpoint");
++            uint64_t firstInterrupt = 0u;
++            uint64_t expected = 0u;
++            for (uint32_t i = 0u; i < 200u && (firstInterrupt == 0u || expected == 0u); ++i)
++            {
++                const bool due = scheduler.checkpointDue(EeScheduler::kGeneratedCheckpointCycles);
++                if (due && firstInterrupt == 0u)
++                {
++                    firstInterrupt = i + 1u;
++                }
++                if (reference.advance(EeScheduler::kGeneratedCheckpointCycles) != 0u && expected == 0u)
++                {
++                    expected = i + 1u;
++                }
++            }
++            t.IsTrue(expected != 0u, "the reference should raise the interrupt");
++            t.Equals(firstInterrupt, expected, "the interrupt comes at the same safe point");
++        });
++    });
++}

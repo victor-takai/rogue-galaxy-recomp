@@ -103,8 +103,9 @@ struct HostServices {
     // Frames the game has finished drawing, for the counter; presents are
     // counted instead when it is empty.
     std::function<uint64_t()> completedRenders;
-    // The guest's vsync clock, which DQ8_UI_SCRIPT is timed against, as
-    // DQ8_PAD_SCRIPT is; presents are counted instead when it is empty.
+    // The guest's vsync clock, which RG_UI_SCRIPT is timed against, as the
+    // runtime's DQ8_PAD_SCRIPT is; presents are counted instead when it is
+    // empty.
     std::function<uint64_t()> guestFrame;
     // The game's own switches, and what turns one on or off (Rogue Galaxy:
     // added).
@@ -232,7 +233,7 @@ private:
         bool done = false;
     };
 
-    // DQ8_UI_SCRIPT (ui_script.cpp): menu actions on the guest frame clock,
+    // RG_UI_SCRIPT (ui_script.cpp): menu actions on the guest frame clock,
     // for tests and screenshots of the menu over the running game.
     void loadScript();
     void runScript();

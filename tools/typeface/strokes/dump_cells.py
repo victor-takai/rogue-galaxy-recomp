@@ -12,16 +12,21 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
 import pages  # noqa: E402
+import word_letters  # noqa: E402
+DISC = HERE.parents[2] / "disc"
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("chars")
-    ap.add_argument("--font", default="normal", choices=sorted(pages.FONTS))
+    ap.add_argument("--font", default="normal", choices=sorted([*pages.FONTS, *word_letters.SOURCES]))
     args = ap.parse_args()
-    fonts = pages.load_fonts(HERE.parents[2] / "disc")
-    con = {g.char: g for g in fonts[args.font] if g.char}
+    # As raster.console_glyphs, without its PyTorch.
+    glyphs = (word_letters.load(args.font, DISC) if args.font in word_letters.SOURCES
+              else pages.load_fonts(DISC)[args.font])
+    con = {g.char: g for g in glyphs if g.char}
     for c in args.chars:
         a = np.asarray(con[c].cell, dtype=float) / 255 * 15
         print(ascii(c), "ink", con[c].ink)

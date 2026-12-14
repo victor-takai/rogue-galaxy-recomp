@@ -3,8 +3,10 @@ every glyph numbered, in three pictures (the console's at 4x, ours as the
 game draws it at 4x, ours big where its curves are judged), with the notes
 of check_glyphs.py and a mark on the glyphs changed since the round before;
 and names set in the console's letters and in ours, a dark ring around as
-the game draws names. The glyphs are placed as preview_sheet.py places
-them, so a mark can sit up to half a pixel off the game's.
+the game draws names (for a font of letters cut out of words, the title's
+or the Factory's: those words, each of our letters where the console's
+is). The glyphs are placed as preview_sheet.py places them, so a mark can
+sit up to half a pixel off the game's.
 
 Into build/typeface/strokes[/name]/review/round-N/index.html, opened in a
 browser (the console's glyphs are in it: never into the repository). Run
@@ -26,8 +28,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import raster  # noqa: E402  (puts tools/typeface on the path)
 import fit  # noqa: E402
-import pages  # noqa: E402
 import stroke_fit as sf  # noqa: E402
+import word_letters  # noqa: E402
 from preview_sheet import cell_at, tint  # noqa: E402
 
 NAMES = ("Jaster Rogue,Kisala,Zegram Ghart,Simon,Steve,Lilika Rhyza,Jupis Tooki McGanagan,Deego Aldebaran,"
@@ -39,12 +41,14 @@ WORDS = {
            "and ours big. Answer with the numbers of the bad ones.",
            "checks": "Checks: {n} with notes", "changed": "Changed since round {r}: {c}.", "none": "none",
            "first": "First round.", "names": "Names (4x; the console's above, ours below; places approximate)",
+           "words": "Words (4x; the console's above, ours below, each letter where the console's is)",
            "glyphs": "Letters, digits and signs", "tag": "changed"},
     "pt": {"html": "pt-BR", "round": "rodada", "how": "Em cada letra: o console em 4x, a nossa como o jogo desenha "
            "em 4x, e a nossa grande. Responda com os números das que estão ruins.",
            "checks": "Verificação automática: {n} com aviso", "changed": "Mudaram desde a rodada {r}: {c}.",
            "none": "nenhuma", "first": "Primeira rodada.",
            "names": "Nomes (4x; console em cima, a nossa embaixo; posição aproximada)",
+           "words": "Palavras (4x; console em cima, a nossa embaixo, cada letra onde está a do console)",
            "glyphs": "Letras, números e sinais", "tag": "mudou"},
 }
 # Cell pixels the game sets each letter of a font closer than its width in
@@ -81,6 +85,12 @@ def set_name(cells, widths, text, scale):
             one.paste(cells[c], (x, 0))
             alpha = ImageChops.lighter(alpha, one)
         x += widths.get(c, 8) * scale
+    return ringed(alpha, scale)
+
+
+def ringed(alpha, scale):
+    """Letters' alpha white with a dark ring a console pixel wide, on a
+    plain ground."""
     ring = alpha.filter(ImageFilter.MaxFilter(2 * scale + 1))
     out = Image.new("RGB", alpha.size, (96, 104, 120))
     out.paste((0, 0, 0), (0, 0), ring)
@@ -90,7 +100,7 @@ def set_name(cells, widths, text, scale):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--font", default="normal", choices=sorted(sf.PROFILES), help="as stroke_fit.py's")
+    ap.add_argument("--font", default="normal", choices=sf.STROKE_FONTS, help="as stroke_fit.py's")
     ap.add_argument("--round", type=int, default=None, help="default: the one after the last")
     ap.add_argument("--names", default=NAMES)
     ap.add_argument("--note", default="", help="a line on what changed this round")
@@ -115,16 +125,18 @@ def main():
     prev = [r for r in done if r < n]
     old = TTFont(str(base / f"round-{prev[-1]}" / "font.ttf")) if prev else None
 
-    fonts = pages.load_fonts(raster.ROOT / "disc")
-    console = {g.char: g for g in fonts[a.font] if g.char}
-    widths = {g.char: g.width + TRACK.get(a.font, 0) for g in fonts[a.font] if g.char}
+    glyphs = raster.console_glyphs(a.font)
+    console = {g.char: g for g in glyphs}
+    widths = {g.char: g.width + TRACK.get(a.font, 0) for g in glyphs}
     cw, ch = params["cw"], params["ch"]
-    cap = console["H"].ink[3] - console["H"].ink[1] + 1
+    ref = raster.console_ref(a.font)
+    cap = console[ref].ink[3] - console[ref].ink[1] + 1
     size = int(round(cap * fit.R * 1.4))
     sigma = params["em_y"] * fit.R / size
-    k = params["em_x"] / params["em_y"]
+    # As wide as the game draws it (the table's em across), and as the game
+    # grows it (preview_sheet.py's way).
+    k = (sf.table_em_x(a.font) or params["em_x"]) / params["em_y"]
     bl = params["baseline"]
-    # As the game grows it (preview_sheet.py's way).
     grow = sf.table_growth(a.font)
     grow = params.get("extra_grow", 0) if grow is None else grow
     face = fit.open_font(fit.Instance(str(src)), size)
@@ -153,11 +165,26 @@ def main():
         cards.append((i, c, fn, checks.get(c, []), changed and old is not None))
 
     specimen = []
-    for j, text in enumerate(t.strip() for t in a.names.split(",") if t.strip()):
-        fn_c, fn_o = f"img/name_{j:02d}_console.png", f"img/name_{j:02d}_ours.png"
-        set_name(con_cells, widths, text, SCALE).save(out / fn_c)
-        set_name(ours_cells, widths, text, SCALE).save(out / fn_o)
-        specimen.append((text, fn_c, fn_o))
+    if a.font in word_letters.SOURCES:
+        # The words the letters come from: the console's core, and ours with
+        # each letter's ink centred on the console letter's.
+        for j, (word, centres) in enumerate(word_letters.placed(a.font)):
+            fn_c, fn_o = f"img/name_{j:02d}_console.png", f"img/name_{j:02d}_ours.png"
+            W, H = word.glyph.cell.size
+            ringed(word.glyph.cell.resize((W * SCALE, H * SCALE), Image.NEAREST), SCALE).save(out / fn_c)
+            alpha = Image.new("L", (W * SCALE, H * SCALE), 0)
+            for c, centre in centres:
+                hr = fit.grown(fit.render_glyph(face, c, 4 * fit.R, None), grow)
+                one = cell_at(hr, sigma, k, bl, W, H, centre, SCALE).point(lambda v: min(255, v))
+                alpha = ImageChops.lighter(alpha, one)
+            ringed(alpha, SCALE).save(out / fn_o)
+            specimen.append((word.text, fn_c, fn_o))
+    else:
+        for j, text in enumerate(t.strip() for t in a.names.split(",") if t.strip()):
+            fn_c, fn_o = f"img/name_{j:02d}_console.png", f"img/name_{j:02d}_ours.png"
+            set_name(con_cells, widths, text, SCALE).save(out / fn_c)
+            set_name(ours_cells, widths, text, SCALE).save(out / fn_o)
+            specimen.append((text, fn_c, fn_o))
 
     flagged = [c for _, c, _, notes, _ in cards if notes]
     changed = [c for _, c, _, _, ch_ in cards if ch_]
@@ -187,7 +214,7 @@ h1{{font-size:22px;margin:0 0 4px}} h2{{font-size:17px;margin:28px 0 10px}}
 <div class="sub">{checks}
 {since}</div>
 {('<div class="sub">' + h(a.note) + '</div>') if a.note else ''}
-<h2>{h(w['names'])}</h2><div class="names">"""]
+<h2>{h(w['words'] if a.font in word_letters.SOURCES else w['names'])}</h2><div class="names">"""]
     for text, fc, fo in specimen:
         parts.append(f'<div><img src="{fc}" alt="{h(text)} console"><img src="{fo}" alt="{h(text)}"></div>')
     parts.append(f'</div><h2>{h(w["glyphs"])}</h2><div class="grid">')

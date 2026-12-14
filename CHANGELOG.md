@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+- Native renderer in F1 > Settings > Game, experimental: the game drawn with
+  the PC's renderer instead of imitating the PS2's graphics chip, faster in
+  heavy scenes
+  ([#10](https://github.com/victor-takai/rogue-galaxy-recomp/issues/10)).
+- With "Native renderer" on, Salgin's plaza and some battles now hold 60 frames
+  per second, where they dropped to about 50 even on a fast machine.
+- The picture in the main menu's circle no longer has a blue tone.
+- "WARNING!!" and the battle's panels no longer disappear from the fades into
+  and out of a battle above 1x.
+- What stands behind a transporter's beam no longer disappears.
+- Walls, stairs and floors no longer go missing now and then after a load.
+- The glow the game gives to a transporter's painting and to the flash of a
+  blow shows again.
+- The game's main thread does about 5% less work per frame on the Steam
+  Deck, and 6 to 10% less on a PC, with the same picture.
+- The game's main thread does about a third less work per frame (29 to 35% on
+  the Steam Deck, 19 to 40% on a PC), with the same picture.
+- Above 1x, the button icons in the game's text and in its menus (the
+  battle's suggestions and Burning Strike, the pause screens) are drawn
+  sharp instead of enlarged as blocks: the PlayStation's and the Xbox's in
+  the console's
+  design, the keyboard's and mouse's from Kenney's Input Prompts. A Steam
+  Deck shows L1, R1, L2 and R2. With a keyboard, the battle's "L3 button"
+  and the pause screens' "START button" show their keys.
+- The options' descriptions in F1 > Settings > Game are shorter and in
+  larger letters, and run across the menu's width; the details are in
+  docs/OPTIONS.md. Buttons in the game's text is now Button icons.
+- Typeface letters in F1 > Settings > Game: above 1x, the game's letters
+  drawn sharp from free typefaces made to look like them, instead of
+  enlarged blocks; the battle's team command panels too. F8 turns them on
+  or off.
+- The Insectron opponent's panel, shown before a ranking fight, is wider in
+  German
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- The place names shown on entering an area, and the Insectron's match
+  caption, no longer stop at their first accent or mark in French, German,
+  Spanish and Italian; run `Install-European.bat` again (on Linux,
+  `python3 setup.py extract-european --iso FILE`)
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- With "Seventh bag page" on, a shop's Sell screen, and the one where an event
+  asks for an item, open the seventh tab, and no "0" is left beside the tabs.
+
 ## 0.4.1 (pre-release)
 
 0.4.0 with a new `Update.bat`; the game itself is the same. No game data is

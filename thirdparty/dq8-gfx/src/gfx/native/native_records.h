@@ -24,11 +24,36 @@ enum class PixelFormat : uint8_t
     Rgba8,   // 8 bits a channel; alpha as the game stores it, 0x80 is opaque
     Index8,  // palette indices, one byte each (4-bit art is widened to this)
     Depth32, // a depth target
+    // A larger picture's 4x4 blocks, kept compressed (alpha as Rgba8's); only
+    // what sampledFormats() says the GPU samples.
+    Bc1,
+    Bc2,
+    Bc3,
+    Bc7,
 };
+
+// The bytes of a texture's texels in a format, rows of texels or of blocks;
+// 0 for one no texture has.
+constexpr uint64_t textureBytes(PixelFormat format, uint32_t width, uint32_t height)
+{
+    const uint64_t blocks = uint64_t((width + 3u) / 4u) * ((height + 3u) / 4u);
+    switch (format)
+    {
+    case PixelFormat::Rgba8: return uint64_t(width) * height * 4u;
+    case PixelFormat::Index8: return uint64_t(width) * height;
+    case PixelFormat::Bc1: return blocks * 8u;
+    case PixelFormat::Bc2:
+    case PixelFormat::Bc3:
+    case PixelFormat::Bc7: return blocks * 16u;
+    case PixelFormat::Depth32: break;
+    }
+    return 0u;
+}
 
 // A texture's texels as the producer decoded them: shared, never copied.
 using Bytes = std::shared_ptr<const std::vector<uint8_t>>;
 
+// One of no size lets the texture of its id go, once no draw waits for it.
 struct Texture
 {
     Id id = 0;
@@ -36,6 +61,9 @@ struct Texture
     uint16_t width = 0;
     uint16_t height = 0;
     uint8_t mips = 1;
+    // A larger picture of one of the game's textures: its texels to each of
+    // the game's, a side. UVs, wrapping and regions count the game's.
+    uint8_t scale = 1;
     Id palette = 0; // an Index8 texture's own palette, when the producer knows it
     Bytes texels;   // mip 0 first, rows in order
 };
@@ -150,6 +178,11 @@ struct Material
 {
     Id texture = 0; // 0: untextured
     Id palette = 0; // an Index8 texture's, chosen at the draw; 0: the texture's own
+    // A larger picture of that texture under that palette (Texture::scale),
+    // drawn in its place while the renderer holds it, filtered across its own
+    // texels unless largerNearest.
+    Id larger = 0;
+    bool largerNearest = false;
     // Instead of a texture: a target's color as drawn so far this frame (an
     // effect reading a buffer back). Its alpha is the game's, 0x80 opaque.
     Id sourceTarget = 0;
@@ -188,6 +221,9 @@ struct Material
     Compare depthTest = Compare::Always;
     bool depthWrite = false;
     uint8_t colorWrite = 0xF; // bits R, G, B, A
+    // The alpha stored gets its top bit (the GS's FBA); the test and the
+    // blend take it without.
+    bool alphaTopBit = false;
     bool cullBack = false;
     bool fog = false;
     // The producer resolved every field from what the game meant, with no

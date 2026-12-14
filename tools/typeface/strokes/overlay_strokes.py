@@ -25,7 +25,7 @@ from preview_sheet import label_font  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--font", default="normal", choices=sorted(sf.PROFILES), help="as stroke_fit.py's")
+    ap.add_argument("--font", default="normal", choices=sf.STROKE_FONTS, help="as stroke_fit.py's")
     ap.add_argument("--dir", type=Path, default=None, help="stroke_fit.py's output (default: the font's)")
     ap.add_argument("--chars", required=True)
     ap.add_argument("--scale", type=int, default=24)

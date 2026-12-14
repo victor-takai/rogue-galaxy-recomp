@@ -121,9 +121,20 @@ class Raster:
         return torch.stack([P[:, 0] * self.sx + tx, self.baseline - P[:, 1] * self.sy], -1)
 
     def render(self, P, plan, tx, sharp=1.0):
-        """Coverage per cell pixel, (ch, cw), differentiable in P and tx."""
+        """Coverage per cell pixel, (ch, cw), differentiable in P and tx.
+        Only the columns the outline spans and a margin are drawn: past it
+        every sample is outside, further than the edge's ramp, its coverage
+        0 (a word's letter drew the whole word's cell: nine letters of
+        WARNING!! took 4.4 s a step, 2026-12-09)."""
         p0, p1 = flatten(self.to_cell(P, tx), plan)
-        s = self.samples
+        with torch.no_grad():
+            xs = torch.cat([p0[:, 0], p1[:, 0]])
+            margin = int(np.ceil(sharp / (2 * S))) + 1
+            c0 = max(0, int(np.floor(float(xs.min()))) - margin)
+            c1 = min(self.cw, int(np.ceil(float(xs.max()))) + margin)
+        if c1 <= c0:
+            return torch.zeros(self.ch, self.cw, dtype=P.dtype)
+        s = self.samples.view(self.ch * S, self.cw * S, 2)[:, c0 * S:c1 * S].reshape(-1, 2)
         d = p1 - p0  # (E,2)
         rel = s[:, None, :] - p0[None]  # (N,E,2)
         L2 = (d * d).sum(-1).clamp_min(1e-12)
@@ -141,7 +152,8 @@ class Raster:
             sign = torch.where(wind != 0, 1.0, -1.0).to(P.dtype)
         w = sharp / S
         cov = (0.5 + sign * dist / w).clamp(0, 1)
-        return cov.reshape(self.ch, S, self.cw, S).mean((1, 3))
+        cov = cov.reshape(self.ch, S, c1 - c0, S).mean((1, 3))
+        return torch.nn.functional.pad(cov, (c0, self.cw - c1))
 
 
 def blur(img, sigma=0.6):
@@ -163,6 +175,26 @@ def measure(img, target):
     ink (0 the same, 1 as far off as the ink itself)."""
     tb = blur(target)
     return float((blur(quantize(img)) - tb).abs().sum() / tb.sum())
+
+
+def console_glyphs(font):
+    """The console's glyphs of a game font the stroke tools draw: a font
+    page's (pages.FONTS), or letters cut out of the menus' picture words
+    (word_letters.SOURCES: the title screen's, the Factory's title)."""
+    import word_letters
+    if font in word_letters.SOURCES:
+        return word_letters.load(font, ROOT / "disc")
+    # The menu font's table is the message font's with two letters changed:
+    # in its cell, beside its page's glyphs.
+    font = {"menu": "normal"}.get(font, font)
+    return [g for g in pages.load_fonts(ROOT / "disc")[font] if g.char]
+
+
+def console_ref(font):
+    """The letter a font's height is taken from: H, or a word letters'
+    source's own (the title has no H)."""
+    import word_letters
+    return word_letters.SOURCES[font].ref if font in word_letters.SOURCES else "H"
 
 
 def remapped_copy(src: Path, dest: Path, cmap_for: dict):

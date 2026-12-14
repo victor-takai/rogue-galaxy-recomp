@@ -4,6 +4,7 @@
 *.ps1 text eol=crlf
 *.png binary
 *.ttf binary
+*.otf binary
 *.ico binary
 *.bin binary
 *.BIN binary

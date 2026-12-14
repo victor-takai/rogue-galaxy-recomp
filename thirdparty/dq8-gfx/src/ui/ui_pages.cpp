@@ -2,6 +2,7 @@
 #include "ui/ui_overlay.h"
 
 #include "gfx/backends/sdlgpu/sdlgpu_input.h"
+#include "gfx/native/native_pipeline.h"
 #include "ui/ui_style.h"
 #include "ui/ui_widgets.h"
 
@@ -40,11 +41,8 @@ public:
     explicit Blocked(const char *reason) : m_reason(reason) { ImGui::BeginDisabled(reason != nullptr); }
     ~Blocked() {
         ImGui::EndDisabled();
-        if (m_reason) {
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextColored(color(palette::kWarn), "%s", m_reason);
-            ImGui::PopTextWrapPos();
-        }
+        if (m_reason)
+            settingNote(palette::kWarn, m_reason);
     }
     Blocked(const Blocked &) = delete;
     Blocked &operator=(const Blocked &) = delete;
@@ -490,9 +488,15 @@ void Overlay::drawDisplayPage() {
         }
 
         settingRow("Sharper picture", "Drops the PS2's line blending, a deflicker for TVs that only blurs on a monitor.");
-        if (toggle("sharper", &m_settings.display.removeLineBlend)) {
-            m_backend.setDisplayOptions(m_settings.display);
-            markDirty();
+        {
+            // The native pipeline shows its own frame, never two display
+            // circuits blended (Rogue Galaxy: added).
+            const Blocked blocked(gfx::native::enabled() ? "The Native renderer's picture is always the sharper one."
+                                                         : nullptr);
+            if (toggle("sharper", &m_settings.display.removeLineBlend)) {
+                m_backend.setDisplayOptions(m_settings.display);
+                markDirty();
+            }
         }
         endSettings();
     }
@@ -670,7 +674,7 @@ void Overlay::drawGameOptions(const std::string &page, const char *emptyText, co
             drawGameControl(option);
         }
         if (!reason && waitsForRestart(option))
-            ImGui::TextColored(color(palette::kBad), "Restart the game for this to take effect.");
+            settingNote(palette::kBad, "Restart the game for this to take effect.");
     }
     if (table)
         endSettings();

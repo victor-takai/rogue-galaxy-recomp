@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "runtime/gs/gs_types.h"
@@ -38,6 +39,11 @@
 // runtime/gs/gs_types.h), whichever way a chunk goes out.
 namespace rg::vu1native
 {
+
+// GSNativeMesh::Header::clips of a program whose slot E draws nothing of a
+// triangle with a corner past the far plane (the projected texture's,
+// 860dd144), where the others cut it there (1).
+constexpr uint32_t kClipsNotFar = 2u;
 
 // How the D piece sets ADC on a strip's vertices.
 enum class Cull : uint8_t
@@ -153,8 +159,11 @@ std::string describePieces(const uint8_t *code, uint32_t startPC);
 // may read: the bounds in quads 98 and 99 for the programs with
 // `depthBounds`. `apply` writes it where the VU1 did not run (skip, gpu);
 // `matches` says whether the VU1 left the same (check), from the data
-// memory before the run and after it.
-void applyMemoryEffects(const Program &program, uint8_t *data, uint32_t top);
+// memory before the run and after it. `decoded`: the chunk's mesh as
+// buildMesh just made it from this memory, when it has one; the bounds then
+// come from it instead of a second decode.
+void applyMemoryEffects(const Program &program, uint8_t *data, uint32_t top,
+                        const GSNativeMesh *decoded = nullptr);
 bool memoryEffectsMatch(const Program &program, const uint8_t *before, uint32_t top, const uint8_t *after);
 
 // The GS packets the program kicks for that chunk, in order.
@@ -163,9 +172,12 @@ void buildChunk(const Program &program, const uint8_t *data, uint32_t top,
 
 // The chunk as a mesh: the packets that set the GS state it draws under
 // (FOGCOL, PRIM and PRMODE), to go first, and the strip itself, for
-// GS::submitNativeMesh.
+// GS::submitNativeMesh. Without `depth` the vertices' depth is left unset
+// (-1): the native pipeline's mesh draw never reads it; setDepth fills it
+// in later where one goes to the GS after all.
 void buildMesh(const Program &program, const uint8_t *data, uint32_t top,
-               std::vector<std::vector<uint8_t>> &packets, GSNativeMesh &mesh);
+               std::vector<std::vector<uint8_t>> &packets, GSNativeMesh &mesh, bool depth = true);
+void setDepth(GSNativeMesh &mesh);
 
 // RG_VU1_NATIVE, in the game (src/vif1_thread.cpp), for the chunks done
 // natively: `check` runs the VU1 as before and compares its packets with the
@@ -192,7 +204,9 @@ class Monitor
 public:
     explicit Monitor(Mode mode) : m_mode(mode) {}
 
-    void native(const Program &program) { ++m_native[program.name]; }
+    // Counted by the program, not its name: a string built and looked up
+    // for every chunk showed in the VIF1 thread's profile.
+    void native(const Program &program) { ++m_native[&program]; }
     void declined(const Program &program, const char *reason);
     // What differs (the first of: vertex count, ADC or a register, position,
     // Z, color, UV, STQ, fog), or null when nothing does beyond the tolerance.
@@ -209,7 +223,8 @@ public:
 
 private:
     Mode m_mode;
-    std::map<std::string, uint64_t> m_native;
+    std::unordered_map<const Program *, uint64_t> m_native;
+    uint32_t m_calls = 0u;
     std::map<std::string, uint64_t> m_declined;
     std::map<std::string, uint64_t> m_kinds;
     uint64_t m_checked = 0u;

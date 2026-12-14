@@ -38,6 +38,12 @@ enum class Glyph : uint8_t
     RB,
     LT,
     RT,
+    // A Steam Deck's names for the shoulders and triggers: the game's own
+    // plate of that name, in whichever plate's place.
+    L1,
+    R1,
+    L2,
+    R2,
     // A key or mouse button, as its KeyLabel says: a keycap with the key's
     // name, or a mouse with its button pressed, on the picture's clear
     // background in place of the button's circle or plate.
@@ -74,9 +80,23 @@ using KeyLabels = std::array<KeyLabel, kButtons>;
 // After loadELF().
 void install(PS2Runtime &runtime);
 
+// Before the game runs, after rg::typeface::installRenderer(): above 1x
+// the buttons in the menus' own pictures (src/button_places.inc) are drawn
+// the same way, showing what setGlyphs last asked, and
+// each button's cell is drawn at the internal resolution
+// (src/button_drawings.h) instead of enlarged, told by its colours (so a
+// cell drawn while the buttons change is never taken for another); the
+// loading screen's button beside "Press" too.
+// RG_BUTTON_DRAWINGS=0 leaves them enlarged.
+void installRenderer();
+
 // What each button shows from now on, and the Key glyphs' labels; the
 // game's thread redraws the picture before its next special character.
-void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels = {});
+// `stickKey` and `startKey`: the keyboard's keys for L3 and START, shown
+// in place of the battle's "L3 button" with its analog stick and of the
+// pause screens' "START button"; empty for the console's.
+void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels = {}, const KeyLabel &stickKey = {},
+               const KeyLabel &startKey = {});
 
 // The loading screen's picture with "Press X" (Loading_01, 128x64) and its
 // cross's 20x20 circle there.

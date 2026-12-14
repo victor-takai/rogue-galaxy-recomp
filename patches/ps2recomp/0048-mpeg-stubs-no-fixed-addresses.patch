@@ -1,0 +1,201 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+index 1c50c72..b6555bb 100644
+--- a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+@@ -2188,23 +2188,14 @@ namespace ps2_stubs
+ 
+     void sceMpegClearRefBuff(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+     {
+-        (void)ctx;
++        (void)rdram;
+         (void)runtime;
+-        static const uint32_t kRefGlobalAddrs[] = {
+-            0x171800u, 0x17180Cu, 0x171818u, 0x171804u, 0x171810u, 0x17181Cu};
+-        for (uint32_t addr : kRefGlobalAddrs)
+-        {
+-            uint8_t *p = getMemPtr(rdram, addr);
+-            if (!p)
+-                continue;
+-            uint32_t ptr = *reinterpret_cast<uint32_t *>(p);
+-            if (ptr != 0u)
+-            {
+-                uint8_t *q = getMemPtr(rdram, ptr + 0x28u);
+-                if (q)
+-                    *reinterpret_cast<uint32_t *>(q) = 0u;
+-            }
+-        }
++        // Does nothing but succeed. The real one clears the decoder's
++        // reference pictures; the runtime's decoder keeps its own, and this
++        // does not reset them. It used to read a table at fixed addresses
++        // (0x171800...) and zero a word behind each entry: addresses of
++        // another game's copy of libmpeg, which in other games hold their
++        // own code or data.
+         setReturnU32(ctx, 1u);
+     }
+ 
+@@ -2221,6 +2212,24 @@ namespace ps2_stubs
+             *reinterpret_cast<uint32_t *>(p + 4) = static_cast<uint32_t>(value >> 32);
+         }
+     }
++    // Zeroes size bytes of guest memory from addr, stopping at the end of RAM
++    // (or of the scratchpad). Nothing below 0x00100000, the EE kernel's
++    // memory, where the runtime keeps its own: a work buffer there is a null
++    // or bad pointer (unmapped addresses resolve to 0 too).
++    static void mpegGuestZero(uint8_t *rdram, uint32_t addr, uint32_t size)
++    {
++        uint32_t offset = 0u;
++        bool scratch = false;
++        if (size == 0u || !ps2ResolveGuestPointer(addr, offset, scratch))
++            return;
++        if (!scratch && offset < 0x00100000u)
++            return;
++        const uint32_t limit = scratch ? PS2_SCRATCHPAD_SIZE : PS2_RAM_SIZE;
++        uint8_t *p = getMemPtr(rdram, addr);
++        if (!p || offset >= limit)
++            return;
++        std::memset(p, 0, std::min(size, limit - offset));
++    }
+ 
+     void sceMpegCreate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+     {
+@@ -2228,6 +2237,11 @@ namespace ps2_stubs
+         const uint32_t param_2 = getRegU32(ctx, 5); // a1
+         const uint32_t param_3 = getRegU32(ctx, 6); // a2
+ 
++        // libmpeg's sceMpegCreate starts by clearing the whole work buffer
++        // (Rogue Galaxy's copy: memset(work, 0, size)), so every field this
++        // does not write, the callback table's included, starts at zero.
++        mpegGuestZero(rdram, param_2, param_3);
++
+         const uint32_t uVar3 = (param_2 + 3u) & 0xFFFFFFFCu;
+         const int32_t iVar2_signed = static_cast<int32_t>(param_3) - static_cast<int32_t>(uVar3 - param_2);
+ 
+@@ -2297,21 +2311,19 @@ namespace ps2_stubs
+         mpegGuestWrite64(rdram, uVar3 + 0x88, 0);
+ 
+         mpegGuestWrite64(rdram, uVar3 + 0xF0, 0xFFFFFFFFFFFFFFFFULL);
+-        mpegGuestWrite32(rdram, uVar3 + 0x1C, 0x1209F8u);
+-        mpegGuestWrite32(rdram, uVar3 + 0x24, 0x120A08u);
++        // The library this follows keeps its default DMA callbacks at +0x1C
++        // and +0x24. This used to write another game's functions there; the
++        // runtime's decoder never calls them (it keeps sceMpegAddCallback's
++        // itself), so they stay empty.
+         mpegGuestWrite32(rdram, uVar3 + 0xB0, 1u);
+         mpegGuestWrite32(rdram, uVar3 + 0x9C, 0xFFFFFFFFu);
+         mpegGuestWrite32(rdram, uVar3 + 0x80, 0xFFFFFFFFu);
+         mpegGuestWrite32(rdram, uVar3 + 0x94, 0xFFFFFFFFu);
+         mpegGuestWrite32(rdram, uVar3 + 0x98, 0xFFFFFFFFu);
+ 
+-        mpegGuestWrite32(rdram, 0x1717BCu, param_1);
+-
+-        static const uint32_t s_refValues[] = {
+-            0x171A50u, 0x171C58u, 0x171CC0u, 0x171D28u, 0x171D90u,
+-            0x171AB8u, 0x171B20u, 0x171B88u, 0x171BF0u};
+-        for (unsigned i = 0; i < 9u; ++i)
+-            mpegGuestWrite32(rdram, 0x171800u + i * 4u, s_refValues[i]);
++        // Nothing outside the mpeg struct and its work buffer is written: the
++        // decoder pointer at 0x1717BC and the table at 0x171800 this used to
++        // write were another game's globals, inside other games' code.
+ 
+         uint32_t setDynamicRet = a1_init;
+         if (uint8_t *p = getMemPtr(rdram, puVar4 + 8))
+@@ -2858,6 +2870,8 @@ namespace ps2_stubs
+             }
+             playback = std::move(resetState);
+         }
++        // The real one returns 1 (Rogue Galaxy's MpegReset).
++        setReturnU32(ctx, 1u);
+         uint8_t *base = getMemPtr(rdram, param_1);
+         if (!base)
+         {
+@@ -2875,7 +2889,6 @@ namespace ps2_stubs
+         mpegGuestWrite32(rdram, param_1 + 0x08, 0u);
+         mpegGuestWrite32(rdram, inner + 0x80, 0xFFFFFFFFu);
+         mpegGuestWrite32(rdram, inner + 0xAC, 0u);
+-        mpegGuestWrite32(rdram, 0x171904u, 0u);
+     }
+ 
+     void sceMpegResetDefaultPtsGap(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+diff --git a/ps2xTest/src/ps2_runtime_expansion_tests.cpp b/ps2xTest/src/ps2_runtime_expansion_tests.cpp
+index 20c5060..ace0f03 100644
+--- a/ps2xTest/src/ps2_runtime_expansion_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_expansion_tests.cpp
+@@ -771,6 +771,78 @@ void register_ps2_runtime_expansion_tests()
+             runtime.requestStop();
+         });
+ 
++        tc.Run("the MPEG stubs write only the decoder they are given", [](TestCase &t)
++        {
++            constexpr uint32_t kMpegAddr = 0x00123000u;
++            constexpr uint32_t kMpegSize = 0x48u;
++            constexpr uint32_t kMpegWorkAddr = 0x00130000u;
++            constexpr uint32_t kMpegWorkSize = 0x2000u;
++            // Without a runtime, and with one (its heap, which gives the
++            // decoder its 0x600-byte block, is not this RAM).
++            PS2Runtime runtime;
++            for (PS2Runtime *rt : {static_cast<PS2Runtime *>(nullptr), &runtime})
++            {
++                const std::string with = rt ? "with a runtime" : "without a runtime";
++                std::vector<uint8_t> rdram(PS2_RAM_SIZE, 0xA5u);
++                ps2_stubs::resetMpegStubState();
++
++                R5900Context createCtx{};
++                setRegU32(createCtx, 4, kMpegAddr);
++                setRegU32(createCtx, 5, kMpegWorkAddr);
++                setRegU32(createCtx, 6, kMpegWorkSize);
++                ps2_stubs::sceMpegCreate(rdram.data(), &createCtx, rt);
++                // The whole work buffer is cleared first, so what the stub does
++                // not write reads zero: the callback slots of another layout of
++                // the library (+0x18, +0x30, +0x54) and the buffer's last byte.
++                for (uint32_t off : {0x18u, 0x30u, 0x54u})
++                    t.Equals(Ps2FastRead32(rdram.data(), kMpegWorkAddr + off), 0u,
++                             "sceMpegCreate should clear the callback slots it does not write, " + with);
++                t.Equals(static_cast<uint32_t>(rdram[kMpegWorkAddr + kMpegWorkSize - 1u]), 0u,
++                         "sceMpegCreate should clear the work buffer to its end, " + with);
++                R5900Context resetCtx{};
++                setRegU32(resetCtx, 4, kMpegAddr);
++                ps2_stubs::sceMpegReset(rdram.data(), &resetCtx, rt);
++                t.Equals(getRegS32(resetCtx, 2), 1, "sceMpegReset should return 1, " + with);
++                R5900Context clearCtx{};
++                setRegU32(clearCtx, 4, kMpegAddr);
++                ps2_stubs::sceMpegClearRefBuff(rdram.data(), &clearCtx, rt);
++                t.Equals(getRegS32(clearCtx, 2), 1, "sceMpegClearRefBuff should succeed, " + with);
++
++                uint32_t outside = 0u;
++                uint32_t first = 0u;
++                for (uint32_t addr = 0u; addr < PS2_RAM_SIZE; ++addr)
++                {
++                    const bool inMpeg = addr >= kMpegAddr && addr < kMpegAddr + kMpegSize;
++                    const bool inWork = addr >= kMpegWorkAddr && addr < kMpegWorkAddr + kMpegWorkSize;
++                    if (!inMpeg && !inWork && rdram[addr] != 0xA5u)
++                    {
++                        if (outside++ == 0u)
++                            first = addr;
++                    }
++                }
++                static const char kHex[] = "0123456789ABCDEF";
++                std::string where = "0x";
++                for (int shift = 28; shift >= 0; shift -= 4)
++                    where += kHex[(first >> shift) & 0xFu];
++                t.Equals(outside, 0u, "no byte outside the mpeg struct and its work buffer should change, " + with +
++                                          " (the first at " + where + ")");
++            }
++
++            // A null work buffer (a failed allocation) clears nothing below
++            // 0x00100000, where the runtime keeps its own memory.
++            std::vector<uint8_t> rdram(PS2_RAM_SIZE, 0xA5u);
++            ps2_stubs::resetMpegStubState();
++            R5900Context nullCtx{};
++            setRegU32(nullCtx, 4, kMpegAddr);
++            setRegU32(nullCtx, 5, 0u);
++            setRegU32(nullCtx, 6, 0xFE800u);
++            ps2_stubs::sceMpegCreate(rdram.data(), &nullCtx, nullptr);
++            t.Equals(static_cast<uint32_t>(rdram[0x00080000u]), 0xA5u,
++                     "sceMpegCreate with a null work buffer should not clear low memory");
++            t.Equals(static_cast<uint32_t>(rdram[0x000FE7FFu]), 0xA5u,
++                     "sceMpegCreate with a null work buffer should not clear low memory to its size");
++        });
++
+         tc.Run("sceMpegGetPicture blocks as a typed scheduler wait and resumes on EOF", [](TestCase &t)
+         {
+             PS2Runtime runtime;

@@ -34,6 +34,12 @@ void resumeAtReturn(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     PS2Runtime::RecompiledFunction resume = nullptr;
     bool due = false;
     Pending call{};
+    // Two hooks on one function (one wrapping the other) defer the same
+    // call: the inner one first, as its `after` would run first had the call
+    // returned. Each runs here, in that order; one left behind would wait
+    // for the next return here, a later call's, and run there with this
+    // call's data.
+    std::vector<Pending> alsoDue;
     bool othersWaiting = false;
     for (size_t i = 0; i < g_pending.size();)
     {
@@ -44,10 +50,17 @@ void resumeAtReturn(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
             continue;
         }
         resume = entry.resume;
-        if (!due && entry.sp == sp && entry.thread == thread)
+        if (entry.sp == sp && entry.thread == thread)
         {
-            call = entry;
-            due = true;
+            if (!due)
+            {
+                call = entry;
+                due = true;
+            }
+            else
+            {
+                alsoDue.push_back(entry);
+            }
             g_pending.erase(g_pending.begin() + static_cast<std::ptrdiff_t>(i));
             continue;
         }
@@ -78,6 +91,10 @@ void resumeAtReturn(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     if (due)
     {
         call.after(rdram, ctx, runtime, call.data);
+        for (const Pending &next : alsoDue)
+        {
+            next.after(rdram, ctx, runtime, next.data);
+        }
     }
     resume(rdram, ctx, runtime);
 }

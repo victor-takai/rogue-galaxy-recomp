@@ -14,6 +14,7 @@
 
 #include <SDL3/SDL_gpu.h>
 
+#include <array>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -24,20 +25,49 @@
 
 namespace dq8::gfx::native
 {
-// The switch: RG_NATIVE_PIPELINE=1, and only under the game's native
-// renderer flag, which the game provides as `outer` (it is decided once,
-// after the game's settings are read). Decided at the first enabled() call
-// after setOuterSwitch; false until a query is set.
+// The switch: the game's native renderer flag, which the game provides as
+// `outer`; RG_NATIVE_PIPELINE=0 keeps the pipeline off under it. Decided
+// once, at the first enabled() call after setOuterSwitch (the game's
+// settings read by then); false until then.
 void setOuterSwitch(bool (*outer)());
 bool enabled();
 
 // Any thread. Dropped when the pipeline is off.
 void push(Record &&record);
+// A mesh draw, moved straight into the queue. Under the same lock the
+// pushing thread takes storage for its next draw (takeStorage), if the
+// renderer has handed any back.
+void push(MeshDraw &&draw);
+// A new MeshDraw's vertex and index storage, empty, for the counts it will
+// hold: from a draw the renderer is done with when this thread has one of
+// the size, else allocated. Allocated on the producer's thread and freed on
+// the renderer's, each draw's two vectors cost both threads (most on the
+// Steam Deck, whose allocator locks the producer's arena for the free).
+// Leaves a vector that already has storage as it is. Any thread.
+void takeStorage(std::vector<Vertex> &vertices, std::vector<uint32_t> &indices, size_t vertexCount,
+                 size_t indexCount);
+// A draw's storage from takeStorage, for a draw that is not pushed after
+// all: kept for this thread's next draws, as push would have. Any thread.
+void giveBack(std::vector<Vertex> &vertices, std::vector<uint32_t> &indices);
+
+// The host pixels a game pixel of the last frame drawn, 1 before any: for a
+// producer whose art depends on it. Any thread.
+uint32_t renderScale();
+
+// The formats the GPU samples, a bit each (1 << PixelFormat); 0 until the
+// renderer has its device. Any thread.
+uint32_t sampledFormats();
 
 // Textures the renderer let go of (its memory budget): a producer that sends
 // a texture once and names it by id afterwards drains these and sends them
 // again when next used. Any thread.
 std::vector<Id> takeEvicted();
+
+// The larger pictures' budget (Texture::scale), the GS backend's. Those drawn
+// in the last second are kept past it, so a producer holds new ones back
+// from kLargerMost on: their draws have the game's textures.
+constexpr uint64_t kLargerBudget = 512ull << 20;
+constexpr uint64_t kLargerMost = 640ull << 20;
 
 // Step 7b: depth reads (the game's lens flare tests the sun against the
 // scene's depth), answered a frame or two late, without waiting for the GPU.
@@ -60,14 +90,17 @@ constexpr uint32_t kMaxDepthSide = 64u;
 bool readDepth(const DepthBlock &block, std::vector<float> &out);
 
 // Step 7c: the game's colour reads (the fade's and the menu's frame
-// captures), from what the renderer drew last, each game pixel the mean of
-// the pixels it covers. The caller opens a read and waits; the renderer's
+// captures), from what the renderer drew last, or the game has drawn so far
+// (`open`), each game pixel the mean of the pixels it covers. The caller opens a read and waits; the renderer's
 // owner's presenting thread, which runs beside the game's (step 7d), sees
 // colorReadsWaiting and calls Renderer::serveColorReads.
 struct ColorRead
 {
     Id target = 0;
     Rect rect; // in the target's game pixels
+    // With the draws of the frame still open, all pushed before the read:
+    // the menu's picture is the scene before the map and the HUD.
+    bool open = false;
 };
 uint32_t beginColorRead(const ColorRead &read);
 // Any thread: a read was opened and not answered yet.
@@ -95,7 +128,8 @@ class Renderer
 {
 public:
     // Step 7c: answers every colour read waiting, from the targets as the
-    // last frame drawn left them; waits for the GPU. Anything the owner has
+    // last frame drawn left them, or as the open frame's draws do
+    // (ColorRead::open); waits for the GPU. Anything the owner has
     // pending must be submitted first.
     void serveColorReads(SDL_GPUDevice *device);
     // The triggered dump's colour targets, as PPM in build/run/targets
@@ -128,6 +162,10 @@ private:
         uint32_t height = 0;
         Id palette = 0;
         uint64_t bytes = 0;
+        uint8_t maxAlpha = 255u; // the largest of its texels' (an Index8's are its palette's)
+        uint8_t minAlpha = 0u;   // and the smallest
+        uint64_t lastDrawn = 0u; // the frame (MeshCounts::frames) that last drew it
+        uint32_t scale = 1u;     // Texture::scale
     };
     struct PendingUpload
     {
@@ -135,16 +173,30 @@ private:
         uint32_t width = 0;
         uint32_t height = 0;
         Bytes bytes;
+        Id larger = 0; // of a larger picture, its id: the draws do without it if it cannot be sent
     };
 
+    // Every record pushed so far.
+    void takeRecords(SDL_GPUDevice *device);
     void apply(SDL_GPUDevice *device, Record &record, std::string &error);
+    // The draws since the last Present, when some go into one of `targets`:
+    // returns the scene as it was, for the caller to put back and release.
+    SDL_GPUTexture *drawOpenFrame(SDL_GPUDevice *device, const std::vector<Id> &targets);
+    void copyScene(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *from, SDL_GPUTexture *to);
     void count(const MeshDraw &draw);
+    // The storage of a frame's draws the renderer is done with, kept for the
+    // producers (keepStorage), and handed to them once a render (giveStorage).
+    void keepStorage(std::vector<MeshDraw> &draws);
+    void giveStorage();
     SDL_GPUTexture *createTexture(SDL_GPUDevice *device, SDL_GPUTextureFormat format, uint32_t width,
                                   uint32_t height, std::string &error);
     bool upload(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, std::string &error);
+    bool send(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, const PendingUpload *uploads, size_t count,
+              std::string &error);
     bool ensureView(SDL_GPUDevice *device, std::string &error);
     void drawView(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass);
     void evict(SDL_GPUDevice *device);
+    void letGo(SDL_GPUDevice *device, std::unordered_map<Id, Image>::iterator image);
 
     // Step 4b's mesh draws (native_meshes.cpp): the frame's draws into the
     // scene target, with a depth target of its own.
@@ -175,6 +227,9 @@ private:
         uint64_t drawn = 0, offscreen = 0, noTarget = 0, depthAsColor = 0, depthMismatch = 0, passes = 0;
         uint64_t noCamera = 0, noTexture = 0, noPipeline = 0, frames = 0;
         uint64_t window = 0, fromTarget = 0, sourceNotDrawn = 0, feedback = 0, copies = 0, destinationAlpha = 0;
+        uint64_t overOne = 0, overOneClamped = 0; // blends weighted past 0x80: exact, and clamped
+        uint64_t solid = 0, opaque = 0; // drawn with no discard; blends by an alpha of 0x80 all over, not made
+        uint64_t alphaMixed = 0; // alphas that should have been stored, or read by a blend, whole (m_wholeAlpha)
     };
     struct GpuTarget
     {
@@ -189,8 +244,18 @@ private:
     Id m_newestCamera = 0;
     std::unordered_map<Id, Image> m_images;   // textures
     std::unordered_map<Id, Image> m_palettes; // as 16x1 or 256x1 RGBA
-    std::deque<Id> m_imageOrder;              // oldest first, for the budget
-    uint64_t m_imageBytes = 0;
+    // The textures held against a budget: the game's, and apart from them the
+    // larger pictures of a pack (Texture::scale), which left to the one budget
+    // would push out the textures they stand for, sent again each time.
+    struct Held
+    {
+        std::deque<Id> order; // oldest first, those in use put back last
+        uint64_t bytes = 0;
+    };
+    Held m_held[2];
+    Held &heldOf(const Image &image) { return m_held[image.scale > 1u ? 1 : 0]; }
+    std::vector<Id> m_letGo; // asked to go (a Texture of no size), gone once no draw waits for them
+    std::vector<std::pair<Id, uint64_t>> m_again; // larger pictures refused, and the frame
     std::vector<PendingUpload> m_uploads;
     std::deque<Id> m_recent; // the newest textures, for the view
     Id m_sceneTarget = 0;
@@ -210,13 +275,25 @@ private:
 
     std::vector<MeshDraw> m_meshes;      // drawn since the last Present record, any target
     std::vector<MeshDraw> m_frameMeshes; // the frame a Present record closed
+    std::vector<std::vector<Vertex>> m_spareVertices; // keepStorage's, until giveStorage
+    std::vector<std::vector<uint32_t>> m_spareIndices;
     bool m_frameReady = false;
     bool m_dumpTargets = false; // the triggered dump: write the targets out
     SDL_GPUShader *m_meshVertex = nullptr;
-    SDL_GPUShader *m_meshFragment = nullptr;
+    // By what a draw needs: [the blend's factor in a second output][no
+    // discard][reads a texture, nothing, a target].
+    SDL_GPUShader *m_meshFragments[2][2][3]{};
+    bool m_dualSource = false;                   // pipelines using it can be made
     bool m_meshFailed = false;
     SDL_GPUTextureFormat m_depthFormat = SDL_GPU_TEXTUREFORMAT_INVALID;
     std::unordered_map<Id, GpuTarget> m_gpuTargets; // offscreen colors, and every depth (by its id)
+    // Targets store alpha whole, as A / 0xFF, with dual-source blending.
+    // Without it one output is both the alpha stored and the blend's factor,
+    // A / 0x80, which stops at 1: only these targets store it whole, those
+    // that hold a mask, whose values pass 0x80 (drawMeshes). With the mask's
+    // size, in game pixels.
+    std::unordered_map<Id, std::array<float, 2>> m_wholeAlpha;
+    bool storesWholeAlpha(Id target) const { return m_dualSource || m_wholeAlpha.contains(target); }
     SDL_GPUTexture *m_white = nullptr;
     std::unordered_map<uint32_t, SDL_GPUGraphicsPipeline *> m_meshPipelines;
     SDL_GPUSampler *m_meshSamplers[8] = {};
@@ -227,6 +304,7 @@ private:
     uint32_t m_transferCapacity = 0;
     std::vector<uint32_t> m_firstIndex; // per frame mesh, into the index buffer
     std::vector<int32_t> m_vertexOffset;
+    std::vector<uint8_t> m_maxAlpha, m_minAlpha; // per frame mesh: its vertices' largest and smallest alpha
     MeshCounts m_meshCounts, m_meshReported;
     // Step 7b's depth reads in flight (one copy at a time).
     SDL_GPUTransferBuffer *m_depthDownload = nullptr;

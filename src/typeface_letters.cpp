@@ -45,14 +45,60 @@
 extern "C" int stbi_write_png(const char *filename, int w, int h, int comp, const void *data, int stride_in_bytes);
 
 // The typefaces, inside the executable (cmake/embed_file.cmake).
-extern const unsigned char rg_typeface_andika_regular[];
-extern const size_t rg_typeface_andika_regular_size;
-extern const unsigned char rg_typeface_andika_bold[];
-extern const size_t rg_typeface_andika_bold_size;
 extern const unsigned char rg_typeface_rogue_letters_regular[];
 extern const size_t rg_typeface_rogue_letters_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_menu_regular[];
+extern const size_t rg_typeface_rogue_letters_menu_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_names_regular[];
+extern const unsigned char rg_typeface_rogue_letters_party_regular[];
+extern const size_t rg_typeface_rogue_letters_party_regular_size;
 extern const size_t rg_typeface_rogue_letters_names_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_title_regular[];
+extern const size_t rg_typeface_rogue_letters_title_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_factory_regular[];
+extern const size_t rg_typeface_rogue_letters_factory_regular_size;
+extern const unsigned char rg_typeface_tex_gyre_heros_bold[];
+extern const size_t rg_typeface_tex_gyre_heros_bold_size;
+extern const unsigned char rg_typeface_tex_gyre_heros_regular[];
+extern const size_t rg_typeface_tex_gyre_heros_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_digits_regular[];
+extern const size_t rg_typeface_rogue_letters_digits_regular_size;
+extern const unsigned char rg_typeface_tex_gyre_heros_cn_bold[];
+extern const size_t rg_typeface_tex_gyre_heros_cn_bold_size;
+extern const unsigned char rg_typeface_rogue_letters_story_regular[];
+extern const size_t rg_typeface_rogue_letters_story_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_press_regular[];
+extern const size_t rg_typeface_rogue_letters_press_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_level_regular[];
+extern const size_t rg_typeface_rogue_letters_level_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_column_regular[];
+extern const size_t rg_typeface_rogue_letters_column_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_main_menu_regular[];
+extern const size_t rg_typeface_rogue_letters_main_menu_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_warning_regular[];
+extern const size_t rg_typeface_rogue_letters_warning_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_attack_regular[];
+extern const size_t rg_typeface_rogue_letters_attack_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_battle_regular[];
+extern const size_t rg_typeface_rogue_letters_battle_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_game_over_regular[];
+extern const size_t rg_typeface_rogue_letters_game_over_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_suggestions_regular[];
+extern const size_t rg_typeface_rogue_letters_suggestions_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_status_regular[];
+extern const size_t rg_typeface_rogue_letters_status_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_down_regular[];
+extern const size_t rg_typeface_rogue_letters_down_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_shop_regular[];
+extern const size_t rg_typeface_rogue_letters_shop_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_infinity_regular[];
+extern const size_t rg_typeface_rogue_letters_infinity_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_money_regular[];
+extern const size_t rg_typeface_rogue_letters_money_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_labels_regular[];
+extern const size_t rg_typeface_rogue_letters_labels_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
+extern const size_t rg_typeface_rogue_letters_big_digits_regular_size;
 
 namespace rg::typeface
 {
@@ -119,6 +165,19 @@ struct TypefaceFont
     // width table's characters: a European page, whose codes past 95 hold
     // other symbols and the accents (107-170).
     bool byCode = false;
+    // The steps of growth a bold draw adds (kBolderSteps), where the table
+    // names another: Rogue Letters' message font keeps its dialogue's weight
+    // and is a step thinner in the menus' lists, which the game draws bold
+    // (tools/typeface/make_table.py, BOLDER).
+    int bolder = 1;
+    // The steps of growth the glyph of an all-black border takes off
+    // (dq8::gfx::RegionRequest::overBlack): the message fonts' +2 was picked
+    // in the dialogue, whose border has grey copies beside the glyph and
+    // reads fuller on the console; over a black one (the story text at a
+    // new game, measured 2026-12-06: 36% more ink than the console's with
+    // them, 4% without) the console's glyph has its plain weight
+    // (tools/typeface/make_table.py, OVER_BLACK).
+    int overBlack = 0;
 };
 // A digit of the menus' pictures, or a letter of the menus' own font
 // (tools/typeface/pieces.py): the game draws a menu's numbers a digit at a
@@ -149,7 +208,8 @@ struct PieceWord
 {
     uint64_t palette, hash;
     uint16_t x, y;
-    uint8_t width, height, inkLeft, inkRight, inkBottom;
+    // Up to a whole picture's (the GAME OVER's, 276 texels across).
+    uint16_t width, height, inkLeft, inkRight, inkBottom;
     float shift;
     const TypefaceFont *style;
     const WordGlyph *glyphs;
@@ -171,8 +231,59 @@ struct PieceWord
     // back, each run of the word's texels in a row from the art left of it
     // to the art right of it.
     uint8_t backing = 0u;
+    // A shadowed word's dark edge as well, under the core and over the
+    // shadow (the Battle Recorder's list words: a cell pixel of edge all
+    // round, the shadow down and right of it): its strength, 0 none.
+    float shadowEdge = 0.0f;
+    // The dark edge's width, of a cell pixel (the briefing's "Press": the
+    // console's is thinner than a pixel there).
+    float edgeWidth = 1.0f;
+    // On a dark label the game draws apart (the Galaxy Map's planets): the
+    // edge as dark as the console's darkest there (pieceColours' onLabel).
+    bool onLabel = false;
+    // On a name card (NameCard): drawn with its whole card, never looked for
+    // in a piece (lookupWord).
+    bool onCard = false;
+    // Its console letters of one colour, every row in it (flatRows).
+    bool flat = false;
 };
-constexpr uint8_t kOnButton = 1u, kOnBar = 2u, kOnArt = 3u;
+
+// A name card: the picture a scene shows whole as a boss or an area master
+// comes in (EvCmdMenuWinCastImage), a name of one flat colour with a soft
+// shadow, alone or under an epithet, and nothing else.
+struct NameCard
+{
+    // Its picture's file, the folder left out, in lower case; a space, then
+    // the next one, where several hold the same picture (the Mother's three).
+    const char *files;
+    uint64_t palette, hash; // the picture's, as a piece's
+    uint16_t width, height;
+    uint16_t word; // its first word in kWords, the others after it
+    uint8_t words;
+    uint8_t letters[3], shadow[3]; // its colours
+};
+// kOnPlate: on a plate of the word's own colour (the Factory's Complete, gold
+// on a gold oval), its texels told by their lightness and the plate put back
+// from its own shading. kOnPanel: on a flat dark panel inside a frame (the
+// battle's "Suggestions" balloon, grey letters on its see-through dark grey,
+// the frame's curl reaching into the box beside the S): the box's light
+// texels joined to its border are the frame's and stay; the others are the
+// word's, and they, its edge and its shadow take the panel's colour.
+// kOnScreen: on one colour filling a whole picture (the GAME OVER's black,
+// 512x448, drawn as one sprite): its texels of that colour are the fill, its
+// light ones the core and the rest its edge and glow; the box is put back
+// in the fill's colour. The only words looked for in a piece wider than
+// kPieceColumns or taller than kPieceRows. kOnFrame: on its frame's metal (the
+// shop's "Shop" title, lilac on the bluish grey metal, its p's tail on the
+// frame's light rail): the word's texels its lilac core and those touching
+// it darker than it (frameWord), the frame put back under the new word as
+// art is. kOnBalloon: on a balloon of the word's own colour (the "SHOP"
+// over the shopkeeper, gold on a gold oval, a tail under it), its texels
+// told by their lightness (balloonTexel) and the balloon put back as a
+// plate is, the ellipse its oval's (the rows at least half as wide as the
+// widest), not the piece's.
+constexpr uint8_t kOnButton = 1u, kOnBar = 2u, kOnArt = 3u, kOnPlate = 4u, kOnPanel = 5u, kOnScreen = 6u,
+                  kOnFrame = 7u, kOnBalloon = 8u;
 
 // A texel of a word on a button (buttonWord): the word's grey core, its dark
 // edge, or the button's blue fill. tools/typeface/pieces.py button_kind is
@@ -215,6 +326,121 @@ bool artWord(const uint8_t *t)
     return t[3] >= 0x40u && int(t[2]) + 4 >= int(t[0]);
 }
 
+// A texel of a word printed on a plate of its own colour (the Factory's
+// Complete on its gold oval): the word's light gold core (131 and over; the
+// oval inside its rim is 70 to 129), its dark edge (under 50), or the plate.
+// tools/typeface/pieces.py plate_kind is the same.
+ButtonTexel plateTexel(const uint8_t *t)
+{
+    const float light = (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
+    return light < 50.0f ? ButtonTexel::Edge : light >= 131.0f ? ButtonTexel::Core : ButtonTexel::Fill;
+}
+
+// A texel of a word printed on a balloon of its own colour (the "SHOP" over
+// the shopkeeper): the word's light gold core (131 and over), its dark edge
+// (under 75: lighter than the Factory's plate's, 42 to 68), or the balloon
+// (82 to 130 inside its rim, and the letters' shaded middles as dark).
+// tools/typeface/pieces.py balloon_kind is the same.
+ButtonTexel balloonTexel(const uint8_t *t)
+{
+    const float light = (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
+    return light < 75.0f ? ButtonTexel::Edge : light >= 131.0f ? ButtonTexel::Core : ButtonTexel::Fill;
+}
+
+// A texel of the lilac core of a word printed on its frame's metal (the
+// shop's "Shop" title): light and well bluer than red. The metal is as blue
+// but darker; the frame's light rail under the word is as light but grey.
+// tools/typeface/pieces.py frame_core is the same.
+bool frameCore(const uint8_t *t)
+{
+    return t[3] >= 0x40u && (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f >= 150.0f &&
+           int(t[2]) - int(t[0]) >= 30;
+}
+
+// A texel (`x`, `y`) of a word printed on its frame's metal, in the piece
+// `full`, `width` by `height`: its core, or a texel touching the core (eight
+// ways) darker than the core is, its bevel and its black edge (the rail's
+// light grey beside the p's tail is the frame's).
+// tools/typeface/pieces.py frame_word is the same.
+bool frameWord(const uint8_t *full, uint32_t width, uint32_t height, uint32_t x, uint32_t y)
+{
+    const uint8_t *t = full + (size_t(y) * width + x) * 4u;
+    if (frameCore(t))
+    {
+        return true;
+    }
+    if (t[3] < 0x40u || (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f >= 150.0f)
+    {
+        return false;
+    }
+    for (uint32_t ny = y > 0u ? y - 1u : 0u; ny <= y + 1u && ny < height; ++ny)
+    {
+        for (uint32_t nx = x > 0u ? x - 1u : 0u; nx <= x + 1u && nx < width; ++nx)
+        {
+            if (frameCore(full + (size_t(ny) * width + nx) * 4u))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// A light texel of a word on a panel (the "Suggestions" balloon): the word's
+// grey core and bevel or the frame's, not the panel's dark grey.
+// tools/typeface/pieces.py panel_light is the same.
+bool panelLight(const uint8_t *t)
+{
+    return t[3] >= 0x40u && (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f >= 70.0f;
+}
+
+// The frame's texels in a panel word's box (`width` by `height` at `ox`,
+// `oy` of the piece `full`, `fullWidth` by `fullHeight`): its light texels
+// joined (side by side) to a light texel of the piece just outside the box.
+// The word's letters can reach the box's edge (the g's tails its bottom
+// row), the frame's run on outside it (its top line, the curl).
+// tools/typeface/pieces.py panel_frame is the same.
+std::vector<uint8_t> panelFrame(const uint8_t *full, uint32_t fullWidth, uint32_t fullHeight, uint32_t ox,
+                                uint32_t oy, uint32_t width, uint32_t height)
+{
+    std::vector<uint8_t> frame(size_t(width) * height, 0u);
+    std::vector<uint32_t> stack;
+    const auto light = [&](int64_t x, int64_t y) {
+        return x >= 0 && y >= 0 && x < int64_t(fullWidth) && y < int64_t(fullHeight) &&
+               panelLight(full + (size_t(y) * fullWidth + size_t(x)) * 4u);
+    };
+    for (uint32_t y = 0; y < height; ++y)
+    {
+        for (uint32_t x = 0; x < width; ++x)
+        {
+            const int64_t px = int64_t(ox) + x, py = int64_t(oy) + y;
+            if (light(px, py) && ((x == 0u && light(px - 1, py)) || (x + 1u == width && light(px + 1, py)) ||
+                                  (y == 0u && light(px, py - 1)) || (y + 1u == height && light(px, py + 1))))
+            {
+                frame[size_t(y) * width + x] = 1u;
+                stack.push_back(y * width + x);
+            }
+        }
+    }
+    while (!stack.empty())
+    {
+        const uint32_t at = stack.back();
+        stack.pop_back();
+        const uint32_t x = at % width, y = at / width;
+        const uint32_t next[4][2] = {{x - 1u, y}, {x + 1u, y}, {x, y - 1u}, {x, y + 1u}};
+        for (const auto &n : next)
+        {
+            if (n[0] < width && n[1] < height && !frame[size_t(n[1]) * width + n[0]] &&
+                light(int64_t(ox) + n[0], int64_t(oy) + n[1]))
+            {
+                frame[size_t(n[1]) * width + n[0]] = 1u;
+                stack.push_back(n[1] * width + n[0]);
+            }
+        }
+    }
+    return frame;
+}
+
 // A row of a word's box (its texels, `width` of them) that is a band's:
 // opaque at both ends.
 bool bandRow(const uint8_t *row, uint32_t width)
@@ -229,6 +455,8 @@ bool backingAt(uint8_t backing, const uint8_t *row, uint32_t width, uint32_t x)
     const uint8_t *t = row + size_t(x) * 4u;
     return backing == kOnBar   ? bandRow(row, width) && barTexel(t) != ButtonTexel::Core
            : backing == kOnArt ? !artWord(t)
+           : backing == kOnPlate ? plateTexel(t) == ButtonTexel::Fill
+           : backing == kOnBalloon ? balloonTexel(t) == ButtonTexel::Fill
                                : buttonTexel(t) == ButtonTexel::Fill;
 }
 
@@ -236,10 +464,24 @@ bool backingAt(uint8_t backing, const uint8_t *row, uint32_t width, uint32_t x)
 // texel of the word is its edge).
 ButtonTexel backingKind(uint8_t backing, const uint8_t *t)
 {
+    if (backing == kOnPlate)
+    {
+        return plateTexel(t);
+    }
+    if (backing == kOnBalloon)
+    {
+        return balloonTexel(t);
+    }
     if (backing == kOnArt)
     {
         const float light = (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
         return !artWord(t) ? ButtonTexel::Fill : light < 45.0f ? ButtonTexel::Edge : ButtonTexel::Core;
+    }
+    if (backing == kOnFrame)
+    {
+        // Which texels are the frame's is told with their neighbours
+        // (frameWord); a texel alone tells only the word's edge from its core.
+        return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f < 45.0f ? ButtonTexel::Edge : ButtonTexel::Core;
     }
     return backing == kOnBar ? barTexel(t) : buttonTexel(t);
 }
@@ -256,17 +498,98 @@ struct Typeface
     const unsigned char *data;
     const size_t *size;
     // Drawn after the console's own glyphs (Rogue Letters): see
-    // drawnAfterConsole.
+    // drawnAfterConsole. It holds for single glyphs; the title's and the
+    // Factory's faces draw only words, each letter where the console's is.
     bool afterConsole = false;
     stbtt_fontinfo info{};
     bool tried = false, ready = false;
 };
 Typeface g_typefaces[] = {
-    {"Andika-Regular.ttf", rg_typeface_andika_regular, &rg_typeface_andika_regular_size},
-    {"Andika-Bold.ttf", rg_typeface_andika_bold, &rg_typeface_andika_bold_size},
     {"RogueLetters-Regular.ttf", rg_typeface_rogue_letters_regular, &rg_typeface_rogue_letters_regular_size, true},
+    // The menus' own font and the pause screen's lines: Rogue Letters with
+    // the menus' t and l (a short level foot, no hook nor tail).
+    {"RogueLettersMenu-Regular.ttf", rg_typeface_rogue_letters_menu_regular, &rg_typeface_rogue_letters_menu_regular_size,
+     true},
     {"RogueLettersNames-Regular.ttf", rg_typeface_rogue_letters_names_regular,
      &rg_typeface_rogue_letters_names_regular_size, true},
+    // The words of the title screen and the Factory's title (their own
+    // designs, tools/typeface/strokes): only words, each letter placed
+    // where the console's is.
+    {"RogueLettersTitle-Regular.ttf", rg_typeface_rogue_letters_title_regular,
+     &rg_typeface_rogue_letters_title_regular_size, true},
+    {"RogueLettersFactory-Regular.ttf", rg_typeface_rogue_letters_factory_regular,
+     &rg_typeface_rogue_letters_factory_regular_size, true},
+    // Words the console drew with another family (pieces.py's type=): the
+    // framed Player (Helvetica Bold), the briefing's Press (Rogue Letters
+    // Press, TeX Gyre Heros Condensed Bold with the word's letters moved to
+    // the console's pixels) and Story (Times, slanted: Rogue Letters Story,
+    // TeX Gyre Termes with the S, r and y as the console drew them small).
+    {"texgyreheros-bold.otf", rg_typeface_tex_gyre_heros_bold, &rg_typeface_tex_gyre_heros_bold_size},
+    {"texgyreheroscn-bold.otf", rg_typeface_tex_gyre_heros_cn_bold, &rg_typeface_tex_gyre_heros_cn_bold_size},
+    // The battle's end "Player Bonus!": a Helvetica of regular weight.
+    {"texgyreheros-regular.otf", rg_typeface_tex_gyre_heros_regular, &rg_typeface_tex_gyre_heros_regular_size},
+    // The digits of HP, AP and Exp, the clock, the levels (menus, battle,
+    // the battle's end): Michroma's, changed to the console's
+    // (tools/typeface/strokes/digits_font.py).
+    {"RogueLettersDigits-Regular.ttf", rg_typeface_rogue_letters_digits_regular, &rg_typeface_rogue_letters_digits_regular_size},
+    {"RogueLettersStory-Regular.otf", rg_typeface_rogue_letters_story_regular, &rg_typeface_rogue_letters_story_regular_size},
+    {"RogueLettersPress-Regular.otf", rg_typeface_rogue_letters_press_regular, &rg_typeface_rogue_letters_press_regular_size},
+    // The members' names in the menus: Archivo Black's capitals changed to the
+    // console's, with letters of Andika (tools/typeface/strokes/party_font.py).
+    {"RogueLettersParty-Regular.ttf", rg_typeface_rogue_letters_party_regular, &rg_typeface_rogue_letters_party_regular_size},
+    // The battle's end "LEVEL UP !": TeX Gyre Heros Regular with the console's
+    // straight exclamation mark (tools/typeface/strokes/level_font.py).
+    {"RogueLettersLevel-Regular.otf", rg_typeface_rogue_letters_level_regular, &rg_typeface_rogue_letters_level_regular_size},
+    // "Acquired Items" and the plate "Complete": TeX Gyre Heros Bold with 21
+    // letters redrawn after the console's
+    // (tools/typeface/strokes/column_font.py).
+    {"RogueLettersColumn-Regular.otf", rg_typeface_rogue_letters_column_regular, &rg_typeface_rogue_letters_column_regular_size},
+    // The menus' own words ("Items", "Save", "Blueprints", "Quarries", "Buy",
+    // "Sold-out"...), in one lettering: TeX Gyre Heros Condensed Bold with
+    // their 46 letters redrawn after the console's, which are heavier
+    // (tools/typeface/strokes/family_font.py).
+    {"RogueLettersMainMenu-Regular.otf", rg_typeface_rogue_letters_main_menu_regular, &rg_typeface_rogue_letters_main_menu_regular_size},
+    // The battle's "WARNING!!" and "ATTACK!": Rogue Letters Main Menu with
+    // the word's letters moved to the console's pixels
+    // (tools/typeface/strokes/battle_font.py).
+    {"RogueLettersWarning-Regular.otf", rg_typeface_rogue_letters_warning_regular, &rg_typeface_rogue_letters_warning_regular_size},
+    {"RogueLettersAttack-Regular.otf", rg_typeface_rogue_letters_attack_regular, &rg_typeface_rogue_letters_attack_regular_size},
+    // The Burning Strike's "Hits!", "Miss!" and "Damage", the battle's "No
+    // Damage" and "PERFECT!", the attack chain's "PUSH!!": one font, each
+    // letter drawn once, traced from sharp drawings of the console's words
+    // (tools/typeface/strokes/family_font.py).
+    {"RogueLettersBattle-Regular.otf", rg_typeface_rogue_letters_battle_regular, &rg_typeface_rogue_letters_battle_regular_size},
+    // The defeat's "GAME OVER" and the battle's balloon "Suggestions": TeX
+    // Gyre Heros Regular's and Condensed Bold's, the word's letters traced
+    // from a drawing of the console's.
+    {"RogueLettersGameOver-Regular.otf", rg_typeface_rogue_letters_game_over_regular, &rg_typeface_rogue_letters_game_over_regular_size},
+    {"RogueLettersSuggestions-Regular.otf", rg_typeface_rogue_letters_suggestions_regular, &rg_typeface_rogue_letters_suggestions_regular_size},
+    // The battle menu's "STATUS": TeX Gyre Heros Bold's, the word's letters
+    // traced from a drawing of the console's.
+    {"RogueLettersStatus-Regular.otf", rg_typeface_rogue_letters_status_regular, &rg_typeface_rogue_letters_status_regular_size},
+    // The battle's red "Down..." over a fallen member's portrait: Rogue
+    // Letters Main Menu's, the word's letters traced from a drawing of the
+    // console's.
+    {"RogueLettersDown-Regular.otf", rg_typeface_rogue_letters_down_regular, &rg_typeface_rogue_letters_down_regular_size},
+    // The balloon "SHOP" over the shopkeeper: TeX Gyre Heros Condensed
+    // Bold's, the word's letters traced from a drawing of the console's.
+    {"RogueLettersShop-Regular.otf", rg_typeface_rogue_letters_shop_regular, &rg_typeface_rogue_letters_shop_regular_size},
+    // The shop's infinity sign: two rings crossing, drawn in the font.
+    {"RogueLettersInfinity-Regular.otf", rg_typeface_rogue_letters_infinity_regular,
+     &rg_typeface_rogue_letters_infinity_regular_size},
+    // The menus' money digits: TeX Gyre Heros Condensed Bold's, the ten
+    // digits traced from a drawing of the console's.
+    {"RogueLettersMoney-Regular.otf", rg_typeface_rogue_letters_money_regular,
+     &rg_typeface_rogue_letters_money_regular_size},
+    // The menus' list and column titles ("Settings", "Hunter", "Equipment",
+    // "Item List"...), the shop's "Shop", "(Buy)" and "(Sell)" and the
+    // battle's "SKIP:" and others, in one lettering: traced from drawings of
+    // the console's (tools/typeface/strokes/family_font.py).
+    {"RogueLettersLabels-Regular.otf", rg_typeface_rogue_letters_labels_regular,
+     &rg_typeface_rogue_letters_labels_regular_size},
+    // The battle's large orange digits (the suggestions' counter, the
+    // damage): TeX Gyre Heros Bold's, the 2 moved to the console's.
+    {"RogueLettersBigDigits-Regular.otf", rg_typeface_rogue_letters_big_digits_regular, &rg_typeface_rogue_letters_big_digits_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus
@@ -278,6 +601,7 @@ Typeface g_typefaces[] = {
 // (with the measure of tools/typeface: 0.24 against 0.25 at two steps, 0.28
 // at none).
 constexpr int kBolderSteps = 1;
+static_assert(TypefaceFont{}.bolder == kBolderSteps, "the fonts' default bold step");
 
 // Render pixels a cell pixel: growth in sixteenths of a pixel or finer, then
 // averaged down to the target's scale.
@@ -299,29 +623,24 @@ std::atomic<bool> g_enabled{false};
 // menu has started (its thread calls setEnabled).
 std::atomic<int> g_forced{-1};
 std::atomic<bool> g_trace{false};
+// setKeptArtDrawer's.
+std::atomic<KeptArtDrawer> g_keptArtDrawer{nullptr};
+// setPieceClaim's.
+std::atomic<PieceClaim> g_pieceClaim{nullptr};
 // RG_TYPEFACE_TRACE=palettes: every palette a glyph is drawn with is logged,
 // and all stay asked about (finding the palettes of coloured text).
 std::atomic<bool> g_tracePalettes{false};
 // RG_TYPEFACE_TRACE=timing: how long a glyph takes from the renderer's first
 // asking to its picture handed over, a line every two seconds with work.
 std::atomic<bool> g_traceTiming{false};
-// How much narrower than the console's ink each glyph is drawn (each Andika
-// glyph: not one drawn after the console's, see drawnAfterConsole), in
+// How much narrower than the console's ink each glyph is drawn (each glyph
+// of a typeface not drawn after the console's, see drawnAfterConsole: the
+// digits', the money's, the damage's and the registered sign's), in
 // tenths of a console pixel, before its font's stroke growth (draw): half a
 // pixel, picked by the user from the game's screens against one and one and
 // a half (2026-11-24). RG_TYPEFACE_GAP=N, 0 to 40, for comparing.
 constexpr int kGapOpening = 5;
 std::atomic<int> g_gapOpening{kGapOpening};
-// The same for the names' fonts in Andika (name_eur, the European text's
-// speaker's name over the dialogue and names over heads; the English one,
-// name, is Rogue Letters Names, drawn after the console's), drawn with a
-// border ring a pixel wide that took the half pixel's gaps: the name's
-// letters touched (Simon's cores 0.75, 0.25, 0 and 0.5 pixels apart, the
-// console's 2, 2, 1 and 1; with this, 1.5, 1.5, 1 and 1). One and a half,
-// picked by the user against one (2026-11-25). The menus' and the load
-// screen's letters keep half a pixel, which the user kept there;
-// RG_TYPEFACE_GAP does not change this one.
-constexpr int kNameGapOpening = 15;
 // The "+" (the settings pages' - and + buttons, the texts' bonuses) is drawn
 // with arms that come out equal on the screen, whatever its shape
 // (setPixelShape): not with the even gaps' width above, nor the message
@@ -340,14 +659,15 @@ std::atomic<int> g_shapeStep{37};
 constexpr int kShapeSettleFrames = 10;
 
 // A typeface drawn after the console's own glyphs (Rogue Letters, the English
-// message font's, and Rogue Letters Names, the English names';
+// message and system fonts', Rogue Letters Menu, the menu font's, and Rogue
+// Letters Names, the English names';
 // Typeface::afterConsole): each glyph is already as wide as the console's
 // ink, so it keeps its width and the table's place, and the gaps are the
 // console's less the font's stroke growth, as the user saw and kept them in
 // the game (2026-11-25). The names' gaps come out so a little wider than the
 // console's (Simon's cores 2.5, 2.25, 1.75 and 2 pixels apart, the console's
 // 2, 2, 1 and 1, as a 4x capture's warm fill shows them). The even gaps
-// above are for Andika's (the European message and names fonts' too). Only
+// above are for the typefaces not drawn after the console's. Only
 // fields never written after start are read here: no lock.
 bool drawnAfterConsole(const TypefaceFont &font)
 {
@@ -367,7 +687,7 @@ PS2Runtime::RecompiledFunction g_originalFindEntry = nullptr;
 // its lowest.
 struct Ink
 {
-    uint8_t left, right, bottom;
+    uint16_t left, right, bottom;
     float centre() const { return (left + right) * 0.5f; }
 };
 
@@ -787,8 +1107,13 @@ enum class Version : uint8_t
 // A piece's colours, from its own texels (pieceColours): its edge's, how
 // opaque the edge is, and its core's row by row (a digit is often shaded
 // from top to bottom). The tallest piece: the Revelation Flow's title is
-// drawn with its frame's wood, 46 rows.
+// drawn with its frame's wood, 46 rows. The widest: a word drawn with its
+// picture's whole width (the Insectron's Vs. menu titles, 384 by 28).
 constexpr uint32_t kPieceRows = 64u;
+constexpr uint32_t kPieceColumns = 384u;
+// How much darker the big battle digits' core is along its lower edges (the
+// console's, its last row there: about half as light, draw()).
+constexpr float kDigitShade = 0.5f;
 // A word is redrawn in a piece up to this tall, but on art (the title's).
 constexpr uint32_t kWordRows = 32u;
 struct PieceColours
@@ -796,6 +1121,14 @@ struct PieceColours
     uint8_t edge[3] = {};
     uint8_t edgeAlpha = 0u; // 0x80 opaque
     uint8_t rows[kPieceRows][3] = {};
+    // The piece's row rows[0] is: 0, but for a word in a whole picture (the
+    // GAME OVER), whose rows run past kPieceRows: its box's top, the colours
+    // read from the box alone. A row outside takes the nearest one's.
+    uint16_t rowsFrom = 0u;
+    // A word with an edge and a shadow of another colour (the briefing's
+    // "Story": a black edge, a blue glow behind it): the shadow's.
+    uint8_t shadow[3] = {};
+    bool ownShadow = false;
 };
 
 struct Job
@@ -808,9 +1141,11 @@ struct Job
     bool bold;
     Version version;
     uint8_t colour[3];
+    // The glyph of an all-black border (TypefaceFont::overBlack).
+    bool overBlack = false;
     // A piece of a menu picture: the size its draw samples, and its colours.
     bool piece = false;
-    uint8_t regionWidth = 0u, regionHeight = 0u;
+    uint16_t regionWidth = 0u, regionHeight = 0u;
     PieceColours colours{};
     // With RG_TYPEFACE_SHEET, the piece's console texels (writePieceSheet).
     std::vector<uint8_t> console;
@@ -818,13 +1153,20 @@ struct Job
     // console word's box at this place in it (ink holds the console word's
     // ink in the piece).
     const PieceWord *word = nullptr;
-    uint8_t offsetX = 0u, offsetY = 0u;
+    uint16_t offsetX = 0u, offsetY = 0u;
     // A piece drawn from a sprite starting this many rows into its cell
     // (Piece::top): the baseline, a cell's row, is that much higher in it.
-    uint8_t spriteTop = 0u;
+    uint16_t spriteTop = 0u;
+    // A word with a glow of its own colour behind it (PieceColours::ownShadow):
+    // the glow's alpha a texel of the piece (0x80 opaque), as the console has
+    // it, filled in under the letters (wordGlow).
+    std::vector<uint8_t> glow;
     // The piece holds other art away from the word (console holds the
-    // piece): kept as the game draws it, under the word.
+    // piece): kept as the game draws it, under the word; the piece's palette
+    // and its place in its picture, for g_keptArtDrawer.
     bool keep = false;
+    uint64_t clut = 0u;
+    uint32_t regionX = 0u, regionY = 0u;
     // With the timing trace: when it was queued.
     std::chrono::steady_clock::time_point asked{};
     // g_generation when it was queued: made after the pictures were
@@ -836,6 +1178,15 @@ struct Job
     // A font's "+": the screen shape it is drawn for (g_shapeStep's steps);
     // 0 for every other glyph.
     int shapeStep = 0;
+    // A word on a whole picture's fill (kOnScreen: the GAME OVER, 512x448):
+    // drawn in a box of the picture around it (the region, at screenX,
+    // screenY), then put into the whole picture (screenWidth x screenHeight,
+    // its texels screen) as it is handed over (Picture::screen).
+    uint16_t screenWidth = 0u, screenHeight = 0u, screenX = 0u, screenY = 0u;
+    std::vector<uint8_t> screen;
+    // A name card's words (cardJob), each a job of its own in a box of the
+    // card around it (at screenX, screenY).
+    std::vector<Job> parts;
 };
 
 // The screen shape a font's glyph is drawn for: the current one for the "+"
@@ -857,6 +1208,14 @@ struct Picture
     uint64_t used = 0u;
     // Handed over at least once (drawn ahead, it may never be).
     bool handed = false;
+    // A word on a whole picture's fill (Job::screen): rgba is the word's box
+    // alone, at (screenX, screenY) in the picture; the picture's texels
+    // (screenWidth x screenHeight) are kept beside it, and the whole picture
+    // is put together only as it is handed over (answer). Kept whole, at 8x
+    // it would be 59 MB, past the budget: every other picture dropped.
+    std::vector<uint8_t> screen;
+    uint32_t screenWidth = 0u, screenHeight = 0u, screenX = 0u, screenY = 0u, scale = 0u;
+    size_t bytes() const { return rgba.size() + screen.size(); }
 };
 
 // The timing trace's sums since its last line (under g_jobsMutex): the jobs
@@ -942,6 +1301,11 @@ std::unordered_map<uint64_t, Waiting> g_waiting;
 // ahead.
 std::atomic<bool> g_drawAhead{true};
 
+// The name card whose file a scene asked for last, until the renderer asks
+// for its picture (cardRequested, lookupCard).
+const NameCard *g_awaitedCard = nullptr;
+void queueAwaitedCard();
+
 // Every picture made or asked for is forgotten: what is asked again is made
 // again (under g_jobsMutex).
 void forgetPicturesLocked()
@@ -981,7 +1345,7 @@ void keepWithinBudget(size_t adding)
             break;
         }
         const auto found = g_ready.find(key);
-        g_readyBytes -= found->second.rgba.size();
+        g_readyBytes -= found->second.bytes();
         if (!found->second.handed)
         {
             g_notAhead.insert(key);
@@ -997,6 +1361,7 @@ void forgetPictures()
 {
     std::lock_guard<std::mutex> lock(g_jobsMutex);
     forgetPicturesLocked();
+    queueAwaitedCard();
 }
 
 void refreshPictures()
@@ -1295,6 +1660,97 @@ void sweep(std::vector<uint8_t> &image, int width, int height, int length)
     }
 }
 
+// A word's glow (the briefing's "Story": a wide soft patch of blue behind the
+// whole word, no shadow of its letters): the alpha of its clear texels a
+// texel of the piece, the letters' texels (opaque, or dark or light where the
+// glow is of one middle colour) filled in from the glow around them, then
+// smoothed once.
+std::vector<uint8_t> wordGlow(const uint8_t *rgba, uint32_t width, uint32_t height)
+{
+    const size_t count = size_t(width) * height;
+    std::vector<float> value(count, 0.0f);
+    std::vector<uint8_t> known(count, 0u);
+    for (size_t i = 0; i < count; ++i)
+    {
+        const uint8_t *t = rgba + i * 4u;
+        // Clear, or the glow's blue itself where it is thick (inside the o).
+        if (t[3] < 0x30u || (int(t[2]) > int(t[0]) + 60 && int(t[2]) > int(t[1]) + 30))
+        {
+            value[i] = float(t[3]);
+            known[i] = 1u;
+        }
+    }
+    for (int pass = 0; pass < 64; ++pass)
+    {
+        std::vector<uint8_t> next = known;
+        std::vector<float> filled = value;
+        bool left = false;
+        for (uint32_t y = 0; y < height; ++y)
+        {
+            for (uint32_t x = 0; x < width; ++x)
+            {
+                const size_t i = size_t(y) * width + x;
+                if (known[i])
+                {
+                    continue;
+                }
+                float sum = 0.0f;
+                int n = 0;
+                const auto take = [&](uint32_t ax, uint32_t ay) {
+                    const size_t j = size_t(ay) * width + ax;
+                    if (known[j])
+                    {
+                        sum += value[j];
+                        ++n;
+                    }
+                };
+                if (x > 0u) take(x - 1u, y);
+                if (x + 1u < width) take(x + 1u, y);
+                if (y > 0u) take(x, y - 1u);
+                if (y + 1u < height) take(x, y + 1u);
+                if (n)
+                {
+                    filled[i] = sum / float(n);
+                    next[i] = 1u;
+                }
+                else
+                {
+                    left = true;
+                }
+            }
+        }
+        value.swap(filled);
+        known.swap(next);
+        if (!left)
+        {
+            break;
+        }
+    }
+    std::vector<uint8_t> out(count, 0u);
+    for (uint32_t y = 0; y < height; ++y)
+    {
+        for (uint32_t x = 0; x < width; ++x)
+        {
+            float sum = 0.0f;
+            int n = 0;
+            for (int dy = -1; dy <= 1; ++dy)
+            {
+                for (int dx = -1; dx <= 1; ++dx)
+                {
+                    const int ax = int(x) + dx, ay = int(y) + dy;
+                    if (ax >= 0 && ay >= 0 && ax < int(width) && ay < int(height))
+                    {
+                        sum += value[size_t(ay) * width + ax];
+                        ++n;
+                    }
+                }
+            }
+            out[size_t(y) * width + x] = static_cast<uint8_t>(std::min(128.0f, sum / float(n) + 0.5f));
+        }
+    }
+    return out;
+}
+
 // A shadowed word's shadow at the picture's scale: its core (coverage
 // 0-255, ow x oh) blurred by a Gaussian, moved down and right and faded,
 // 0-255, as tools/typeface/pieces.py's shadow_core fitted it.
@@ -1314,35 +1770,34 @@ std::vector<float> softShadow(const std::vector<float> &cover, int ow, int oh, c
     {
         k /= total;
     }
+    // Each tap over the whole row at once, in the kernel's order: the sums are
+    // a pixel-by-pixel loop's, and the compiler takes several pixels a step
+    // (a name card at 8x, 3000 pixels wide: 340 ms the other way round).
     std::vector<float> across(cover.size(), 0.0f), down(cover.size(), 0.0f);
     for (int y = 0; y < oh; ++y)
     {
-        for (int x = 0; x < ow; ++x)
+        const float *from = cover.data() + size_t(y) * ow;
+        float *to = across.data() + size_t(y) * ow;
+        for (int k = -radius; k <= radius; ++k)
         {
-            float sum = 0.0f;
-            for (int k = -radius; k <= radius; ++k)
+            const float weight = kernel[size_t(k + radius)];
+            for (int x = std::max(0, -k), end = std::min(ow, ow - k); x < end; ++x)
             {
-                if (x + k >= 0 && x + k < ow)
-                {
-                    sum += kernel[size_t(k + radius)] * cover[size_t(y) * ow + x + k];
-                }
+                to[x] += weight * from[x + k];
             }
-            across[size_t(y) * ow + x] = sum;
         }
     }
     for (int y = 0; y < oh; ++y)
     {
-        for (int x = 0; x < ow; ++x)
+        float *to = down.data() + size_t(y) * ow;
+        for (int k = std::max(-radius, -y), last = std::min(radius, oh - 1 - y); k <= last; ++k)
         {
-            float sum = 0.0f;
-            for (int k = -radius; k <= radius; ++k)
+            const float weight = kernel[size_t(k + radius)];
+            const float *from = across.data() + size_t(y + k) * ow;
+            for (int x = 0; x < ow; ++x)
             {
-                if (y + k >= 0 && y + k < oh)
-                {
-                    sum += kernel[size_t(k + radius)] * across[size_t(y + k) * ow + x];
-                }
+                to[x] += weight * from[x];
             }
-            down[size_t(y) * ow + x] = sum;
         }
     }
     const int dx = int(word.shadowX) * int(scale), dy = int(word.shadowY) * int(scale);
@@ -1378,7 +1833,7 @@ Picture draw(const Job &job)
     const int r = kRender;
     // The pen, in render pixels across and down: the fit's steps of growth
     // (and the bold draw's), each penX and penY eighths of a cell pixel.
-    const int steps = font.grow + (job.bold ? kBolderSteps : 0);
+    const int steps = font.grow + (job.bold ? font.bolder : 0) + (job.overBlack ? font.overBlack : 0);
     const int growX = int(std::lround(steps * font.penX * r / 8.0f));
     const int growY = int(std::lround(steps * font.penY * r / 8.0f));
     const float scaleX = stbtt_ScaleForMappingEmToPixels(&face->info, font.emX * float(r));
@@ -1391,7 +1846,7 @@ Picture draw(const Job &job)
     {
         for (size_t i = 0; i < job.word->count; ++i)
         {
-            drawn.emplace_back(job.word->glyphs[i].glyph, int(std::lround(job.word->glyphs[i].pen * float(r))));
+            drawn.emplace_back(int(job.word->glyphs[i].glyph), int(std::lround(job.word->glyphs[i].pen * float(r))));
         }
     }
     else
@@ -1654,9 +2109,9 @@ Picture draw(const Job &job)
     }
     else if (!job.word && !drawnAfterConsole(font))
     {
-        // Every Andika glyph (not one drawn after the console's:
-        // drawnAfterConsole) as wide as the console's ink less kGapOpening
-        // (the names' fonts kNameGapOpening), so the gaps between letters
+        // Every glyph of a typeface not drawn after the console's
+        // (drawnAfterConsole) as wide as the console's ink less kGapOpening,
+        // so the gaps between letters
         // are the console's, all opened by it: placed
         // on the console's ink centres with the typeface's own widths, the
         // gaps came out uneven (the menus' digits, narrower than the
@@ -1669,11 +2124,7 @@ Picture draw(const Job &job)
         left -= int(std::lround(glyph.shift * float(r)));
         const double inkWidth = inkRight + 1 - inkLeft;
         const double consoleWidth = double(job.ink.right - job.ink.left) * r;
-        // The names' fonts open by kNameGapOpening: today only the European
-        // one comes here, the English names' (Rogue Letters Names) being
-        // drawn after the console's (drawnAfterConsole).
-        const bool names = job.font == &kNameFont || job.font == &kNameEurFont;
-        const int opening = names ? kNameGapOpening : g_gapOpening.load(std::memory_order_relaxed);
+        const int opening = g_gapOpening.load(std::memory_order_relaxed);
         const double wanted = consoleWidth - opening / 10.0 * r;
         const double rawStroke = strokeWidth(bitmap, gw, gh);
         const double stroke = std::min(rawStroke, inkWidth / 2.0);
@@ -1720,7 +2171,7 @@ Picture draw(const Job &job)
     // growth stay a cell pixel inside the piece's top and bottom, or the edge
     // is cut flat there (Slot 1's bottom, the battle's slash). Moved into the
     // room the other side has, and squeezed down its rows if that is short.
-    if (job.piece && !(job.word && job.word->shadowStrength > 0.0f))
+    if (job.piece && !(job.word && job.word->shadowStrength > 0.0f && job.word->shadowEdge <= 0.0f))
     {
         int first = gh, end = 0;
         for (int y = 0; y < gh; ++y)
@@ -1813,10 +2264,10 @@ Picture draw(const Job &job)
     // under the glyph (the console's digits have the same).
     std::vector<uint8_t> edge;
     const bool shadowed = job.word && job.word->shadowStrength > 0.0f;
-    if (job.piece && !shadowed)
+    if (job.piece && (!shadowed || job.word->shadowEdge > 0.0f))
     {
         edge = canvas;
-        ring(edge, width, height, float(r));
+        ring(edge, width, height, float(r) * (job.word ? job.word->edgeWidth : 1.0f));
     }
     else if (job.version == Version::Border)
     {
@@ -1884,17 +2335,89 @@ Picture draw(const Job &job)
     }
     // A piece: the core in its row's colour over the edge (or over a
     // shadowed word's shadow: the core blurred, moved and faded).
-    const std::vector<float> edgeCover = shadowed ? softShadow(cover, ow, oh, *job.word, job.scale) : average(edge);
-    const float strength = shadowed ? 1.0f : job.colours.edgeAlpha / 128.0f;
+    std::vector<float> edgeCover = shadowed ? softShadow(cover, ow, oh, *job.word, job.scale) : average(edge);
+    if (shadowed && job.glow.size() == size_t(outW) * outH)
+    {
+        // The console's glow, a texel of the piece, read between its texels.
+        for (int y = 0; y < oh; ++y)
+        {
+            const float fy = std::clamp((float(y) + 0.5f) / float(job.scale) - 0.5f, 0.0f, float(outH - 1u));
+            const int y0 = int(fy), y1 = std::min(y0 + 1, int(outH) - 1);
+            for (int x = 0; x < ow; ++x)
+            {
+                const float fx = std::clamp((float(x) + 0.5f) / float(job.scale) - 0.5f, 0.0f, float(outW - 1u));
+                const int x0 = int(fx), x1 = std::min(x0 + 1, int(outW) - 1);
+                const float tx = fx - float(x0), ty = fy - float(y0);
+                const auto at = [&](int ax, int ay) { return float(job.glow[size_t(ay) * outW + ax]); };
+                const float top = at(x0, y0) * (1.0f - tx) + at(x1, y0) * tx;
+                const float bottom = at(x0, y1) * (1.0f - tx) + at(x1, y1) * tx;
+                edgeCover[size_t(y) * ow + x] = (top * (1.0f - ty) + bottom * ty) * 255.0f / 128.0f;
+            }
+        }
+    }
+    // With a shadow of its own colour: the edge's share of the dark layer
+    // at each pixel (the edge over the shadow), the rest the shadow's.
+    std::vector<float> edgeShare;
+    if (shadowed && !edge.empty())
+    {
+        const std::vector<float> ringCover = average(edge);
+        if (job.colours.ownShadow)
+        {
+            edgeShare.resize(edgeCover.size());
+            for (size_t i = 0; i < edgeCover.size(); ++i)
+            {
+                const float r = std::min(1.0f, ringCover[i] * job.word->shadowEdge / 255.0f);
+                const float sh = std::min(1.0f, edgeCover[i] / 255.0f);
+                const float both = r + sh * (1.0f - r);
+                edgeShare[i] = both > 0.0f ? r / both : 0.0f;
+                edgeCover[i] = both * 255.0f;
+            }
+        }
+        else
+        {
+            // Both: the darker of the edge and the shadow at each pixel.
+            for (size_t i = 0; i < edgeCover.size(); ++i)
+            {
+                edgeCover[i] = std::max(edgeCover[i], ringCover[i] * job.word->shadowEdge);
+            }
+        }
+    }
+    // (A card's shadow is never quite opaque: cardJob.)
+    const float strength = shadowed && !job.word->onCard ? 1.0f : job.colours.edgeAlpha / 128.0f;
+    // The big battle digits (the suggestions' counter, the damage) are
+    // shaded on the console: the core's last row above each lower edge about
+    // half as light as the row above it (its 3: 89 under 188 at the foot, 75
+    // under 154 below the middle bar, 58 under 118 below the top bar), and
+    // the dark edge two texels wide down and right, one up and left (the
+    // user, 2026-12-09: "faltando o sombreado"). Here the core darkens by
+    // how much of it is clear a cell pixel below, and the edge is copied a
+    // cell pixel down and right under itself.
+    const bool shaded = !job.word && job.font == &kBattlebigFont;
+    const int step = int(job.scale);
+    if (shaded)
+    {
+        const std::vector<float> ringed = edgeCover;
+        for (int y = step; y < oh; ++y)
+        {
+            for (int x = step; x < ow; ++x)
+            {
+                float &e = edgeCover[size_t(y) * ow + x];
+                e = std::max(e, ringed[size_t(y - step) * ow + x - step]);
+            }
+        }
+    }
     for (int y = 0; y < oh; ++y)
     {
         const float at = std::clamp((float(y) + 0.5f) / float(job.scale) - 0.5f, 0.0f, float(outH - 1u));
         const int row = std::min(int(at), int(outH) - 1), next = std::min(row + 1, int(outH) - 1);
         const float part = at - float(row);
         float core[3];
+        const auto colourRow = [&](int y) {
+            return job.colours.rows[std::clamp(y - int(job.colours.rowsFrom), 0, int(kPieceRows) - 1)];
+        };
         for (int c = 0; c < 3; ++c)
         {
-            core[c] = job.colours.rows[row][c] * (1.0f - part) + job.colours.rows[next][c] * part;
+            core[c] = colourRow(row)[c] * (1.0f - part) + colourRow(next)[c] * part;
         }
         for (int x = 0; x < ow; ++x)
         {
@@ -1907,10 +2430,18 @@ Picture draw(const Job &job)
                 continue;
             }
             uint8_t *out = &picture.rgba[i * 4u];
+            const float share = edgeShare.empty() ? 1.0f : edgeShare[i];
+            float lit = 1.0f;
+            if (shaded && c > 0.0f)
+            {
+                const float below = y + step < oh ? std::min(1.0f, cover[i + size_t(step) * ow] / 255.0f) : 0.0f;
+                lit = 1.0f - kDigitShade * std::max(0.0f, c - below) / c;
+            }
             for (int k = 0; k < 3; ++k)
             {
-                out[k] = static_cast<uint8_t>(
-                    std::min(255.0f, (core[k] * c + float(job.colours.edge[k]) * e) / a + 0.5f));
+                const float dark =
+                    float(job.colours.edge[k]) * share + float(job.colours.shadow[k]) * (1.0f - share);
+                out[k] = static_cast<uint8_t>(std::min(255.0f, (core[k] * lit * c + dark * e) / a + 0.5f));
             }
             out[3] = static_cast<uint8_t>(std::min(128.0f, a * 128.0f + 0.5f));
         }
@@ -2092,6 +2623,56 @@ void writePieceSheet(const Job &job, const Picture &picture)
     stbi_write_png((g_sheetDirectory + name).c_str(), int(width), int(height), 3, image.data(), int(width * 3u));
 }
 
+// A name card: its words, each drawn in its box, laid on a clear picture of
+// the card's size. Where the shadow of one reaches the other word, the
+// lighter stays in front: no letter is darkened by its neighbour's shadow.
+Picture drawCard(const Job &job)
+{
+    Picture card;
+    const uint32_t s = job.scale;
+    card.width = uint32_t(job.regionWidth) * s;
+    card.height = uint32_t(job.regionHeight) * s;
+    card.rgba.assign(size_t(card.width) * card.height * 4u, 0u);
+    const auto light = [](const uint8_t *t) { return 3 * t[0] + 6 * t[1] + t[2]; };
+    for (const Job &part : job.parts)
+    {
+        const Picture word = draw(part);
+        if (word.width != uint32_t(part.regionWidth) * s || word.height != uint32_t(part.regionHeight) * s ||
+            word.rgba.size() != size_t(word.width) * word.height * 4u)
+        {
+            return Picture{};
+        }
+        for (uint32_t y = 0; y < word.height; ++y)
+        {
+            for (uint32_t x = 0; x < word.width; ++x)
+            {
+                const uint8_t *t = &word.rgba[(size_t(y) * word.width + x) * 4u];
+                uint8_t *to = &card.rgba[(size_t(part.screenY * s + y) * card.width + part.screenX * s + x) * 4u];
+                if (t[3] == 0u)
+                {
+                    continue;
+                }
+                if (to[3] == 0u)
+                {
+                    std::memcpy(to, t, 4u);
+                    continue;
+                }
+                const bool over = light(t) > light(to);
+                const uint8_t *front = over ? t : to, *back = over ? to : t;
+                const float a = front[3] / 128.0f, b = back[3] / 128.0f * (1.0f - a), sum = a + b;
+                uint8_t mixed[4];
+                for (int c = 0; c < 3; ++c)
+                {
+                    mixed[c] = static_cast<uint8_t>((front[c] * a + back[c] * b) / sum + 0.5f);
+                }
+                mixed[3] = static_cast<uint8_t>(std::min(128.0f, sum * 128.0f + 0.5f));
+                std::memcpy(to, mixed, 4u);
+            }
+        }
+    }
+    return card;
+}
+
 void drawer()
 {
     for (;;)
@@ -2109,14 +2690,33 @@ void drawer()
             }
         }
         const auto started = g_traceTiming ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-        Picture picture = draw(job);
+        Picture picture = job.parts.empty() ? draw(job) : drawCard(job);
         if (job.keep && job.word && !picture.rgba.empty() &&
             job.console.size() == size_t(job.regionWidth) * job.regionHeight * 4u)
         {
             // The piece's other art, enlarged as the game shows it (each
             // texel a block), under the word: the word's box cleared of the
-            // game's word (on a button, its fill put back there).
+            // game's word (on a button, its fill put back there). Art another
+            // maker knows drawn by it (g_keptArtDrawer: the loading screen's
+            // button).
             const uint32_t s = job.scale;
+            std::vector<uint8_t> kept;
+            const KeptArtDrawer keptDrawer = g_keptArtDrawer.load(std::memory_order_relaxed);
+            if (keptDrawer && picture.width == uint32_t(job.regionWidth) * s &&
+                picture.height == uint32_t(job.regionHeight) * s)
+            {
+                kept.resize(size_t(picture.width) * picture.height * 4u);
+                for (uint32_t y = 0; y < picture.height; ++y)
+                {
+                    for (uint32_t x = 0; x < picture.width; ++x)
+                    {
+                        std::memcpy(&kept[(size_t(y) * picture.width + x) * 4u],
+                                    &job.console[(size_t(y / s) * job.regionWidth + x / s) * 4u], 4u);
+                    }
+                }
+                keptDrawer(job.clut, job.regionX, job.regionY, job.regionWidth, job.regionHeight, s,
+                           job.console.data(), kept);
+            }
             for (uint32_t y = 0; y < picture.height; ++y)
             {
                 for (uint32_t x = 0; x < picture.width; ++x)
@@ -2127,7 +2727,8 @@ void drawer()
                     {
                         continue;
                     }
-                    const uint8_t *under = &job.console[(size_t(ty) * job.regionWidth + tx) * 4u];
+                    const uint8_t *under = kept.empty() ? &job.console[(size_t(ty) * job.regionWidth + tx) * 4u]
+                                                        : &kept[(size_t(y) * picture.width + x) * 4u];
                     uint8_t *over = &picture.rgba[(size_t(y) * picture.width + x) * 4u];
                     const float a = over[3] / 128.0f, b = under[3] / 128.0f * (1.0f - a), sum = a + b;
                     if (sum <= 0.0f)
@@ -2146,6 +2747,19 @@ void drawer()
         {
             writePieceSheet(job, picture);
         }
+        if (job.screenWidth && !picture.rgba.empty() && picture.width == uint32_t(job.regionWidth) * job.scale &&
+            picture.height == uint32_t(job.regionHeight) * job.scale &&
+            job.screen.size() == size_t(job.screenWidth) * job.screenHeight * 4u)
+        {
+            // The word's box drawn: kept with the whole picture's texels, put
+            // together when handed over (Picture::screen).
+            picture.screen = std::move(job.screen);
+            picture.screenWidth = job.screenWidth;
+            picture.screenHeight = job.screenHeight;
+            picture.screenX = job.screenX;
+            picture.screenY = job.screenY;
+            picture.scale = job.scale;
+        }
         if (g_trace)
         {
             const TypefaceFont &font = *job.font;
@@ -2162,7 +2776,7 @@ void drawer()
                 shown += " " + std::to_string(job.regionWidth) + "x" + std::to_string(job.regionHeight);
             }
             std::fprintf(stderr, "[typeface] made %s '%s' at %ux%s%s%s\n", font.name, shown.c_str(), job.scale,
-                         job.bold ? ", bold" : "",
+                         job.bold ? ", bold" : job.overBlack ? ", over black" : "",
                          job.version == Version::Border   ? ", border"
                          : job.version == Version::Shadow ? ", shadow"
                                                           : "",
@@ -2202,11 +2816,11 @@ void drawer()
             reportTiming(now);
         }
         g_asked.erase(job.key);
-        keepWithinBudget(picture.rgba.size());
+        keepWithinBudget(picture.bytes());
         picture.used = ++g_readyClock;
         Picture &kept = g_ready[job.key];
-        g_readyBytes -= kept.rgba.size();
-        g_readyBytes += picture.rgba.size();
+        g_readyBytes -= kept.bytes();
+        g_readyBytes += picture.bytes();
         kept = std::move(picture);
     }
 }
@@ -2288,7 +2902,29 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
         }
         width = picture.width;
         height = picture.height;
-        if (picture.coverage)
+        if (!picture.screen.empty())
+        {
+            // The whole picture: its texels enlarged (each texel a block),
+            // the word's box drawn over them.
+            const uint32_t s = picture.scale, w = picture.screenWidth * s, h = picture.screenHeight * s;
+            width = w;
+            height = h;
+            rgba.resize(size_t(w) * h * 4u);
+            for (uint32_t y = 0; y < h; ++y)
+            {
+                for (uint32_t x = 0; x < w; ++x)
+                {
+                    std::memcpy(&rgba[(size_t(y) * w + x) * 4u],
+                                &picture.screen[(size_t(y / s) * picture.screenWidth + x / s) * 4u], 4u);
+                }
+            }
+            for (uint32_t y = 0; y < picture.height; ++y)
+            {
+                std::memcpy(&rgba[(size_t(picture.screenY * s + y) * w + size_t(picture.screenX) * s) * 4u],
+                            &picture.rgba[size_t(y) * picture.width * 4u], size_t(picture.width) * 4u);
+            }
+        }
+        else if (picture.coverage)
         {
             rgba.resize(picture.rgba.size() * 4u);
             for (size_t i = 0; i < picture.rgba.size(); ++i)
@@ -2334,18 +2970,23 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
 // A font glyph's job: its picture known by the cell's alpha (its hash), the
 // scale, the version, the bold draw and for the "+" the screen's shape, not
 // by its colour (given at the handover).
-Job glyphJob(uint64_t alpha, const Cell &cell, uint32_t scale, Version version, bool bold, const uint8_t *colour)
+Job glyphJob(uint64_t alpha, const Cell &cell, uint32_t scale, Version version, bool bold, const uint8_t *colour,
+             bool overBlack = false)
 {
+    // Only where the font draws it another way: the same picture otherwise.
+    overBlack = overBlack && version == Version::Glyph && kFonts[cell.font]->overBlack != 0;
     const int shape = shapeStepFor(*kFonts[cell.font], cell.glyph);
     uint64_t key = alpha;
-    key ^= uint64_t(scale) << 3u | uint64_t(version) << 1u | (bold ? 1u : 0u) | uint64_t(shape) << 40u;
+    key ^= uint64_t(scale) << 3u | uint64_t(version) << 1u | (bold ? 1u : 0u) | uint64_t(shape) << 40u |
+           uint64_t(overBlack ? 1u : 0u) << 30u;
     key *= 0x100000001b3ull;
     Job job{key, kFonts[cell.font], cell.glyph, cell.ink, scale, bold, version, {colour[0], colour[1], colour[2]}};
     job.shapeStep = shape;
+    job.overBlack = overBlack;
     if (cell.rows)
     {
         // Drawn a row short, as the draw takes it.
-        job.regionWidth = static_cast<uint8_t>(kFonts[cell.font]->cellWidth);
+        job.regionWidth = static_cast<uint16_t>(kFonts[cell.font]->cellWidth);
         job.regionHeight = cell.rows;
     }
     return job;
@@ -2355,10 +2996,12 @@ Job glyphJob(uint64_t alpha, const Cell &cell, uint32_t scale, Version version, 
 // bold draw, the cell a row short or whole), the font's other glyphs in that
 // style are queued behind the renderer's jobs: the rest of the screen's text,
 // and the dialogue's next letters, are made by the time they show.
-void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold)
+void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bool overBlack = false)
 {
+    overBlack = overBlack && version == Version::Glyph && kFonts[asked.font]->overBlack != 0;
     const uint64_t style = uint64_t(asked.font) | uint64_t(scale) << 8u | uint64_t(version) << 16u |
-                           uint64_t(bold ? 1u : 0u) << 24u | uint64_t(asked.rows) << 32u;
+                           uint64_t(bold ? 1u : 0u) << 24u | uint64_t(overBlack ? 1u : 0u) << 25u |
+                           uint64_t(asked.rows) << 32u;
     if (!g_drawAhead)
     {
         return;
@@ -2380,7 +3023,7 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold)
         {
             if (cell.font == asked.font && cell.glyph >= 0 && cell.rows == asked.rows)
             {
-                jobs.push_back(glyphJob(alpha, cell, scale, version, bold, white));
+                jobs.push_back(glyphJob(alpha, cell, scale, version, bold, white, overBlack));
             }
         }
     }
@@ -2412,10 +3055,16 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold)
 // of the texels with ink next to a clear one (a shadowed word's shadow's,
 // of its dark texels, black without any); the core's per row, the mean of
 // the opaque texels at least two thirds of the way from the edge's
-// lightness to the row's lightest. Rows without core (and a bevel's darker
-// first or last row) take the nearest row's. False when it has no edge or no
-// core.
-bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false)
+// lightness to the row's lightest (`coreShare` of the way, where given).
+// Rows without core (and a bevel's darker
+// first or last row) take the nearest row's. On a dark label (`onLabel`) the
+// edge is the darker half of its texels, the others being the letters' own
+// half tones: their mean, up to 26 on a label of 9, ringed the planets'
+// names in grey. A first or last row of half tones alone (the tops of Ghost
+// Ship's G and S, the tail of Mariglenn's g) takes the row inside sooner
+// there. False when it has no edge or no core.
+bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false,
+                  float coreShare = 0.65f, bool onLabel = false)
 {
     auto at = [&](uint32_t x, uint32_t y) { return rgba + (size_t(y) * width + x) * 4u; };
     auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
@@ -2423,6 +3072,7 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     uint32_t edges = 0u;
     uint8_t edgeAlpha = 0u;
     float top = 0.0f;
+    std::vector<const uint8_t *> rim;
     for (uint32_t i = 0; i < width * height && shadowed; ++i)
     {
         if (rgba[i * 4u + 3u] != 0u)
@@ -2442,7 +3092,11 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
                          : t[3] >= 0x40u && (x == 0 || y == 0 || x + 1 == width || y + 1 == height ||
                                              at(x - 1, y)[3] < 0x20u || at(x + 1, y)[3] < 0x20u ||
                                              at(x, y - 1)[3] < 0x20u || at(x, y + 1)[3] < 0x20u);
-            if (counted)
+            if (counted && onLabel)
+            {
+                rim.push_back(t);
+            }
+            else if (counted)
             {
                 for (int c = 0; c < 3; ++c)
                 {
@@ -2451,6 +3105,20 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
                 ++edges;
                 edgeAlpha = std::max(edgeAlpha, t[3]);
             }
+        }
+    }
+    if (!rim.empty())
+    {
+        std::sort(rim.begin(), rim.end(), [&](const uint8_t *a, const uint8_t *b) { return light(a) < light(b); });
+        rim.resize((rim.size() + 1u) / 2u);
+        for (const uint8_t *t : rim)
+        {
+            for (int c = 0; c < 3; ++c)
+            {
+                edge[c] += t[c];
+            }
+            ++edges;
+            edgeAlpha = std::max(edgeAlpha, t[3]);
         }
     }
     if (edges == 0u && !shadowed)
@@ -2487,6 +3155,7 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     // or lower than the console's, would carry it over more rows (a shade
     // on Allies' l): those rows take the colour inside. A gradient (Press,
     // Story) darkens row by row and stays.
+    const float bevel = onLabel ? 0.75f : 0.6f;
     auto inner = [&](int y, int step) {
         for (int i = y + step; i >= first && i <= last; i += step)
         {
@@ -2497,11 +3166,11 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
         }
         return -1;
     };
-    if (const int next = first >= 0 ? inner(first, 1) : -1; next >= 0 && rise[first] < 0.6f * rise[next])
+    if (const int next = first >= 0 ? inner(first, 1) : -1; next >= 0 && rise[first] < bevel * rise[next])
     {
         rise[first] = 0.0f;
     }
-    if (const int next = last >= 0 ? inner(last, -1) : -1; next >= 0 && rise[last] < 0.6f * rise[next])
+    if (const int next = last >= 0 ? inner(last, -1) : -1; next >= 0 && rise[last] < bevel * rise[next])
     {
         rise[last] = 0.0f;
     }
@@ -2519,7 +3188,7 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
         for (uint32_t x = 0; x < width; ++x)
         {
             const uint8_t *t = at(x, y);
-            if (t[3] >= 0x70u && light(t) >= dark + (lightest - dark) * 0.65f)
+            if (t[3] >= 0x70u && light(t) >= dark + (lightest - dark) * coreShare)
             {
                 for (int c = 0; c < 3; ++c)
                 {
@@ -2561,27 +3230,216 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     return true;
 }
 
+// A word of one colour (PieceWord::flat): every row in its lightest opaque
+// texel's. A row's mean (pieceColours) counts the letters' half tones too:
+// where a bar of theirs is thinner than a texel (the e's), the whole row came
+// out darker, a grey band across the word (the Insectron's titles, 174 to 209
+// where the console's letters have 209 in every row).
+void flatRows(const uint8_t *rgba, size_t texels, PieceColours &out)
+{
+    const auto light = [](const uint8_t *t) { return 3 * t[0] + 6 * t[1] + t[2]; };
+    const uint8_t *lightest = nullptr;
+    for (size_t i = 0; i < texels; ++i)
+    {
+        const uint8_t *t = rgba + i * 4u;
+        if (t[3] >= 0x70u && (!lightest || light(t) > light(lightest)))
+        {
+            lightest = t;
+        }
+    }
+    for (uint32_t y = 0; lightest && y < kPieceRows; ++y)
+    {
+        std::memcpy(out.rows[y], lightest, 3u);
+    }
+}
+
+// The internal scale last asked for a picture at (lookup), for a card drawn
+// before the renderer asks for it.
+std::atomic<uint32_t> g_lastScale{0u};
+
+// A name card's job at a scale, the same whether the renderer asks for it or
+// the card is drawn ahead: all of it is the table's.
+Job cardJob(const NameCard &card, uint32_t scale)
+{
+    const PieceWord &first = kWords[card.word];
+    uint64_t key = card.hash;
+    for (const uint64_t value : {card.palette, uint64_t(scale) << 3u | 0x400u})
+    {
+        key ^= value;
+        key *= 0x100000001b3ull;
+    }
+    Job job{key, first.style, 0, Ink{}, scale, false, Version::Glyph, {0u, 0u, 0u}};
+    job.piece = true;
+    job.word = &first;
+    job.regionWidth = card.width;
+    job.regionHeight = card.height;
+    PieceColours colours;
+    // The most the cards' shadow covers of the scene on the console, 0.84.
+    colours.edgeAlpha = 0x6Cu;
+    std::memcpy(colours.edge, card.shadow, 3u);
+    for (auto &row : colours.rows)
+    {
+        std::memcpy(row, card.letters, 3u);
+    }
+    for (uint32_t i = 0; i < card.words; ++i)
+    {
+        const PieceWord &word = kWords[card.word + i];
+        // Drawn in a box of kCardRoom texels around the word, for its shadow.
+        constexpr uint32_t kCardRoom = 4u;
+        const uint32_t x0 = word.x > kCardRoom ? word.x - kCardRoom : 0u;
+        const uint32_t y0 = word.y > kCardRoom ? word.y - kCardRoom : 0u;
+        const uint32_t x1 = std::min<uint32_t>(card.width, word.x + word.width + kCardRoom);
+        const uint32_t y1 = std::min<uint32_t>(card.height, word.y + word.height + kCardRoom);
+        const uint32_t ox = word.x - x0, oy = word.y - y0;
+        Job part{key, word.style, 0,
+                 Ink{static_cast<uint16_t>(word.inkLeft + ox), static_cast<uint16_t>(word.inkRight + ox),
+                     static_cast<uint16_t>(word.inkBottom + oy)},
+                 scale, false, Version::Glyph, {0u, 0u, 0u}};
+        part.piece = true;
+        part.word = &word;
+        part.regionWidth = static_cast<uint16_t>(x1 - x0);
+        part.regionHeight = static_cast<uint16_t>(y1 - y0);
+        part.screenX = static_cast<uint16_t>(x0);
+        part.screenY = static_cast<uint16_t>(y0);
+        part.offsetX = static_cast<uint16_t>(ox);
+        part.offsetY = static_cast<uint16_t>(oy);
+        part.colours = colours;
+        job.parts.push_back(std::move(part));
+    }
+    return job;
+}
+
+// lookupCard's and lookupWord's answer when the table knows nothing there.
+constexpr int kNoWord = -1;
+
+// A name card drawn, its whole picture: ours, or kNoWord.
+int lookupCard(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &width, uint32_t &height,
+               std::vector<uint8_t> &rgba)
+{
+    uint64_t hash = 0u;
+    for (const NameCard &card : kNameCards)
+    {
+        if (!card.files || card.palette != clut || request.x != 0u || request.y != 0u ||
+            card.width != request.width || card.height != request.height)
+        {
+            continue;
+        }
+        hash = hash ? hash : hashRgba(request.full, request.width * request.height);
+        if (card.hash != hash)
+        {
+            continue;
+        }
+        {
+            std::lock_guard<std::mutex> lock(g_jobsMutex);
+            g_awaitedCard = g_awaitedCard == &card ? nullptr : g_awaitedCard;
+        }
+        Job job = cardJob(card, request.scale);
+        if (!g_sheetDirectory.empty())
+        {
+            job.console.assign(request.full, request.full + size_t(request.width) * request.height * 4u);
+        }
+        if (g_trace)
+        {
+            static std::mutex loggedMutex;
+            static std::unordered_set<uint64_t> logged;
+            std::lock_guard<std::mutex> lock(loggedMutex);
+            if (logged.insert(job.key).second)
+            {
+                std::fprintf(stderr, "[typeface] card %s (%ux%u), %u words\n", card.files, request.width,
+                             request.height, unsigned(card.words));
+            }
+        }
+        return answer(job, width, height, rgba);
+    }
+    return kNoWord;
+}
+
+// PathLocalize(to, path) writes a file's name as it is in the game's
+// language ("event/boss_name/?/e002_bn_?.img", each ? an EN); the loader calls
+// it for every file asked for. A scene asks for its name card as it starts,
+// seconds before it shows it, at full strength at once (EvCmdMenuWinCastImage
+// comes a frame or two before): drawn from here on, or the console's letters
+// would show first, for as long as ours take (a third of a second for the
+// widest at 8x).
+constexpr uint32_t kPathLocalize = 0x001C28C0u;
+PS2Runtime::RecompiledFunction g_originalPathLocalize = nullptr;
+
+// The awaited card queued ahead of the glyphs, unless it is made or queued:
+// as its file is asked for, and again when the pictures are forgotten before
+// it shows (under g_jobsMutex).
+void queueAwaitedCard()
+{
+    const uint32_t scale = g_lastScale.load(std::memory_order_relaxed);
+    // The sheets show the console's card beside ours, which only the
+    // renderer's asking brings: not ahead with them.
+    if (!g_awaitedCard || scale == 0u || !g_enabled.load(std::memory_order_relaxed) ||
+        !g_drawAhead.load(std::memory_order_relaxed) || !g_sheetDirectory.empty())
+    {
+        return;
+    }
+    Job job = cardJob(*g_awaitedCard, scale);
+    if (g_ready.count(job.key) == 0u && g_asked.insert(job.key).second)
+    {
+        g_aheadKeys.insert(job.key);
+        job.generation = g_generation;
+        g_ahead.push_front(std::move(job));
+        g_wake.notify_one();
+    }
+}
+
+void cardRequested(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t path)
+{
+    constexpr size_t kLongest = 0x80u; // the loader's own buffer
+    path &= kRdramSize - 1u;
+    if (path + kLongest > kRdramSize)
+    {
+        return;
+    }
+    const char *text = reinterpret_cast<const char *>(getConstMemPtr(rdram, path));
+    std::string file(text, strnlen(text, kLongest));
+    file.erase(0u, file.find_last_of('/') + 1u);
+    std::transform(file.begin(), file.end(), file.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::string asked = ' ' + file + ' ';
+    for (const NameCard &card : kNameCards)
+    {
+        if (!card.files || (' ' + std::string(card.files) + ' ').find(asked) == std::string::npos)
+        {
+            continue;
+        }
+        std::lock_guard<std::mutex> lock(g_jobsMutex);
+        g_awaitedCard = &card;
+        queueAwaitedCard();
+        return;
+    }
+}
+
+void pathLocalize(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    rg::hooks::callThen(g_originalPathLocalize, rdram, ctx, runtime, &cardRequested, getRegU32(ctx, 4));
+}
+
 // A word of the menus' pictures in the piece drawn: its box inside the
 // piece and its texels the table's. Redrawn when the piece holds the word on
 // a clear background, other art two texels or more away kept; a word the
 // table marks as printed on a button (the framed Player) with the button's
 // fill put back under it; any other word printed on art stays the game's.
 // kNoWord when no word of the table is there.
-constexpr int kNoWord = -1;
 int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &width, uint32_t &height,
                std::vector<uint8_t> &rgba)
 {
-    if (request.width > 255u)
-    {
-        return kNoWord;
-    }
     // A word is redrawn in a piece up to kWordRows tall, but on art: the
-    // Revelation Flow's title is drawn with its frame's wood, 46 rows.
+    // Revelation Flow's title is drawn with its frame's wood, 46 rows. A piece
+    // wider than kPieceColumns or taller than kPieceRows: only a word on a
+    // screen's fill (the GAME OVER).
+    const bool whole = request.width > kPieceColumns || request.height > kPieceRows;
     for (const PieceWord &word : kWords)
     {
-        if (!word.style || word.palette != clut || word.x < request.x || word.y < request.y ||
+        if (!word.style || word.onCard || word.palette != clut || word.x < request.x || word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
-            (request.height > kWordRows && word.backing != kOnArt))
+            (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
+            (request.height > kWordRows && word.backing != kOnArt && word.backing != kOnPlate &&
+             word.backing != kOnScreen && word.backing != kOnFrame && word.backing != kOnBalloon))
         {
             continue;
         }
@@ -2619,9 +3477,65 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         // back under the word from the texels left and right of the box. On
         // a band, the band put back from its own texels in the box; on art,
         // the art from beside each run of the word's texels.
-        const bool onButton = word.backing == kOnButton && ox >= 1u && ox + word.width < request.width;
-        const bool backed = onButton || word.backing == kOnBar || word.backing == kOnArt;
-        if (word.backing == kOnButton && !onButton)
+        const bool buttonLike = word.backing == kOnButton || word.backing == kOnPlate || word.backing == kOnBalloon;
+        const bool onButton = buttonLike && ox >= 1u && ox + word.width < request.width;
+        const bool backed = onButton || word.backing == kOnBar || word.backing == kOnArt || word.backing == kOnPanel ||
+                            word.backing == kOnScreen || word.backing == kOnFrame;
+        // On a panel: the frame's texels in the box and the panel's own
+        // (see-through dark: the panel, and the console word's soft shadow on
+        // it), left out of the word's colours; its opaque dark texels (alpha
+        // 0x78 and over, of the console's 0x80) are its edge.
+        const std::vector<uint8_t> frame =
+            word.backing == kOnPanel
+                ? panelFrame(request.full, request.width, request.height, ox, oy, word.width, word.height)
+                : std::vector<uint8_t>();
+        // On a screen: the fill is the box's commonest colour.
+        uint32_t fill = 0u;
+        if (word.backing == kOnScreen)
+        {
+            std::vector<uint32_t> colours(box.size() / 4u);
+            std::memcpy(colours.data(), box.data(), box.size());
+            std::sort(colours.begin(), colours.end());
+            size_t best = 0u;
+            for (size_t i = 0u; i < colours.size();)
+            {
+                size_t end = i;
+                while (end < colours.size() && colours[end] == colours[i])
+                {
+                    ++end;
+                }
+                if (end - i > best)
+                {
+                    best = end - i;
+                    fill = colours[i];
+                }
+                i = end;
+            }
+        }
+        const auto kindHere = [&](const uint8_t *t) {
+            if (word.backing == kOnScreen)
+            {
+                return std::memcmp(t, &fill, 4u) == 0 ? ButtonTexel::Fill
+                       : panelLight(t)                ? ButtonTexel::Core
+                                                      : ButtonTexel::Edge;
+            }
+            return word.backing != kOnPanel ? backingKind(word.backing, t)
+                   : panelLight(t)          ? ButtonTexel::Core
+                   : t[3] >= 0x78u          ? ButtonTexel::Edge
+                                            : ButtonTexel::Fill;
+        };
+        const auto backingHere = [&](uint32_t x, uint32_t y) {
+            const uint8_t *row = &box[size_t(y) * word.width * 4u];
+            if (word.backing == kOnFrame)
+            {
+                return !frameWord(request.full, request.width, request.height, ox + x, oy + y);
+            }
+            return word.backing == kOnPanel || word.backing == kOnScreen
+                       ? (word.backing == kOnPanel && frame[size_t(y) * word.width + x] != 0u) ||
+                             kindHere(row + size_t(x) * 4u) == ButtonTexel::Fill
+                       : backingAt(word.backing, row, word.width, x);
+        };
+        if (buttonLike && !onButton)
         {
             // No fill beside the box to put back under it: left the game's
             // (redrawn plainly, the fill would be read as its colours and the
@@ -2635,7 +3549,20 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         }
         // On a button, a band or art the core meets the fill here and there,
         // and the texels next to the cleared fill are not all edge: the
-        // edge's colour is its dark texels' (those of the word's own).
+        // edge's colour is its dark texels' (those of the word's own). On a
+        // screen, those beside the core alone: the GAME OVER's bright blue
+        // rim, not its glow, dark blue fading into the black.
+        const auto rimAt = [&](uint32_t x, uint32_t y) {
+            if (word.backing != kOnScreen)
+            {
+                return true;
+            }
+            const auto core = [&](uint32_t cx, uint32_t cy) {
+                return cx < word.width && cy < word.height &&
+                       kindHere(&box[(size_t(cy) * word.width + cx) * 4u]) == ButtonTexel::Core;
+            };
+            return core(x - 1u, y) || core(x + 1u, y) || core(x, y - 1u) || core(x, y + 1u);
+        };
         float sum[3] = {};
         uint32_t count = 0u;
         for (uint32_t y = 0; y < word.height && backed; ++y)
@@ -2644,8 +3571,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             for (uint32_t x = 0; x < word.width; ++x)
             {
                 const uint8_t *t = row + size_t(x) * 4u;
-                if (backingKind(word.backing, t) == ButtonTexel::Edge && t[3] >= 0x40u &&
-                    !backingAt(word.backing, row, word.width, x))
+                if (kindHere(t) == ButtonTexel::Edge && t[3] >= 0x40u && !backingHere(x, y) && rimAt(x, y))
                 {
                     for (int c = 0; c < 3; ++c)
                     {
@@ -2660,6 +3586,57 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             edge[c] = static_cast<uint8_t>(sum[c] / float(count) + 0.5f);
         }
+        if (word.backing == kOnButton && count)
+        {
+            // On a button the dark texels can run from the edge's own near
+            // black to its blends with the fill (the Factory's "Incomplete":
+            // 10 to 44, their mean 27, and the word came out ringed in dark
+            // grey where the console's reads black): the edge is then the
+            // darker half of them. Where they run close together (the framed
+            // "Player", 30 to 43) the mean stands.
+            const auto light = [](const uint8_t *t) { return 3u * t[0] + 6u * t[1] + t[2]; };
+            std::vector<uint32_t> lights;
+            for (uint32_t y = 0; y < word.height; ++y)
+            {
+                const uint8_t *row = &box[size_t(y) * word.width * 4u];
+                for (uint32_t x = 0; x < word.width; ++x)
+                {
+                    const uint8_t *t = row + size_t(x) * 4u;
+                    if (kindHere(t) == ButtonTexel::Edge && t[3] >= 0x40u && !backingHere(x, y))
+                    {
+                        lights.push_back(light(t));
+                    }
+                }
+            }
+            std::nth_element(lights.begin(), lights.begin() + lights.size() / 2, lights.end());
+            const uint32_t median = lights[lights.size() / 2];
+            const auto [lowest, highest] = std::minmax_element(lights.begin(), lights.end());
+            // Twenty grey levels, in light()'s tenths.
+            const bool wide = *highest - *lowest > 200u;
+            float darker[3] = {};
+            uint32_t darkerCount = 0u;
+            for (uint32_t y = 0; y < word.height; ++y)
+            {
+                const uint8_t *row = &box[size_t(y) * word.width * 4u];
+                for (uint32_t x = 0; x < word.width; ++x)
+                {
+                    const uint8_t *t = row + size_t(x) * 4u;
+                    if (kindHere(t) == ButtonTexel::Edge && t[3] >= 0x40u && !backingHere(x, y) &&
+                        light(t) <= median)
+                    {
+                        for (int c = 0; c < 3; ++c)
+                        {
+                            darker[c] += t[c];
+                        }
+                        ++darkerCount;
+                    }
+                }
+            }
+            for (int c = 0; c < 3 && wide; ++c)
+            {
+                edge[c] = static_cast<uint8_t>(darker[c] / float(darkerCount) + 0.5f);
+            }
+        }
         // The colours from the word alone, its rows the piece's: on a button
         // or art, the fill's texels left out; on a band, they take the edge's
         // colour, so the core is read against its own edge as the table's fit
@@ -2671,7 +3648,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                         size_t(word.width) * 4u);
             for (uint32_t x = 0; x < word.width && backed; ++x)
             {
-                if (backingAt(word.backing, &box[size_t(y) * word.width * 4u], word.width, x))
+                if (backingHere(x, y))
                 {
                     uint8_t *t = &only[(size_t(oy + y) * request.width + ox + x) * 4u];
                     if (word.backing == kOnBar && count)
@@ -2686,11 +3663,104 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             }
         }
         PieceColours colours;
-        const bool coloured = roomy && pieceColours(only.data(), request.width, request.height, colours,
-                                                    word.shadowStrength > 0.0f);
+        bool coloured = false;
+        if (whole)
+        {
+            // Its rows run past kPieceRows: the colours from the word's box
+            // alone, its rows from the box's top.
+            std::vector<uint8_t> inBox(size_t(word.width) * word.height * 4u);
+            for (uint32_t y = 0; y < word.height; ++y)
+            {
+                std::memcpy(&inBox[size_t(y) * word.width * 4u], &only[(size_t(oy + y) * request.width + ox) * 4u],
+                            size_t(word.width) * 4u);
+            }
+            coloured = roomy && pieceColours(inBox.data(), word.width, word.height, colours, word.shadowStrength > 0.0f);
+            colours.rowsFrom = static_cast<uint16_t>(oy);
+            // The rows below the box, the box's last one's.
+            for (uint32_t y = word.height; coloured && y < kPieceRows; ++y)
+            {
+                std::memcpy(colours.rows[y], colours.rows[word.height - 1u], 3u);
+            }
+        }
+        else
+        {
+            coloured = roomy && pieceColours(only.data(), request.width, request.height, colours,
+                                             word.shadowStrength > 0.0f, 0.65f, word.onLabel);
+            if (coloured && word.flat)
+            {
+                flatRows(only.data(), only.size() / 4u, colours);
+            }
+        }
         if (coloured && backed && count)
         {
             std::memcpy(colours.edge, edge, 3u);
+        }
+        if (coloured && !backed && word.shadowStrength > 0.0f && word.shadowEdge > 0.0f)
+        {
+            // An edge and a shadow: where the word's solid dark texels (its
+            // edge) and its clear ones (its shadow) are of two colours, each
+            // keeps its own (the briefing's "Story": black, and a blue glow).
+            // Of one colour, as the Settings' words, the mean of both stands.
+            const auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
+            float top = 0.0f;
+            for (size_t i = 0; i < only.size(); i += 4u)
+            {
+                if (only[i + 3u] != 0u)
+                {
+                    top = std::max(top, light(&only[i]));
+                }
+            }
+            float solid[3] = {}, clear[3] = {}, clearWeight = 0.0f;
+            uint32_t solids = 0u;
+            for (size_t i = 0; i < only.size(); i += 4u)
+            {
+                const uint8_t *t = &only[i];
+                if (t[3] == 0u || light(t) >= 0.5f * top)
+                {
+                    continue;
+                }
+                if (t[3] >= 0x60u && light(t) < 0.35f * top)
+                {
+                    for (int c = 0; c < 3; ++c)
+                    {
+                        solid[c] += t[c];
+                    }
+                    ++solids;
+                }
+                else if (t[3] < 0x30u)
+                {
+                    for (int c = 0; c < 3; ++c)
+                    {
+                        clear[c] += float(t[c]) * t[3];
+                    }
+                    clearWeight += t[3];
+                }
+            }
+            if (solids >= 8u && clearWeight >= 8.0f * 0x20)
+            {
+                int apart = 0;
+                for (int c = 0; c < 3; ++c)
+                {
+                    solid[c] /= float(solids);
+                    clear[c] /= clearWeight;
+                    apart = std::max(apart, std::abs(int(solid[c]) - int(clear[c])));
+                }
+                if (apart >= 48)
+                {
+                    for (int c = 0; c < 3; ++c)
+                    {
+                        colours.edge[c] = static_cast<uint8_t>(solid[c] + 0.5f);
+                        colours.shadow[c] = static_cast<uint8_t>(clear[c] + 0.5f);
+                    }
+                    colours.ownShadow = true;
+                    if (g_trace)
+                    {
+                        std::fprintf(stderr, "[typeface] word '%s': edge %d %d %d, shadow %d %d %d\n", word.style->name,
+                                     colours.edge[0], colours.edge[1], colours.edge[2], colours.shadow[0],
+                                     colours.shadow[1], colours.shadow[2]);
+                    }
+                }
+            }
         }
         if (g_trace)
         {
@@ -2725,17 +3795,24 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             key *= 0x100000001b3ull;
         }
         // The console word's ink in the piece.
-        const Ink ink{static_cast<uint8_t>(word.inkLeft + ox), static_cast<uint8_t>(word.inkRight + ox),
-                      static_cast<uint8_t>(word.inkBottom + oy)};
+        const Ink ink{static_cast<uint16_t>(word.inkLeft + ox), static_cast<uint16_t>(word.inkRight + ox),
+                      static_cast<uint16_t>(word.inkBottom + oy)};
         Job job{key, word.style, 0, ink, request.scale, false, Version::Glyph, {0u, 0u, 0u}};
         job.piece = true;
         job.word = &word;
-        job.regionWidth = static_cast<uint8_t>(request.width);
-        job.regionHeight = static_cast<uint8_t>(request.height);
-        job.offsetX = static_cast<uint8_t>(ox);
-        job.offsetY = static_cast<uint8_t>(oy);
+        job.regionWidth = static_cast<uint16_t>(request.width);
+        job.regionHeight = static_cast<uint16_t>(request.height);
+        job.offsetX = static_cast<uint16_t>(ox);
+        job.offsetY = static_cast<uint16_t>(oy);
         job.colours = colours;
+        if (colours.ownShadow)
+        {
+            job.glow = wordGlow(only.data(), request.width, request.height);
+        }
         job.keep = !alone;
+        job.clut = request.clut;
+        job.regionX = request.x;
+        job.regionY = request.y;
         if (job.keep || !g_sheetDirectory.empty())
         {
             job.console.assign(request.full, request.full + size_t(request.width) * request.height * 4u);
@@ -2751,7 +3828,16 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             // texel left of the box to the nearest right of it (the fill
             // shades across; a texel of the word's edge just outside the box
             // is passed over), within three texels, or the one next to it.
+            // The lightest of those fill texels: one beside the word's edge
+            // is a blend with it, still blue enough to pass for fill, and
+            // left a dark streak across the row (2026-11-29, the user: a
+            // smudge behind the e and the r of the Helvetica Player, whose
+            // letters no longer cover it). The texels passed over on the
+            // way to it are the console word's edge outside the box, and take
+            // the fill's colour too (a dark dot stayed right of the r).
             auto fillAt = [&](uint32_t y, uint32_t from, int step) {
+                const uint8_t *best = nullptr;
+                int bestLight = -1, bestAt = 0;
                 for (int n = 0; n < 3; ++n)
                 {
                     const int x = int(from) + n * step;
@@ -2760,14 +3846,21 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                         break;
                     }
                     const uint8_t *t = &request.full[(size_t(y) * request.width + uint32_t(x)) * 4u];
-                    if (buttonTexel(t) == ButtonTexel::Fill)
+                    const int light = 3 * t[0] + 6 * t[1] + t[2];
+                    if (backingKind(word.backing, t) == ButtonTexel::Fill && light > bestLight)
                     {
-                        return t;
+                        best = t;
+                        bestLight = light;
+                        bestAt = n;
                     }
                 }
-                return &request.full[(size_t(y) * request.width + from) * 4u];
+                for (int n = 0; best && n < bestAt; ++n)
+                {
+                    std::memcpy(&job.console[(size_t(y) * request.width + uint32_t(int(from) + n * step)) * 4u], best, 4u);
+                }
+                return best ? best : &request.full[(size_t(y) * request.width + from) * 4u];
             };
-            for (uint32_t y = oy; y < oy + word.height; ++y)
+            for (uint32_t y = oy; y < oy + word.height && word.backing == kOnButton; ++y)
             {
                 const uint8_t *left = fillAt(y, ox - 1u, -1);
                 const uint8_t *right = fillAt(y, ox + word.width, 1);
@@ -2781,23 +3874,200 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     }
                 }
             }
+            // On a plate: the plate put back from its own shading. The piece
+            // is the plate (an oval lit from its middle, a rim round it), so a
+            // texel's colour follows its distance from the piece's middle, as
+            // an ellipse the piece's size measures it: the colour at each
+            // distance is read from the plate's clean texels (nothing but
+            // plate two texels round them: one beside the console word's edge
+            // is a blend with it), and given to the box and to a margin round
+            // it (the console's edge and shadow outside the box), short of
+            // the rim. (Each row put back from the plate at its two ends, as
+            // a button's fill, left bands across the oval and a lighter patch
+            // under the word: "ainda tem, melhore", the user, 2026-12-02.)
+            if (word.backing == kOnPlate || word.backing == kOnBalloon)
+            {
+                constexpr int kBins = 32;
+                const bool balloon = word.backing == kOnBalloon;
+                const auto texel = [&](int x, int y) {
+                    return &request.full[(size_t(y) * request.width + uint32_t(x)) * 4u];
+                };
+                const auto kindOf = [&](const uint8_t *t) { return balloon ? balloonTexel(t) : plateTexel(t); };
+                // The ellipse: the piece's; a balloon's, its oval's, the rows
+                // at least half as wide (in opaque texels) as the widest, its
+                // tail left out. A side of the oval the piece cuts (opaque
+                // down a third of the oval's rows at the piece's edge): the
+                // other side's reach from the word's middle, both ways.
+                float cx = float(request.width - 1u) / 2.0f, cy = float(request.height - 1u) / 2.0f;
+                float rx = float(request.width) / 2.0f, ry = float(request.height) / 2.0f;
+                if (balloon)
+                {
+                    std::vector<uint32_t> widths(request.height, 0u);
+                    for (uint32_t y = 0; y < request.height; ++y)
+                    {
+                        for (uint32_t x = 0; x < request.width; ++x)
+                        {
+                            widths[y] += texel(int(x), int(y))[3] >= 0x40u ? 1u : 0u;
+                        }
+                    }
+                    const uint32_t widest = *std::max_element(widths.begin(), widths.end());
+                    int top = -1, bottom = -1, left = int(request.width), right = -1, cutLeft = 0, cutRight = 0;
+                    for (uint32_t y = 0; y < request.height && widest; ++y)
+                    {
+                        if (2u * widths[y] < widest)
+                        {
+                            continue;
+                        }
+                        top = top < 0 ? int(y) : top;
+                        bottom = int(y);
+                        for (uint32_t x = 0; x < request.width; ++x)
+                        {
+                            if (texel(int(x), int(y))[3] >= 0x40u)
+                            {
+                                left = std::min(left, int(x));
+                                right = std::max(right, int(x));
+                            }
+                        }
+                        cutLeft += texel(0, int(y))[3] >= 0x40u ? 1 : 0;
+                        cutRight += texel(int(request.width) - 1, int(y))[3] >= 0x40u ? 1 : 0;
+                    }
+                    if (top >= 0 && right >= left)
+                    {
+                        const int rows = bottom - top + 1;
+                        cy = float(top + bottom) / 2.0f;
+                        ry = float(rows) / 2.0f;
+                        cx = float(left + right) / 2.0f;
+                        rx = float(right - left + 1) / 2.0f;
+                        if (3 * cutLeft > rows || 3 * cutRight > rows)
+                        {
+                            const float middle = float(ox) + float(word.width - 1u) / 2.0f;
+                            const float reach = 3 * cutLeft > rows ? float(right) + 0.5f - middle
+                                                                   : middle - (float(left) - 0.5f);
+                            cx = middle;
+                            rx = std::max(1.0f, reach);
+                        }
+                    }
+                }
+                const auto radiusAt = [&](int x, int y) {
+                    const float dx = (float(x) - cx) / rx;
+                    const float dy = (float(y) - cy) / ry;
+                    return std::sqrt(dx * dx + dy * dy);
+                };
+                const auto plateAt = [&](int x, int y) {
+                    return x >= 0 && y >= 0 && x < int(request.width) && y < int(request.height) &&
+                           texel(x, y)[3] >= 0x40u && kindOf(texel(x, y)) == ButtonTexel::Fill;
+                };
+                float sums[kBins][4] = {};
+                uint32_t counts[kBins] = {};
+                // The margin put back with the box: the console's edge and
+                // shadow reach outside it.
+                const auto inMargin = [&](int x, int y) {
+                    return x >= int(ox) - 4 && x < int(ox + word.width) + 4 && y >= int(oy) - 1 &&
+                           y < int(oy + word.height) + 2;
+                };
+                // The rim: the nearest light texel outside the box and its
+                // margin (the console word's own reach a texel out of the box).
+                float rim = 1.0f;
+                for (int y = 0; y < int(request.height); ++y)
+                {
+                    for (int x = 0; x < int(request.width); ++x)
+                    {
+                        const uint8_t *t = texel(x, y);
+                        if (t[3] >= 0x40u && !inMargin(x, y) && kindOf(t) == ButtonTexel::Core)
+                        {
+                            rim = std::min(rim, radiusAt(x, y));
+                        }
+                        bool clean = true;
+                        for (int dy = -2; dy <= 2 && clean; ++dy)
+                        {
+                            for (int dx = -2; dx <= 2 && clean; ++dx)
+                            {
+                                clean = plateAt(x + dx, y + dy);
+                            }
+                        }
+                        if (clean)
+                        {
+                            const int bin = std::min(kBins - 1, int(radiusAt(x, y) * float(kBins)));
+                            for (int c = 0; c < 4; ++c)
+                            {
+                                sums[bin][c] += float(t[c]);
+                            }
+                            ++counts[bin];
+                        }
+                    }
+                }
+                // A distance with no clean texel (the middle, under the word)
+                // takes its colour from the nearest ones either side.
+                float model[kBins][4] = {};
+                bool any = false;
+                for (int bin = 0; bin < kBins; ++bin)
+                {
+                    int lo = bin, hi = bin;
+                    while (lo >= 0 && !counts[lo])
+                    {
+                        --lo;
+                    }
+                    while (hi < kBins && !counts[hi])
+                    {
+                        ++hi;
+                    }
+                    if (lo < 0 && hi >= kBins)
+                    {
+                        break;
+                    }
+                    any = true;
+                    lo = lo < 0 ? hi : lo;
+                    hi = hi >= kBins ? lo : hi;
+                    const float t = hi > lo ? float(bin - lo) / float(hi - lo) : 0.0f;
+                    for (int c = 0; c < 4; ++c)
+                    {
+                        const float from = sums[lo][c] / float(counts[lo]), towards = sums[hi][c] / float(counts[hi]);
+                        model[bin][c] = from + (towards - from) * t;
+                    }
+                }
+                for (int y = 0; any && y < int(request.height); ++y)
+                {
+                    for (int x = 0; x < int(request.width); ++x)
+                    {
+                        if (!inMargin(x, y))
+                        {
+                            continue;
+                        }
+                        const float r = radiusAt(x, y);
+                        if (r >= rim - 0.04f || texel(x, y)[3] < 0x40u)
+                        {
+                            continue;
+                        }
+                        const float at = r * float(kBins) - 0.5f;
+                        const int bin = std::max(0, std::min(kBins - 2, int(at)));
+                        const float t = std::max(0.0f, std::min(1.0f, at - float(bin)));
+                        uint8_t *to = &job.console[(size_t(y) * request.width + uint32_t(x)) * 4u];
+                        for (int c = 0; c < 4; ++c)
+                        {
+                            to[c] = static_cast<uint8_t>(model[bin][c] + (model[bin + 1][c] - model[bin][c]) * t + 0.5f);
+                        }
+                    }
+                }
+            }
         }
-        else if (word.backing == kOnArt)
+        else if (word.backing == kOnArt || word.backing == kOnFrame)
         {
             // What is taken away: the word's texels, and its shadow, the dark
             // texels (lightness below 40, darker than the wood ever is away
             // from the letters) within two texels of them, in the box's rows
             // and the row below it (the shadow's alone there). Each run of it
             // in a row is filled from the texel left of it to the one right of
-            // it (the wood's grain runs along the rows), or from the one side
-            // that has art in the piece.
+            // it (the wood's grain runs along the rows; the frame's metal and
+            // rail run along them too), or from the one side that has art in
+            // the piece.
             const uint32_t rows = std::min(request.height, oy + word.height + 1u);
             const auto lightAt = [&](uint32_t x, uint32_t y) {
                 const uint8_t *t = &request.full[(size_t(y) * request.width + x) * 4u];
                 return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f;
             };
             const auto wordAt = [&](uint32_t x, uint32_t y) {
-                return artWord(&request.full[(size_t(y) * request.width + x) * 4u]);
+                return word.backing == kOnFrame ? frameWord(request.full, request.width, request.height, x, y)
+                                                : artWord(&request.full[(size_t(y) * request.width + x) * 4u]);
             };
             std::vector<uint8_t> taken(size_t(request.width) * rows, 0u);
             for (uint32_t y = oy; y < rows; ++y)
@@ -2862,6 +4132,93 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 }
             }
         }
+        else if (word.backing == kOnScreen)
+        {
+            // The kept art's box: all of it the fill's colour.
+            for (uint32_t y = 0; y < word.height; ++y)
+            {
+                for (uint32_t x = 0; x < word.width; ++x)
+                {
+                    std::memcpy(&job.console[(size_t(oy + y) * request.width + ox + x) * 4u], &fill, 4u);
+                }
+            }
+        }
+        else if (word.backing == kOnPanel)
+        {
+            // The kept art's box: the panel put back over the console word
+            // (its light texels, its edge and its soft shadow), in the
+            // panel's colour: the commonest of its see-through dark texels
+            // in the box. The frame's texels stay, and so do the opaque dark
+            // texels no texel of the word touches (the frame's outline: the
+            // curl's inner side) and the rows the panel is not in (the line
+            // under the frame's top).
+            std::vector<std::pair<uint32_t, uint32_t>> seen;
+            for (size_t i = 0; i < box.size(); i += 4u)
+            {
+                const uint8_t *t = &box[i];
+                if (t[3] == 0u || t[3] >= 0x78u || panelLight(t))
+                {
+                    continue;
+                }
+                uint32_t colour;
+                std::memcpy(&colour, t, 4u);
+                auto at = std::find_if(seen.begin(), seen.end(), [&](const auto &s) { return s.first == colour; });
+                if (at == seen.end())
+                {
+                    seen.emplace_back(colour, 0u);
+                    at = seen.end() - 1;
+                }
+                ++at->second;
+            }
+            const auto most =
+                std::max_element(seen.begin(), seen.end(), [](const auto &a, const auto &b) { return a.second < b.second; });
+            const auto wordAt = [&](int x, int y) {
+                return x >= 0 && y >= 0 && x < int(word.width) && y < int(word.height) &&
+                       panelLight(&box[(size_t(y) * word.width + uint32_t(x)) * 4u]) &&
+                       !frame[size_t(y) * word.width + uint32_t(x)];
+            };
+            // Only in the panel's rows (those holding its colour): the dark
+            // line under the frame's top is the frame's.
+            const auto panelRow = [&](int y) {
+                for (uint32_t x = 0; x < word.width; ++x)
+                {
+                    if (std::memcmp(&box[(size_t(y) * word.width + x) * 4u], &most->first, 4u) == 0)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            for (int y = 0; y < int(word.height) && most != seen.end(); ++y)
+            {
+                if (!panelRow(y))
+                {
+                    continue;
+                }
+                for (int x = 0; x < int(word.width); ++x)
+                {
+                    const uint8_t *t = &box[(size_t(y) * word.width + uint32_t(x)) * 4u];
+                    if (t[3] == 0u || frame[size_t(y) * word.width + uint32_t(x)])
+                    {
+                        continue;
+                    }
+                    bool touched = wordAt(x, y);
+                    for (int dy = -1; dy <= 1 && !touched; ++dy)
+                    {
+                        for (int dx = -1; dx <= 1 && !touched; ++dx)
+                        {
+                            touched = wordAt(x + dx, y + dy);
+                        }
+                    }
+                    if (t[3] >= 0x78u && !touched)
+                    {
+                        continue;
+                    }
+                    std::memcpy(&job.console[(size_t(oy + uint32_t(y)) * request.width + ox + uint32_t(x)) * 4u],
+                                &most->first, 4u);
+                }
+            }
+        }
         else if (word.backing == kOnBar)
         {
             // The kept art's box: each of the band's rows its colour from one
@@ -2888,6 +4245,50 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 }
             }
         }
+        if (word.backing == kOnScreen && whole)
+        {
+            // Drawn whole at kRender, the picture's canvas would be
+            // 16384x14336, over a gigabyte with the edge's and the ring's
+            // copies, for a word of 273x26: drawn in a box of kScreenRoom
+            // texels around the word instead, and put into the whole picture
+            // when handed over (Picture::screen). The colours' rows run from the
+            // word's top (PieceColours::rowsFrom), in the box now.
+            constexpr uint32_t kScreenRoom = 4u;
+            const uint32_t x0 = ox > kScreenRoom ? ox - kScreenRoom : 0u;
+            const uint32_t y0 = oy > kScreenRoom ? oy - kScreenRoom : 0u;
+            const uint32_t x1 = std::min<uint32_t>(request.width, ox + word.width + kScreenRoom);
+            const uint32_t y1 = std::min<uint32_t>(request.height, oy + word.height + kScreenRoom);
+            const auto cropped = [&](const std::vector<uint8_t> &from, uint32_t bytes) {
+                if (from.size() != size_t(request.width) * request.height * bytes)
+                {
+                    return from;
+                }
+                std::vector<uint8_t> out(size_t(x1 - x0) * (y1 - y0) * bytes);
+                for (uint32_t y = y0; y < y1; ++y)
+                {
+                    std::memcpy(&out[size_t(y - y0) * (x1 - x0) * bytes],
+                                &from[(size_t(y) * request.width + x0) * bytes], size_t(x1 - x0) * bytes);
+                }
+                return out;
+            };
+            job.screen.assign(request.full, request.full + size_t(request.width) * request.height * 4u);
+            job.screenWidth = static_cast<uint16_t>(request.width);
+            job.screenHeight = static_cast<uint16_t>(request.height);
+            job.screenX = static_cast<uint16_t>(x0);
+            job.screenY = static_cast<uint16_t>(y0);
+            job.console = cropped(job.console, 4u);
+            job.sheetConsole = cropped(job.sheetConsole, 4u);
+            job.glow = cropped(job.glow, 1u);
+            job.ink = Ink{static_cast<uint16_t>(job.ink.left - x0), static_cast<uint16_t>(job.ink.right - x0),
+                          static_cast<uint16_t>(job.ink.bottom - y0)};
+            job.offsetX = static_cast<uint16_t>(ox - x0);
+            job.offsetY = static_cast<uint16_t>(oy - y0);
+            job.regionWidth = static_cast<uint16_t>(x1 - x0);
+            job.regionHeight = static_cast<uint16_t>(y1 - y0);
+            job.regionX = request.x + x0;
+            job.regionY = request.y + y0;
+            job.colours.rowsFrom = job.offsetY;
+        }
         return answer(job, width, height, rgba);
     }
     return kNoWord;
@@ -2901,6 +4302,21 @@ void traceUnknown(const dq8::gfx::RegionRequest &request);
 int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &width, uint32_t &height,
                 std::vector<uint8_t> &rgba)
 {
+    if (!request.border && !request.shadow && request.height >= kPieceRows)
+    {
+        if (const int answered = lookupCard(request, clut, width, height, rgba); answered != kNoWord)
+        {
+            return answered;
+        }
+    }
+    if (!request.border && !request.shadow && (request.width > kPieceColumns || request.height > kPieceRows))
+    {
+        // A whole picture: a word of the table on its fill (the GAME OVER).
+        if (const int answered = lookupWord(request, clut, width, height, rgba); answered != kNoWord)
+        {
+            return answered;
+        }
+    }
     if (request.border || request.shadow || request.height > kPieceRows)
     {
         if (g_tracePalettes && request.height > kWordRows)
@@ -2929,7 +4345,146 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
         }
     }
     PieceColours colours;
-    const bool coloured = known && pieceColours(request.full, request.width, request.height, colours);
+    // The menus' own letters have a lit column and a greyer one beside it in
+    // each stem: the i and the l, two texels wide, came out half grey beside
+    // the wider letters (the user, 2026-12-06: "porque o i ta sombreado?").
+    // Theirs is the lit colour alone.
+    const bool menuLetter = known && (kPieceFonts[piece->set] == &kMenuFont || kPieceFonts[piece->set] == &kMenuEurFont);
+    const bool coloured = known && pieceColours(request.full, request.width, request.height, colours, false,
+                                                menuLetter ? 0.9f : 0.65f);
+    uint32_t menuLit = 0u, menuEdge = 0u;
+    if (coloured && menuLetter)
+    {
+        // One colour for every letter and row of a palette: the lightest any
+        // of its letters has shown. A letter's own lit colour depends on how
+        // its stems fall on the texels (196 to 212 in one word, the i's dot
+        // greyer: "o branco é até diferente", the user, 2026-12-06). When a
+        // letter raises it by more than the eye tells (kTold), the regions
+        // are asked again, so the letters already drawn in the palette take
+        // it too: a letter a level or two lighter than those shown so far
+        // (the L's edge against the I's) would otherwise blink every menu
+        // letter back to the console's and read a texture pack's pictures
+        // again, for nothing seen.
+        constexpr uint32_t kTold = 60u; // six levels of grey, in light()'s tenths
+        static std::mutex litMutex;
+        static std::unordered_map<uint64_t, uint32_t> lit;
+        // And one edge: the darkest any has shown, at the fullest alpha (a
+        // letter's is the mean of its edge texels, lighter where they blend
+        // with the core: the U's ring stood greyer than the i's).
+        static std::unordered_map<uint64_t, uint32_t> edges;
+        const auto light = [](uint32_t c) { return 3u * (c & 0xFFu) + 6u * (c >> 8u & 0xFFu) + (c >> 16u & 0xFFu); };
+        uint32_t mine = 0u;
+        for (uint32_t y = 0; y < std::min<uint32_t>(request.height, kPieceRows); ++y)
+        {
+            const uint32_t c = uint32_t(colours.rows[y][0]) | uint32_t(colours.rows[y][1]) << 8u |
+                               uint32_t(colours.rows[y][2]) << 16u;
+            mine = light(c) > light(mine) ? c : mine;
+        }
+        bool raised = false;
+        {
+            std::lock_guard<std::mutex> lock(litMutex);
+            const auto [it, fresh] = lit.try_emplace(clut, mine);
+            if (!fresh && light(mine) > light(it->second) + kTold)
+            {
+                it->second = mine;
+                raised = true;
+            }
+            menuLit = it->second;
+            const uint32_t edge = uint32_t(colours.edge[0]) | uint32_t(colours.edge[1]) << 8u |
+                                  uint32_t(colours.edge[2]) << 16u | uint32_t(colours.edgeAlpha) << 24u;
+            const auto [at, first] = edges.try_emplace(clut, edge);
+            if (!first)
+            {
+                uint32_t held = at->second;
+                if (light(edge & 0xFFFFFFu) + kTold < light(held & 0xFFFFFFu))
+                {
+                    held = (held & 0xFF000000u) | (edge & 0xFFFFFFu);
+                }
+                if ((edge >> 24u) > (held >> 24u) + 6u)
+                {
+                    held = (held & 0xFFFFFFu) | (edge & 0xFF000000u);
+                }
+                raised = raised || held != at->second;
+                at->second = held;
+            }
+            menuEdge = at->second;
+        }
+        colours.edge[0] = static_cast<uint8_t>(menuEdge);
+        colours.edge[1] = static_cast<uint8_t>(menuEdge >> 8u);
+        colours.edge[2] = static_cast<uint8_t>(menuEdge >> 16u);
+        colours.edgeAlpha = static_cast<uint8_t>(menuEdge >> 24u);
+        for (uint32_t y = 0; y < kPieceRows; ++y)
+        {
+            colours.rows[y][0] = static_cast<uint8_t>(menuLit);
+            colours.rows[y][1] = static_cast<uint8_t>(menuLit >> 8u);
+            colours.rows[y][2] = static_cast<uint8_t>(menuLit >> 16u);
+        }
+        if (raised)
+        {
+            refreshPictures();
+        }
+    }
+    if (coloured && kPieceFonts[piece->set] == &kRegisteredFont)
+    {
+        // The registered sign is one flat colour: its strokes are a texel
+        // wide, so a row's lightest texel is a blend with the edge wherever
+        // the ring crosses the row aslant, and the row by row colours came
+        // out as grey bands (2026-11-29, the user: the R's top darkened).
+        // Every row takes the lightest row's.
+        const auto light = [](const uint8_t *t) { return 3 * t[0] + 6 * t[1] + t[2]; };
+        uint32_t lightest = 0u;
+        for (uint32_t y = 1; y < std::min<uint32_t>(request.height, kPieceRows); ++y)
+        {
+            if (light(colours.rows[y]) > light(colours.rows[lightest]))
+            {
+                lightest = y;
+            }
+        }
+        for (uint32_t y = 0; y < kPieceRows; ++y)
+        {
+            if (y != lightest)
+            {
+                std::memcpy(colours.rows[y], colours.rows[lightest], 3u);
+            }
+        }
+    }
+    if (coloured && kPieceFonts[piece->set] == &kBattlebigFont)
+    {
+        // The big battle digits (the suggestions' counter): under the
+        // console's core are its dark edge and a grey shadow, three rows
+        // lighter than the edge, read as core rows; the digit drawn a texel
+        // lower than the console's core took their grey at its foot (the
+        // user, 2026-12-09: "uma sombra aparecendo na parte de baixo de
+        // alguns numeros"), and the 2 at its top. Past a sharp fall at
+        // either end (a row under 0.6 of the lift above the edge of the row
+        // inside it), the rows take the row inside's colour.
+        const auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
+        const float edge = light(colours.edge);
+        const auto lift = [&](uint32_t y) { return light(colours.rows[y]) - edge; };
+        const uint32_t rows = std::min<uint32_t>(request.height, kPieceRows);
+        for (uint32_t y = rows / 2u + 1u; y < rows; ++y)
+        {
+            if (lift(y) < 0.6f * lift(y - 1u))
+            {
+                for (uint32_t below = y; below < kPieceRows; ++below)
+                {
+                    std::memcpy(colours.rows[below], colours.rows[y - 1u], 3u);
+                }
+                break;
+            }
+        }
+        for (uint32_t y = rows / 2u; y-- > 0u;)
+        {
+            if (lift(y) < 0.6f * lift(y + 1u))
+            {
+                for (uint32_t above = 0u; above <= y; ++above)
+                {
+                    std::memcpy(colours.rows[above], colours.rows[y + 1u], 3u);
+                }
+                break;
+            }
+        }
+    }
     if (g_trace)
     {
         static std::mutex loggedMutex;
@@ -2961,12 +4516,14 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
     uint64_t key = hash;
     key ^= uint64_t(request.scale) << 3u | 0x100u | uint64_t(shape) << 40u;
     key *= 0x100000001b3ull;
+    // A menu letter's picture is of its palette's colours.
+    key ^= (uint64_t(menuLit) | uint64_t(menuEdge) << 24u) * 0x9E3779B97F4A7C15ull;
     Job job{key, kPieceFonts[piece->set], piece->glyph, Ink{piece->inkLeft, piece->inkRight, piece->inkBottom},
             request.scale, false, Version::Glyph, {0u, 0u, 0u}};
     job.shapeStep = shape;
     job.piece = true;
-    job.regionWidth = static_cast<uint8_t>(request.width);
-    job.regionHeight = static_cast<uint8_t>(request.height);
+    job.regionWidth = static_cast<uint16_t>(request.width);
+    job.regionHeight = static_cast<uint16_t>(request.height);
     job.spriteTop = piece->top;
     job.colours = colours;
     if (!g_sheetDirectory.empty())
@@ -3030,8 +4587,14 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     {
         return dq8::gfx::kRegionNone;
     }
+    g_lastScale.store(request.scale, std::memory_order_relaxed);
     if (const uint64_t clut = unaliased(request.clut); piecePalette(clut))
     {
+        if (const PieceClaim claim = g_pieceClaim.load(std::memory_order_relaxed);
+            claim && claim(request.clut, request.x, request.y, request.width, request.height))
+        {
+            return dq8::gfx::kRegionNone;
+        }
         return lookupPiece(request, clut, width, height, rgba);
     }
     // The border's version for the first of a glyph's marked border copies,
@@ -3146,9 +4709,9 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
         }
     }
     // The glyph asked for queued first, ahead of its font's others.
-    const Job job = glyphJob(alpha, cell, request.scale, version, request.bold, colour);
+    const Job job = glyphJob(alpha, cell, request.scale, version, request.bold, colour, request.overBlack);
     const int answered = answer(job, width, height, rgba);
-    drawAhead(cell, request.scale, version, request.bold);
+    drawAhead(cell, request.scale, version, request.bold, request.overBlack);
     return answered;
 }
 
@@ -3191,6 +4754,10 @@ void install(PS2Runtime &runtime)
     {
         std::fprintf(stderr, "[rg] typeface letters: the font pages cannot be read, the letters stay the game's\n");
     }
+    if (!rg::timing::hookFunction(runtime, kPathLocalize, &pathLocalize, g_originalPathLocalize))
+    {
+        std::fprintf(stderr, "[rg] typeface letters: the name cards show the console's letters first\n");
+    }
     if (!rg::timing::hookFunction(runtime, kFontDrawGlyphOutline, &drawGlyphOutline, g_originalOutline))
     {
         std::fprintf(stderr, "[rg] typeface letters: the borders stay copies of the glyph\n");
@@ -3212,7 +4779,7 @@ void installRenderer(dq8::gfx::SdlGpuBackend &)
     {
         std::thread(drawer).detach();
     }
-    rg::texturePack::setFirstSource(&lookup, &wantedPalette);
+    rg::texturePack::addFirstSource(&lookup, &wantedPalette);
 }
 
 uint64_t paletteHash256(const uint8_t *clut)
@@ -3256,6 +4823,21 @@ void notePaletteAlias(uint64_t changed, uint64_t original)
         }
     }
     g_aliases.emplace_back(changed, original);
+}
+
+void setKeptArtDrawer(KeptArtDrawer drawer)
+{
+    g_keptArtDrawer.store(drawer, std::memory_order_relaxed);
+}
+
+void setPieceClaim(PieceClaim claim)
+{
+    g_pieceClaim.store(claim, std::memory_order_relaxed);
+}
+
+void forgetDrawn()
+{
+    forgetPictures();
 }
 
 void setEnabled(bool on)

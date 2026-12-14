@@ -1,7 +1,8 @@
 import re,sys,subprocess,os,collections
 import os
 R=os.environ.get('RGDECOMP_SRC','RGDecomp/game/src')  # a checkout of RGDecomp (port branch)
-O='/home/nathan/Projects/rogue-galaxy-recomp-oracle'
+# The repository: tools/vu1/census.py and build/harvest (oracle/harvest-play.sh).
+O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')
 # census: address(+0x10 of pointer) -> (slot, hash8, runs)
 out=subprocess.run(['python3','-I',O+'/tools/vu1/census.py','--recording']+[O+'/build/harvest/'+f for f in os.listdir(O+'/build/harvest') if f.endswith('.vu1r')],capture_output=True,text=True,cwd=O).stdout
 cen={}
