@@ -22,6 +22,7 @@
 #include "draw_state_mirror.h"
 #include "flip_pacing.h"
 #include "native_regions.h"
+#include "native_wholes.h"
 #include "vu1_native.h"
 
 #include <cmath>
@@ -184,6 +185,7 @@ struct State
     std::set<uint64_t> dumped;
     Counts counts, reported;
     rg::nativeregions::Counts regionsReported;
+    rg::nativewholes::Counts wholesReported;
     bool statsSet = false;
 };
 // RG_NATIVE_TEXTURE_DUMP=tbp,tbp (hex): the textures 2D pieces read there,
@@ -681,6 +683,7 @@ std::string statsLine()
     std::lock_guard lock(s.mutex);
     const Counts &n = s.counts, &r = s.reported;
     const rg::nativeregions::Counts regions = rg::nativeregions::counts();
+    const rg::nativewholes::Counts wholes = rg::nativewholes::counts();
     const auto d = [](uint64_t a, uint64_t b) { return std::to_string(a - b); };
     std::string line = "[native-producer] texture levels " + d(n.levels, r.levels) + ": new " +
                        d(n.texturesNew, r.texturesNew) + ", known " + d(n.texturesKnown, r.texturesKnown) +
@@ -755,6 +758,8 @@ std::string statsLine()
                        ", no source " + d(n.copiesNoSource, r.copiesNoSource) + ", no destination " +
                        d(n.copiesNoDestination, r.copiesNoDestination) + " | larger pictures made " + d(regions.made, s.regionsReported.made) +
                        ", sprites drawn from them " + d(regions.drawn, s.regionsReported.drawn) +
+                       " | a pack's whole textures made " + d(wholes.made, s.wholesReported.made) +
+                       ", draws from them " + d(wholes.drawn, s.wholesReported.drawn) +
                        " | narrow views new " + d(n.viewsNew, r.viewsNew) + ", draws into them " +
                        d(n.viewWrites, r.viewWrites) + ", reads of them " + d(n.viewReads, r.viewReads) +
                        holesText(n.holes, r.holes) + reuseText(n, r) +
@@ -763,6 +768,7 @@ std::string statsLine()
                        ", no depth target there " + std::to_string(s.depthNoTarget);
     s.reported = s.counts;
     s.regionsReported = regions;
+    s.wholesReported = wholes;
     return line;
 }
 
@@ -799,7 +805,7 @@ void forgetEvicted(State &s)
 {
     for (const native::Id id : native::takeEvicted())
     {
-        if (rg::nativeregions::forget(id))
+        if (rg::nativeregions::forget(id) || rg::nativewholes::forget(id))
             continue; // asked for again at its next draw
         const auto key = s.textureKeys.find(id);
         if (key == s.textureKeys.end())
@@ -1907,6 +1913,38 @@ bool testOf(uint64_t test, bool zmask, native::Material &m)
 bool sourceOf(State &s, const GSTex0Reg &t, native::Material &m);
 namespace
 {
+// Locked. A 3D draw's texture as a pack made for PCSX2 redraws it, when one
+// does (src/native_wholes.h). Sprites, the game's 2D, stay as they are, as on
+// the GS path.
+void drawWhole(State &s, const GSTex0Reg &t, native::Material &m)
+{
+    const bool wanted = rg::nativewholes::wanted();
+    if ((!wanted && !rg::nativewholes::dumping()) || m.texture == 0u || m.palette == 0u)
+        return;
+    const auto held = s.texels.find(m.texture);
+    const auto colors = s.paletteColors.find(m.palette);
+    if (held == s.texels.end() || !held->second.indexed || !held->second.data || colors == s.paletteColors.end())
+        return;
+    rg::nativewholes::Source source;
+    source.texture = m.texture;
+    source.palette = m.palette;
+    source.psm = t.psm;
+    source.width = 1u << std::min<uint32_t>(t.tw, 10u);
+    source.height = 1u << std::min<uint32_t>(t.th, 10u);
+    source.indices = held->second.data->data();
+    source.heldWidth = held->second.width;
+    source.heldHeight = held->second.height;
+    source.colors = colors->second->data();
+    source.entries = static_cast<uint32_t>(colors->second->size() / 4u);
+    if (rg::nativewholes::dumping())
+        rg::nativewholes::dump(source);
+    rg::nativewholes::Picture picture;
+    if (!wanted || !rg::nativewholes::picture(source, s.nextTexture, picture))
+        return;
+    m.larger = picture.id;
+    m.largerNearest = picture.nearest;
+}
+
 bool materialOf(State &s, const GSDrawState &state, native::Material &m)
 {
     const GSContext &c = state.context;
@@ -1967,6 +2005,7 @@ bool materialOf(State &s, const GSDrawState &state, native::Material &m)
             native::TextureFunction::Highlight2};
         m.function = functions[t.tfx & 3u];
         m.textureAlpha = t.tcc != 0u;
+        drawWhole(s, t, m);
     }
 
     if (state.prim.abe && !blendOf(c.alpha, m))
@@ -3062,7 +3101,7 @@ bool drawLarger(State &s, native::MeshDraw &draw, const GSContext &c, bool texel
 }
 } // namespace
 
-bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
+bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels, bool sprites)
 {
     if (!native::enabled())
         return false;
@@ -3301,7 +3340,11 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels)
     if (draw.target != s.layer || s.layer == 0u) // a routed draw leaves the buffer as it was
         s.drawnSeq[seqKey] = ++s.sequence;
     if (!drawLarger(s, draw, c, texels))
+    {
+        if (drawState->prim.tme && !sprites)
+            drawWhole(s, c.tex0, m);
         native::push(std::move(draw));
+    }
     return true;
 }
 
@@ -3714,7 +3757,7 @@ bool readDepth(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, std::
 void replaceUpload(bool, uint32_t, uint32_t, uint32_t, uint32_t, const uint8_t *, uint32_t) {}
 void hostUpload(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, const uint8_t *, uint32_t) {}
 void noteEffect(const GSNativeEffect &) {}
-bool piece(const GSNativeMesh &, const GSDrawState *, bool) { return false; }
+bool piece(const GSNativeMesh &, const GSDrawState *, bool, bool) { return false; }
 bool effect(const GSNativeEffect &) { return false; }
 void noteLocalCopy(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t,
                    uint32_t, uint32_t) {}

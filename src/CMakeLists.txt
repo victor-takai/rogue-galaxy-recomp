@@ -115,6 +115,7 @@ add_executable(roguegalaxy
     native_effects.cpp
     native_producer.cpp
     native_regions.cpp
+    native_wholes.cpp
     gif_events.cpp
     vu0_flags.cpp
     vu0_native.cpp

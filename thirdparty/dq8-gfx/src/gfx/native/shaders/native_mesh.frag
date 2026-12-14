@@ -19,13 +19,15 @@ layout(set = 3, binding = 0) uniform Material {
     //    (its alpha stored as A / 0x80, the blend's factor, or whole)
     // y: the texture function (0 modulate, 1 decal, 2 highlight, 3 highlight2)
     // z: the texel's alpha is used (TCC)
-    // w: the palette's entries
+    // w: the palette's entries; of an RGBA picture larger than the game's
+    //    texture, its texels to each of the game's, a side (else 0)
     uvec4 mode;
     // x: the alpha test (0 always ... the Compare enum), y: its reference,
     // z: whether a failing pixel is discarded, w: fog on
     uvec4 test;
     // x, y: the size the uvs are normalized to (the game's 2^TW, 2^TH);
-    // z, w: the texture's own, which an upload may leave smaller
+    // z, w: the texture's own, which an upload may leave smaller (a larger
+    // picture's counts the game's texels too)
     vec4 size;
     // x: a channel shuffle (1: alpha's bits 2-7 from green's), y: filtered
     // (bilinear: by hand for what is fetched below; a texture then reads
@@ -116,6 +118,38 @@ vec4 fetchFiltered(vec2 p, ivec2 size) {
         t11 = fetchTexel(ivec2(x1, y1));
     }
     return mix(mix(t00, t10, w.x), mix(t01, t11, w.x), w.y);
+}
+
+// A larger picture's texel on one axis, wrapped: wrapping is of the game's
+// texels, so the one `a` lies in is wrapped and its place inside it kept; a
+// clamp that moved it leaves it on the edge's outermost one.
+int wrapLarger(int a, int scale, int size, uint mode, uint lo, uint hi, bool clampOld) {
+    int texel = int(floor((float(a) + 0.5) / float(scale)));
+    int wrapped = wrapAxis(texel, size, mode, lo, hi, clampOld);
+    int within = a - texel * scale;
+    if (mode == 2u || (mode != 3u && clampOld))
+        within = texel < wrapped ? 0 : texel > wrapped ? scale - 1 : within;
+    return wrapped * scale + within;
+}
+
+// A region of a larger picture, filtered across the picture's own texels.
+vec4 fetchLarger(vec2 texel, ivec2 size) {
+    int scale = int(material.mode.w);
+    bool linear = material.blend.y != 0.0;
+    vec2 p = linear ? texel * float(scale) - 0.5 : (texel + kPointBias) * float(scale);
+    ivec2 base = ivec2(floor(p));
+    vec2 w = p - floor(p);
+    vec4 t[4];
+    for (int i = 0; i < (linear ? 4 : 1); ++i) {
+        ivec2 a = base + ivec2(i & 1, i >> 1);
+        t[i] = texelFetch(image,
+                          ivec2(wrapLarger(a.x, scale, size.x, material.wrap.x, material.region.x, material.region.y,
+                                           material.blend.z != 0.0),
+                                wrapLarger(a.y, scale, size.y, material.wrap.y, material.region.z, material.region.w,
+                                           material.blend.w != 0.0)),
+                          0);
+    }
+    return linear ? mix(mix(t[0], t[1], w.x), mix(t[2], t[3], w.x), w.y) : t[0];
 }
 
 // A filtered read of a target whose black texels are transparent (CT24 with
@@ -211,7 +245,9 @@ void main() {
             // Fetched by hand: an index is not a color, so filtering comes
             // after the palette, as on the GS.
             ivec2 size = ivec2(material.size.zw);
-            if (material.blend.y != 0.0) {
+            if (READS == 1u && material.mode.w > 1u) {
+                t = fetchLarger(texel, size);
+            } else if (material.blend.y != 0.0) {
                 t = fetchFiltered(texel - 0.5, size);
             } else {
                 ivec2 a = ivec2(floor(texel + kPointBias));

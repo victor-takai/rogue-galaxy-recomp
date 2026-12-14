@@ -235,6 +235,7 @@ bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::stri
         flushWrites();
         mesh.mesh.header = screenHeader();
         mesh.texelUvs = (prim & 0x110u) == 0x110u;
+        mesh.sprites = (prim & 7u) == 6u;
         meshPrim = prim;
     };
     const auto triangle = [&](const rg::gif::GifEvent &a, const rg::gif::GifEvent &b, const rg::gif::GifEvent &c,

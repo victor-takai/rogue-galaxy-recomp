@@ -36,6 +36,8 @@ struct Piece
     GSNativeMesh mesh; // otherwise
     // The mesh's UVs are texels (FST), not normalised coordinates.
     bool texelUvs = false;
+    // The mesh is of sprites, which its triangles no longer tell.
+    bool sprites = false;
     bool isPacket() const { return view != nullptr || !packet.empty(); }
     const uint8_t *bytes() const { return view ? view : packet.data(); }
     uint32_t size() const { return view ? viewSize : static_cast<uint32_t>(packet.size()); }

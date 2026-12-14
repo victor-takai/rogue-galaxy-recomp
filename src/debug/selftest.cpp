@@ -11,6 +11,9 @@
 #include "gfx/gs/gs_vram.h"
 #endif
 #include "native_producer.h"
+#if defined(RG_HAS_SDLGPU)
+#include "native_wholes.h"
+#endif
 #include "runtime/gs/ps2_gs_memory.h"
 
 namespace rg::debug
@@ -201,6 +204,7 @@ bool runSelfTestIfRequested(int &status)
     if (std::string(which) == "gs" || std::string(which) == "all")
     {
         ok = vramRunWriters() && ok;
+        ok = rg::nativewholes::selfTest() && ok;
     }
 #endif
     if (std::string(which) == "texreuse" || std::string(which) == "all")

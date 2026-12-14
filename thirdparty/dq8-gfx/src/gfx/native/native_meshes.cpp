@@ -662,6 +662,8 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         mu.texa[1] = m.alphaZeroOnBlack ? 1.0f : 0.0f;
         SDL_GPUTexture *image = m_white, *palette = m_white, *destination = m_white;
         float ownW = 1.0f, ownH = 1.0f;
+        uint32_t larger = 1u; // a larger picture's texels to each of the game's, a side
+        bool linear = m.linear;
         uint32_t texelAlpha = 0x80u; // the largest the texture has, or a target that does not store it whole
         uint32_t texelLeast = 0u;    // and the smallest
         const bool sourceWhole = m.sourceTarget != 0u && storesWholeAlpha(m.sourceTarget);
@@ -711,20 +713,30 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         }
         else if (m.texture != 0u)
         {
-            const auto it = m_images.find(m.texture);
+            auto it = m_images.find(m.texture);
+            if (it != m_images.end())
+                it->second.lastDrawn = m_meshCounts.frames;
+            if (m.larger != 0u)
+                if (const auto picture = m_images.find(m.larger); picture != m_images.end())
+                {
+                    it = picture;
+                    it->second.lastDrawn = m_meshCounts.frames;
+                    linear = !m.largerNearest;
+                }
             if (it == m_images.end())
             {
                 ++m_meshCounts.noTexture;
                 continue;
             }
-            it->second.lastDrawn = m_meshCounts.frames;
             const Image &img = it->second;
             image = palette = img.texture;
-            ownW = float(img.width);
-            ownH = float(img.height);
+            larger = img.scale;
+            ownW = float(img.width) / float(larger);
+            ownH = float(img.height) / float(larger);
             texelAlpha = img.maxAlpha;
             texelLeast = img.minAlpha;
             mu.mode[0] = 1u;
+            mu.mode[3] = larger > 1u ? larger : 0u;
             if (img.format == PixelFormat::Index8)
             {
                 const auto p = m_palettes.find(m.palette ? m.palette : img.palette);
@@ -851,7 +863,7 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         mu.size[2] = ownW;
         mu.size[3] = ownH;
         mu.blend[0] = m.shuffle == ChannelShuffle::GreenToAlpha ? 1.0f : 0.0f;
-        mu.blend[1] = m.linear ? 1.0f : 0.0f;
+        mu.blend[1] = linear ? 1.0f : 0.0f;
         mu.blend[2] = m.clampU ? 1.0f : 0.0f;
         mu.blend[3] = m.clampV ? 1.0f : 0.0f;
         mu.wrap[0] = m.wrapU;
@@ -875,7 +887,7 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         // Texel UVs, unfiltered: read on the game's own pixel grid. A target
         // only near its own size: larger or smaller, each host pixel reads
         // its own place, which keeps the target's detail.
-        const bool onGrid = !d.hasModel && (m.texture != 0u || m.sourceTarget != 0u) && !m.linear &&
+        const bool onGrid = !d.hasModel && (m.texture != 0u || m.sourceTarget != 0u) && !linear && larger == 1u &&
                             m.textureWidth == 1u && (m.sourceTarget == 0u || texelForPixel(d));
         if (onGrid)
             mu.fogColor[3] = float(std::max(scale, 1u));
@@ -931,7 +943,7 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
             SDL_SetGPUBlendConstants(pass, SDL_FColor{f, f, f, f});
         }
         SDL_PushGPUVertexUniformData(commands, 0, &du, sizeof(du));
-        const uint32_t samplerKey = (m.linear ? 1u : 0u) | (m.clampU ? 2u : 0u) | (m.clampV ? 4u : 0u);
+        const uint32_t samplerKey = (linear ? 1u : 0u) | (m.clampU ? 2u : 0u) | (m.clampV ? 4u : 0u);
         SDL_GPUSampler *sampler = meshSampler(device, samplerKey);
         const SDL_GPUTextureSamplerBinding bindings[3] = {{image, sampler}, {palette, sampler}, {destination, sampler}};
         SDL_BindGPUFragmentSamplers(pass, 0, bindings, 3);
