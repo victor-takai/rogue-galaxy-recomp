@@ -253,7 +253,7 @@ word is added.
   colour filling a whole picture (the defeat's GAME OVER on black, 512x448,
   marked "screen") has its box put back in that colour (the box's
   commonest); it is the only kind of word looked for in a piece wider than
-  255 texels or taller than 64, and its colours are read from its box
+  384 texels or taller than 64, and its colours are read from its box
   alone. A word printed on its frame's metal (the shop's "Shop" title,
   marked "frame") is its lilac core and the texels touching it darker than
   the core (its bevel and black edge; the frame's light rail is as light
@@ -265,7 +265,9 @@ word is added.
   the widest, its tail left out). A word over a dark label the game draws
   apart (the Galaxy Map's planets, marked "label") takes its edge's colour
   from the darker half of its edge's texels, the others being the letters'
-  half tones. A name card (a boss's or an area master's, up to 384x128,
+  half tones. A word marked "flat" (the Insectron's) takes one colour, its
+  lightest texel's, not each row's mean, which the letters' half tones
+  darken: a grey band across the word at the bar of its e's. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
   over a name, and nothing else: `kNameCards` has its file (and the others
   of the disc with the same picture, as the Mother's three), its texels'
@@ -558,8 +560,9 @@ source and renames it:
   list and column titles of the menus, which had five fonts between them,
   the shop's titles "Shop", "(Buy)" and "(Sell)" (their h and l no taller
   than the capitals: the glyphs `h.Low` and `l.Low` at its end, `LOWERED`),
-  and the battle's "SKIP:", "CAMERA: HIGH", "CAMERA: LOW" and "AUTO
-  Lock-On". Rogue Letters Battle is the second: the battle's slanted
+  the battle's "SKIP:", "CAMERA: HIGH", "CAMERA: LOW" and "AUTO
+  Lock-On", the Insectron's nine titles and its "Resistance", and the Frog
+  Log's "Combine List". Rogue Letters Battle is the second: the battle's slanted
   "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
   had a font each, its letters upright and leant by each word's `set=`.
   Rogue Letters Main Menu is the
@@ -567,7 +570,8 @@ source and renames it:
   Factory's menu and its materials, the Battle Recorder's titles and the
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", which had five
   fonts between them, and on Windows the system's Arial Black in 27; the
-  Galaxy Map's title and eight planets; and the 72 words of the name cards,
+  Galaxy Map's title and eight planets; the Insectron's "Load", "Save" and
+  the eight words of an insect's sheet; and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini
   made of the console's words, cleaned and levelled; the main menu's from

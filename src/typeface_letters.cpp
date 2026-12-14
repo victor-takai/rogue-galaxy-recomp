@@ -244,6 +244,8 @@ struct PieceWord
     // On a name card (NameCard): drawn with its whole card, never looked for
     // in a piece (lookupWord).
     bool onCard = false;
+    // Its console letters of one colour, every row in it (flatRows).
+    bool flat = false;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -1106,9 +1108,9 @@ enum class Version : uint8_t
 // opaque the edge is, and its core's row by row (a digit is often shaded
 // from top to bottom). The tallest piece: the Revelation Flow's title is
 // drawn with its frame's wood, 46 rows. The widest: a word drawn with its
-// picture's whole width (the battle's "CHALLENGE!").
+// picture's whole width (the Insectron's Vs. menu titles, 384 by 28).
 constexpr uint32_t kPieceRows = 64u;
-constexpr uint32_t kPieceColumns = 256u;
+constexpr uint32_t kPieceColumns = 384u;
 // How much darker the big battle digits' core is along its lower edges (the
 // console's, its last row there: about half as light, draw()).
 constexpr float kDigitShade = 0.5f;
@@ -3228,6 +3230,29 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     return true;
 }
 
+// A word of one colour (PieceWord::flat): every row in its lightest opaque
+// texel's. A row's mean (pieceColours) counts the letters' half tones too:
+// where a bar of theirs is thinner than a texel (the e's), the whole row came
+// out darker, a grey band across the word (the Insectron's titles, 174 to 209
+// where the console's letters have 209 in every row).
+void flatRows(const uint8_t *rgba, size_t texels, PieceColours &out)
+{
+    const auto light = [](const uint8_t *t) { return 3 * t[0] + 6 * t[1] + t[2]; };
+    const uint8_t *lightest = nullptr;
+    for (size_t i = 0; i < texels; ++i)
+    {
+        const uint8_t *t = rgba + i * 4u;
+        if (t[3] >= 0x70u && (!lightest || light(t) > light(lightest)))
+        {
+            lightest = t;
+        }
+    }
+    for (uint32_t y = 0; lightest && y < kPieceRows; ++y)
+    {
+        std::memcpy(out.rows[y], lightest, 3u);
+    }
+}
+
 // The internal scale last asked for a picture at (lookup), for a card drawn
 // before the renderer asks for it.
 std::atomic<uint32_t> g_lastScale{0u};
@@ -3661,6 +3686,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             coloured = roomy && pieceColours(only.data(), request.width, request.height, colours,
                                              word.shadowStrength > 0.0f, 0.65f, word.onLabel);
+            if (coloured && word.flat)
+            {
+                flatRows(only.data(), only.size() / 4u, colours);
+            }
         }
         if (coloured && backed && count)
         {

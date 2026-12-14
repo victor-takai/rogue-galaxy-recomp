@@ -201,7 +201,10 @@ def main() -> int:
     rep.line("(a) kWords rows: each its own word", len(rows), bad, a.details)
 
     # (b) no word twice
-    on_card = ["false, true}" in ln for ln in inc.split("\n") if WORD_ROW.match(ln)]
+    # (a card's row ends at its mark: label false, card true; a "flat" word's
+    # has one more, its card's false)
+    on_card = [", false, true}" in ln and ", false, false, true}" not in ln
+               for ln in inc.split("\n") if WORD_ROW.match(ln)]
     keys = Counter(tuple(r[:6]) for r, card in zip(rows, on_card) if not card)
     bad = []
     for key, count in keys.items():
