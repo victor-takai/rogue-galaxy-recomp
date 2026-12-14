@@ -103,6 +103,27 @@ that the game slows down instead of stepping further). Note the clamp runs
 after the flip, so a flip-time override of env+0x24 that is restored right
 after the flip would clamp against the restored value.
 
+T0 runs on the runtime's EE clock, which is not the host's: the scheduler
+charges 32 cycles a back edge and 8 a call, sleeps until the host's vblank
+once a frame's charges reach the next one, and moves the clock up to the
+deadline when the guest waits. A frame has the cycles of the interval it
+flips at, so at 60 fps it had half of what the game plans for, and the
+busiest (Salgin's plaza, 1.1 to 1.3 vblanks) slept part way and missed their
+vblank on an idle machine. Since 2026-12-13 a frame flipped after one vblank
+where the game asked for two is charged half (`frameBudget`,
+`src/scene_timing.cpp`; `RG_EE_BUDGET=0` for the whole charge). Movies, the
+loading screen, the Factory and the game's own 60 Hz overlays flip at the
+interval the game set and are charged whole, as everything is at 30 fps.
+f20 and f21 halve with the charge, which the lower clamp hides while the
+host keeps up. When it does not, they would read a frame of 1.2 vblanks as
+0.6 and the game would play slow. So the flip of a frame charged half first
+moves the clock up to the host's (`EeScheduler::catchUpWithHost`, patch
+0052), and the frame's time is the clock's from one flip to the next,
+written over the game's (`afterEndFrame`): one for a frame on time, 1.2 for
+that one. A frame that starts late and makes its vblank had less than one;
+it takes one all the same, as the lower clamp has it, and the rest comes off
+the next longer frame, so the 0.2 is not counted twice.
+
 ### 1.3 Per-frame driver
 
 `MainLoop_1c2c10` -> mode function -> `GameFrameUpdate_27c4c0`:

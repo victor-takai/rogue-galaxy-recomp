@@ -46,8 +46,9 @@ namespace rg::timing
 void install(PS2Runtime &runtime);
 
 // From the flip hook, before the flip runs: sets the vsync interval the flip
-// waits for this frame (RG_FPS=60).
-void beforeFlip(uint8_t *rdram, R5900Context *ctx);
+// waits for this frame (RG_FPS=60), and what the frames from here on are
+// charged in EE cycles.
+void beforeFlip(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
 
 // RG_FPS=60 is on, with its hooks in place.
 bool sixtyFps();
