@@ -43,6 +43,7 @@
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
 - With "Seventh bag page" on, a shop's Sell screen, and the one where an event
   asks for an item, open the seventh tab, and no "0" is left beside the tabs.
+- With Widescreen on, the Burning Strike's "Damage" no longer covers its number.
 
 ## 0.4.1 (pre-release)
 

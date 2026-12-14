@@ -22,6 +22,7 @@ constexpr uint32_t kIsWidescreen = 0x001C6AB0u;
 constexpr uint32_t kViewSetAspect = 0x00142F50u;
 constexpr uint32_t kViewSetPerspective = 0x001564A0u;
 constexpr uint32_t kGsPktSetXyzPixel = 0x0013F110u;
+constexpr uint32_t kSpriteAnchorBlAlpha = 0x00383810u;
 
 // The wide mode's camera: ViewSetAspect(ctx, f12 9/16) from
 // SceneCameraApplyAspect (0x1C6A58), whatever the picture's shape.
@@ -47,6 +48,15 @@ constexpr int kHeightRegister = 16;
 constexpr int32_t kFrameWidth = 0x200;
 constexpr int32_t kFrameHeight = 0x1C0;
 
+// AttackChainDraw (0x380660, the Burning Strike's presses) ends the damage's
+// number at x 96 and starts the word "Damage" there. In the wide mode it
+// starts the word at 96 * 3/4 and leaves the number, so the two overlap
+// ("D0mage"); the hits' count and word move together. The word goes back to
+// 96, GsDrawSpriteAnchorBLAlpha's x (f12), as at 4:3: each hit's digits fly
+// to 96 too, and a number of five digits stays clear of the edge.
+constexpr uint32_t kDamageWordReturn = 0x00381A6Cu;
+constexpr float kDamageWordX = 96.0f;
+
 // The patch's fifth word, an event's letterbox left open (0x2611D4), is not
 // taken: the letterbox's fade also places the text over the scene
 // (LetterboxFadeStep moves the map captions by it), and without it an
@@ -58,6 +68,7 @@ PS2Runtime::RecompiledFunction g_isWidescreen = nullptr;
 PS2Runtime::RecompiledFunction g_viewSetAspect = nullptr;
 PS2Runtime::RecompiledFunction g_viewSetPerspective = nullptr;
 PS2Runtime::RecompiledFunction g_gsPktSetXyzPixel = nullptr;
+PS2Runtime::RecompiledFunction g_spriteAnchorBlAlpha = nullptr;
 std::atomic<bool> g_enabled{false};
 // The picture's width over its height, from the presenting thread.
 std::atomic<float> g_aspect{16.0f / 9.0f};
@@ -163,6 +174,15 @@ void gsPktSetXyzPixel(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_gsPktSetXyzPixel(rdram, ctx, runtime);
 }
 
+void spriteAnchorBlAlpha(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    if (getRegU32(ctx, 31) == kDamageWordReturn)
+    {
+        ctx->f[12] = kDamageWordX;
+    }
+    g_spriteAnchorBlAlpha(rdram, ctx, runtime);
+}
+
 } // namespace
 
 void install(PS2Runtime &runtime)
@@ -177,7 +197,8 @@ void install(PS2Runtime &runtime)
         rg::timing::hookFunction(runtime, kIsWidescreen, &isWidescreen, g_isWidescreen) &&
         rg::timing::hookFunction(runtime, kViewSetAspect, &viewSetAspect, g_viewSetAspect) &&
         rg::timing::hookFunction(runtime, kViewSetPerspective, &viewSetPerspective, g_viewSetPerspective) &&
-        rg::timing::hookFunction(runtime, kGsPktSetXyzPixel, &gsPktSetXyzPixel, g_gsPktSetXyzPixel);
+        rg::timing::hookFunction(runtime, kGsPktSetXyzPixel, &gsPktSetXyzPixel, g_gsPktSetXyzPixel) &&
+        rg::timing::hookFunction(runtime, kSpriteAnchorBlAlpha, &spriteAnchorBlAlpha, g_spriteAnchorBlAlpha);
     if (!complete)
     {
         std::fprintf(stderr, "[rg] widescreen: some hooks are missing, see above\n");
