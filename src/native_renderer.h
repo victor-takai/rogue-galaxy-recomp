@@ -1,7 +1,7 @@
 #pragma once
 
 // The F1 menu's "Native renderer" switch (settings.ini's native_renderer,
-// off unless set; RG_NATIVE_RENDERER=0 or 1 for a run). On, the game is
+// on unless turned off; RG_NATIVE_RENDERER=0 or 1 for a run). On, the game is
 // drawn by the native pipeline, with no GS emulation
 // (docs/NATIVE-PIPELINE.md; RG_NATIVE_PIPELINE=0 keeps the GS): the VU1
 // programs are computed natively and drawn as GPU meshes
@@ -22,7 +22,19 @@ namespace rg::nativerenderer
 void setPreferred(bool on);
 
 // Whether this run uses the native renderer: RG_NATIVE_RENDERER when set,
-// otherwise the menu's setting at the first call.
+// otherwise off when a variable that records the GS emulation or the VU1
+// interpreter is set (RG_GS_FRAMELOG, RG_GS_CAPTURE, RG_GS_CENSUS,
+// RG_GS_SKIP, RG_VU1_REPLAY, RG_VU1_CAPTURE; logged), otherwise the menu's
+// setting at the first call; never after refuse().
 bool enabled();
+
+// What enabled() would answer now, without keeping it for the run.
+bool wanted();
+
+// The GPU cannot run it (graphics.cpp asks it before the first enabled()):
+// this run goes through the GS emulation, whatever was asked for. The saved
+// setting stays.
+void refuse();
+bool refused(); // any thread; the menu says so
 
 } // namespace rg::nativerenderer

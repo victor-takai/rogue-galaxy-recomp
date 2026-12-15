@@ -137,7 +137,7 @@ growth by 1.0x).
 
 | Option | |
 |---|---|
-| Native renderer | Off by default, experimental. Draws the game with the PC's renderer instead of imitating the PS2's graphics chip, which is faster in heavy scenes. The picture is nearly the same: thin edges fall a little differently. With it on, Sharper picture is always on. Takes effect at the next start. |
+| Native renderer | On by default. Draws the game with the PC's renderer instead of imitating the PS2's graphics chip, which is faster in heavy scenes. The picture is nearly the same: thin edges fall a little differently. With it on, Sharper picture is always on. A graphics card that cannot run it gets the imitated chip, and the menu says so. Takes effect at the next start. |
 
 **Developers**
 

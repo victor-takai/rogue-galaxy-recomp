@@ -131,6 +131,9 @@ game built them. Every reference is an id (`native_records.h`):
   over a buffer the game also draws into is what the next draw there
   starts from (`startFromUpload`; a 32-bit one as wide as the buffer): an
   explosion's flash adds to a picture sent each frame.
+  A 16-colour palette that a 256-colour one was sent over is read out of
+  the larger (`paletteInside`): that one takes four blocks of GS memory,
+  and the game keeps small palettes in them.
 - **The GS's rules in the mesh draws** (`native_meshes.cpp`,
   `native_mesh.frag`; the last pixel in `src/native_producer.cpp`):
   - *Where a pixel is sampled.* The GS samples at whole window coordinates,
@@ -152,8 +155,10 @@ game built them. Every reference is an id (`native_records.h`):
     one alpha for both, which stops at 0x80; there only a mask, made by
     green into alpha, is stored whole (`m_wholeAlpha`; "alphas cut at
     0x80" counts the rest), and the game's glow, which adds the frame's
-    alphas past 0x80, is missing (the GS path keeps it: its alphas are
-    stored by a second pass). `DQ8_GFX_NO_DUAL_SOURCE=1` tries that path.
+    alphas past 0x80, is missing. The GS path keeps it (its alphas are
+    stored by a second pass), so such a device is given that path at the
+    start (`Renderer::usable`); `DQ8_GFX_NO_DUAL_SOURCE=1` shows the
+    pipeline's picture without it.
   - *FBA* gives the alpha stored its top bit, never the one the test and
     the blend take (`Material::alphaTopBit`). The game draws a weapon into
     its character's layer with alpha 0 and FBA, and lays the layer over the
@@ -262,11 +267,18 @@ so freeing them needs the producer to keep its colours first.
 
 ## Running it
 
-The F1 menu's "Native renderer", or `RG_NATIVE_RENDERER=1`;
+The F1 menu's "Native renderer", on by default, or `RG_NATIVE_RENDERER=1`
+(`0` for a run through the GS emulation);
 `RG_NATIVE_PIPELINE=0` keeps the GS drawing the meshes under either. It is
 decided once, at its first use after the menu's settings
 (`native::setOuterSwitch` in `graphics.cpp`). It presents to the SDL
-backend's window, so with `RG_GS=sw` or `RG_GS_NO_WINDOW=1` it stays off. The log says
+backend's window, so with `RG_GS=sw` or `RG_GS_NO_WINDOW=1` it stays off.
+Before that, with the switch on, the GPU is asked whether it can run it: the
+shaders, the target formats, dual-source blending and a pipeline of each
+kind every scene needs (`native::Renderer::usable`). When it refuses one, the GS emulation draws
+that run, the log says why (`[rg] native renderer: this GPU cannot run it`)
+and the menu greys the switch out; `DQ8_GFX_NO_NATIVE_PIPELINE=1` tries it.
+A GPU that fails later, in play, is not caught. The log says
 `[native-pipeline] on`. With `DQ8_GFX_STATS_EVERY`, the stats report gets
 the renderer's `[native-pipeline]` line (records by kind; the readiness
 counters, over the mesh draws: R1 a camera and model split, R2 an object

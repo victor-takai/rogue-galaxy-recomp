@@ -573,6 +573,8 @@ const char *gameOptionBlocked(const std::string &key, dq8::gfx::SdlGpuAspect asp
     }
     if (key == "text_language" && !installed().european)
         return "Needs your European disc: run Install-European.bat.";
+    if (key == "native_renderer" && rg::nativerenderer::refused())
+        return "Your graphics card cannot run it.";
     return nullptr;
 }
 
@@ -1234,9 +1236,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "Japanese voices in scenes and movies. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true, "language"},
         {"native_renderer", "Native renderer",
-         "Experimental. Draws the game with the PC's renderer instead of imitating the PS2's graphics chip. "
+         "Draws the game with the PC's renderer instead of imitating the PS2's graphics chip. "
          "Faster in heavy scenes. Needs a restart.",
-         false, 0, 0, 0, "", 1, true, true},
+         true, 0, 0, 0, "", 1, true, true},
         // The one description that lists its buttons: nothing in the game
         // says them (the user, 2026-12-07).
         {"dev_tools", "Developer tools",
@@ -1488,7 +1490,18 @@ void Setup::install(PS2Runtime &runtime)
     // to this backend's window (none with RG_GS=sw); decided at its first
     // use, after the menu's settings (docs/NATIVE-PIPELINE.md).
     if (m_window)
+    {
+        // A GPU that cannot run the pipeline would leave the screen black:
+        // asked here, while the GS can still be chosen.
+        const bool pipeline = env("RG_NATIVE_PIPELINE", "1").compare(0, 1, "0") != 0;
+        if (std::string why; pipeline && rg::nativerenderer::wanted() && !m_window->nativePipelineUsable(why))
+        {
+            rg::nativerenderer::refuse();
+            std::fprintf(stderr, "[rg] native renderer: this GPU cannot run it (%s); the GS emulation draws instead\n",
+                         why.c_str());
+        }
         dq8::gfx::native::setOuterSwitch(&rg::nativerenderer::enabled);
+    }
 #endif
     std::unique_ptr<GSRasterBackend> backend = std::move(m_backend);
     if (!backend)

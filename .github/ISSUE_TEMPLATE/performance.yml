@@ -87,8 +87,8 @@ body:
     attributes:
       label: Native renderer
       options:
-        - "Off (the default)"
         - "On"
+        - "Off"
     validations:
       required: true
 

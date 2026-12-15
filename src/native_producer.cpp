@@ -73,6 +73,7 @@ struct Counts
     uint64_t targetsFromUpload = 0; // started from a picture uploaded over them (startFromUpload)
     // Stale records made again from what was sent (replaceUpload).
     uint64_t palettesReplaced = 0, texturesReplaced = 0;
+    uint64_t palettesInside = 0; // reads of a 16-colour palette a 256-colour one covered (paletteInside)
     uint64_t copiesMirrored = 0, copiesOtherFormat = 0, copiesNoSource = 0, copiesNoDestination = 0;
     // RG_TEX_HOLES.
     HoleCounts holes;
@@ -128,6 +129,16 @@ struct State
     // uploads ahead, and the game reuses its texture addresses within one.
     std::unordered_map<uint32_t, std::pair<uint32_t, native::Id>> residentTexture; // tbp -> (psm, id)
     std::unordered_map<uint32_t, native::Id> residentPalette;                       // cbp -> id
+    // Those of 256 colours in CT32, which cover three blocks more than their
+    // own, kept when a smaller one takes the first; and the 16-colour ones
+    // read out of them (id and block -> id).
+    struct WidePalette
+    {
+        native::Id id = 0u;
+        uint64_t seq = 0u; // when it was sent, as in takenPaletteSeq
+    };
+    std::unordered_map<uint32_t, WidePalette> widePalette; // by cbp
+    std::unordered_map<uint64_t, native::Id> insidePalettes;
     // When each address was last written, in the stream's order: uploaded
     // (a texture's TBP) or drawn into (a target's base).
     uint64_t sequence = 0u;
@@ -753,7 +764,9 @@ std::string statsLine()
                        d(n.hostReadsRefused, r.hostReadsRefused) +
                        " | targets started from an upload " + d(n.targetsFromUpload, r.targetsFromUpload) +
                        " | stale records made again: palettes " + d(n.palettesReplaced, r.palettesReplaced) +
-                       ", textures " + d(n.texturesReplaced, r.texturesReplaced) + " | local copies mirrored " +
+                       ", textures " + d(n.texturesReplaced, r.texturesReplaced) +
+                       " | palettes read inside a larger " + d(n.palettesInside, r.palettesInside) +
+                       " | local copies mirrored " +
                        d(n.copiesMirrored, r.copiesMirrored) + ", other format " + d(n.copiesOtherFormat, r.copiesOtherFormat) +
                        ", no source " + d(n.copiesNoSource, r.copiesNoSource) + ", no destination " +
                        d(n.copiesNoDestination, r.copiesNoDestination) + " | larger pictures made " + d(regions.made, s.regionsReported.made) +
@@ -1500,6 +1513,22 @@ void target(uint32_t base, uint32_t bufferWidth, uint32_t width, uint32_t height
     declare(s, base, width, height, psm, kind);
 }
 
+namespace
+{
+// Locked. A palette sent on to GS memory, in the stream's order.
+void holdPalette(State &s, uint32_t cbp, native::Id id, uint32_t psm, uint32_t entries)
+{
+    s.residentPalette[cbp] = id;
+    s.takenPaletteSeq[cbp] = ++s.sequence;
+    if (entries != 256u)
+        return; // over the first block alone: the others keep what they held
+    if (psm == kCT32)
+        s.widePalette[cbp] = {id, s.sequence};
+    else
+        s.widePalette.erase(cbp);
+}
+} // namespace
+
 bool takeProduced(uint32_t dbp, uint32_t dbw, uint32_t dpsm, uint32_t width, uint32_t height, bool &palette,
                   uint64_t &hash, uint32_t &bytes)
 {
@@ -1520,8 +1549,7 @@ bool takeProduced(uint32_t dbp, uint32_t dbw, uint32_t dpsm, uint32_t width, uin
             bytes = p.bytes;
             if (p.palette)
             {
-                s.residentPalette[p.key] = p.id;
-                s.takenPaletteSeq[p.key] = ++s.sequence;
+                holdPalette(s, p.key, p.id, p.dpsm, p.width * p.height);
             }
             else
             {
@@ -1588,8 +1616,7 @@ void replaceUpload(bool palette, uint32_t dbp, uint32_t dpsm, uint32_t width, ui
             s.paletteIds[key] = record.id;
             native::push(std::move(record));
         }
-        s.residentPalette[dbp] = id;
-        s.takenPaletteSeq[dbp] = ++s.sequence;
+        holdPalette(s, dbp, id, dpsm, entries);
         ++s.counts.palettesReplaced;
         return;
     }
@@ -2600,6 +2627,25 @@ native::Id hostTexture(State &s, const State::HostImage &image, const GSTex0Reg 
     return made.id;
 }
 
+// Locked. The record of these colours, RGBA8 in order, made once.
+native::Id paletteRecord(State &s, std::shared_ptr<std::vector<uint8_t>> colors, uint32_t psm, uint32_t entries)
+{
+    const uint64_t key = keyOf(imageHash(colors->data(), colors->size()), psm | 0x200u, entries, 0u);
+    if (const auto known = s.paletteIds.find(key); known != s.paletteIds.end())
+        return known->second;
+    native::Palette record;
+    const native::Id id = record.id = s.nextPalette++;
+    record.entries = static_cast<uint16_t>(entries);
+    if (dumpingTextures())
+        s.keptPalettes[id] = {colors, record.entries, 1u, false};
+    s.paletteColors[id] = colors;
+    record.colors = std::move(colors);
+    s.paletteIds[key] = id;
+    ++s.counts.hostPalettes;
+    native::push(std::move(record));
+    return id;
+}
+
 // Locked. A host image read as a palette (CSM1, CSA 0): 16 entries from
 // an 8x2 rectangle, 256 from 16x16 (entries 8-15 and 16-23 of each 32
 // swapped). 0 when it holds less.
@@ -2625,26 +2671,43 @@ native::Id hostPalette(State &s, const State::HostImage &image, uint32_t cbp, ui
         else
             std::copy_n(src, 4u, colors->data() + i * 4u);
     }
-    const uint64_t hash = imageHash(colors->data(), colors->size());
     made.version = image.version;
-    const uint64_t key = keyOf(hash, image.psm | 0x200u, entries, 0u);
-    if (const auto known = s.paletteIds.find(key); known != s.paletteIds.end())
-    {
-        made.id = known->second;
-        return made.id;
-    }
-    native::Palette record;
-    record.id = s.nextPalette++;
-    record.entries = static_cast<uint16_t>(entries);
-    if (dumpingTextures())
-        s.keptPalettes[record.id] = {colors, record.entries, 1u, false};
-    s.paletteColors[record.id] = colors;
-    record.colors = std::move(colors);
-    s.paletteIds[key] = record.id;
-    made.id = record.id;
-    ++s.counts.hostPalettes;
-    native::push(std::move(record));
+    made.id = paletteRecord(s, std::move(colors), image.psm, entries);
     return made.id;
+}
+
+// Locked. The 16-colour palette at `cbp` as a 256-colour one sent after
+// `seq` left it: it covers four blocks of GS memory, 16 by 16 pixels, and a
+// 16-colour one kept in its second to fourth reads that block's first 8 by 2
+// of it. In the order of the colours (CSM1) those are 16 in a row. 0 when
+// none was sent over it since.
+native::Id paletteInside(State &s, uint32_t cbp, uint64_t seq)
+{
+    static constexpr uint32_t kFirst[4] = {0u, 16u, 128u, 144u};
+    uint32_t block = 0u;
+    native::Id wide = 0u;
+    for (uint32_t k = 1u; k < 4u && k <= cbp; ++k)
+    {
+        const auto w = s.widePalette.find(cbp - k);
+        if (w == s.widePalette.end() || w->second.seq <= seq)
+            continue;
+        seq = w->second.seq;
+        wide = w->second.id;
+        block = k;
+    }
+    if (wide == 0u)
+        return 0u;
+    ++s.counts.palettesInside;
+    native::Id &made = s.insidePalettes[(uint64_t(wide) << 2) | block];
+    if (made == 0u)
+    {
+        const auto colors = s.paletteColors.find(wide);
+        if (colors == s.paletteColors.end() || colors->second->size() < 256u * 4u)
+            return 0u;
+        const auto first = colors->second->begin() + std::ptrdiff_t(kFirst[block] * 4u);
+        made = paletteRecord(s, std::make_shared<std::vector<uint8_t>>(first, first + 16 * 4), kCT32, 16u);
+    }
+    return made;
 }
 
 } // namespace
@@ -2753,6 +2816,13 @@ bool sourceOf(State &s, const GSTex0Reg &t, native::Material &m)
             m.palette = hostPalette(s, *hostClut, t.cbp, entries);
         else if (p != s.residentPalette.end())
             m.palette = p->second;
+        if (entries == 16u && (t.cpsm & 0x3Fu) == kCT32)
+        {
+            const auto taken = s.takenPaletteSeq.find(t.cbp);
+            const uint64_t seq = hostClut ? hostClut->seq : taken != s.takenPaletteSeq.end() ? taken->second : 0u;
+            if (const native::Id inside = paletteInside(s, t.cbp, seq); inside != 0u)
+                m.palette = inside;
+        }
         if (m.palette == 0u)
             return false;
     }

@@ -9,4 +9,7 @@ rem The repository's folder, above this one.
 for %%I in ("%~dp0..") do set "ROOT=%%~fI"
 if not exist "%ROOT%\build\captures" mkdir "%ROOT%\build\captures"
 set "RG_GS_CAPTURE=%ROOT%\build\captures"
+rem Only the GS emulation has those to write: the native renderer is off for
+rem this run, whatever the menu says.
+set RG_NATIVE_RENDERER=0
 call "%~dp0RogueGalaxy.bat" %*

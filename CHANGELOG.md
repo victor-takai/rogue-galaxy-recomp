@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Native renderer in F1 > Settings > Game, experimental: the game drawn with
+- Native renderer in F1 > Settings > Game, on by default: the game drawn with
   the PC's renderer instead of imitating the PS2's graphics chip, faster in
   heavy scenes
   ([#10](https://github.com/victor-takai/rogue-galaxy-recomp/issues/10)).
