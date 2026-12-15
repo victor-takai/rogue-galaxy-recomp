@@ -1,0 +1,277 @@
+diff --git a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+index b9c0deb..90c4076 100644
+--- a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
++++ b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+@@ -1,5 +1,6 @@
+ // Based on Blackline Interactive implementation
+ #include "runtime/ps2_memory.h"
++#include <algorithm>
+ #include <cstring>
+ 
+ enum VIFCmd : uint8_t
+@@ -30,39 +31,45 @@ namespace
+ {
+     constexpr uint8_t kGifFmtImage = 2u;
+ 
+-    // UNPACK's common shapes straight into VU memory: no write mask, no row
+-    // add (STMOD 0, or 3 which the generic path treats alike), every write
+-    // cycle fed from the stream (CL >= WL), 32-, 16- or 8-bit components.
+-    // S-* broadcasts its one value to all four lanes; V2/V3 leave the other
+-    // lanes as they were. The generic loop below reads the destination back,
+-    // decodes through lambdas and masks every lane; it was 7% of the VIF1
+-    // thread, almost all of it on these shapes.
+-    void unpackPlain(uint8_t *vuData, const uint8_t *src, uint32_t writeVectorCount, uint32_t vuAddr,
+-                     uint32_t cl, uint32_t wl, uint32_t vl, uint32_t components, uint32_t bytesPerVector,
+-                     bool zeroExtend)
++    // One of UNPACK's common shapes straight into VU memory: no write mask,
++    // no row add (STMOD 0, or 3 which the generic path treats alike), every
++    // write cycle fed from the stream (CL >= WL), VL 0, 1 or 2 (32-, 16- or
++    // 8-bit components) and C components. S-* broadcasts its one value to
++    // all four lanes; V2/V3 leave the other lanes as they were. The generic
++    // loop below reads the destination back, decodes through lambdas and
++    // masks every lane; it was 7% of the VIF1 thread, almost all of it on
++    // these shapes. With the shape fixed every copy has a constant size and
++    // is inlined: a copy of a variable size was a call to the C library's
++    // memcpy for each vector, 9% of the VIF1 thread in a heavy field on the
++    // Steam Deck (2026-12-15).
++    template <uint32_t VL, uint32_t C>
++    void unpackShape(uint8_t *vuData, const uint8_t *src, uint32_t writeVectorCount, uint32_t vuAddr,
++                     uint32_t cl, uint32_t wl, bool zeroExtend)
+     {
++        constexpr uint32_t bytesPerVector = C * (VL == 0u ? 4u : VL == 1u ? 2u : 1u);
++        if (VL == 0u && C == 4u && cl == wl)
++        {
++            // V4-32 into consecutive vectors (at most 256, so none twice):
++            // the bytes as they come, to the end of VU memory, the rest from
++            // its start.
++            const uint32_t first = std::min(writeVectorCount, 1024u - vuAddr);
++            std::memcpy(vuData + vuAddr * 16u, src, first * 16u);
++            std::memcpy(vuData, src + first * 16u, (writeVectorCount - first) * 16u);
++            return;
++        }
+         for (uint32_t writeIndex = 0u; writeIndex < writeVectorCount; ++writeIndex, src += bytesPerVector)
+         {
+             const uint32_t destVec = cl == wl ? (vuAddr + writeIndex) & 0x3FFu
+                                               : (vuAddr + (writeIndex / wl) * cl + writeIndex % wl) & 0x3FFu;
+             uint8_t *dst = vuData + destVec * 16u;
+             uint32_t words[4];
+-            if (vl == 0u)
++            for (uint32_t c = 0u; c < C; ++c)
+             {
+-                if (components == 1u)
++                if constexpr (VL == 0u)
+                 {
+-                    uint32_t scalar = 0u;
+-                    std::memcpy(&scalar, src, sizeof(scalar));
+-                    words[0] = words[1] = words[2] = words[3] = scalar;
+-                    std::memcpy(dst, words, sizeof(words));
++                    std::memcpy(&words[c], src + c * 4u, sizeof(uint32_t));
+                 }
+-                else
+-                    std::memcpy(dst, src, components * 4u);
+-                continue;
+-            }
+-            for (uint32_t c = 0u; c < components; ++c)
+-            {
+-                if (vl == 1u)
++                else if constexpr (VL == 1u)
+                 {
+                     uint16_t raw = 0u;
+                     std::memcpy(&raw, src + c * 2u, sizeof(raw));
+@@ -74,13 +81,36 @@ namespace
+                     words[c] = zeroExtend ? raw : static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(raw)));
+                 }
+             }
+-            if (components == 1u)
++            if constexpr (C == 1u)
+             {
+                 words[1] = words[2] = words[3] = words[0];
+                 std::memcpy(dst, words, sizeof(words));
+             }
+             else
+-                std::memcpy(dst, words, components * 4u);
++            {
++                std::memcpy(dst, words, C * sizeof(uint32_t));
++            }
++        }
++    }
++
++    void unpackPlain(uint8_t *vuData, const uint8_t *src, uint32_t writeVectorCount, uint32_t vuAddr,
++                     uint32_t cl, uint32_t wl, uint32_t vl, uint32_t components, bool zeroExtend)
++    {
++        switch (vl * 4u + components - 1u)
++        {
++        case 0u: unpackShape<0u, 1u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 1u: unpackShape<0u, 2u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 2u: unpackShape<0u, 3u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 3u: unpackShape<0u, 4u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 4u: unpackShape<1u, 1u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 5u: unpackShape<1u, 2u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 6u: unpackShape<1u, 3u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 7u: unpackShape<1u, 4u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 8u: unpackShape<2u, 1u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 9u: unpackShape<2u, 2u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 10u: unpackShape<2u, 3u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        case 11u: unpackShape<2u, 4u>(vuData, src, writeVectorCount, vuAddr, cl, wl, zeroExtend); break;
++        default: break;
+         }
+     }
+ 
+@@ -617,7 +647,7 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+                 const bool plain = !maskEnable && (stmod == 0u || stmod == 3u) && cl >= wl && vl != 3u;
+                 if (plain)
+                     unpackPlain(m_vu1Data, srcBase, writeVectorCount, vuAddr, cl, wl, vl,
+-                                static_cast<uint32_t>(components), bytesPerVector, zeroExtend);
++                                static_cast<uint32_t>(components), zeroExtend);
+                 uint32_t srcIndex = 0u;
+                 for (uint32_t writeIndex = 0; !plain && writeIndex < writeVectorCount; ++writeIndex)
+                 {
+diff --git a/ps2xTest/src/ps2_memory_tests.cpp b/ps2xTest/src/ps2_memory_tests.cpp
+index 3d63378..c0728db 100644
+--- a/ps2xTest/src/ps2_memory_tests.cpp
++++ b/ps2xTest/src/ps2_memory_tests.cpp
+@@ -43,6 +43,56 @@ namespace
+         std::memcpy(dst.data() + pos, &value, sizeof(uint64_t));
+     }
+ 
++    // The plain UNPACK as it was before its shapes were split out (a frozen
++    // copy, for the differential test below): what the VIF1 interpreter must
++    // still write, byte for byte.
++    void frozenUnpackPlain(uint8_t *vuData, const uint8_t *src, uint32_t writeVectorCount, uint32_t vuAddr,
++                           uint32_t cl, uint32_t wl, uint32_t vl, uint32_t components, uint32_t bytesPerVector,
++                           bool zeroExtend)
++    {
++        for (uint32_t writeIndex = 0u; writeIndex < writeVectorCount; ++writeIndex, src += bytesPerVector)
++        {
++            const uint32_t destVec = cl == wl ? (vuAddr + writeIndex) & 0x3FFu
++                                              : (vuAddr + (writeIndex / wl) * cl + writeIndex % wl) & 0x3FFu;
++            uint8_t *dst = vuData + destVec * 16u;
++            uint32_t words[4];
++            if (vl == 0u)
++            {
++                if (components == 1u)
++                {
++                    uint32_t scalar = 0u;
++                    std::memcpy(&scalar, src, sizeof(scalar));
++                    words[0] = words[1] = words[2] = words[3] = scalar;
++                    std::memcpy(dst, words, sizeof(words));
++                }
++                else
++                    std::memcpy(dst, src, components * 4u);
++                continue;
++            }
++            for (uint32_t c = 0u; c < components; ++c)
++            {
++                if (vl == 1u)
++                {
++                    uint16_t raw = 0u;
++                    std::memcpy(&raw, src + c * 2u, sizeof(raw));
++                    words[c] = zeroExtend ? raw : static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(raw)));
++                }
++                else
++                {
++                    const uint8_t raw = src[c];
++                    words[c] = zeroExtend ? raw : static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(raw)));
++                }
++            }
++            if (components == 1u)
++            {
++                words[1] = words[2] = words[3] = words[0];
++                std::memcpy(dst, words, sizeof(words));
++            }
++            else
++                std::memcpy(dst, words, components * 4u);
++        }
++    }
++
+     uint64_t makeDmaTag(uint16_t qwc, uint8_t id, uint32_t addr, bool irq = false)
+     {
+         return static_cast<uint64_t>(qwc) |
+@@ -798,6 +848,87 @@ void register_ps2_memory_tests()
+             t.Equals(v3x, 0xAAAAAAAAu, "second vector should write at addr CL (addr 3)");
+         });
+ 
++        tc.Run("VIF plain UNPACK shapes write what the frozen plain UNPACK wrote", [](TestCase &t)
++        {
++            // Random plain UNPACKs (no mask, STMOD 0, CL >= WL; VL 0 to 2,
++            // one to four components, NUM 1 to 256, any address, TOPS and
++            // the sign bit) through processVIF1Data, against the frozen
++            // copy run on the same memory: every byte of VU1 data after
++            // each one. Consecutive V4-32 (CL == WL) wraps at the end of
++            // VU memory as the vector-by-vector loop did.
++            PS2Memory mem;
++            t.IsTrue(mem.initialize(), "PS2Memory initialize should succeed");
++            uint64_t seed = 0x9E3779B97F4A7C15ull;
++            const auto next = [&seed]() {
++                seed ^= seed << 13;
++                seed ^= seed >> 7;
++                seed ^= seed << 17;
++                return seed;
++            };
++            std::vector<uint8_t> expected(PS2_VU1_DATA_SIZE);
++            uint32_t failures = 0u, cases = 0u;
++            uint32_t shapes[3][4] = {};
++            for (uint32_t round = 0u; round < 6000u; ++round)
++            {
++                uint8_t *vu = mem.getVU1Data();
++                if (round % 64u == 0u)
++                    for (uint32_t i = 0u; i < PS2_VU1_DATA_SIZE; i += 8u)
++                    {
++                        const uint64_t v = next();
++                        std::memcpy(vu + i, &v, 8u);
++                    }
++                std::memcpy(expected.data(), vu, PS2_VU1_DATA_SIZE);
++
++                const uint32_t vl = static_cast<uint32_t>(next() % 3u);
++                const uint32_t vn = static_cast<uint32_t>(next() % 4u);
++                const uint32_t components = vn + 1u;
++                const uint32_t num = static_cast<uint32_t>(next() % 256u); // 0: 256
++                const uint32_t count = num == 0u ? 256u : num;
++                // Every other case CL == WL (the consecutive shape); else CL > WL.
++                const uint32_t wl = 1u + static_cast<uint32_t>(next() % 4u);
++                const uint32_t cl = (round % 2u == 0u) ? wl : wl + 1u + static_cast<uint32_t>(next() % 4u);
++                // Addresses near the end of VU memory half the time, so runs wrap.
++                const uint32_t addr = (round % 4u < 2u) ? 1023u - static_cast<uint32_t>(next() % 64u)
++                                                         : static_cast<uint32_t>(next() % 1024u);
++                const bool tops = (next() & 1u) != 0u;
++                const bool zeroExtend = (next() & 1u) != 0u;
++                mem.vif1_regs.tops = static_cast<uint32_t>(next() % 1024u);
++                const uint32_t vuAddr = tops ? (addr + (mem.vif1_regs.tops & 0x3FFu)) & 0x3FFu : addr;
++
++                const uint32_t bytesPerVector = components * (vl == 0u ? 4u : vl == 1u ? 2u : 1u);
++                const uint32_t bytes = (count * bytesPerVector + 3u) & ~3u;
++                std::vector<uint8_t> packet;
++                appendU32(packet, makeVifCmd(0x05u, 0u, 0u)); // STMOD 0
++                appendU32(packet, makeVifCmd(0x01u, 0u, static_cast<uint16_t>((wl << 8) | cl))); // STCYCL
++                const uint16_t imm = static_cast<uint16_t>(addr | (zeroExtend ? 0x4000u : 0u) | (tops ? 0x8000u : 0u));
++                appendU32(packet, makeVifCmd(static_cast<uint8_t>(0x60u | (vn << 2) | vl), static_cast<uint8_t>(num), imm));
++                const size_t data = packet.size();
++                packet.resize(data + bytes);
++                for (uint32_t i = 0u; i < bytes; ++i)
++                    packet[data + i] = static_cast<uint8_t>(next());
++
++                frozenUnpackPlain(expected.data(), packet.data() + data, count, vuAddr, cl, wl, vl, components,
++                                  bytesPerVector, zeroExtend);
++                mem.processVIF1Data(packet.data(), static_cast<uint32_t>(packet.size()));
++                ++cases;
++                ++shapes[vl][vn];
++                if (std::memcmp(expected.data(), mem.getVU1Data(), PS2_VU1_DATA_SIZE) != 0)
++                {
++                    if (failures < 5u)
++                        std::printf("  plain UNPACK differs: vl %u components %u count %u addr %u cl %u wl %u zero %d\n",
++                                    vl, components, count, vuAddr, cl, wl, zeroExtend ? 1 : 0);
++                    ++failures;
++                }
++            }
++            bool everyShape = true;
++            for (const auto &row : shapes)
++                for (const uint32_t n : row)
++                    everyShape = everyShape && n >= 100u;
++            t.IsTrue(everyShape, "every VL and component count should be drawn at least 100 times");
++            t.Equals(failures, 0u, "every plain UNPACK should write what the frozen one wrote");
++            t.Equals(cases, 6000u, "every case should run");
++        });
++
+         tc.Run("VIF masked UNPACK uses data row col and protect selectors", [](TestCase &t)
+         {
+             PS2Memory mem;

@@ -26,6 +26,7 @@
 #include "vu1_native.h"
 
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -2378,21 +2379,29 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
     // The program runs slot E first: what it cut is drawn before the rest.
     draw.indices.insert(draw.indices.begin(), cutIndices.begin(), cutIndices.end());
 
-    // Each vertex written once (a resize wrote every one before the loop),
-    // its color whole, as the program hands it to the GS.
-    draw.vertices.reserve(count + cut.size());
+    // Each vertex its color whole, as the program hands it to the GS; no
+    // normal, no fog of its own (the resize's). Position and uv are the
+    // input's first five floats, its color the next four: a vertex is three
+    // stores.
+    static_assert(offsetof(GSNativeMesh::Vertex, x) == 0 && offsetof(GSNativeMesh::Vertex, u) == 12 &&
+                  offsetof(GSNativeMesh::Vertex, v) == 16 && offsetof(GSNativeMesh::Vertex, r) == 20 &&
+                  offsetof(GSNativeMesh::Vertex, a) == 32);
+    static_assert(offsetof(native::Vertex, position) == 0 && offsetof(native::Vertex, uv) == 12 &&
+                  offsetof(native::Vertex, color) == 20 && sizeof(native::Vertex) == 52);
     const __m128 colorMax = _mm_loadu_ps(h.colorMax);
+    draw.vertices.reserve(count + cut.size());
     const auto take = [&draw, colorMax](const std::vector<GSNativeMesh::Vertex> &corners) {
+        const size_t first = draw.vertices.size();
+        draw.vertices.resize(first + corners.size());
+        native::Vertex *out = draw.vertices.data() + first;
         for (const GSNativeMesh::Vertex &in : corners)
         {
-            native::Vertex &out = draw.vertices.emplace_back();
-            out.position[0] = in.x;
-            out.position[1] = in.y;
-            out.position[2] = in.z;
-            out.uv[0] = in.u;
-            out.uv[1] = in.v;
-            const __m128 color = _mm_min_ps(_mm_setr_ps(in.r, in.g, in.b, in.a), colorMax);
-            _mm_storeu_ps(out.color, _mm_round_ps(color, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
+            unsigned char *to = reinterpret_cast<unsigned char *>(out++);
+            const unsigned char *from = reinterpret_cast<const unsigned char *>(&in);
+            _mm_storeu_ps(reinterpret_cast<float *>(to), _mm_loadu_ps(reinterpret_cast<const float *>(from)));
+            std::memcpy(to + 16, from + 16, sizeof(float));
+            const __m128 color = _mm_min_ps(_mm_loadu_ps(reinterpret_cast<const float *>(from + 20)), colorMax);
+            _mm_storeu_ps(reinterpret_cast<float *>(to + 20), _mm_round_ps(color, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
         }
     };
     take(mesh.vertices);
