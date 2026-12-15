@@ -8,6 +8,8 @@
   ([#10](https://github.com/victor-takai/rogue-galaxy-recomp/issues/10)).
 - With "Native renderer" on, Salgin's plaza and some battles now hold 60 frames
   per second, where they dropped to about 50 even on a fast machine.
+- On Windows, the game keeps its frame rate when other programs keep the
+  processor busy: it runs ahead of them while its window has the focus.
 - The picture in the main menu's circle no longer has a blue tone.
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.
