@@ -6,16 +6,18 @@ with a renderer that knows what it is drawing: models with their matrices,
 named effect buffers, and a 2D layer. Proposed 2026-10-28, for review; nothing
 here is implemented except where a section says so.
 
-## Status (2026-11-11)
+## Status (2026-12-14)
 
-The emulated GS path draws everything by default. Phase 1 is built for every
+The native pipeline draws the game by default; the emulated GS path is whole
+and draws it with the switch below off, or on a GPU that cannot run the
+pipeline. Phase 1 is built for every
 VU1 program the recordings hold, behind `RG_VU1_NATIVE` (`src/vu1_native.h`),
-off unless set or the switch below is on; `gpu` sends their chunks as meshes
-the GPU transforms, which the GS backend still draws. The F1 menu's "Native
+off unless set or the switch is on; `gpu` sends their chunks as meshes
+the GPU transforms, which the GS backend can still draw. The F1 menu's "Native
 renderer" switch (the Game page's Rendering section; `native_renderer` in
 settings.ini, `RG_NATIVE_RENDERER=0` or `1` for a run;
-`src/native_renderer.h`, `aaec68f`) is what the native side goes behind as
-it lands. With it on, `RG_VU1_NATIVE` defaults to `gpu` (the chunks slot E
+`src/native_renderer.h`, `aaec68f`) is what the native side goes behind,
+on by default since 2026-12-14. With it on, `RG_VU1_NATIVE` defaults to `gpu` (the chunks slot E
 clips stay on the VU1 unless `RG_VU1_CLIP_ON_GPU=1` or the pipeline is on),
 the VU0's matrix program runs natively (`RG_VU0_NATIVE`), and the native
 pipeline draws the whole frame with no GS
@@ -370,9 +372,10 @@ release as a fallback, then remove it. The backend's device, window,
 present, display filters and menu stay.
 
 *Status:* the direction accepted for this work (issue 10, `aaec68f`,
-`src/native_renderer.h`) keeps the GS path as the default and the fallback,
-with the native side opt-in behind the "Native renderer" switch, which this
-phase's removal would undo.
+`src/native_renderer.h`) keeps the GS path whole behind the "Native renderer"
+switch, for whoever turns it off and for a GPU that cannot run the pipeline,
+which this phase's removal would undo. The native side is the default since
+2026-12-14.
 
 ### Phase 6: further work (optional, each behind an option)
 

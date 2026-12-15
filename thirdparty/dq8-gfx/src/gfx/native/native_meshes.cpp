@@ -349,6 +349,13 @@ bool growBuffer(SDL_GPUDevice *device, SDL_GPUBuffer *&buffer, uint32_t &capacit
         error = std::string("SDL_CreateGPUBuffer(native meshes): ") + SDL_GetError();
     return buffer != nullptr;
 }
+
+// DQ8_GFX_NO_DUAL_SOURCE=1: as on a device without dual-source blending.
+bool noDualSource()
+{
+    const char *value = std::getenv("DQ8_GFX_NO_DUAL_SOURCE");
+    return value && *value && *value != '0';
+}
 } // namespace
 
 bool Renderer::ensureMeshes(SDL_GPUDevice *device, std::string &error)
@@ -423,8 +430,7 @@ bool Renderer::ensureMeshes(SDL_GPUDevice *device, std::string &error)
     m_uploads.push_back({m_white, 1u, 1u, white});
     // Dual-source blending, where a pipeline using it can be made (the
     // device's dualSrcBlend), as the GS backend has it.
-    const char *noDualSource = std::getenv("DQ8_GFX_NO_DUAL_SOURCE");
-    if (!(noDualSource && *noDualSource && *noDualSource != '0'))
+    if (!noDualSource())
     {
         Material probe;
         probe.blending = true;
@@ -435,6 +441,46 @@ bool Renderer::ensureMeshes(SDL_GPUDevice *device, std::string &error)
             std::fprintf(stderr, "[native-pipeline] no dual-source blending: targets cut alpha at 0x80\n");
     }
     m_meshFailed = false;
+    return true;
+}
+
+bool Renderer::usable(SDL_GPUDevice *device, std::string &error)
+{
+    const auto refuse = [&](std::string why) {
+        error = std::move(why);
+        m_uploads.clear(); // the white texel's, released below
+        releaseMeshes(device);
+        return false;
+    };
+    const char *none = std::getenv("DQ8_GFX_NO_NATIVE_PIPELINE");
+    if (none && *none && *none != '0')
+        return refuse("DQ8_GFX_NO_NATIVE_PIPELINE");
+    if (std::string why; !ensureMeshes(device, why))
+        return refuse(std::move(why));
+    if (!SDL_GPUTextureSupportsFormat(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTURETYPE_2D,
+                                      SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER))
+        return refuse("no RGBA8 colour targets");
+    if (!SDL_GPUTextureSupportsFormat(device, m_depthFormat, SDL_GPU_TEXTURETYPE_2D,
+                                      SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET))
+        return refuse("no D32_FLOAT or D24_UNORM depth targets");
+    // Without it the game's glow is lost (docs/NATIVE-PIPELINE.md), which
+    // the GS emulation keeps. Turned off by the variable, it goes on: that
+    // is to see the picture so.
+    if (!m_dualSource && !noDualSource())
+        return refuse("no dual-source blending");
+    // The scenery's, with depth, and the 2D's, blended and without it: by
+    // each fragment shader, as the draws take them.
+    Material scenery, blended;
+    scenery.depthTest = Compare::GreaterEqual;
+    scenery.depthWrite = true;
+    blended.blending = true;
+    blended.srcFactor = BlendFactor::SrcAlpha;
+    blended.dstFactor = BlendFactor::InvSrcAlpha;
+    for (const bool solid : {false, true})
+        for (uint32_t reads = 0u; reads < 3u; ++reads)
+            if (!meshPipeline(device, pipelineKey(scenery, true, false, solid, reads)) ||
+                !meshPipeline(device, pipelineKey(blended, false, m_dualSource, solid, reads)))
+                return refuse(std::string("SDL_CreateGPUGraphicsPipeline(native mesh): ") + SDL_GetError());
     return true;
 }
 

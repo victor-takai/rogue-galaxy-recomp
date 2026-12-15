@@ -198,6 +198,9 @@ if [ "$LONG" = "1" ]; then
 fi
 export RG_INPUT="$(cat $INPUT)" RG_INPUT_CLOCK=pad RG_MUTE=1
 export DQ8_GFX_HIDDEN_WINDOW=${HIDDEN:-1}
+# The GS path, whatever the menu's default: only it logs the frame this
+# script waits for and the memory cmpvram.py compares.
+export RG_NATIVE_RENDERER=${RG_NATIVE_RENDERER:-0}
 # The scripted load menu picks a save by position: a second save of the
 # player's would change which one loads. The runs use a card holding only
 # File 01 (copied once from disc/mc0; delete the copy to refresh it).

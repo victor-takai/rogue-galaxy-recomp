@@ -5691,6 +5691,15 @@ GSPresentationTicket SdlGpuBackend::PreparePresentation(const GSPresentationRequ
     return prepare(&request);
 }
 
+bool SdlGpuBackend::nativePipelineUsable(std::string &error) {
+    std::lock_guard lock(m_impl->mutex);
+    if (!m_impl->device.valid()) {
+        error = "no GPU device";
+        return false;
+    }
+    return m_impl->nativeRenderer.usable(m_impl->device.handle(), error);
+}
+
 PresentationFrame SdlGpuBackend::presentNativeFrame() {
     return DisplayPreparedPresentation(prepare(nullptr));
 }

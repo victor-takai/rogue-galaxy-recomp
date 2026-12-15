@@ -127,6 +127,12 @@ struct Readiness
 class Renderer
 {
 public:
+    // Whether this device can run the pipeline, asked once before the game
+    // starts, while the GS can still be chosen: makes the shaders and a
+    // pipeline of each kind every scene needs, and keeps them for the first
+    // frame. False with `error` set, nothing kept, when the GPU refuses one.
+    // DQ8_GFX_NO_NATIVE_PIPELINE=1 answers false, to try that path.
+    bool usable(SDL_GPUDevice *device, std::string &error);
     // Step 7c: answers every colour read waiting, from the targets as the
     // last frame drawn left them, or as the open frame's draws do
     // (ColorRead::open); waits for the GPU. Anything the owner has
