@@ -34,6 +34,7 @@
 #include "native_renderer.h"
 #include "loading_screen.h"
 #include "opening.h"
+#include "process_priority.h"
 #include "quick_scenes.h"
 // RG_REVISION, written by the build (src/CMakeLists.txt).
 #include "rg_revision.h"
@@ -829,6 +830,8 @@ bool pump(void *userData)
     {
         return false;
     }
+    // A step above other programs while the window has the focus (Windows).
+    rg::priority::update((SDL_GetWindowFlags(backend->window()) & SDL_WINDOW_INPUT_FOCUS) != 0);
     {
         const dq8::gfx::SdlPadInput &pad = backend->padInput();
         rg::mousecamera::pump(backend->window(),
