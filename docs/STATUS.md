@@ -5,11 +5,12 @@ movies and the battles (most testing covers the early game) at 60 frames
 per second with `Rogue Galaxy.exe` (the scene's step follows the frame
 time, so a slow frame does not play in slow motion; the menu's Game > 60
 frames per second, on by default; `RG_FPS=30` gives the game's own 30 for
-one run), with the GS on the GPU, VU1 compiled ahead of time and on a
+one run), drawn by the native renderer on the GPU (the emulated GS with
+the menu's "Native renderer" off), VU1 compiled ahead of time and on a
 thread of its own, music and sound effects, and a keyboard and mouse or a
-gamepad. The heaviest field scenes measured, a boss gate and Zerard's
-central plaza, hold about 50 at 4x on the PC they were measured on,
-limited by the VIF1 thread, which runs the VU1 programs.
+gamepad. With the native renderer, the scenes measured hold 60 frames
+shown a second on a desktop PC at 4x and 59 to 60 on the Steam Deck at
+2x; the busiest thread is VIF1, which runs the VU1 programs.
 Known gaps: the CHANGELOG's known issues, and the open questions at the
 end of this file. The rare hang after the Story loading screen (below)
 may be the checkpoint unwind that patch 0010 fixed; that is not
@@ -25,9 +26,9 @@ Windows, `install.sh` on Linux and the Steam Deck;
 | 2 | Build ELF + overlays into one executable; overlay-aware dispatch | done |
 | 3 | Boot to the title screen | done |
 | 4 | Field, battle, movies, sound | done |
-| 5 | Performance, widescreen, 60 fps, launcher | 60 fps mode by default (50-60 in the heaviest scenes on a desktop PC), launcher, in-game menu, widescreen option, installer (0.1.0), `Update.bat` (0.2.0), the Linux and Steam Deck build (0.4.0, experimental) |
+| 5 | Performance, widescreen, 60 fps, launcher | 60 fps mode by default (60 in the scenes measured on a desktop PC at 4x, 59-60 on the Steam Deck at 2x), launcher, in-game menu, widescreen option, installer (0.1.0), `Update.bat` (0.2.0), the Linux and Steam Deck build (0.4.0, experimental) |
 
-## Where things stand (2026-12-14)
+## Where things stand (2026-12-15)
 
 - The whole game plays: field, battles, movies, sound. It has not been
   played from start to finish: most testing covers the early game, and
@@ -60,16 +61,23 @@ Windows, `install.sh` on Linux and the Steam Deck;
   ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)), the Xbox buttons in the text,
   the inventory options and the F1 menu with only a controller.
 - In progress:
-  - Performance: the heaviest battles and some bosses still drop below
-    60 fps.
+  - Performance: with the native renderer, the scenes measured hold 60
+    frames shown a second on a desktop PC at 4x and 59 to 60 on the Steam
+    Deck at 2x (below, "Where the frames stand"); bosses and the later
+    chapters' battles have not been measured. On Windows the game runs
+    above other programs while its window has the focus, so a busy
+    processor does not take its frames (below, "A busy processor").
   - Drawing the game with the PC's renderer instead of through the
     emulation of the PS2's graphics chip
-    ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)). Off by default,
-    experimental: the menu's "Native renderer" turns on the VU1 programs
-    done natively (`RG_VU1_NATIVE`, [VU1-NATIVE.md](VU1-NATIVE.md)) and the
-    native pipeline ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)).
+    ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)), on by default since
+    2026-12-14, not yet in a release: the menu's "Native renderer" turns
+    on the VU1 programs done natively (`RG_VU1_NATIVE`,
+    [VU1-NATIVE.md](VU1-NATIVE.md)) and the native pipeline
+    ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)). With it off, or on a GPU
+    that cannot run it, the emulated GS draws the game.
   - The native Linux build, in 0.4.0, marked experimental: tested mostly
-    on the Steam Deck, where the busiest spots still dip below 60 fps.
+    on the Steam Deck, where the scenes measured hold 59 to 60 at 2x with
+    the native renderer.
   - The European release's languages, read from the player's own disc of
     that version ([#42](https://github.com/victor-takai/rogue-galaxy-recomp/pull/42)):
     in 0.3.0, marked experimental; more of the Insectron translated in
@@ -2949,6 +2957,38 @@ against once or twice, 48 at most, in stretches where the game computes without 
 The 30 fps frame gate (the walk at 1x and 3x, a battle, the gate bench)
 has no byte of VRAM different from main's, and the opening's three movies
 play to their end at the same pace.
+
+**A busy processor (2026-12-15).** With 17 programs keeping every
+logical processor busy at normal priority, Salgin's plaza at 4x showed 22
+frames a second under the native pipeline while the game made 47, and 37
+on the emulated GS. The presenter records each frame and waits for its
+GPU fence before it takes the next (`DisplayPreparedPresentation`), and
+each of its wake-ups waited behind the load: the fence wait went from 4
+to 33 ms a frame. On the GS path the GS worker is the limit there, and it
+loses less. The game at AboveNormal, or the load at Idle, gave 60 (the GS
+52); the main thread alone at AboveNormal, 52.5. So on Windows the whole
+process runs at AboveNormal while its window has the focus and at Normal
+otherwise (`src/process_priority.cpp`; `RG_PRIORITY=above` or `normal`).
+A hidden window never has the focus, so the bench scripts keep Normal
+unless `RG_PRIORITY=above`. The 30 fps mode under the same load: 30.0
+with it, 22.8 without. An earlier reading of "22 against 33" had compared
+different stretches of the walk: align runs by the `[input]` pad reads.
+Linux and the Steam Deck are untouched, and there the presenter still
+waits for each frame's fence before recording the next.
+
+**Where the frames stand (2026-12-15).** Main at 17e0075 on a desktop PC
+(i7-10700K, RTX 4070 Ti), 4x, the 60 fps mode, the native renderer, the
+window hidden, two runs each, frames shown a second from the present log
+(`DQ8_GFX_PRESENT_LOG`, new frames only). Standing after a load: the boss
+gate, chapter 2's jungle, Burkaqua, Zerard, Myna and Mother's lair, 60.0
+in every run. The battle bench's first battle: 58.7 and 59.9. The VIF1
+thread is the busiest, at 67-69% of the wall in Zerard and at the gate
+and 39-55% elsewhere. The first run of the battle and of the jungle each
+had one stall of 40 to 130 ms in the GPU's drawing, the second runs none:
+likely shaders compiled on first sight (not checked). On the Steam Deck
+at 2x (2026-12-13, the native renderer): Salgin and Mother's lair 60.0
+shown, Zerard 59.5; the first chapter's battle 60.0 game frames a second
+with the EE clock fix (above).
 
 ## Open questions
 
