@@ -18,7 +18,7 @@ to have read your image of the Director's Cut
 ([INSTALL.md](INSTALL.md#undub-optional)); until then the menu greys them
 out. On Linux, `python3 setup.py extract-japanese --iso FILE` in the game's
 folder does what the batch file does (on a Steam Deck, in the build
-container, as the [README](../README.md#install-linux-and-steam-deck)
+container, as the [install guide](INSTALL.md#install-linux-and-steam-deck)
 says); it has not been tried on Linux yet.
 
 Where you notice it: early on, the balance shows mostly as more money and a

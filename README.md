@@ -1,15 +1,12 @@
 # Rogue Galaxy Recompiled
 
+<p align="center"><img src="docs/images/juraika.jpg" alt="Jaster and Kisala in Juraika, at 8x in widescreen"></p>
+
 **Rogue Galaxy** (Level-5 / SCE, PlayStation 2) as a native game for Windows
 and Linux: a static recompilation of the USA release (SCUS-97490), built on
 [PS2Recomp](https://github.com/ran-j/PS2Recomp)
 ([how it works](docs/HOW-IT-WORKS.md)). You build it from your own disc
 image; nothing of the game is distributed.
-
-<p align="center">
-  <img src="docs/images/salgin-plaza.jpg" width="49%" alt="Salgin in widescreen">
-  <img src="docs/images/battle.jpg" width="49%" alt="A battle in Salgin">
-</p>
 
 - 60 fps
 - Widescreen
@@ -21,6 +18,16 @@ image; nothing of the game is distributed.
   enemy behavior and party AI, as options
 - Text in French, German, Spanish or Italian (experimental)
 - [Texture packs](docs/TEXTURE_PACKS.md), PCSX2's included
+
+<p align="center"><img src="docs/images/press-before-after.jpg" width="70%" alt="The Story screen's Press X: the PS2 above, 8x with Typeface letters and Button icons below"></p>
+
+<p align="center">
+  <img src="docs/images/juraika-lilika.jpg" width="49%" alt="Lilika on the temple stairs in Juraika">
+  <img src="docs/images/galaxy-corporation.jpg" width="49%" alt="The Galaxy Corporation's entrance in Zerard">
+  <img src="docs/images/zerard.jpg" width="49%" alt="Zerard's West Side">
+  <img src="docs/images/salgin-battle.jpg" width="49%" alt="A battle in Salgin">
+</p>
+<p align="center"><sub>At 8x, with Widescreen and Typeface letters (F8) on: both are off by default.</sub></p>
 
 ## What to expect
 
@@ -63,53 +70,18 @@ PCSX2 and uninstalling, is in [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Install (Linux and Steam Deck)
 
-Experimental. You need about 20 GB free, an internet connection, your own
-disc image (as above) and, for a plain Linux PC, a GPU with Vulkan and
-either the build tools (clang, CMake, Ninja, Python 3.11 or later and the
-rest listed in [BUILDING.md](docs/BUILDING.md#linux-and-steam-deck)) or
-distrobox, which the installer then builds in. The Steam Deck needs nothing
-else: SteamOS has no compiler, so the installer builds in a container
-(distrobox) it sets up itself.
+Experimental. You need about 20 GB free, an internet connection and your
+own disc image (as above); a plain Linux PC also needs a GPU with Vulkan,
+and the build tools or distrobox. The Steam Deck needs nothing else.
 
 1. Download `RogueGalaxy-<version>.zip` from the [releases](../../releases)
-   page (not "Source code") and unpack it in a folder of your home
-   (`unzip RogueGalaxy-<version>.zip`). You get a `RogueGalaxy` folder.
-2. In that folder, run `./install.sh` (or `sh install.sh`). Give it your
-   disc image with `--iso FILE`, or it offers the first `.iso` it finds in
-   the folder, your home, `Downloads` or `Games`, and otherwise asks for
-   one. It takes 10 to 30 minutes.
+   page (not "Source code") and unpack it in a folder of your home.
+2. In the `RogueGalaxy` folder, run `./install.sh`. It takes 10 to 30
+   minutes.
 3. Play with `./rogue-galaxy.sh`, or from the application menu.
 
-To update, unpack a newer release's archive over the folder, replacing its
-files (`unzip -o RogueGalaxy-<version>.zip` in the folder that holds
-`RogueGalaxy`), then start the game: it builds the new version first and
-keeps the disc and the saves. Ark's Extract here does not replace them: it
-unpacks into `RogueGalaxy (1)/RogueGalaxy`, and the game says so when it
-starts; copy what is in that folder over `RogueGalaxy`.
-
-A clone (`git clone --recurse-submodules`) works too. It updates with
-`git pull --recurse-submodules`, then `./install.sh`.
-
-The undub, the Director's Cut options and the European texts have no
-script of their own on Linux. In the game's folder, run
-`python3 setup.py extract-japanese --iso FILE` for your Japanese disc, or
-`python3 setup.py extract-european --iso FILE` for your European disc. On
-a Steam Deck, run them in the build container:
-`distrobox enter rg-build -- python3 setup.py ...`. The options are then
-turned on in F1, as on Windows
-([docs/INSTALL.md](docs/INSTALL.md#undub-optional)). These commands have
-not been tried on Linux yet.
-
-Started without a terminal (a launcher's Play button, such as
-QuiverLauncher's, or a file manager), `install.sh` opens one to build in,
-asks for the disc image in a window, then starts the game; once the game is
-built, it just starts it.
-
-On a Steam Deck, play in game mode: in desktop mode add
-`rogue-galaxy.sh` to Steam as a non-Steam game (Games > Add a Non-Steam
-Game), then switch to game mode. Back + Start opens the game's menu (F1).
-The log is `build/last-run.log`. More in
-[`docs/BUILDING.md`](docs/BUILDING.md#linux-and-steam-deck).
+Updating, the Steam Deck's game mode, the undub and the European texts:
+[docs/INSTALL.md](docs/INSTALL.md#install-linux-and-steam-deck).
 
 ## Controls
 
