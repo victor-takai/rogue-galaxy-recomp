@@ -17,8 +17,10 @@ For the frames the game flipped (kind "flip") it prints:
 - the delays on a frame's way, from its flip: until the presenter took it
   (up to a guest vsync tick with RG_PRESENT_TICK=1), the GS worker reaching
   it (under the native pipeline, its composing), its drawing on the GPU
-  (fence), a swapchain image (acquire), and the
-  whole way to the present going out. A spread of the whole wider than
+  (fence; under the native pipeline with two frames in flight, the default,
+  the drawing of the frame before), a swapchain image (acquire), and the
+  whole way to the present going out (with two in flight the present goes
+  out before the GPU has drawn the frame). A spread of the whole wider than
   about half a refresh moves frames across refreshes, which shows as 1 and
   3 refreshes in turn at 30 fps.
 
@@ -121,7 +123,8 @@ def main() -> int:
     print(f"  until the presenter took it: {percentiles([f['taken_ms'] - f['flip_ms'] for f in timed])}")
     print(f"  the GS worker reaching it (native pipeline: its composing): "
           f"{percentiles([f['worker_ms'] for f in timed])}")
-    print(f"  its drawing on the GPU (fence): {percentiles([f['fence_ms'] for f in timed])}")
+    print(f"  its drawing on the GPU (fence; native, two in flight: the frame before's): "
+          f"{percentiles([f['fence_ms'] for f in timed])}")
     if not hidden:
         print(f"  a swapchain image (acquire): {percentiles([f['acquire_ms'] for f in timed])}")
         print(f"  the whole way, to the present going out: "

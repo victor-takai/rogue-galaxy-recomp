@@ -1191,7 +1191,14 @@ void Renderer::serveDepth(SDL_GPUDevice *device)
     // pixels (the nearest of the pixels each covers) and published.
     if (m_depthFence)
     {
-        if (!SDL_QueryGPUFence(device, m_depthFence))
+        // Waited for, not left for the next frame (Rogue Galaxy: changed):
+        // with two frames in flight (DQ8_GFX_FRAMES_IN_FLIGHT) the presenter
+        // no longer waits for the frame this copy was submitted ahead of, so
+        // the copy may still be on the GPU here, behind the compose of the
+        // frame before (whose drawing was waited for): a short wait. Leaving
+        // it would answer the game's reads a frame later than with one in
+        // flight, where it is always done by now.
+        if (!SDL_QueryGPUFence(device, m_depthFence) && !SDL_WaitForGPUFences(device, true, &m_depthFence, 1u))
         {
             m_depthCounts.waiting += takeDepthReads().size(); // asked again next frame
             return;
