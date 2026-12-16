@@ -17,8 +17,10 @@ Otherwise it writes build/release/RogueGalaxy-<version>-notes.md, for
 wrapped by hand, and GitHub's release page keeps every single newline as a
 break, so the lines of a paragraph or list item are joined. Relative links
 become links into the repository at the version's tag (v<version>), so they
-keep pointing at what that release shipped, and the F1 menu's picture goes
-on top, as on the README. Run it on the tagged CHANGELOG:
+keep pointing at what that release shipped, and the version's picture goes
+on top: docs/images/releases/<version>.jpg (what is new in it) when the tag
+holds it, or the F1 menu's when the version has none. Run it on the tagged
+CHANGELOG:
 `git show v<version>:CHANGELOG.md > FILE` and `--changelog FILE`.
 """
 
@@ -26,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -33,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REPO = "https://github.com/victor-takai/rogue-galaxy-recomp"
 RAW = "https://raw.githubusercontent.com/victor-takai/rogue-galaxy-recomp"
 PICTURE = "docs/images/menu-game.jpg"
+RELEASE_PICTURE = "docs/images/releases/{version}.jpg"
 
 
 def section(text: str, version: str) -> list[str]:
@@ -97,6 +101,29 @@ def linked_issues(lines: list[str]) -> list[tuple[int, str, str]]:
     return list(found.values())
 
 
+def git_ok(*args: str) -> bool:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True).returncode == 0
+
+
+def picture_for(version: str, tag: str) -> str:
+    """The release page's top picture, linked at the tag: the version's own
+    when the tag holds it, else the F1 menu's. Looked up in the tag, not the
+    working tree, as the link points there (a picture added after the tag,
+    or named in another case, would show broken)."""
+    own = RELEASE_PICTURE.format(version=version)
+    tagged = git_ok("rev-parse", "--verify", "--quiet", f"refs/tags/{tag}")
+    if not tagged:
+        print(f"no tag {tag} yet: a preview, the picture looked up in the working tree",
+              file=sys.stderr)
+    if git_ok("cat-file", "-e", f"{tag}:{own}") if tagged else (ROOT / own).is_file():
+        return (f'<p align="center"><img src="{RAW}/{tag}/{own}" '
+                f'alt="What is new in {version}"></p>\n\n')
+    if tagged and (ROOT / own).is_file():
+        sys.exit(f"{own} is not in {tag}: commit it before tagging, or move it away")
+    return (f'<p align="center"><img src="{RAW}/{tag}/{PICTURE}" '
+            f'width="70%" alt="The F1 menu\'s Game page"></p>\n\n')
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("version", help="the version, as its CHANGELOG heading has it (0.2.0)")
@@ -117,9 +144,8 @@ def main() -> int:
             print(f"#{number} {REPO}/issues/{number}  ({heading or 'top'}) {words}")
         return 0
     body = absolute_links(unwrap(section(text, args.version)), tag)
-    picture = (f'<p align="center"><img src="{RAW}/{tag}/{PICTURE}" '
-               f'width="70%" alt="The F1 menu\'s Game page"></p>\n\n')
-    out = args.out or ROOT / "build" / "release" / f"RogueGalaxy-{args.version}-notes.md"
+    picture = picture_for(args.version, tag)
+    out =args.out or ROOT / "build" / "release" / f"RogueGalaxy-{args.version}-notes.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(picture + body, encoding="utf-8", newline="\n")
     print(out)
