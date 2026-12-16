@@ -13233,95 +13233,95 @@ constexpr Piece kPieces[] = {
 // a band 2, on art 3, on a plate 4, on a panel 5, on a screen's fill 6 (0 none); then a shadowed word's dark edge as
 // well, its strength; then the dark edge's width, of a cell pixel, where not one.
 constexpr PieceWord kWords[] = {
-    {0x829BF24AC2EBA6CCull, 0xF19E0A782490BB09ull, 1, 46, 38, 16, 1, 37, 15, 0.250f, &kWord0Font, kWord0Glyphs, std::size(kWord0Glyphs)}, // Items
-    {0x829BF24AC2EBA6CCull, 0x230D55665A81CE87ull, 1, 66, 39, 16, 1, 38, 15, 0.000f, &kWord1Font, kWord1Glyphs, std::size(kWord1Glyphs)}, // Allies
-    {0x829BF24AC2EBA6CCull, 0x2F887FE71816EA7Dull, 1, 85, 58, 18, 1, 57, 17, -0.125f, &kWord2Font, kWord2Glyphs, std::size(kWord2Glyphs)}, // Strategy
-    {0x829BF24AC2EBA6CCull, 0xE4B0606F79D64923ull, 1, 106, 71, 16, 1, 70, 15, 0.000f, &kWord3Font, kWord3Glyphs, std::size(kWord3Glyphs)}, // Revelation
-    {0x829BF24AC2EBA6CCull, 0xA8581C2422C0212Aull, 87, 46, 84, 16, 1, 83, 15, -0.250f, &kWord4Font, kWord4Glyphs, std::size(kWord4Glyphs)}, // Battle Recorder
-    {0x829BF24AC2EBA6CCull, 0x0C7689B0653AFEA0ull, 87, 65, 60, 18, 1, 59, 17, 0.125f, &kWord5Font, kWord5Glyphs, std::size(kWord5Glyphs)}, // Frog Log
-    {0x829BF24AC2EBA6CCull, 0xCDFE1EB30DD2E9F8ull, 87, 85, 51, 18, 1, 50, 17, 0.250f, &kWord6Font, kWord6Glyphs, std::size(kWord6Glyphs)}, // Factory
-    {0x829BF24AC2EBA6CCull, 0x96D139390FC6D4B0ull, 87, 105, 49, 18, 1, 48, 17, -0.250f, &kWord7Font, kWord7Glyphs, std::size(kWord7Glyphs)}, // System
-    {0x829BF24AC2EBA6CCull, 0xEBE9D82EBBDABD03ull, 173, 85, 57, 18, 1, 56, 17, -0.375f, &kWord8Font, kWord8Glyphs, std::size(kWord8Glyphs)}, // Settings
-    {0x829BF24AC2EBA6CCull, 0xBD25C2D1AF4F3F44ull, 173, 105, 31, 18, 1, 30, 17, 0.125f, &kWord9Font, kWord9Glyphs, std::size(kWord9Glyphs)}, // Help
-    {0x829BF24AC2EBA6CCull, 0x7C1A2795ECBD9B01ull, 205, 65, 46, 14, 1, 45, 13, 0.000f, &kWord10Font, kWord10Glyphs, std::size(kWord10Glyphs)}, // Sold-out
-    {0x829BF24AC2EBA6CCull, 0x526EE670D13C60D4ull, 174, 66, 10, 15, 1, 9, 14, 0.250f, &kWord11Font, kWord11Glyphs, std::size(kWord11Glyphs)}, // ?
-    {0x829BF24AC2EBA6CCull, 0x806872FA5851A0A4ull, 206, 3, 16, 11, 1, 15, 10, -0.250f, &kWord12Font, kWord12Glyphs, std::size(kWord12Glyphs)}, // AP
-    {0x829BF24AC2EBA6CCull, 0xBB2662B13A2FA77Aull, 233, 1, 22, 11, 1, 21, 10, 0.000f, &kWord13Font, kWord13Glyphs, std::size(kWord13Glyphs)}, // EXP
-    {0x829BF24AC2EBA6CCull, 0x1F4B07F7F0ED9424ull, 239, 15, 16, 11, 1, 15, 10, 0.000f, &kWord14Font, kWord14Glyphs, std::size(kWord14Glyphs)}, // HP
-    {0x829BF24AC2EBA6CCull, 0xB8126008CE4CAA93ull, 205, 17, 17, 14, 0, 16, 13, 0.500f, &kWord15Font, kWord15Glyphs, std::size(kWord15Glyphs)}, // Lv
-    {0x829BF24AC2EBA6CCull, 0xA63075821B73376Eull, 239, 29, 16, 11, 1, 15, 10, -0.125f, &kWord16Font, kWord16Glyphs, std::size(kWord16Glyphs)}, // AP
-    {0x829BF24AC2EBA6CCull, 0x709896106139E445ull, 239, 43, 13, 11, 1, 12, 10, 0.250f, &kWord17Font, kWord17Glyphs, std::size(kWord17Glyphs)}, // Lv
-    {0x7A1A7096FD50F37Bull, 0x99FD2576CB678891ull, 1, 16, 32, 16, 1, 31, 15, 0.125f, &kWord18Font, kWord18Glyphs, std::size(kWord18Glyphs)}, // Save
-    {0x7A1A7096FD50F37Bull, 0x3A822C785F857547ull, 1, 35, 58, 18, 1, 57, 17, -0.125f, &kWord19Font, kWord19Glyphs, std::size(kWord19Glyphs)}, // Teleport
-    {0x7A1A7096FD50F37Bull, 0xF6A91E4183A07B65ull, 87, 15, 84, 18, 1, 83, 17, 0.000f, &kWord20Font, kWord20Glyphs, std::size(kWord20Glyphs)}, // Exchange Points
-    {0x7A1A7096FD50F37Bull, 0xCE3D7B38F85AEE13ull, 173, 16, 33, 16, 1, 32, 15, 0.125f, &kWord21Font, kWord21Glyphs, std::size(kWord21Glyphs)}, // Load
-    {0x7A1A7096FD50F37Bull, 0x48F1EF6A02113DC7ull, 87, 35, 84, 18, 1, 83, 17, 0.250f, &kWord22Font, kWord22Glyphs, std::size(kWord22Glyphs)}, // Item Storage
+    {0x829BF24AC2EBA6CCull, 0xF19E0A782490BB09ull, 1, 46, 38, 16, 1, 37, 15, 0.250f, &kWord0Font, kWord0Glyphs, std::size(kWord0Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Items
+    {0x829BF24AC2EBA6CCull, 0x230D55665A81CE87ull, 1, 66, 39, 16, 1, 38, 15, 0.000f, &kWord1Font, kWord1Glyphs, std::size(kWord1Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Allies
+    {0x829BF24AC2EBA6CCull, 0x2F887FE71816EA7Dull, 1, 85, 58, 18, 1, 57, 17, -0.125f, &kWord2Font, kWord2Glyphs, std::size(kWord2Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Strategy
+    {0x829BF24AC2EBA6CCull, 0xE4B0606F79D64923ull, 1, 106, 71, 16, 1, 70, 15, 0.000f, &kWord3Font, kWord3Glyphs, std::size(kWord3Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Revelation
+    {0x829BF24AC2EBA6CCull, 0xA8581C2422C0212Aull, 87, 46, 84, 16, 1, 83, 15, -0.250f, &kWord4Font, kWord4Glyphs, std::size(kWord4Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Battle Recorder
+    {0x829BF24AC2EBA6CCull, 0x0C7689B0653AFEA0ull, 87, 65, 60, 18, 1, 59, 17, 0.125f, &kWord5Font, kWord5Glyphs, std::size(kWord5Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Frog Log
+    {0x829BF24AC2EBA6CCull, 0xCDFE1EB30DD2E9F8ull, 87, 85, 51, 18, 1, 50, 17, 0.250f, &kWord6Font, kWord6Glyphs, std::size(kWord6Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Factory
+    {0x829BF24AC2EBA6CCull, 0x96D139390FC6D4B0ull, 87, 105, 49, 18, 1, 48, 17, -0.250f, &kWord7Font, kWord7Glyphs, std::size(kWord7Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // System
+    {0x829BF24AC2EBA6CCull, 0xEBE9D82EBBDABD03ull, 173, 85, 57, 18, 1, 56, 17, -0.375f, &kWord8Font, kWord8Glyphs, std::size(kWord8Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Settings
+    {0x829BF24AC2EBA6CCull, 0xBD25C2D1AF4F3F44ull, 173, 105, 31, 18, 1, 30, 17, 0.125f, &kWord9Font, kWord9Glyphs, std::size(kWord9Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Help
+    {0x829BF24AC2EBA6CCull, 0x7C1A2795ECBD9B01ull, 205, 65, 46, 14, 1, 45, 13, 0.000f, &kWord10Font, kWord10Glyphs, std::size(kWord10Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Sold-out
+    {0x829BF24AC2EBA6CCull, 0x526EE670D13C60D4ull, 174, 66, 10, 15, 1, 9, 14, 0.250f, &kWord11Font, kWord11Glyphs, std::size(kWord11Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // ?
+    {0x829BF24AC2EBA6CCull, 0x806872FA5851A0A4ull, 206, 3, 16, 11, 1, 15, 10, -0.250f, &kWord12Font, kWord12Glyphs, std::size(kWord12Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // AP
+    {0x829BF24AC2EBA6CCull, 0xBB2662B13A2FA77Aull, 233, 1, 22, 11, 1, 21, 10, 0.000f, &kWord13Font, kWord13Glyphs, std::size(kWord13Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // EXP
+    {0x829BF24AC2EBA6CCull, 0x1F4B07F7F0ED9424ull, 239, 15, 16, 11, 1, 15, 10, 0.000f, &kWord14Font, kWord14Glyphs, std::size(kWord14Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // HP
+    {0x829BF24AC2EBA6CCull, 0xB8126008CE4CAA93ull, 205, 17, 17, 14, 0, 16, 13, 0.500f, &kWord15Font, kWord15Glyphs, std::size(kWord15Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Lv
+    {0x829BF24AC2EBA6CCull, 0xA63075821B73376Eull, 239, 29, 16, 11, 1, 15, 10, -0.125f, &kWord16Font, kWord16Glyphs, std::size(kWord16Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // AP
+    {0x829BF24AC2EBA6CCull, 0x709896106139E445ull, 239, 43, 13, 11, 1, 12, 10, 0.250f, &kWord17Font, kWord17Glyphs, std::size(kWord17Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Lv
+    {0x7A1A7096FD50F37Bull, 0x99FD2576CB678891ull, 1, 16, 32, 16, 1, 31, 15, 0.125f, &kWord18Font, kWord18Glyphs, std::size(kWord18Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Save
+    {0x7A1A7096FD50F37Bull, 0x3A822C785F857547ull, 1, 35, 58, 18, 1, 57, 17, -0.125f, &kWord19Font, kWord19Glyphs, std::size(kWord19Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Teleport
+    {0x7A1A7096FD50F37Bull, 0xF6A91E4183A07B65ull, 87, 15, 84, 18, 1, 83, 17, 0.000f, &kWord20Font, kWord20Glyphs, std::size(kWord20Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Exchange Points
+    {0x7A1A7096FD50F37Bull, 0xCE3D7B38F85AEE13ull, 173, 16, 33, 16, 1, 32, 15, 0.125f, &kWord21Font, kWord21Glyphs, std::size(kWord21Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Load
+    {0x7A1A7096FD50F37Bull, 0x48F1EF6A02113DC7ull, 87, 35, 84, 18, 1, 83, 17, 0.250f, &kWord22Font, kWord22Glyphs, std::size(kWord22Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Item Storage
     {0x7A1A7096FD50F37Bull, 0x95CED7E1C0E1D35Aull, 121, 1, 15, 12, 1, 14, 11, 0.000f, &kWord23Font, kWord23Glyphs, std::size(kWord23Glyphs)}, // Lv
-    {0x51E454356D8835DBull, 0xD0D61F7C6CF9A6EEull, 73, 1, 55, 15, 1, 53, 12, 0.375f, &kWord24Font, kWord24Glyphs, std::size(kWord24Glyphs), 1, 1, 0.80f, 1.173f, 0, 0.700f}, // Settings
-    {0x51E454356D8835DBull, 0x04A9B07A61EFC742ull, 88, 39, 23, 16, 2, 21, 13, -0.250f, &kWord25Font, kWord25Glyphs, std::size(kWord25Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // On
+    {0x51E454356D8835DBull, 0xD0D61F7C6CF9A6EEull, 73, 1, 55, 15, 1, 53, 12, 0.375f, &kWord24Font, kWord24Glyphs, std::size(kWord24Glyphs), 1, 1, 0.80f, 1.173f, 0, 0.700f, 1.000f, false, false, true}, // Settings
+    {0x51E454356D8835DBull, 0x04A9B07A61EFC742ull, 88, 39, 23, 16, 2, 21, 13, -0.250f, &kWord25Font, kWord25Glyphs, std::size(kWord25Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f, 1.000f, false, false, true}, // On
     {0x51E454356D8835DBull, 0xBD757D089A4A8446ull, 13, 57, 34, 17, 1, 32, 15, -0.375f, &kWord26Font, kWord26Glyphs, std::size(kWord26Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // High
     {0x51E454356D8835DBull, 0xA3ABB81F1775251Aull, 76, 57, 29, 16, 1, 27, 13, 0.250f, &kWord27Font, kWord27Glyphs, std::size(kWord27Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // Low
-    {0x51E454356D8835DBull, 0xFF91928C02C01C08ull, 5, 75, 50, 16, 1, 47, 13, 0.750f, &kWord28Font, kWord28Glyphs, std::size(kWord28Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // Normal
-    {0x51E454356D8835DBull, 0x4614BDB770C087BCull, 61, 75, 58, 16, 1, 56, 13, 0.000f, &kWord29Font, kWord29Glyphs, std::size(kWord29Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // Reversed
-    {0x51E454356D8835DBull, 0x07A27892ED858183ull, 5, 93, 50, 16, 1, 47, 13, 0.250f, &kWord30Font, kWord30Glyphs, std::size(kWord30Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // Stereo
-    {0x51E454356D8835DBull, 0x547A61EE4A05C7BFull, 69, 93, 41, 16, 2, 39, 13, -0.250f, &kWord31Font, kWord31Glyphs, std::size(kWord31Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // Mono
+    {0x51E454356D8835DBull, 0xFF91928C02C01C08ull, 5, 75, 50, 16, 1, 47, 13, 0.750f, &kWord28Font, kWord28Glyphs, std::size(kWord28Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f, 1.000f, false, false, true}, // Normal
+    {0x51E454356D8835DBull, 0x4614BDB770C087BCull, 61, 75, 58, 16, 1, 56, 13, 0.000f, &kWord29Font, kWord29Glyphs, std::size(kWord29Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f, 1.000f, false, false, true}, // Reversed
+    {0x51E454356D8835DBull, 0x07A27892ED858183ull, 5, 93, 50, 16, 1, 47, 13, 0.250f, &kWord30Font, kWord30Glyphs, std::size(kWord30Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f, 1.000f, false, false, true}, // Stereo
+    {0x51E454356D8835DBull, 0x547A61EE4A05C7BFull, 69, 93, 41, 16, 2, 39, 13, -0.250f, &kWord31Font, kWord31Glyphs, std::size(kWord31Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f, 1.000f, false, false, true}, // Mono
     {0x51E454356D8835DBull, 0x6C5E35459971A205ull, 6, 111, 48, 16, 1, 45, 13, 0.000f, &kWord32Font, kWord32Glyphs, std::size(kWord32Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // Active
     {0x51E454356D8835DBull, 0x6CA923D394BF9568ull, 77, 111, 26, 16, 1, 24, 13, 0.125f, &kWord33Font, kWord33Glyphs, std::size(kWord33Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f}, // Off
-    {0x1B48DC696D8B3CB6ull, 0x0D904E01331A59E5ull, 141, 2, 39, 16, 1, 38, 15, 0.500f, &kWord34Font, kWord34Glyphs, std::size(kWord34Glyphs)}, // FILE
-    {0x1B48DC696D8B3CB6ull, 0xD5A87F8F52A11DA8ull, 4, 41, 45, 15, 1, 44, 15, -0.125f, &kWord35Font, kWord35Glyphs, std::size(kWord35Glyphs)}, // Slot 1
-    {0x1B48DC696D8B3CB6ull, 0xD437EAFF496E5417ull, 60, 41, 48, 15, 1, 47, 15, -0.250f, &kWord36Font, kWord36Glyphs, std::size(kWord36Glyphs)}, // Slot 2
+    {0x1B48DC696D8B3CB6ull, 0x0D904E01331A59E5ull, 141, 2, 39, 16, 1, 38, 15, 0.500f, &kWord34Font, kWord34Glyphs, std::size(kWord34Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // FILE
+    {0x1B48DC696D8B3CB6ull, 0xD5A87F8F52A11DA8ull, 4, 41, 45, 15, 1, 44, 15, -0.125f, &kWord35Font, kWord35Glyphs, std::size(kWord35Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Slot 1
+    {0x1B48DC696D8B3CB6ull, 0xD437EAFF496E5417ull, 60, 41, 48, 15, 1, 47, 15, -0.250f, &kWord36Font, kWord36Glyphs, std::size(kWord36Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Slot 2
     {0x9C43218F59134971ull, 0x289F17AD40ABE150ull, 3, 1, 42, 14, 1, 40, 12, -0.250f, &kWord37Font, kWord37Glyphs, std::size(kWord37Glyphs), 1, 2, 0.80f, 1.991f, 0, 1.000f}, // Player
     {0x9C43218F59134971ull, 0x7A709903E3CE24B5ull, 6, 18, 37, 13, 1, 35, 11, 0.125f, &kWord38Font, kWord38Glyphs, std::size(kWord38Glyphs), 1, 2, 0.80f, 1.798f, 0, 1.000f}, // Party
     {0x9C43218F59134971ull, 0x7714DFC1270F335Eull, 19, 70, 58, 12, 1, 57, 12, -0.125f, &kWord39Font, kWord39Glyphs, std::size(kWord39Glyphs), 1, 1, 0.30f, 4.000f, 1, 1.000f}, // Player
     {0x6A3A505C67D05743ull, 0x81482E1791EF60A4ull, 1, 1, 62, 16, 1, 61, 15, -0.250f, &kWord40Font, kWord40Glyphs, std::size(kWord40Glyphs)}, // Jaster
-    {0x6A3A505C67D05743ull, 0x2E8DF61B620AEE22ull, 77, 1, 54, 16, 1, 53, 15, 0.625f, &kWord41Font, kWord41Glyphs, std::size(kWord41Glyphs)}, // Lilika
-    {0x6A3A505C67D05743ull, 0x70F10ED96A628064ull, 1, 19, 58, 16, 1, 57, 15, -0.375f, &kWord42Font, kWord42Glyphs, std::size(kWord42Glyphs)}, // Deego
-    {0x6A3A505C67D05743ull, 0x8E533ED4B83D641Full, 77, 19, 51, 16, 1, 50, 15, -0.250f, &kWord43Font, kWord43Glyphs, std::size(kWord43Glyphs)}, // Jupis
-    {0x6A3A505C67D05743ull, 0x27102BD2D7A14B82ull, 1, 37, 56, 16, 1, 55, 15, -0.250f, &kWord44Font, kWord44Glyphs, std::size(kWord44Glyphs)}, // Simon
-    {0x6A3A505C67D05743ull, 0xE0CD203D5EEF1169ull, 77, 37, 71, 16, 1, 70, 15, 0.250f, &kWord45Font, kWord45Glyphs, std::size(kWord45Glyphs)}, // Zegram
-    {0x6A3A505C67D05743ull, 0xEC415A49AF9A6D34ull, 1, 55, 58, 16, 1, 57, 15, 0.375f, &kWord46Font, kWord46Glyphs, std::size(kWord46Glyphs)}, // Kisala
-    {0x6A3A505C67D05743ull, 0xC465574C99C4D0FFull, 77, 54, 74, 17, 1, 73, 16, 0.000f, &kWord47Font, kWord47Glyphs, std::size(kWord47Glyphs)}, // Hooded Man
-    {0x6A3A505C67D05743ull, 0xE9F1A12341668C90ull, 1, 73, 55, 16, 1, 54, 15, 0.375f, &kWord48Font, kWord48Glyphs, std::size(kWord48Glyphs)}, // Steve
-    {0x6A3A505C67D05743ull, 0x7A56ADE54AD04711ull, 77, 72, 74, 17, 1, 73, 16, 0.000f, &kWord49Font, kWord49Glyphs, std::size(kWord49Glyphs)}, // Hooded Man
-    {0x6A3A505C67D05743ull, 0x08DB5E08E3FEF111ull, 1, 91, 79, 16, 1, 78, 15, -0.250f, &kWord50Font, kWord50Glyphs, std::size(kWord50Glyphs)}, // 's Weapons
-    {0x6A3A505C67D05743ull, 0xC53717DEE901EB3Eull, 2, 109, 11, 14, 1, 10, 13, 0.000f, &kWord51Font, kWord51Glyphs, std::size(kWord51Glyphs)}, // M
-    {0x6A3A505C67D05743ull, 0x97F7AF62E8C89D58ull, 16, 109, 10, 14, 1, 9, 13, 0.125f, &kWord52Font, kWord52Glyphs, std::size(kWord52Glyphs)}, // S
-    {0x6A3A505C67D05743ull, 0xAD2BC0243271B456ull, 29, 109, 14, 14, 1, 12, 13, 0.000f, &kWord53Font, kWord53Glyphs, std::size(kWord53Glyphs)}, // W
+    {0x6A3A505C67D05743ull, 0x2E8DF61B620AEE22ull, 77, 1, 54, 16, 1, 53, 15, 0.625f, &kWord41Font, kWord41Glyphs, std::size(kWord41Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Lilika
+    {0x6A3A505C67D05743ull, 0x70F10ED96A628064ull, 1, 19, 58, 16, 1, 57, 15, -0.375f, &kWord42Font, kWord42Glyphs, std::size(kWord42Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Deego
+    {0x6A3A505C67D05743ull, 0x8E533ED4B83D641Full, 77, 19, 51, 16, 1, 50, 15, -0.250f, &kWord43Font, kWord43Glyphs, std::size(kWord43Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Jupis
+    {0x6A3A505C67D05743ull, 0x27102BD2D7A14B82ull, 1, 37, 56, 16, 1, 55, 15, -0.250f, &kWord44Font, kWord44Glyphs, std::size(kWord44Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Simon
+    {0x6A3A505C67D05743ull, 0xE0CD203D5EEF1169ull, 77, 37, 71, 16, 1, 70, 15, 0.250f, &kWord45Font, kWord45Glyphs, std::size(kWord45Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Zegram
+    {0x6A3A505C67D05743ull, 0xEC415A49AF9A6D34ull, 1, 55, 58, 16, 1, 57, 15, 0.375f, &kWord46Font, kWord46Glyphs, std::size(kWord46Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Kisala
+    {0x6A3A505C67D05743ull, 0xC465574C99C4D0FFull, 77, 54, 74, 17, 1, 73, 16, 0.000f, &kWord47Font, kWord47Glyphs, std::size(kWord47Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Hooded Man
+    {0x6A3A505C67D05743ull, 0xE9F1A12341668C90ull, 1, 73, 55, 16, 1, 54, 15, 0.375f, &kWord48Font, kWord48Glyphs, std::size(kWord48Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Steve
+    {0x6A3A505C67D05743ull, 0x7A56ADE54AD04711ull, 77, 72, 74, 17, 1, 73, 16, 0.000f, &kWord49Font, kWord49Glyphs, std::size(kWord49Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Hooded Man
+    {0x6A3A505C67D05743ull, 0x08DB5E08E3FEF111ull, 1, 91, 79, 16, 1, 78, 15, -0.250f, &kWord50Font, kWord50Glyphs, std::size(kWord50Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // 's Weapons
+    {0x6A3A505C67D05743ull, 0xC53717DEE901EB3Eull, 2, 109, 11, 14, 1, 10, 13, 0.000f, &kWord51Font, kWord51Glyphs, std::size(kWord51Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // M
+    {0x6A3A505C67D05743ull, 0x97F7AF62E8C89D58ull, 16, 109, 10, 14, 1, 9, 13, 0.125f, &kWord52Font, kWord52Glyphs, std::size(kWord52Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // S
+    {0x6A3A505C67D05743ull, 0xAD2BC0243271B456ull, 29, 109, 14, 14, 1, 12, 13, 0.000f, &kWord53Font, kWord53Glyphs, std::size(kWord53Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // W
     {0x6A3A505C67D05743ull, 0xA4756EBC5EDC3785ull, 45, 115, 6, 4, 1, 5, 3, 0.000f, &kWord54Font, kWord54Glyphs, std::size(kWord54Glyphs)}, // -
-    {0x6A3A505C67D05743ull, 0x0CBC9054768954D5ull, 153, 1, 72, 15, 1, 70, 12, 0.000f, &kWord55Font, kWord55Glyphs, std::size(kWord55Glyphs)}, // Equipment
-    {0x6A3A505C67D05743ull, 0xC3CC0A6E882785BDull, 153, 20, 33, 12, 1, 31, 9, 0.000f, &kWord56Font, kWord56Glyphs, std::size(kWord56Glyphs)}, // Base
-    {0x6A3A505C67D05743ull, 0xE68A639A52D19BCAull, 153, 37, 102, 13, 1, 100, 10, -0.250f, &kWord57Font, kWord57Glyphs, std::size(kWord57Glyphs)}, // Defense Status
+    {0x6A3A505C67D05743ull, 0x0CBC9054768954D5ull, 153, 1, 72, 15, 1, 70, 12, 0.000f, &kWord55Font, kWord55Glyphs, std::size(kWord55Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Equipment
+    {0x6A3A505C67D05743ull, 0xC3CC0A6E882785BDull, 153, 20, 33, 12, 1, 31, 9, 0.000f, &kWord56Font, kWord56Glyphs, std::size(kWord56Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Base
+    {0x6A3A505C67D05743ull, 0xE68A639A52D19BCAull, 153, 37, 102, 13, 1, 100, 10, -0.250f, &kWord57Font, kWord57Glyphs, std::size(kWord57Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Defense Status
     {0x6A3A505C67D05743ull, 0x0251E88A2100ED1Full, 153, 55, 76, 15, 1, 74, 12, 0.000f, &kWord58Font, kWord58Glyphs, std::size(kWord58Glyphs)}, // Ability List
-    {0x6A3A505C67D05743ull, 0xF4469DEAD8E4783Dull, 154, 73, 63, 15, 1, 61, 12, 0.125f, &kWord59Font, kWord59Glyphs, std::size(kWord59Glyphs)}, // Equipped
-    {0xFCFC33022418316Cull, 0x8035AC96AC0CAEE0ull, 1, 61, 127, 15, 1, 125, 12, 0.000f, &kWord60Font, kWord60Glyphs, std::size(kWord60Glyphs), 1, 2, 0.80f, 0.391f, 0, 0.700f}, // Suggestion Settings
+    {0x6A3A505C67D05743ull, 0xF4469DEAD8E4783Dull, 154, 73, 63, 15, 1, 61, 12, 0.125f, &kWord59Font, kWord59Glyphs, std::size(kWord59Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Equipped
+    {0xFCFC33022418316Cull, 0x8035AC96AC0CAEE0ull, 1, 61, 127, 15, 1, 125, 12, 0.000f, &kWord60Font, kWord60Glyphs, std::size(kWord60Glyphs), 1, 2, 0.80f, 0.391f, 0, 0.700f, 1.000f, false, false, true}, // Suggestion Settings
     {0xB27C063122DD6F68ull, 0xB41004C6F438CB87ull, 22, 17, 148, 16, 1, 147, 15, 0.000f, &kWord61Font, kWord61Glyphs, std::size(kWord61Glyphs), 0, 0, 0.00f, 0.000f, 3}, // Revelation Flow
-    {0x8B80D74348A7BF6Eull, 0xB2A65AF1D18F781Eull, 165, 1, 47, 14, 1, 45, 10, -0.125f, &kWord62Font, kWord62Glyphs, std::size(kWord62Glyphs), 1, 1, 1.10f, 1.058f, 0, 0.700f}, // Hunter
-    {0x8B80D74348A7BF6Eull, 0xBC1E36F848460C12ull, 165, 17, 39, 13, 1, 37, 10, -0.250f, &kWord63Font, kWord63Glyphs, std::size(kWord63Glyphs), 1, 1, 0.80f, 1.148f, 0, 0.700f}, // Name
-    {0x8B80D74348A7BF6Eull, 0xDD5B4CE75670AD5Bull, 165, 33, 44, 13, 1, 41, 10, 0.250f, &kWord64Font, kWord64Glyphs, std::size(kWord64Glyphs), 1, 1, 0.80f, 1.246f, 0, 0.700f}, // Points
-    {0x8B80D74348A7BF6Eull, 0x2BA3248021F6C1EFull, 165, 49, 55, 14, 1, 53, 10, -0.125f, &kWord65Font, kWord65Glyphs, std::size(kWord65Glyphs), 1, 1, 1.10f, 1.043f, 0, 0.700f}, // Monster
-    {0x8B80D74348A7BF6Eull, 0x52BFBC4EA8757690ull, 165, 65, 46, 14, 1, 44, 12, 0.000f, &kWord66Font, kWord66Glyphs, std::size(kWord66Glyphs), 1, 1, 0.80f, 1.162f, 0, 0.700f}, // Target
-    {0x8B80D74348A7BF6Eull, 0x1B2B84F694DF90D8ull, 165, 81, 27, 14, 1, 25, 10, 0.000f, &kWord67Font, kWord67Glyphs, std::size(kWord67Glyphs), 1, 1, 1.10f, 1.071f, 0, 0.700f}, // List
-    {0x8B80D74348A7BF6Eull, 0x1ACEFFF7B6117AE8ull, 165, 97, 37, 14, 1, 35, 10, -0.500f, &kWord68Font, kWord68Glyphs, std::size(kWord68Glyphs), 1, 1, 0.80f, 1.194f, 0, 0.700f}, // Total
-    {0x8B80D74348A7BF6Eull, 0x9A039365A6085655ull, 165, 113, 35, 13, 1, 33, 10, 0.000f, &kWord69Font, kWord69Glyphs, std::size(kWord69Glyphs), 1, 1, 1.10f, 0.955f, 0, 0.700f}, // Rank
-    {0x8B80D74348A7BF6Eull, 0xD3219D64A060EE09ull, 165, 129, 49, 14, 1, 47, 10, -0.125f, &kWord70Font, kWord70Glyphs, std::size(kWord70Glyphs), 1, 1, 1.10f, 0.934f, 0, 0.700f}, // Hunted
-    {0x8B80D74348A7BF6Eull, 0xD18877C35A6F4A8Dull, 14, 130, 62, 17, 1, 61, 15, -0.250f, &kWord71Font, kWord71Glyphs, std::size(kWord71Glyphs)}, // Quarries
-    {0x8B80D74348A7BF6Eull, 0x3132128BF60BBAB2ull, 3, 150, 84, 17, 1, 83, 16, 0.000f, &kWord72Font, kWord72Glyphs, std::size(kWord72Glyphs)}, // Hunting Record
-    {0x8B80D74348A7BF6Eull, 0x8422635F3D6CA657ull, 16, 170, 58, 17, 2, 57, 16, -0.250f, &kWord73Font, kWord73Glyphs, std::size(kWord73Glyphs)}, // Ranking
-    {0x8B80D74348A7BF6Eull, 0x4BEEBC5F88EF4906ull, 163, 185, 92, 17, 2, 91, 16, -0.125f, &kWord74Font, kWord74Glyphs, std::size(kWord74Glyphs)}, // Hunter Points
+    {0x8B80D74348A7BF6Eull, 0xB2A65AF1D18F781Eull, 165, 1, 47, 14, 1, 45, 10, -0.125f, &kWord62Font, kWord62Glyphs, std::size(kWord62Glyphs), 1, 1, 1.10f, 1.058f, 0, 0.700f, 1.000f, false, false, true}, // Hunter
+    {0x8B80D74348A7BF6Eull, 0xBC1E36F848460C12ull, 165, 17, 39, 13, 1, 37, 10, -0.250f, &kWord63Font, kWord63Glyphs, std::size(kWord63Glyphs), 1, 1, 0.80f, 1.148f, 0, 0.700f, 1.000f, false, false, true}, // Name
+    {0x8B80D74348A7BF6Eull, 0xDD5B4CE75670AD5Bull, 165, 33, 44, 13, 1, 41, 10, 0.250f, &kWord64Font, kWord64Glyphs, std::size(kWord64Glyphs), 1, 1, 0.80f, 1.246f, 0, 0.700f, 1.000f, false, false, true}, // Points
+    {0x8B80D74348A7BF6Eull, 0x2BA3248021F6C1EFull, 165, 49, 55, 14, 1, 53, 10, -0.125f, &kWord65Font, kWord65Glyphs, std::size(kWord65Glyphs), 1, 1, 1.10f, 1.043f, 0, 0.700f, 1.000f, false, false, true}, // Monster
+    {0x8B80D74348A7BF6Eull, 0x52BFBC4EA8757690ull, 165, 65, 46, 14, 1, 44, 12, 0.000f, &kWord66Font, kWord66Glyphs, std::size(kWord66Glyphs), 1, 1, 0.80f, 1.162f, 0, 0.700f, 1.000f, false, false, true}, // Target
+    {0x8B80D74348A7BF6Eull, 0x1B2B84F694DF90D8ull, 165, 81, 27, 14, 1, 25, 10, 0.000f, &kWord67Font, kWord67Glyphs, std::size(kWord67Glyphs), 1, 1, 1.10f, 1.071f, 0, 0.700f, 1.000f, false, false, true}, // List
+    {0x8B80D74348A7BF6Eull, 0x1ACEFFF7B6117AE8ull, 165, 97, 37, 14, 1, 35, 10, -0.500f, &kWord68Font, kWord68Glyphs, std::size(kWord68Glyphs), 1, 1, 0.80f, 1.194f, 0, 0.700f, 1.000f, false, false, true}, // Total
+    {0x8B80D74348A7BF6Eull, 0x9A039365A6085655ull, 165, 113, 35, 13, 1, 33, 10, 0.000f, &kWord69Font, kWord69Glyphs, std::size(kWord69Glyphs), 1, 1, 1.10f, 0.955f, 0, 0.700f, 1.000f, false, false, true}, // Rank
+    {0x8B80D74348A7BF6Eull, 0xD3219D64A060EE09ull, 165, 129, 49, 14, 1, 47, 10, -0.125f, &kWord70Font, kWord70Glyphs, std::size(kWord70Glyphs), 1, 1, 1.10f, 0.934f, 0, 0.700f, 1.000f, false, false, true}, // Hunted
+    {0x8B80D74348A7BF6Eull, 0xD18877C35A6F4A8Dull, 14, 130, 62, 17, 1, 61, 15, -0.250f, &kWord71Font, kWord71Glyphs, std::size(kWord71Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Quarries
+    {0x8B80D74348A7BF6Eull, 0x3132128BF60BBAB2ull, 3, 150, 84, 17, 1, 83, 16, 0.000f, &kWord72Font, kWord72Glyphs, std::size(kWord72Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Hunting Record
+    {0x8B80D74348A7BF6Eull, 0x8422635F3D6CA657ull, 16, 170, 58, 17, 2, 57, 16, -0.250f, &kWord73Font, kWord73Glyphs, std::size(kWord73Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Ranking
+    {0x8B80D74348A7BF6Eull, 0x4BEEBC5F88EF4906ull, 163, 185, 92, 17, 2, 91, 16, -0.125f, &kWord74Font, kWord74Glyphs, std::size(kWord74Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Hunter Points
     {0x76F28CA27513BCA2ull, 0x562C72C7CF19DB7Full, 1, 1, 45, 14, 1, 44, 13, -0.500f, &kWord75Font, kWord75Glyphs, std::size(kWord75Glyphs)}, // Power
     {0x76F28CA27513BCA2ull, 0x0B3C2289F917DB52ull, 1, 16, 38, 15, 1, 37, 14, 0.250f, &kWord76Font, kWord76Glyphs, std::size(kWord76Glyphs)}, // Skills
-    {0x76F28CA27513BCA2ull, 0x907A28B057DFC25Bull, 41, 17, 10, 13, 1, 9, 12, 0.000f, &kWord77Font, kWord77Glyphs, std::size(kWord77Glyphs)}, // S
-    {0x76F28CA27513BCA2ull, 0x5F772644F75C221Aull, 53, 17, 10, 13, 1, 9, 12, 0.125f, &kWord78Font, kWord78Glyphs, std::size(kWord78Glyphs)}, // P
+    {0x76F28CA27513BCA2ull, 0x907A28B057DFC25Bull, 41, 17, 10, 13, 1, 9, 12, 0.000f, &kWord77Font, kWord77Glyphs, std::size(kWord77Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // S
+    {0x76F28CA27513BCA2ull, 0x5F772644F75C221Aull, 53, 17, 10, 13, 1, 9, 12, 0.125f, &kWord78Font, kWord78Glyphs, std::size(kWord78Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // P
     {0xCF60A75AC06F7E0Aull, 0x9591FCF74BD61997ull, 1, 49, 52, 13, 4, 49, 12, 0.000f, &kWord79Font, kWord79Glyphs, std::size(kWord79Glyphs), 0, 0, 0.00f, 0.000f, 2}, // MAX
     {0xCF60A75AC06F7E0Aull, 0x2870A95F9A6BB1AFull, 55, 49, 53, 13, 1, 52, 12, -0.250f, &kWord80Font, kWord80Glyphs, std::size(kWord80Glyphs)}, // MASTERED
-    {0xAFC56569C1ECA66Aull, 0x7E7E557EF17189B5ull, 161, 71, 73, 14, 1, 70, 10, 0.250f, &kWord81Font, kWord81Glyphs, std::size(kWord81Glyphs), 1, 1, 1.10f, 0.961f, 0, 0.700f}, // Rare Items
+    {0xAFC56569C1ECA66Aull, 0x7E7E557EF17189B5ull, 161, 71, 73, 14, 1, 70, 10, 0.250f, &kWord81Font, kWord81Glyphs, std::size(kWord81Glyphs), 1, 1, 1.10f, 0.961f, 0, 0.700f, 1.000f, false, false, true}, // Rare Items
     {0xAFC56569C1ECA66Aull, 0xF2FE9DD1D00C349Full, 1, 87, 130, 15, 1, 128, 12, 0.000f, &kWord82Font, kWord82Glyphs, std::size(kWord82Glyphs), 1, 1, 1.10f, 0.945f, 0, 0.700f}, // Ancient Key Pieces
-    {0xAFC56569C1ECA66Aull, 0x5A951BFF2F516EA8ull, 2, 105, 130, 14, 1, 128, 10, -0.125f, &kWord83Font, kWord83Glyphs, std::size(kWord83Glyphs), 1, 1, 0.80f, 1.174f, 0, 0.700f}, // Power of the Heart
+    {0xAFC56569C1ECA66Aull, 0x5A951BFF2F516EA8ull, 2, 105, 130, 14, 1, 128, 10, -0.125f, &kWord83Font, kWord83Glyphs, std::size(kWord83Glyphs), 1, 1, 0.80f, 1.174f, 0, 0.700f, 1.000f, false, false, true}, // Power of the Heart
     {0x4037A6F534CC9FB7ull, 0xC639941F38FE65B7ull, 26, 1, 100, 25, 17, 83, 24, 0.750f, &kWord84Font, kWord84Glyphs, std::size(kWord84Glyphs), 0, 1, 3.00f, 0.264f, 0, 1.000f}, // Story
     {0x4037A6F534CC9FB7ull, 0xB7B5E29558E5967Eull, 26, 43, 52, 19, 1, 51, 18, -0.250f, &kWord85Font, kWord85Glyphs, std::size(kWord85Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 0.700f}, // Press
-    {0x965318A3D3241704ull, 0xD0AF7890D1E0F3C3ull, 170, 1, 43, 20, 3, 38, 15, -0.250f, &kWord86Font, kWord86Glyphs, std::size(kWord86Glyphs), 1, 1, 2.00f, 1.185f}, // Skills
-    {0x965318A3D3241704ull, 0x384E31BAE0987329ull, 218, 1, 32, 22, 3, 27, 17, 0.125f, &kWord87Font, kWord87Glyphs, std::size(kWord87Glyphs), 2, 1, 2.00f, 1.001f}, // Exp
-    {0x965318A3D3241704ull, 0x2882199D399133E7ull, 0, 65, 110, 21, 3, 105, 17, -0.375f, &kWord88Font, kWord88Glyphs, std::size(kWord88Glyphs), 1, 1, 2.00f, 1.108f}, // Acquired Items
+    {0x965318A3D3241704ull, 0xD0AF7890D1E0F3C3ull, 170, 1, 43, 20, 3, 38, 15, -0.250f, &kWord86Font, kWord86Glyphs, std::size(kWord86Glyphs), 1, 1, 2.00f, 1.185f, 0, 0.000f, 1.000f, false, false, true}, // Skills
+    {0x965318A3D3241704ull, 0x384E31BAE0987329ull, 218, 1, 32, 22, 3, 27, 17, 0.125f, &kWord87Font, kWord87Glyphs, std::size(kWord87Glyphs), 2, 1, 2.00f, 1.001f, 0, 0.000f, 1.000f, false, false, true}, // Exp
+    {0x965318A3D3241704ull, 0x2882199D399133E7ull, 0, 65, 110, 21, 3, 105, 17, -0.375f, &kWord88Font, kWord88Glyphs, std::size(kWord88Glyphs), 1, 1, 2.00f, 1.108f, 0, 0.000f, 1.000f, false, false, true}, // Acquired Items
     {0x965318A3D3241704ull, 0xAADC87D4E7A79497ull, 57, 109, 105, 18, 1, 104, 17, 0.125f, &kWord89Font, kWord89Glyphs, std::size(kWord89Glyphs)}, // Player Bonus!
     {0x965318A3D3241704ull, 0x3C1E181D31F37BC1ull, 161, 25, 67, 15, 1, 66, 14, -0.375f, &kWord90Font, kWord90Glyphs, std::size(kWord90Glyphs)}, // MASTERED
     {0x965318A3D3241704ull, 0xBEE4EDE1E20CFB73ull, 141, 24, 18, 14, 1, 17, 13, -0.125f, &kWord91Font, kWord91Glyphs, std::size(kWord91Glyphs)}, // Lv
@@ -13334,30 +13334,30 @@ constexpr PieceWord kWords[] = {
     {0x06AF12817D54138Full, 0x5762BF384BE699EFull, 128, 97, 105, 15, 1, 104, 14, 0.125f, &kWord98Font, kWord98Glyphs, std::size(kWord98Glyphs)}, // Go back to title
     {0x06AF12817D54138Full, 0xD1192FB15650437Cull, 216, 198, 18, 11, 1, 17, 10, 0.500f, &kWord99Font, kWord99Glyphs, std::size(kWord99Glyphs)}, // AP
     {0x06AF12817D54138Full, 0xBB314B503DBE9116ull, 237, 198, 17, 11, 1, 16, 10, 0.250f, &kWord100Font, kWord100Glyphs, std::size(kWord100Glyphs)}, // HP
-    {0x06AF12817D54138Full, 0xE0BBAF876B4414DBull, 217, 211, 38, 13, 1, 37, 12, -0.250f, &kWord101Font, kWord101Glyphs, std::size(kWord101Glyphs)}, // SKIP:
+    {0x06AF12817D54138Full, 0xE0BBAF876B4414DBull, 217, 211, 38, 13, 1, 37, 12, -0.250f, &kWord101Font, kWord101Glyphs, std::size(kWord101Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // SKIP:
     {0x06AF12817D54138Full, 0xEBE615F6BF14403Cull, 52, 177, 60, 17, 1, 59, 17, 0.250f, &kWord102Font, kWord102Glyphs, std::size(kWord102Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Suggestions
-    {0xB1A8978B7A105276ull, 0x7E8D65A69EC2EC44ull, 145, 143, 40, 14, 1, 39, 13, 0.000f, &kWord103Font, kWord103Glyphs, std::size(kWord103Glyphs)}, // button
-    {0xB1A8978B7A105276ull, 0xE81909E5AFEB7E3Dull, 145, 160, 36, 14, 1, 35, 13, -0.125f, &kWord104Font, kWord104Glyphs, std::size(kWord104Glyphs)}, // START
-    {0xB1A8978B7A105276ull, 0xE612AB80CEFFC19Bull, 197, 21, 35, 17, 1, 34, 16, 0.125f, &kWord105Font, kWord105Glyphs, std::size(kWord105Glyphs)}, // :Skip
-    {0xB1A8978B7A105276ull, 0x69CC8F42BF006061ull, 1, 1, 15, 14, 1, 15, 13, -0.500f, &kWord106Font, kWord106Glyphs, std::size(kWord106Glyphs)}, // L3
+    {0xB1A8978B7A105276ull, 0x7E8D65A69EC2EC44ull, 145, 143, 40, 14, 1, 39, 13, 0.000f, &kWord103Font, kWord103Glyphs, std::size(kWord103Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // button
+    {0xB1A8978B7A105276ull, 0xE81909E5AFEB7E3Dull, 145, 160, 36, 14, 1, 35, 13, -0.125f, &kWord104Font, kWord104Glyphs, std::size(kWord104Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // START
+    {0xB1A8978B7A105276ull, 0xE612AB80CEFFC19Bull, 197, 21, 35, 17, 1, 34, 16, 0.125f, &kWord105Font, kWord105Glyphs, std::size(kWord105Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // :Skip
+    {0xB1A8978B7A105276ull, 0x69CC8F42BF006061ull, 1, 1, 15, 14, 1, 15, 13, -0.500f, &kWord106Font, kWord106Glyphs, std::size(kWord106Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // L3
     {0x6A701D1779DFECF5ull, 0xBA8ACBCAB99A8C04ull, 22, 0, 100, 15, 1, 98, 14, 0.375f, &kWord107Font, kWord107Glyphs, std::size(kWord107Glyphs)}, // NEW GAME
     {0x6A701D1779DFECF5ull, 0xC8410C6FAA20C32Cull, 21, 16, 101, 15, 1, 100, 14, -0.125f, &kWord108Font, kWord108Glyphs, std::size(kWord108Glyphs)}, // CONTINUE
     {0x6A701D1779DFECF5ull, 0xC6ADA7C33DBD4390ull, 28, 32, 87, 15, 1, 86, 14, 0.250f, &kWord109Font, kWord109Glyphs, std::size(kWord109Glyphs)}, // OPTIONS
     {0x6A701D1779DFECF5ull, 0xC6A6E3D4606AF0E4ull, 15, 48, 112, 15, 1, 111, 14, 0.375f, &kWord110Font, kWord110Glyphs, std::size(kWord110Glyphs)}, // INSECTRON
     {0x6A701D1779DFECF5ull, 0x4240AE2FBA040C45ull, 142, 0, 183, 17, 2, 182, 16, -0.750f, &kWord111Font, kWord111Glyphs, std::size(kWord111Glyphs)}, // Press the START button
-    {0xF4316CA59C88B748ull, 0x5FE66EF474A4D6F9ull, 1, 1, 70, 18, 1, 69, 17, -0.125f, &kWord112Font, kWord112Glyphs, std::size(kWord112Glyphs)}, // Blueprints
-    {0xF4316CA59C88B748ull, 0xAD8BBA51502C2444ull, 87, 2, 37, 16, 1, 36, 15, -0.250f, &kWord113Font, kWord113Glyphs, std::size(kWord113Glyphs)}, // Place
-    {0xF4316CA59C88B748ull, 0xFF84C4571793F1D2ull, 173, 2, 36, 16, 1, 35, 15, 0.000f, &kWord114Font, kWord114Glyphs, std::size(kWord114Glyphs)}, // Move
-    {0xF4316CA59C88B748ull, 0xC65ED83609976016ull, 257, 2, 53, 16, 1, 52, 15, -0.250f, &kWord115Font, kWord115Glyphs, std::size(kWord115Glyphs)}, // Remove
-    {0xF4316CA59C88B748ull, 0xD770F8BF1064FCD8ull, 0, 22, 83, 16, 2, 82, 15, -0.125f, &kWord116Font, kWord116Glyphs, std::size(kWord116Glyphs)}, // Set Material
-    {0xF4316CA59C88B748ull, 0xA22EAFADA34A4AC1ull, 87, 22, 84, 16, 1, 83, 15, 0.000f, &kWord117Font, kWord117Glyphs, std::size(kWord117Glyphs)}, // User's Manual
-    {0xF4316CA59C88B748ull, 0xF3332FA77C872CCAull, 173, 22, 27, 16, 1, 26, 15, -0.125f, &kWord118Font, kWord118Glyphs, std::size(kWord118Glyphs)}, // Run
-    {0xF4316CA59C88B748ull, 0xC740029D2DE73FA9ull, 257, 22, 56, 16, 1, 55, 15, 0.000f, &kWord119Font, kWord119Glyphs, std::size(kWord119Glyphs)}, // Go Back
-    {0xF4316CA59C88B748ull, 0x39079810853E8788ull, 1, 216, 40, 15, 1, 39, 14, 0.125f, &kWord120Font, kWord120Glyphs, std::size(kWord120Glyphs)}, // Metal
-    {0xF4316CA59C88B748ull, 0xAEF6EF6DB807467Eull, 53, 216, 44, 15, 1, 43, 14, 0.000f, &kWord121Font, kWord121Glyphs, std::size(kWord121Glyphs)}, // Mecha
-    {0xF4316CA59C88B748ull, 0x1A2634A0EC16C315ull, 105, 215, 45, 16, 1, 43, 15, 0.125f, &kWord122Font, kWord122Glyphs, std::size(kWord122Glyphs)}, // Circuit
-    {0xF4316CA59C88B748ull, 0x0292A7923679230Full, 157, 215, 34, 16, 1, 33, 15, -0.500f, &kWord123Font, kWord123Glyphs, std::size(kWord123Glyphs)}, // Gem
-    {0xF4316CA59C88B748ull, 0xBEE67D497D36967Aull, 208, 216, 51, 17, 2, 50, 16, -0.250f, &kWord124Font, kWord124Glyphs, std::size(kWord124Glyphs)}, // Alchemy
+    {0xF4316CA59C88B748ull, 0x5FE66EF474A4D6F9ull, 1, 1, 70, 18, 1, 69, 17, -0.125f, &kWord112Font, kWord112Glyphs, std::size(kWord112Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Blueprints
+    {0xF4316CA59C88B748ull, 0xAD8BBA51502C2444ull, 87, 2, 37, 16, 1, 36, 15, -0.250f, &kWord113Font, kWord113Glyphs, std::size(kWord113Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Place
+    {0xF4316CA59C88B748ull, 0xFF84C4571793F1D2ull, 173, 2, 36, 16, 1, 35, 15, 0.000f, &kWord114Font, kWord114Glyphs, std::size(kWord114Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Move
+    {0xF4316CA59C88B748ull, 0xC65ED83609976016ull, 257, 2, 53, 16, 1, 52, 15, -0.250f, &kWord115Font, kWord115Glyphs, std::size(kWord115Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Remove
+    {0xF4316CA59C88B748ull, 0xD770F8BF1064FCD8ull, 0, 22, 83, 16, 2, 82, 15, -0.125f, &kWord116Font, kWord116Glyphs, std::size(kWord116Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Set Material
+    {0xF4316CA59C88B748ull, 0xA22EAFADA34A4AC1ull, 87, 22, 84, 16, 1, 83, 15, 0.000f, &kWord117Font, kWord117Glyphs, std::size(kWord117Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // User's Manual
+    {0xF4316CA59C88B748ull, 0xF3332FA77C872CCAull, 173, 22, 27, 16, 1, 26, 15, -0.125f, &kWord118Font, kWord118Glyphs, std::size(kWord118Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Run
+    {0xF4316CA59C88B748ull, 0xC740029D2DE73FA9ull, 257, 22, 56, 16, 1, 55, 15, 0.000f, &kWord119Font, kWord119Glyphs, std::size(kWord119Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Go Back
+    {0xF4316CA59C88B748ull, 0x39079810853E8788ull, 1, 216, 40, 15, 1, 39, 14, 0.125f, &kWord120Font, kWord120Glyphs, std::size(kWord120Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Metal
+    {0xF4316CA59C88B748ull, 0xAEF6EF6DB807467Eull, 53, 216, 44, 15, 1, 43, 14, 0.000f, &kWord121Font, kWord121Glyphs, std::size(kWord121Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Mecha
+    {0xF4316CA59C88B748ull, 0x1A2634A0EC16C315ull, 105, 215, 45, 16, 1, 43, 15, 0.125f, &kWord122Font, kWord122Glyphs, std::size(kWord122Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Circuit
+    {0xF4316CA59C88B748ull, 0x0292A7923679230Full, 157, 215, 34, 16, 1, 33, 15, -0.500f, &kWord123Font, kWord123Glyphs, std::size(kWord123Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Gem
+    {0xF4316CA59C88B748ull, 0xBEE67D497D36967Aull, 208, 216, 51, 17, 2, 50, 16, -0.250f, &kWord124Font, kWord124Glyphs, std::size(kWord124Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Alchemy
     {0xCC23655E8B735539ull, 0x4452BD334F1E396Full, 53, 18, 101, 19, 1, 101, 18, -0.250f, &kWord125Font, kWord125Glyphs, std::size(kWord125Glyphs), 0, 0, 0.00f, 0.000f, 3}, // Factory
     {0x965318A3D3241704ull, 0x97F817C926BC98E9ull, 86, 87, 60, 13, 8, 53, 12, 0.000f, &kWord126Font, kWord126Glyphs, std::size(kWord126Glyphs), 0, 0, 0.00f, 0.000f, 2}, // MAX
     {0xF4316CA59C88B748ull, 0xCF6D363456E19C3Aull, 255, 51, 69, 17, 0, 69, 17, 0.250f, &kWord127Font, kWord127Glyphs, std::size(kWord127Glyphs), 0, 0, 0.00f, 0.000f, 4}, // Complete
@@ -13376,25 +13376,25 @@ constexpr PieceWord kWords[] = {
     {0x8F6E5F57F4AAA0B8ull, 0x3F4FBA94B7FDA434ull, 1, 27, 66, 24, 1, 64, 22, -0.250f, &kWord140Font, kWord140Glyphs, std::size(kWord140Glyphs), 1, 2, 0.30f, 4.000f, 0, 1.000f, 1.500f}, // Damage
     {0xCA737A8E4409D931ull, 0xC00524B8CF795545ull, 25, 35, 56, 18, 3, 53, 15, 0.125f, &kWord141Font, kWord141Glyphs, std::size(kWord141Glyphs), 0, 0, 1.50f, 1.937f, 0, 0.700f}, // PUSH!!
     {0xB881863A36505524ull, 0x0E608E5FDF801D09ull, 120, 212, 273, 26, 3, 270, 23, -0.250f, &kWord142Font, kWord142Glyphs, std::size(kWord142Glyphs), 0, 0, 0.00f, 0.000f, 6}, // GAME OVER
-    {0x830C2D5EA636597Bull, 0xD598ED091CCADCD9ull, 1, 1, 27, 20, 1, 26, 19, 0.375f, &kWord143Font, kWord143Glyphs, std::size(kWord143Glyphs)}, // Buy
-    {0x830C2D5EA636597Bull, 0x0C6C88C0A7CF71A4ull, 1, 24, 27, 18, 1, 26, 17, -0.125f, &kWord144Font, kWord144Glyphs, std::size(kWord144Glyphs)}, // Sell
-    {0x62BD40B5B363B105ull, 0xBEAFFA58630F0053ull, 159, 157, 47, 23, 2, 45, 20, -0.125f, &kWord145Font, kWord145Glyphs, std::size(kWord145Glyphs), 1, 2, 0.80f, 0.529f, 0, 0.700f}, // (Buy)
-    {0x62BD40B5B363B105ull, 0x8F3E23F95B88F6F3ull, 209, 157, 46, 22, 2, 44, 19, -0.375f, &kWord146Font, kWord146Glyphs, std::size(kWord146Glyphs), 1, 2, 0.80f, 0.568f, 0, 0.700f}, // (Sell)
-    {0x62BD40B5B363B105ull, 0x02C8069A4F4D2840ull, 71, 181, 26, 14, 1, 25, 13, 0.125f, &kWord147Font, kWord147Glyphs, std::size(kWord147Glyphs)}, // Sell
-    {0x62BD40B5B363B105ull, 0xA32DB2E4371E7730ull, 99, 181, 60, 14, 1, 58, 10, 0.000f, &kWord148Font, kWord148Glyphs, std::size(kWord148Glyphs)}, // Item List
-    {0x62BD40B5B363B105ull, 0x3450121DCB42DAA2ull, 175, 181, 40, 13, 1, 38, 10, 0.125f, &kWord149Font, kWord149Glyphs, std::size(kWord149Glyphs)}, // Stock
-    {0x62BD40B5B363B105ull, 0x2C71FC1126908A65ull, 217, 181, 36, 13, 1, 34, 10, 0.125f, &kWord150Font, kWord150Glyphs, std::size(kWord150Glyphs)}, // Price
+    {0x830C2D5EA636597Bull, 0xD598ED091CCADCD9ull, 1, 1, 27, 20, 1, 26, 19, 0.375f, &kWord143Font, kWord143Glyphs, std::size(kWord143Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Buy
+    {0x830C2D5EA636597Bull, 0x0C6C88C0A7CF71A4ull, 1, 24, 27, 18, 1, 26, 17, -0.125f, &kWord144Font, kWord144Glyphs, std::size(kWord144Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Sell
+    {0x62BD40B5B363B105ull, 0xBEAFFA58630F0053ull, 159, 157, 47, 23, 2, 45, 20, -0.125f, &kWord145Font, kWord145Glyphs, std::size(kWord145Glyphs), 1, 2, 0.80f, 0.529f, 0, 0.700f, 1.000f, false, false, true}, // (Buy)
+    {0x62BD40B5B363B105ull, 0x8F3E23F95B88F6F3ull, 209, 157, 46, 22, 2, 44, 19, -0.375f, &kWord146Font, kWord146Glyphs, std::size(kWord146Glyphs), 1, 2, 0.80f, 0.568f, 0, 0.700f, 1.000f, false, false, true}, // (Sell)
+    {0x62BD40B5B363B105ull, 0x02C8069A4F4D2840ull, 71, 181, 26, 14, 1, 25, 13, 0.125f, &kWord147Font, kWord147Glyphs, std::size(kWord147Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Sell
+    {0x62BD40B5B363B105ull, 0xA32DB2E4371E7730ull, 99, 181, 60, 14, 1, 58, 10, 0.000f, &kWord148Font, kWord148Glyphs, std::size(kWord148Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Item List
+    {0x62BD40B5B363B105ull, 0x3450121DCB42DAA2ull, 175, 181, 40, 13, 1, 38, 10, 0.125f, &kWord149Font, kWord149Glyphs, std::size(kWord149Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Stock
+    {0x62BD40B5B363B105ull, 0x2C71FC1126908A65ull, 217, 181, 36, 13, 1, 34, 10, 0.125f, &kWord150Font, kWord150Glyphs, std::size(kWord150Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Price
     {0x06AF12817D54138Full, 0x89C8E2D348F05FD4ull, 97, 225, 74, 25, 1, 73, 24, -0.625f, &kWord151Font, kWord151Glyphs, std::size(kWord151Glyphs)}, // Down...
     {0x62BD40B5B363B105ull, 0x357E6BEF45CA2774ull, 50, 17, 43, 20, 1, 43, 20, -0.250f, &kWord152Font, kWord152Glyphs, std::size(kWord152Glyphs), 1, 2, 0.80f, 0.530f, 7, 0.700f}, // Shop
     {0x06AF12817D54138Full, 0x7342DE7F2EEE9EC0ull, 208, 264, 36, 14, 0, 36, 14, -0.375f, &kWord153Font, kWord153Glyphs, std::size(kWord153Glyphs), 0, 0, 0.00f, 0.000f, 8}, // SHOP
-    {0x829BF24AC2EBA6CCull, 0x6CB7A03755217CBCull, 205, 49, 24, 14, 1, 23, 13, -0.250f, &kWord154Font, kWord154Glyphs, std::size(kWord154Glyphs)}, // ∞
+    {0x829BF24AC2EBA6CCull, 0x6CB7A03755217CBCull, 205, 49, 24, 14, 1, 23, 13, -0.250f, &kWord154Font, kWord154Glyphs, std::size(kWord154Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // ∞
     {0x06AF12817D54138Full, 0x2276C0328C902AB0ull, 81, 297, 74, 15, 1, 72, 13, 0.000f, &kWord155Font, kWord155Glyphs, std::size(kWord155Glyphs)}, // CAMERA:
     {0x06AF12817D54138Full, 0x3A4232F79C35310Bull, 157, 297, 40, 15, 1, 38, 13, 0.000f, &kWord156Font, kWord156Glyphs, std::size(kWord156Glyphs)}, // HIGH
     {0x06AF12817D54138Full, 0xE59781AD9A602EF7ull, 199, 297, 38, 15, 1, 36, 13, 0.125f, &kWord157Font, kWord157Glyphs, std::size(kWord157Glyphs)}, // LOW
     {0x06AF12817D54138Full, 0x5130325B1542BCB6ull, 81, 280, 107, 15, 1, 105, 14, -0.250f, &kWord158Font, kWord158Glyphs, std::size(kWord158Glyphs)}, // AUTO Lock-On
     {0x06AF12817D54138Full, 0x8AAA66BBAAEAD1F6ull, 11, 258, 84, 16, 1, 82, 15, 0.125f, &kWord159Font, kWord159Glyphs, std::size(kWord159Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Team Command
-    {0x62BD40B5B363B105ull, 0xEF3F2E9D49C69F10ull, 33, 217, 102, 18, 1, 101, 17, -0.375f, &kWord160Font, kWord160Glyphs, std::size(kWord160Glyphs), 1, 0, 0.50f, 0.822f, 0, 1.000f}, // (In Development)
-    {0x62BD40B5B363B105ull, 0x284AC94D0ED0007Cull, 47, 237, 88, 19, 1, 87, 18, -0.375f, &kWord161Font, kWord161Glyphs, std::size(kWord161Glyphs), 0, 0, 0.80f, 2.000f, 0, 1.000f}, // (Coming Soon)
+    {0x62BD40B5B363B105ull, 0xEF3F2E9D49C69F10ull, 33, 217, 102, 18, 1, 101, 17, -0.375f, &kWord160Font, kWord160Glyphs, std::size(kWord160Glyphs), 1, 0, 0.50f, 0.822f, 0, 1.000f, 1.000f, false, false, true}, // (In Development)
+    {0x62BD40B5B363B105ull, 0x284AC94D0ED0007Cull, 47, 237, 88, 19, 1, 87, 18, -0.375f, &kWord161Font, kWord161Glyphs, std::size(kWord161Glyphs), 0, 0, 0.80f, 2.000f, 0, 1.000f, 1.000f, false, false, true}, // (Coming Soon)
     {0xF6725D207DD84224ull, 0x2F2ABBF570E6CB56ull, 171, 40, 84, 15, 1, 83, 13, 0.250f, &kWord162Font, kWord162Glyphs, std::size(kWord162Glyphs)}, // Hunter's License
     {0x0DA5BC6432F1672Bull, 0x6DA76B4280BB39ABull, 1, 259, 28, 12, 1, 27, 11, 0.000f, &kWord163Font, kWord163Glyphs, std::size(kWord163Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rosa
     {0x0DA5BC6432F1672Bull, 0xE4FA98899B323196ull, 101, 259, 66, 12, 1, 65, 11, 0.000f, &kWord164Font, kWord164Glyphs, std::size(kWord164Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rose Nebula
@@ -13404,7 +13404,7 @@ constexpr PieceWord kWords[] = {
     {0x0DA5BC6432F1672Bull, 0xB372FBABF8EB92CFull, 101, 295, 50, 15, 1, 49, 14, 0.125f, &kWord168Font, kWord168Glyphs, std::size(kWord168Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Mariglenn
     {0x0DA5BC6432F1672Bull, 0x0269C11F0ABDE14Full, 1, 312, 58, 15, 1, 57, 14, -0.250f, &kWord169Font, kWord169Glyphs, std::size(kWord169Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Ghost Ship
     {0x0DA5BC6432F1672Bull, 0x5CF64F1E005EF1BAull, 101, 313, 35, 12, 1, 34, 11, -0.125f, &kWord170Font, kWord170Glyphs, std::size(kWord170Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Alistia
-    {0x0DA5BC6432F1672Bull, 0x9FF96B65B9F6D374ull, 44, 331, 81, 18, 1, 78, 15, -0.250f, &kWord171Font, kWord171Glyphs, std::size(kWord171Glyphs), 1, 1, 1.10f, 0.538f}, // Galaxy Map
+    {0x0DA5BC6432F1672Bull, 0x9FF96B65B9F6D374ull, 44, 331, 81, 18, 1, 78, 15, -0.250f, &kWord171Font, kWord171Glyphs, std::size(kWord171Glyphs), 1, 1, 1.10f, 0.538f, 0, 0.000f, 1.000f, false, false, true}, // Galaxy Map
     {0x3AE9DAB4F886EB5Cull, 0x82C3756EF01CC835ull, 33, 4, 190, 33, 5, 185, 28, 0.125f, &kWord172Font, kWord172Glyphs, std::size(kWord172Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Rosencaster
     {0xED3514B7811EAEBFull, 0x51D433CF11CD4C49ull, 4, 5, 69, 32, 5, 64, 27, 0.250f, &kWord173Font, kWord173Glyphs, std::size(kWord173Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Max
     {0x2E6232CBD81867DFull, 0xCC0A9E5F4E22EC91ull, 29, 4, 198, 38, 5, 193, 32, 0.125f, &kWord174Font, kWord174Glyphs, std::size(kWord174Glyphs), 0, 0, 2.25f, 2.500f, 0, 0.000f, 1.000f, false, true}, // Morarty Clan

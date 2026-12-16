@@ -265,7 +265,8 @@ word is added.
   the widest, its tail left out). A word over a dark label the game draws
   apart (the Galaxy Map's planets, marked "label") takes its edge's colour
   from the darker half of its edge's texels, the others being the letters'
-  half tones. A word marked "flat" (the Insectron's) takes one colour, its
+  half tones. A word marked "flat" (every word whose console letters are
+  one colour: the Insectron's, and the menus' older ones) takes one colour, its
   lightest texel's, not each row's mean, which the letters' half tones
   darken: a grey band across the word at the bar of its e's. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
