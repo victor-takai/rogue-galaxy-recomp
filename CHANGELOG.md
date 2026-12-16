@@ -11,6 +11,8 @@
 - With "Native renderer" on, Zerard holds 60 frames per second on the Steam
   Deck: the game's models are translated with 6 to 12% less work per frame
   there, and about 10% less on a PC, with the same picture.
+- With "Native renderer" on, the Steam Deck at 3x holds 60 frames per second
+  in Zerard and at the boss gate, where it showed about 40 and 47.
 - On Windows, the game keeps its frame rate when other programs keep the
   processor busy: it runs ahead of them while its window has the focus.
 - The picture in the main menu's circle no longer has a blue tone.

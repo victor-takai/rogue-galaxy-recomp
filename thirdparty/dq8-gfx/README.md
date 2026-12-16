@@ -589,6 +589,25 @@ Rogue Galaxy's `tools/bench/present_log.py` sums it up; it found the
 presenter taking a flip only at the next guest vsync when the flip landed
 a moment after its look.
 
+Two native frames in flight (Rogue Galaxy: added). Under the native
+pipeline the presenting thread records each frame itself (`presentNative`)
+and used to wait for the GPU to draw it before showing it, then record the
+next: the GPU idled while a frame was recorded and the CPU while it was
+drawn, so a frame cost the sum, which dropped frames on the Steam Deck at
+3x. `DisplayPreparedPresentation` now waits for the drawing of the pipeline's
+frame shown before (`previousPipelineSlot`) and shows this one at once, its
+compose following its drawing on the GPU's queue; the next frame is recorded
+while the GPU draws this one. Nothing else had to be doubled: the
+presentation slots are three, SDL keeps two swapchain frames in flight, the
+pipeline's vertex and index buffers are written with cycling, and its
+texture uploads take a transfer buffer each. The depth reads' copy, which
+the next frame used to find done, is waited for (`serveDepth`), so the game
+gets its answers at the same frame as before. The fence column of the
+present log is then the wait for the frame before.
+`DQ8_GFX_FRAMES_IN_FLIGHT=1` waits for each frame as before; the GS display
+always does (`PresentStage::pipeline` tells the pipeline's frames from the
+GS's, which `native` marks too when they are composed on the GPU).
+
 The build (Rogue Galaxy: changed). `Dq8EmbedSpirv.cmake` turns a module
 into words with two regexes over the whole file instead of a `list(GET)`
 per byte, which was quadratic: the largest draw shader took 47 s on its
