@@ -15,7 +15,7 @@ recompiler ([PS2Recomp](https://github.com/ran-j/PS2Recomp)) reads the game's
 program once and translates every one of its functions into C++, the
 language Windows programs are written in. That C++ is then compiled into an
 ordinary program: `roguegalaxy.exe` on Windows, `roguegalaxy` on Linux and
-the Steam Deck (experimental, [README](../README.md#install-linux-and-steam-deck)).
+the Steam Deck (experimental, [install guide](INSTALL.md#install-linux-and-steam-deck)).
 The game's own logic runs as it did on the PS2, but as native code.
 
 That is why it is called a static recompilation: "static" because the
