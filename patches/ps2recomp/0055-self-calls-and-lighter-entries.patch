@@ -1,0 +1,154 @@
+diff --git a/ps2xRecomp/src/lib/control_flow_emitter.cpp b/ps2xRecomp/src/lib/control_flow_emitter.cpp
+index 0ab6a36..17f4fd4 100644
+--- a/ps2xRecomp/src/lib/control_flow_emitter.cpp
++++ b/ps2xRecomp/src/lib/control_flow_emitter.cpp
+@@ -350,7 +350,16 @@ namespace ps2recomp
+         emitDelaySlot("    ");
+ 
+         const uint32_t target = buildAbsoluteJumpTarget(m_branchInst.address, m_branchInst.target);
+-        if (isInternalTarget(target))
++        // A JAL to the function's own start is recursion, not a loop. As a
++        // goto, the inner call's JR $ra left the C++ function with pc at its
++        // return address, inside this function: every caller then unwound to
++        // the scheduler, which entered each guest frame again through its
++        // resume switch, about 2,500 times a game frame in a battle (the
++        // scene graph walks, FrameCalcWorldMatrix and the like). Made a call
++        // like any other, it returns through the host call. From the patch
++        // of the same name in notavolleyball-dev's fork (Rogue Galaxy: added).
++        const bool selfCall = kind == StaticBranchKind::Call && target == m_function.start;
++        if (isInternalTarget(target) && !selfCall)
+         {
+             emitInternalTarget(target, branchPc(), "    ");
+             return;
+diff --git a/ps2xRecomp/src/lib/function_emitter.cpp b/ps2xRecomp/src/lib/function_emitter.cpp
+index be2f8dd..850d62e 100644
+--- a/ps2xRecomp/src/lib/function_emitter.cpp
++++ b/ps2xRecomp/src/lib/function_emitter.cpp
+@@ -91,13 +91,20 @@ namespace ps2recomp
+         ss << "\n";
+         if (!resumeTargets.empty())
+         {
+-            ss << "    switch (ctx->pc) {\n";
++            // A call enters at the start; only the scheduler, after an unwind,
++            // enters anywhere else. One compare skips the switch for a call,
++            // which compiled to some ten instructions with two taken branches
++            // (Rogue Galaxy: added). The start itself, a case when a loop
++            // begins there, is where the code past the switch goes anyway.
++            ss << "    if (ctx->pc != 0x" << std::hex << function.start << "u) [[unlikely]] {\n" << std::dec;
++            ss << "        switch (ctx->pc) {\n";
+             for (uint32_t target : resumeTargets)
+             {
+-                ss << "        case 0x" << std::hex << target << "u: goto label_" << target << ";\n"
++                ss << "            case 0x" << std::hex << target << "u: goto label_" << target << ";\n"
+                    << std::dec;
+             }
+-            ss << "        default: break;\n";
++            ss << "            default: break;\n";
++            ss << "        }\n";
+             ss << "    }\n\n";
+         }
+         ss << "    ctx->pc = 0x" << std::hex << function.start << "u;\n"
+diff --git a/ps2xRuntime/include/ps2_runtime.h b/ps2xRuntime/include/ps2_runtime.h
+index bed6d98..94eb8ca 100644
+--- a/ps2xRuntime/include/ps2_runtime.h
++++ b/ps2xRuntime/include/ps2_runtime.h
+@@ -695,6 +695,14 @@ extern const uint32_t g_ps2RecompiledFunctionTableEnd;
+ extern const uint32_t g_ps2RecompiledFunctionTableSlotCount;
+ extern PS2Runtime::RecompiledFunction g_ps2RecompiledFunctionTable[];
+ // Only in an image recompiled with direct_call_table (Rogue Galaxy: added).
++// Defined and read only by the generated code, in the executable itself:
++// hidden, so a call reaches the table directly. As a default declaration,
++// MinGW's clang loaded its address from a .refptr slot first at every call,
++// for data that might come from a DLL (Rogue Galaxy: changed).
++#if defined(__GNUC__) || defined(__clang__)
++extern __attribute__((visibility("hidden"))) PS2Runtime::RecompiledFunction g_ps2DirectCallTable[];
++#else
+ extern PS2Runtime::RecompiledFunction g_ps2DirectCallTable[];
++#endif
+ 
+ #endif // PS2_RUNTIME_H
+diff --git a/ps2xTest/src/code_generator_tests.cpp b/ps2xTest/src/code_generator_tests.cpp
+index c8f8deb..c4bf6b9 100644
+--- a/ps2xTest/src/code_generator_tests.cpp
++++ b/ps2xTest/src/code_generator_tests.cpp
+@@ -681,6 +681,9 @@ void register_code_generator_tests()
+                  "resume pc should jump directly to the internal label");
+         t.IsTrue(generated.find("label_6008:") != std::string::npos,
+                  "resume pc should force label emission for that instruction");
++        const size_t guard = generated.find("if (ctx->pc != 0x6000u) [[unlikely]] {");
++        t.IsTrue(guard != std::string::npos && guard < generated.find("switch (ctx->pc)"),
++                 "an entry at the start should skip the resume switch with one compare");
+     });
+ 
+     tc.Run("resume entry targets register to the owner wrapper", [](TestCase &t) {
+@@ -1516,17 +1519,20 @@ void register_code_generator_tests()
+         tc.Run("backward internal JAL stays inline and does not return to dispatcher", [](TestCase &t) {
+             Function func;
+             func.name = "jal_internal_backward";
+-            func.start = 0xC100;
++            func.start = 0xC0FC;
+             func.end = 0xC120;
+             func.isRecompiled = true;
+             func.isStub = false;
+ 
++            // The target is inside the function, past its start: a JAL to the
++            // start itself is recursion, a call (the test below).
++            Instruction entry = makeNop(0xC0FC);
+             Instruction loopHead = makeNop(0xC100);
+             Instruction backwardJal = makeJal(0xC108, 0xC100);
+             Instruction delay = makeNop(0xC10C);
+ 
+             CodeGenerator gen({}, {});
+-            std::string generated = gen.generateFunction(func, {loopHead, backwardJal, delay}, false);
++            std::string generated = gen.generateFunction(func, {entry, loopHead, backwardJal, delay}, false);
+             printGeneratedCode("backward internal JAL stays inline and does not return to dispatcher", generated);
+ 
+             t.IsTrue(generated.find("SET_GPR_U32(ctx, 31, 0xC110u);") != std::string::npos,
+@@ -1537,6 +1543,47 @@ void register_code_generator_tests()
+                      "backward internal JAL should not expose a mid-call dispatcher return");
+         });
+ 
++        tc.Run("JAL to the function's own start is a call, not a goto", [](TestCase &t) {
++            Function func;
++            func.name = "self_recursive";
++            func.start = 0xC200;
++            func.end = 0xC210;
++            func.isRecompiled = true;
++            func.isStub = false;
++
++            // 0xC200: NOP
++            // 0xC204: JAL 0xC200 (recursion)
++            // 0xC208: NOP (delay slot)
++            // 0xC20C: NOP (the call's return address)
++            const std::vector<Instruction> instructions{
++                makeNop(0xC200), makeJal(0xC204, 0xC200), makeNop(0xC208), makeNop(0xC20C)};
++
++            CodeGenerator gen({}, {});
++            std::string generated = gen.generateFunction(func, instructions, false);
++            printGeneratedCode("JAL to the function's own start is a call, not a goto", generated);
++
++            t.IsTrue(generated.find("SET_GPR_U32(ctx, 31, 0xC20Cu);") != std::string::npos,
++                     "the recursive JAL should set RA");
++            t.IsTrue(generated.find("runtime->dispatchGuestBranch(rdram, ctx, 0xC200u, 0xC204u, 0xC20Cu, "
++                                    "PS2Runtime::GuestBranchKind::DirectCall") != std::string::npos,
++                     "without a direct call table, the recursive JAL should be a runtime call with its fallthrough");
++            t.IsTrue(generated.find("goto label_c200;") == std::string::npos,
++                     "the recursive JAL must not jump to the start inside the same host frame");
++            t.IsTrue(generated.find("case 0xc20cu: goto label_c20c;") != std::string::npos,
++                     "the call's return address should stay resumable after an unwind inside the callee");
++
++            CodeGenerator tableGen({}, {});
++            tableGen.setDirectCallTargets({0xC200u});
++            generated = tableGen.generateFunction(func, instructions, false);
++            printGeneratedCode("JAL to the function's own start is a call, not a goto (direct call table)", generated);
++
++            t.IsTrue(generated.find("runtime->directGuestCall(rdram, ctx, g_ps2DirectCallTable[0], 0xC200u, 0xC204u, "
++                                    "0xC20Cu)") != std::string::npos,
++                     "with a direct call table, the recursive JAL should take the direct call");
++            t.IsTrue(generated.find("goto label_c200;") == std::string::npos,
++                     "the recursive JAL must not jump to the start with a direct call table either");
++        });
++
+         tc.Run("JALR emits indirect call", [](TestCase &t) {
+             Function func;
+             func.name = "jalr_test";
