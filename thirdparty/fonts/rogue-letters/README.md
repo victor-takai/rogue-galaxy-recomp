@@ -49,11 +49,14 @@ made for this project after the console's (`tools/typeface/strokes`):
   console's, 52 of them (all but the apostrophe) traced from drawings that
   Gemini made of the console's words, the drawings not kept here
   (`family_font.py`, `letters_mainmenu.json`).
-- `RogueLettersWarning-Regular.otf` and `RogueLettersAttack-Regular.otf`
-  (the battle's "WARNING!!" and "ATTACK!"): Rogue Letters Main Menu with
-  each word's letters moved toward the console's pixels, the exclamation
-  marks straight bars (`battle_font.py`, `letters_warning.json`,
-  `letters_attack.json`).
+- `RogueLettersWarning-Regular.otf` (the battle's "WARNING!!"): Rogue
+  Letters Main Menu with the word's letters moved toward the console's
+  pixels, the exclamation marks straight bars (`battle_font.py`,
+  `letters_warning.json`).
+- `RogueLettersAttack-Regular.otf` (the battle's "ATTACK!"): Rogue Letters
+  Main Menu with the word's letters traced from two drawings Gemini made of
+  the console's word, the exclamation mark from the second, the drawings not
+  kept here (`trace_word.py`, `battle_font.py`, `letters_attack.json`).
 - `RogueLettersBigDigits-Regular.otf` (the battle's large digits: the
   suggestions' counter, the damage): TeX Gyre Heros Bold's printable ASCII
   with the 2 redrawn after the console's (`battle_font.py`).

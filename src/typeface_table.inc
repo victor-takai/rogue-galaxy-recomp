@@ -1751,9 +1751,9 @@ constexpr TypefaceFont kWord131Font{"Abilities", 64, 17, "texgyreheroscn-bold.ot
 constexpr WordGlyph kWord132Glyphs[] = {{50, 0.000f}, {55, 8.500f}, {20, 17.375f}, {2, 25.375f}, {49, 31.375f}, {2, 41.375f}, {33, 47.500f}, {24, 54.375f}};
 constexpr TypefaceFont kWord132Font{"No Damage", 64, 18, "RogueLettersBattle-Regular.otf", 17.1300f, 17.9600f, 13.2250f, -2, 0.8157f, 0.8552f, 0.1000f, nullptr, 0};
 
-// word 'ATTACK!' (battle_menu_fix_b_EN.img#4, error 0.13)
-constexpr WordGlyph kWord133Glyphs[] = {{1, 0.000f}, {78, 7.706f}, {78, 16.766f}, {1, 23.047f}, {16, 32.488f}, {43, 42.671f}, {27, 52.956f}};
-constexpr TypefaceFont kWord133Font{"ATTACK!", 59, 20, "RogueLettersAttack-Regular.otf", 17.5640f, 24.0603f, 18.3947f, 0, 0.6956f, 0.9529f, 0.0000f, nullptr, 0};
+// word 'ATTACK!' (battle_menu_fix_b_EN.img#4, error 0.14)
+constexpr WordGlyph kWord133Glyphs[] = {{1, 0.000f}, {78, 7.972f}, {78, 17.023f}, {1, 23.092f}, {16, 33.069f}, {43, 44.075f}, {27, 54.509f}};
+constexpr TypefaceFont kWord133Font{"ATTACK!", 59, 20, "RogueLettersAttack-Regular.otf", 25.0000f, 25.0000f, 19.0000f, 0, 0.9901f, 0.9901f, 0.0000f, nullptr, 0};
 
 // word 'STATUS' (battle_menu_fix_b_EN.img#4, error 0.17)
 constexpr WordGlyph kWord134Glyphs[] = {{71, 0.000f}, {78, 7.363f}, {1, 15.289f}, {78, 23.318f}, {82, 32.318f}, {71, 41.573f}};
@@ -13366,7 +13366,7 @@ constexpr PieceWord kWords[] = {
     {0xF4316CA59C88B748ull, 0x64974E0BDEBAA377ull, 8, 47, 144, 31, 0, 142, 29, -0.250f, &kWord130Font, kWord130Glyphs, std::size(kWord130Glyphs), 1, 1, 2.00f, 2.000f}, // OPERATING
     {0xB1A8978B7A105276ull, 0x9AD07951036FF474ull, 1, 22, 64, 17, 1, 62, 15, 0.000f, &kWord131Font, kWord131Glyphs, std::size(kWord131Glyphs), 1, 2, 0.30f, 4.000f, 0, 1.000f, 1.500f}, // Abilities
     {0xB1A8978B7A105276ull, 0x0848E9BD1A64ECCEull, 25, 41, 64, 18, 1, 62, 16, -0.250f, &kWord132Font, kWord132Glyphs, std::size(kWord132Glyphs), 1, 2, 0.30f, 4.000f, 0, 1.000f, 1.500f}, // No Damage
-    {0xB1A8978B7A105276ull, 0x88898B0AA075969Eull, 197, 41, 59, 20, 1, 58, 19, -0.125f, &kWord133Font, kWord133Glyphs, std::size(kWord133Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f, 1.500f}, // ATTACK!
+    {0xB1A8978B7A105276ull, 0x88898B0AA075969Eull, 197, 41, 59, 20, 1, 58, 19, 0.000f, &kWord133Font, kWord133Glyphs, std::size(kWord133Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f, 1.500f}, // ATTACK!
     {0xB1A8978B7A105276ull, 0x0E312638098AAAC7ull, 65, 215, 52, 11, 1, 50, 10, 0.625f, &kWord134Font, kWord134Glyphs, std::size(kWord134Glyphs), 2, 2, 1.50f, 2.000f, 0, 0.700f}, // STATUS
     {0xB1A8978B7A105276ull, 0x8089FE85135E6E3Cull, 121, 203, 132, 23, 1, 130, 21, -0.375f, &kWord135Font, kWord135Glyphs, std::size(kWord135Glyphs), 2, 2, 0.30f, 4.000f, 0, 1.000f, 1.500f}, // WARNING!!
     {0x0F78D741B0938897ull, 0x0A014F08CF6586B9ull, 94, 85, 68, 30, 1, 66, 28, -0.250f, &kWord136Font, kWord136Glyphs, std::size(kWord136Glyphs), 1, 2, 0.30f, 4.000f, 0, 1.000f, 1.650f}, // Miss!

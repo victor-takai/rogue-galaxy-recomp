@@ -18,8 +18,12 @@ também"). Each font is a free one, the closest, with the word's letters
 moved toward the console's pixels and spaced as its word (adapt_word.py
 --word), the rest as it is, only the printable ASCII kept, renamed as the
 GUST Font License asks:
-- WARNING!! and ATTACK!: Rogue Letters Main Menu (TeX Gyre Heros Condensed
-  Bold with the main menu's heavier letters), the closest to both;
+- WARNING!!: Rogue Letters Main Menu (TeX Gyre Heros Condensed Bold with
+  the main menu's heavier letters), the closest;
+- ATTACK!: Rogue Letters Main Menu with the word's letters traced from two
+  of Gemini's drawings of the console's word, the A, T, C and K from one and
+  the exclamation mark from the other (the user, 2026-12-16, from a sheet of
+  four: the first's A, "a exclamacao do r2 gemini 2 parece melhor");
 - GAME OVER: TeX Gyre Heros Regular with the word's letters traced from a
   sharp drawing of the console's thin light cores (trace_word.py: Gemini's,
   which the user found closer than letters moved), taken as they are (the user,
@@ -88,7 +92,7 @@ FACES = {
 # off level, each foot its own way (WARNING!!'s W: -12 and -4, a fifth of a
 # console pixel; seen large, a tilted foot): the points near the word's
 # baseline and cap line are put on them, the median of those letters'.
-LEVEL = {"warning": "WARNI!", "attack": "ATK!"}
+LEVEL = {"warning": "WARNI!"}
 NEAR = 20  # units
 
 
@@ -116,18 +120,13 @@ def level(adapted, flat):
 # weigh little in it (the user, 2026-12-09: "a exclamacao é diferente", "o
 # buraco do A do warning é maior").
 # - The exclamation marks: the console's are straight bars three pixels wide
-#   and a dot as wide (WARNING!!: columns 118-120, rows 1 to 15 and 17 to 20;
-#   ATTACK!: 55-57, rows 1 to 13 and 16 to 18); the typeface's narrow down
-#   to the dot.
+#   and a dot as wide (WARNING!!: columns 118-120, rows 1 to 15 and 17 to 20);
+#   the typeface's narrow down to the dot.
 # - WARNING!!'s A: the console's hole is two pixels wide at its top (row 9)
 #   and four at its foot (row 13); the typeface's was one and two.
 REDRAWN = {
     "warning": {
         "!": {"coords": [[196, 0], [78, 0], [78, 145], [196, 145], [196, 194], [78, 194], [78, 733], [196, 733]],
-              "on": [1] * 8, "ends": [3, 7]},
-    },
-    "attack": {
-        "!": {"coords": [[200, 6], [57, 6], [57, 103], [200, 103], [219, 190], [57, 190], [57, 721], [219, 721]],
               "on": [1] * 8, "ends": [3, 7]},
     },
 }
@@ -138,10 +137,6 @@ REDRAWN = {
 #   pixel smaller each side and round. Its bowl's top right corner is cut
 #   at a slant (rows 1 to 4 end at columns 47, 49, 50 and 50), the
 #   typeface's round and fuller; its foot meets the leg in a line.
-# - ATTACK!'s T: the console's two T's have bars eight pixels wide, four
-#   either side of the stem, with a dark column between them (columns 9 to
-#   16, 18 to 26); the adapted T, one shape for both, was 8.4 wide and the
-#   two bars ran into one (the user, 2026-12-09: "os dos T se juntando").
 # - STATUS's T and A: Gemini's drawing stood them on a line of their own,
 #   80 to 87 units above the S's and U's feet, so in the game their feet
 #   ended half a pixel above the others' (the user, 2026-12-10: "olha como
@@ -156,7 +151,6 @@ AFTER = {
                "A": {0: (-29, 0), 1: (-33, 4), 2: (-33, 18), 3: (-20, 55), 4: (-5, 94), 11: (704, 148),
                      12: (723, 100), 13: (744, 45), 14: (752, 18), 15: (751, 9), 16: (748, 6), 17: (745, 3),
                      18: (711, 0), 19: (664, 0), 20: (616, 2), 21: (583, 5), 22: (578, 8), 33: (133, 0)}},
-    "attack": {"T": {0: (476, 599), 5: (21, 599), 6: (21, 721), 7: (476, 721)}},
     "warning": {"A": {8: (315, 442), 9: (253, 442), 10: (217, 294), 11: (354, 294)},
                 "R": {4: (282, 733), 5: (341, 733), 6: (482, 642), 7: (506, 535), 8: (508, 430), 9: (455, 340),
                       14: (351, 490), 15: (351, 520), 16: (310, 590), 17: (262, 590), 18: (153, 590), 19: (153, 368),

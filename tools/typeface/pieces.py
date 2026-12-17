@@ -352,9 +352,10 @@ WORDS = [
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("OPERATING", 8, 47, 144, 31, "shadow type=heroscn")]),
     # The battle's words (2026-12-09). WARNING!! and ATTACK!: faces of their
-    # own, the letters moved to the console's pixels
-    # (strokes/battle_font.py), each letter put on the console's at the size
-    # they were moved at (set=), at the weight they were drawn (grow=0), with
+    # own (strokes/battle_font.py), WARNING!!'s letters moved to the console's
+    # pixels, ATTACK!'s traced from Gemini's drawings (2026-12-16), each letter
+    # put on the console's at the size of its file (set=), at the weight they
+    # were drawn (grow=0), with
     # a hard shadow and a whole dark edge a pixel and a half wide (the user
     # picked it, "E", from a sheet of edges beside the console's: band= with
     # the measured offset, ring=1.5).
@@ -382,7 +383,7 @@ WORDS = [
     # letters then rows 2 to 10, as the console's), its edge as it was.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("Abilities", 0, 21, 68, 19, "shadow edge type=heroscn grow=0 set=17.71,18.45,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
+        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=25,25,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
         ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 pens=warning set=25.5301,26.9342,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Miss!", 92, 84, 72, 32, "i shadow edge type=battle grow=-2 set=31.54,36.88,0.25 pens=battle band=1,2,0.30,4.0 ring=1.65"),

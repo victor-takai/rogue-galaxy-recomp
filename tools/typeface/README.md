@@ -601,10 +601,12 @@ source and renames it:
   two drawn after the console's (the small m also its capital M). The
   table slants it and holds its size (`set=` in `pieces.WORDS`).
 - `battle_font.py`: Rogue Letters Warning and Attack, the battle's
-  "WARNING!!" and "ATTACK!", from Rogue Letters Main Menu: each word's
-  letters moved toward the console's pixels (`letters_warning.json`,
-  `letters_attack.json`, made by `adapt_word.py`), some put right by hand
-  after them (`REDRAWN`, `AFTER`). The table puts each
+  "WARNING!!" and "ATTACK!", from Rogue Letters Main Menu. WARNING!!'s
+  letters moved toward the console's pixels (`letters_warning.json`, made
+  by `adapt_word.py`), some put right by hand after them (`REDRAWN`,
+  `AFTER`); ATTACK!'s traced from two of Gemini's drawings
+  (`letters_attack.json`, `trace_word.py`'s: the exclamation mark from the
+  second, the user's pick, 2026-12-16). The table puts each
   letter where its file has it (`pens=` in `pieces.WORDS`).
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
@@ -627,7 +629,8 @@ source and renames it:
   letters' file that `adapt_word.py` writes, with a `source`: the table
   places those letters as the console's (`pens=`), already slanted (`set=`
   with a slant of 0). Where a drawing measured worse than the moved
-  letters (ATTACK!, WARNING!!), the moved letters stayed. Where its
+  letters (WARNING!!), the moved letters stayed; ATTACK!'s first drawings
+  did (2026-12-09), later ones did not (2026-12-16). Where its
   letters stand elsewhere than the console's (the GAME OVER's GAME two or
   three texels tighter), the row leaves `pens=` out and the table centres
   each letter on the console's.
