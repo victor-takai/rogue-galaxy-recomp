@@ -40,13 +40,17 @@ either way.
 **Tail jumps don't.** A `j` to another function is generated as a direct C++
 call, past the table. `CameraModeDebugFreeUpdate_307af0` ends with
 `CameraDebugFreeUpdate_305c60_0x305c60(rdram, ctx, runtime); return;`, so a
-hook on 0x305C60 never runs on that path; hook the caller instead.
+hook on 0x305C60 never runs on that path; hook the caller instead. A `jr`
+through a register other than `$ra` (a thunk's jump through a table) does go
+through the table: the target's entry at that moment is called in its place
+(patch 0056).
 
 **Safe points.** Every call through `directGuestCall` or
-`dispatchGuestBranch` and every loop's back edge is a safe point. When the
-scheduler is due (another thread to run, a wait), the generated code
-returns without finishing (`if (!runtime->directGuestCall(...)) return;`),
-all the way up to the run loop, with `ctx->pc` where it stopped. The run
+`dispatchGuestBranch`, every `jr` through a register other than `$ra`, and
+every loop's back edge is a safe point. When the scheduler is due (another
+thread to run, a wait), the generated code returns without finishing
+(`if (!runtime->directGuestCall(...)) return;`), all the way up to the run
+loop, with `ctx->pc` where it stopped. The run
 loop later resumes the thread at that pc, through that address's table
 entry: a resume label inside the function, not its entry, so a hook on the
 function is not called again.
