@@ -30,7 +30,7 @@ the same license:
   column titles): 42 letters traced from drawings of the console's and three
   of Heros's own reshaped to match (`tools/typeface/strokes/family_font.py`).
 - `texgyreheroscn-bold.otf`, TeX Gyre Heros Condensed Bold: a Helvetica
-  Condensed Bold (FILE, PAUSE, MAX, the battle's "CHALLENGE!" and
+  Condensed Bold (FILE, MAX, the battle's "CHALLENGE!" and
   "Abilities"...), and the battle's damage digits. Rogue Letters Battle
   (`../rogue-letters/RogueLettersBattle-Regular.otf`, the battle's slanted
   "Hits!", "Miss!", "PUSH!!" and others) is made from it: 21 letters traced
@@ -46,10 +46,10 @@ the same license:
 - `texgyreheros-regular.otf`, TeX Gyre Heros Regular: the battle's end
   "Player Bonus!". Rogue Letters Level
   (`../rogue-letters/RogueLettersLevel-Regular.otf`, the battle's end "LEVEL
-  UP !") is made from it: the exclamation mark redrawn as the console's
-  (`tools/typeface/strokes/level_font.py`).
+  UP !") is made from it: the word's letters traced from a drawing of the
+  console's (`tools/typeface/strokes/battle_font.py`).
 - `texgyretermes-regular.otf`, TeX Gyre Termes Regular, a free Times: not
   drawn from as it is. Rogue Letters Story
   (`../rogue-letters/RogueLettersStory-Regular.otf`, the briefing screen's
-  "Story", a Times slanted) is made from it: its S, r and y redrawn as the
-  console drew them small (`tools/typeface/strokes/story_font.py`).
+  "Story", a Times slanted) is made from it: the word's letters traced from
+  a drawing of the console's (`tools/typeface/strokes/battle_font.py`).

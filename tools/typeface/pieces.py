@@ -276,14 +276,15 @@ WORDS = [
         ("Rare Items", 160, 70, 75, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Power of the Heart", 1, 104, 132, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
     # The story screen's title is a serif italic (a Times): drawn with Rogue
-    # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
+    # Letters Story (strokes/battle_font.py), its letters traced from
+    # Gemini's drawing of the console's, slanted as drawn (set='s slant 0).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
-        ("Story", 26, 0, 102, 27, "i shadow edge type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.75"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
+        ("Story", 26, 0, 102, 27, "shadow edge type=story grow=0 set=25.2894,25.2894,0"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "flat shadow type=heros"), ("Exp", 217, 0, 34, 24, "flat shadow type=heroscn"),
         ("Acquired Items", 0, 64, 112, 23, "flat shadow type=heroscolumn"),
         ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
-        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
+        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
     # a straight l, an upright e): no typeface here is it. Drawn with Rogue
@@ -294,7 +295,7 @@ WORDS = [
     # piece holds both, a texel apart): the colon is the word's, listed
     # before the word alone.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
-        (":Continue", 122, 76, 66, 17, "type=roguemenu set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=heroscn"),
+        (":Continue", 122, 76, 66, 17, "type=roguemenu set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
         ("Continue", 127, 76, 61, 17, "type=roguemenu set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
         ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "flat type=labels set=12.5,15.2,0 pens=labels"),
         # The battle's "Suggestions" balloon: on its panel, a texel of it
@@ -350,11 +351,18 @@ WORDS = [
     # The Factory running: green letters inside a green frame (the frame
     # outside the window), a shadow right of and under them.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("OPERATING", 8, 47, 144, 31, "shadow type=heroscn")]),
+        ("OPERATING", 8, 47, 144, 31, "shadow type=operating grow=0 set=37.7956,37.7956,0")]),
     # The battle's words (2026-12-09). WARNING!! and ATTACK!: faces of their
-    # own, the letters moved to the console's pixels
-    # (strokes/battle_font.py), each letter put on the console's at the size
-    # they were moved at (set=), at the weight they were drawn (grow=0), with
+    # own (strokes/battle_font.py), their letters traced from drawings of
+    # the console's words (ATTACK!'s Gemini's, 2026-12-16; WARNING!!'s Gemini
+    # 3 Pro Image's, 2026-12-17). ATTACK!'s at the size of its file (set=)
+    # and where its file puts them (pens=). WARNING!!'s centred on the
+    # console's, at the size that puts their tops and feet on the console's
+    # rows 1 and 21 (set=28.26: the tracing fitted the drawing's G, which
+    # passed the others' top and foot, to the console's height, so its
+    # letters came out a third of a texel short; the fit's error 0.142 at
+    # the earlier set=27.7778, 0.125 now), at the weight they were drawn
+    # (grow=0), with
     # a hard shadow and a whole dark edge a pixel and a half wide (the user
     # picked it, "E", from a sheet of edges beside the console's: band= with
     # the measured offset, ring=1.5).
@@ -382,8 +390,8 @@ WORDS = [
     # letters then rows 2 to 10, as the console's), its edge as it was.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("Abilities", 0, 21, 68, 19, "shadow edge type=heroscn grow=0 set=17.71,18.45,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
-        ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 pens=warning set=25.5301,26.9342,0 band=2,2,0.30,4.0 ring=1.5")]),
+        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=25,25,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
+        ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Miss!", 92, 84, 72, 32, "i shadow edge type=battle grow=-2 set=31.54,36.88,0.25 pens=battle band=1,2,0.30,4.0 ring=1.65"),
         ("CHALLENGE!", 54, 25, 148, 26, "shadow edge type=heroscn grow=1 set=25.2,26.85,0 band=1,2,0.30,4.0 ring=1.5"),
@@ -446,11 +454,12 @@ WORDS = [
         ("SHOP", 205, 263, 41, 16, "balloon type=shop")]),
     # The shop's infinity sign (the stock of what never runs out), beside
     # the main menu's Sold-out: two round rings crossing on the console,
-    # drawn so in Rogue Letters Infinity (two O's of Rogue Letters Menu, a
-    # gap between them, were "só duas bolas", the user, 2026-12-10; a
-    # typeface's infinity sign is flatter, its holes drops).
+    # traced from Gemini's drawing of it into Rogue Letters Infinity (two O's
+    # of Rogue Letters Menu, a gap between them, were "só duas bolas", the
+    # user, 2026-12-10; a typeface's infinity sign is flatter, its holes
+    # drops; two rings drawn in code stood until 2026-12-17).
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
-        ("\u221e", 202, 47, 30, 18, "flat type=infinity")]),
+        ("\u221e", 202, 47, 30, 18, "flat type=infinity grow=0 pens=infinity set=16.6667,16.6667,0")]),
     # The battle's lines still in the console's pixels (2026-12-12): the
     # camera's height (CAMERA: HIGH, CAMERA: LOW) and the lock's, in the
     # menus' titles' letters (Rogue Letters Labels) at SKIP:'s tall narrow
@@ -685,10 +694,9 @@ class Word:
     # words_TYPE=); None: the menu font's.
     type: str | None = None
     # The fit held whole: (em across, em down, baseline, slant, shift), as
-    # the table has them. For a word whose letters were then moved by hand
-    # against the game's own picture (story_font.py's AFTER): fitted again,
-    # the word lands elsewhere and those moves no longer meet the console's
-    # pixels. None: fitted.
+    # the table has them: a word whose font changed after it was placed (Lv,
+    # High, Off: some letters of their font straightened), fitted again,
+    # lands elsewhere; the weapon tabs' dash, held by eye. None: fitted.
     place: tuple | None = None
     # Steps taken off the fitted stroke growth: the Factory's words came out
     # fuller than the console's (the user, 2026-12-01), two steps less by eye.

@@ -99,6 +99,10 @@ extern const unsigned char rg_typeface_rogue_letters_labels_regular[];
 extern const size_t rg_typeface_rogue_letters_labels_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_big_digits_regular[];
 extern const size_t rg_typeface_rogue_letters_big_digits_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_pause_regular[];
+extern const size_t rg_typeface_rogue_letters_pause_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_operating_regular[];
+extern const size_t rg_typeface_rogue_letters_operating_regular_size;
 
 namespace rg::typeface
 {
@@ -523,7 +527,8 @@ Typeface g_typefaces[] = {
     // framed Player (Helvetica Bold), the briefing's Press (Rogue Letters
     // Press, TeX Gyre Heros Condensed Bold with the word's letters moved to
     // the console's pixels) and Story (Times, slanted: Rogue Letters Story,
-    // TeX Gyre Termes with the S, r and y as the console drew them small).
+    // TeX Gyre Termes with the word's letters traced from a drawing of the
+    // console's).
     {"texgyreheros-bold.otf", rg_typeface_tex_gyre_heros_bold, &rg_typeface_tex_gyre_heros_bold_size},
     {"texgyreheroscn-bold.otf", rg_typeface_tex_gyre_heros_cn_bold, &rg_typeface_tex_gyre_heros_cn_bold_size},
     // The battle's end "Player Bonus!": a Helvetica of regular weight.
@@ -537,8 +542,9 @@ Typeface g_typefaces[] = {
     // The members' names in the menus: Archivo Black's capitals changed to the
     // console's, with letters of Andika (tools/typeface/strokes/party_font.py).
     {"RogueLettersParty-Regular.ttf", rg_typeface_rogue_letters_party_regular, &rg_typeface_rogue_letters_party_regular_size},
-    // The battle's end "LEVEL UP !": TeX Gyre Heros Regular with the console's
-    // straight exclamation mark (tools/typeface/strokes/level_font.py).
+    // The battle's end "LEVEL UP !": TeX Gyre Heros Regular's, the word's
+    // letters traced from a drawing of the console's
+    // (tools/typeface/strokes/battle_font.py).
     {"RogueLettersLevel-Regular.otf", rg_typeface_rogue_letters_level_regular, &rg_typeface_rogue_letters_level_regular_size},
     // "Acquired Items" and the plate "Complete": TeX Gyre Heros Bold with 21
     // letters redrawn after the console's
@@ -550,7 +556,7 @@ Typeface g_typefaces[] = {
     // (tools/typeface/strokes/family_font.py).
     {"RogueLettersMainMenu-Regular.otf", rg_typeface_rogue_letters_main_menu_regular, &rg_typeface_rogue_letters_main_menu_regular_size},
     // The battle's "WARNING!!" and "ATTACK!": Rogue Letters Main Menu with
-    // the word's letters moved to the console's pixels
+    // the word's letters traced from sharp drawings of the console's word
     // (tools/typeface/strokes/battle_font.py).
     {"RogueLettersWarning-Regular.otf", rg_typeface_rogue_letters_warning_regular, &rg_typeface_rogue_letters_warning_regular_size},
     {"RogueLettersAttack-Regular.otf", rg_typeface_rogue_letters_attack_regular, &rg_typeface_rogue_letters_attack_regular_size},
@@ -574,7 +580,8 @@ Typeface g_typefaces[] = {
     // The balloon "SHOP" over the shopkeeper: TeX Gyre Heros Condensed
     // Bold's, the word's letters traced from a drawing of the console's.
     {"RogueLettersShop-Regular.otf", rg_typeface_rogue_letters_shop_regular, &rg_typeface_rogue_letters_shop_regular_size},
-    // The shop's infinity sign: two rings crossing, drawn in the font.
+    // The shop's infinity sign: two rings crossing, traced from a drawing of
+    // the console's.
     {"RogueLettersInfinity-Regular.otf", rg_typeface_rogue_letters_infinity_regular,
      &rg_typeface_rogue_letters_infinity_regular_size},
     // The menus' money digits: TeX Gyre Heros Condensed Bold's, the ten
@@ -590,6 +597,12 @@ Typeface g_typefaces[] = {
     // The battle's large orange digits (the suggestions' counter, the
     // damage): TeX Gyre Heros Bold's, the 2 moved to the console's.
     {"RogueLettersBigDigits-Regular.otf", rg_typeface_rogue_letters_big_digits_regular, &rg_typeface_rogue_letters_big_digits_regular_size},
+    // The pause screen's "PAUSE" and the Factory's "OPERATING": TeX Gyre
+    // Heros Condensed Bold's, each word's letters traced from a drawing of
+    // the console's (tools/typeface/strokes/battle_font.py).
+    {"RogueLettersPause-Regular.otf", rg_typeface_rogue_letters_pause_regular, &rg_typeface_rogue_letters_pause_regular_size},
+    {"RogueLettersOperating-Regular.otf", rg_typeface_rogue_letters_operating_regular,
+     &rg_typeface_rogue_letters_operating_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus

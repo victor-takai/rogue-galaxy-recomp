@@ -53,7 +53,8 @@ FACES = {
     "story": "thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf",
     "press": "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf",
 }
-FONTS = {"story": "tools/typeface/strokes/story_font.py", "press": "tools/typeface/strokes/press_font.py", "heroslevel": "tools/typeface/strokes/level_font.py",
+FONTS = {"story": "tools/typeface/strokes/battle_font.py story", "press": "tools/typeface/strokes/press_font.py",
+         "heroslevel": "tools/typeface/strokes/battle_font.py level",
          "heroscolumn": "tools/typeface/strokes/column_font.py",
          "labels": "tools/typeface/strokes/family_font.py labels",
          "battle": "tools/typeface/strokes/family_font.py battle",

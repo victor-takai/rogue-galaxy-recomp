@@ -26,14 +26,15 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersFactory-Regular.ttf` (the Factory's title): TeX Gyre Heros
   Bold's letters, moved a little toward the console's.
 - `RogueLettersStory-Regular.otf` (the briefing screen's "Story"): TeX Gyre
-  Termes Regular with its S, r and y redrawn as the console drew them small
-  (`story_font.py`).
+  Termes Regular's printable ASCII with the word's letters traced from a
+  drawing Gemini made of the console's word, the drawing not kept here
+  (`trace_word.py`, `battle_font.py`, `letters_story.json`).
 - `RogueLettersPress-Regular.otf` (the briefing screen's "Press"): TeX Gyre
   Heros Condensed Bold with the word's P, r, e and s moved toward the
   console's pixels (`press_font.py`).
 - `RogueLettersLevel-Regular.otf` (the battle's "LEVEL UP !"): TeX Gyre
-  Heros Regular's printable ASCII with the exclamation mark redrawn as the
-  console's, a straight bar over its dot (`level_font.py`).
+  Heros Regular's printable ASCII with the word's letters traced the same
+  way (`battle_font.py`, `letters_level.json`).
 - `RogueLettersColumn-Regular.otf` ("Acquired Items" after a battle, the
   plate "Complete"): TeX Gyre Heros Bold's printable ASCII with 21 letters
   redrawn after the console's, wider and lighter, the g with two
@@ -49,11 +50,15 @@ made for this project after the console's (`tools/typeface/strokes`):
   console's, 52 of them (all but the apostrophe) traced from drawings that
   Gemini made of the console's words, the drawings not kept here
   (`family_font.py`, `letters_mainmenu.json`).
-- `RogueLettersWarning-Regular.otf` and `RogueLettersAttack-Regular.otf`
-  (the battle's "WARNING!!" and "ATTACK!"): Rogue Letters Main Menu with
-  each word's letters moved toward the console's pixels, the exclamation
-  marks straight bars (`battle_font.py`, `letters_warning.json`,
-  `letters_attack.json`).
+- `RogueLettersWarning-Regular.otf` (the battle's "WARNING!!"): Rogue
+  Letters Main Menu with the word's letters traced from two drawings of the
+  console's word, the letters from one by Gemini 3 Pro Image (Nano Banana
+  Pro) and the exclamation marks from one by Gemini, the drawings not kept
+  here (`trace_word.py`, `battle_font.py`, `letters_warning.json`).
+- `RogueLettersAttack-Regular.otf` (the battle's "ATTACK!"): Rogue Letters
+  Main Menu with the word's letters traced from two drawings Gemini made of
+  the console's word, the exclamation mark from the second, the drawings not
+  kept here (`trace_word.py`, `battle_font.py`, `letters_attack.json`).
 - `RogueLettersBigDigits-Regular.otf` (the battle's large digits: the
   suggestions' counter, the damage): TeX Gyre Heros Bold's printable ASCII
   with the 2 redrawn after the console's (`battle_font.py`).
@@ -62,8 +67,8 @@ made for this project after the console's (`tools/typeface/strokes`):
   the battle's "No Damage", the attack chain's "PUSH!!"): TeX Gyre Heros
   Condensed Bold's printable ASCII with 21 letters traced from sharp drawings
   that Gemini (Google's Antigravity) made of the console's words, the
-  drawings not kept here, and stood upright (`family_font.py`,
-  `letters_battle.json`).
+  drawings not kept here, and stood upright, the exclamation mark from a
+  later drawing of "Hits!" (`family_font.py`, `letters_battle.json`).
 - `RogueLettersGameOver-Regular.otf` (the defeat's "GAME OVER"): TeX Gyre
   Heros Regular with the word's letters traced from Gemini's drawing of the
   console's (`trace_word.py`, `battle_font.py`, `letters_gameover.json`).
@@ -80,8 +85,12 @@ made for this project after the console's (`tools/typeface/strokes`):
   TeX Gyre Heros Condensed Bold with the word's letters traced the same way
   (`letters_shop.json`).
 - `RogueLettersInfinity-Regular.otf` (the shop's infinity sign): TeX Gyre
-  Heros Condensed Bold with its infinity sign redrawn as two rings crossing,
-  as the console's (`battle_font.py`'s DRAWN).
+  Heros Condensed Bold with its infinity sign traced from a drawing of the
+  console's, two rings crossing (`letters_infinity.json`).
+- `RogueLettersPause-Regular.otf` (the pause screen's "PAUSE") and
+  `RogueLettersOperating-Regular.otf` (the Factory's "OPERATING"): TeX Gyre
+  Heros Condensed Bold with the word's letters traced from one drawing of
+  both words (`letters_pause.json`, `letters_operating.json`).
 - `RogueLettersMoney-Regular.otf` (the menus' money digits, 0 to 9): TeX
   Gyre Heros Condensed Bold with its ten digits traced from a drawing of
   the console's (`letters_money.json`).
@@ -95,5 +104,6 @@ made for this project after the console's (`tools/typeface/strokes`):
   other letters' height and weight (`family_font.py`, `letters_labels.json`).
   After them, an h and an l no taller than the capitals, the shop's.
 
-The last eighteen are under the GUST Font License, `GUST-FONT-LICENSE.txt`,
-renamed as it asks; the originals are in `../tex-gyre`.
+Those from `RogueLettersFactory-Regular.ttf` on are under the GUST Font
+License, `GUST-FONT-LICENSE.txt`, renamed as it asks; the originals are in
+`../tex-gyre`.

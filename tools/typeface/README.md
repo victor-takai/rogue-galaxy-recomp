@@ -53,7 +53,9 @@ python -I tools/typeface/make_table.py \
     words_down=thirdparty/fonts/rogue-letters/RogueLettersDown-Regular.otf \
     words_shop=thirdparty/fonts/rogue-letters/RogueLettersShop-Regular.otf \
     words_infinity=thirdparty/fonts/rogue-letters/RogueLettersInfinity-Regular.otf \
-    words_labels=thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf
+    words_labels=thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf \
+    words_pause=thirdparty/fonts/rogue-letters/RogueLettersPause-Regular.otf \
+    words_operating=thirdparty/fonts/rogue-letters/RogueLettersOperating-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -524,7 +526,7 @@ A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
 letters.
 
-### Fonts made from another's letters: Digits, Story, Press, Level, Column, Party, the battle's
+### Fonts made from another's letters: Digits, Press, Column, Party, the battle's
 
 These small fonts are another typeface with some glyphs changed to what
 the console draws, each by a script that builds the same file from the same
@@ -535,15 +537,10 @@ source and renames it:
   strokes wider (the table draws these digits squeezed across), and the P
   a small capital (the P after the Battle Recorder's points, the only
   letter drawn from the digits' rows).
-- `story_font.py`: Rogue Letters Story, from TeX Gyre Termes Regular: the
-  S, r and y of the briefing screen's "Story" as the console drew them
-  small (`letters_story.json`).
 - `press_font.py`: Rogue Letters Press, from TeX Gyre Heros Condensed Bold:
   the P, r, e and s of the briefing screen's "Press" moved toward the
   console's pixels (`letters_press.json`, made by `adapt_word.py`), the e
   and the r with points put by hand after them.
-- `level_font.py`: Rogue Letters Level, from TeX Gyre Heros Regular: the
-  exclamation mark of "LEVEL UP !", a straight bar over its dot.
 - `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold, now the
   letters of "Acquired Items" and of the plate "Complete" alone: the 21
   letters drawn for the Battle Recorder's list words ("Hunter", "Name", "Points",
@@ -601,11 +598,20 @@ source and renames it:
   two drawn after the console's (the small m also its capital M). The
   table slants it and holds its size (`set=` in `pieces.WORDS`).
 - `battle_font.py`: Rogue Letters Warning and Attack, the battle's
-  "WARNING!!" and "ATTACK!", from Rogue Letters Main Menu: each word's
-  letters moved toward the console's pixels (`letters_warning.json`,
-  `letters_attack.json`, made by `adapt_word.py`), some put right by hand
-  after them (`REDRAWN`, `AFTER`). The table puts each
-  letter where its file has it (`pens=` in `pieces.WORDS`).
+  "WARNING!!" and "ATTACK!", from Rogue Letters Main Menu, each word's
+  letters traced from two drawings (`letters_warning.json`,
+  `letters_attack.json`, `trace_word.py`'s: the exclamation marks from the
+  second, the user's picks, 2026-12-16 and 2026-12-17; WARNING!!'s
+  letters from Gemini 3 Pro Image, Nano Banana Pro, the rest from Gemini).
+  The exclamation marks, from the other drawing, and WARNING!!'s G, drawn
+  past the others' top and foot, are scaled to the others' height, by
+  their outlines: the game colours each row of a word's letters as the
+  console's letters in that row (`pieceColours`), the rows past them as the
+  nearest, so the G's overshoot came out dark (2026-12-17). ATTACK!'s
+  letters stand where its file has them (`pens=` in `pieces.WORDS`);
+  WARNING!!'s are centred on the console's, at the size that puts them on
+  its rows (`set=`: the tracing had fitted the G's overshoot to the
+  console's height).
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,
@@ -614,11 +620,19 @@ source and renames it:
   menu's status balloon: TeX Gyre Heros Regular, Condensed Bold and Bold
   with the word's letters traced from a drawing (`letters_gameover.json`,
   `letters_suggestions.json`, `letters_status.json`, made by
-  `trace_word.py`), taken as they are.
+  `trace_word.py`), taken as they are. So are the words alone in their
+  design elsewhere (the user's picks from sheets of Gemini's drawings,
+  2026-12-17): Rogue Letters Level, the battle's end "LEVEL UP !" (TeX Gyre
+  Heros Regular); Rogue Letters Story, the briefing screen's "Story" (TeX
+  Gyre Termes Regular, slanted as drawn); Rogue Letters Pause and
+  Operating, the pause screen's "PAUSE" and the Factory's "OPERATING" (TeX
+  Gyre Heros Condensed Bold); and the shop's infinity sign, Rogue Letters
+  Infinity.
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its
-  image generator), each made from the console's word enlarged and kept
+  image generator, or Gemini 3 Pro Image through OpenRouter), each made
+  from the console's word enlarged and kept
   out of the repository; the user found them closer to the console than
   the letters moved (2026-12-09, the battle's words: in the game, 0.88 to
   0.96 of the console's fill against 0.64 to 0.85). The script vectorizes
@@ -626,8 +640,9 @@ source and renames it:
   the console word's height, makes straight runs lines, and writes the
   letters' file that `adapt_word.py` writes, with a `source`: the table
   places those letters as the console's (`pens=`), already slanted (`set=`
-  with a slant of 0). Where a drawing measured worse than the moved
-  letters (ATTACK!, WARNING!!), the moved letters stayed. Where its
+  with a slant of 0). WARNING!!'s and ATTACK!'s first drawings measured
+  worse than the letters moved, which stayed (2026-12-09); later ones were
+  picked over them (2026-12-16 and 17). Where its
   letters stand elsewhere than the console's (the GAME OVER's GAME two or
   three texels tighter), the row leaves `pens=` out and the table centres
   each letter on the console's.
