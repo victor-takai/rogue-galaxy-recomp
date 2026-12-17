@@ -26,7 +26,9 @@ writes in one design drawn with the same letters, each letter drawn once
   own way: pieces.py's set=), cleaned and levelled the same way; the capital
   S is "Miss!"'s s at the capitals' height (the user, 2026-12-12, of the
   drawing's cut corners: "porque o S do PUSH!! é tao diferente?"; of the
-  options sheet: "B"). Each word had a font of its own before, the same
+  options sheet: "B"); the exclamation mark, a wedge, is from a later
+  drawing of "Hits!" (the user, 2026-12-17, from a sheet of four drawings of
+  that mark alone: "! do hits - concordo com o que vc disse"). Each word had a font of its own before, the same
   letter drawn anew in each; measured on the console's edges the one family
   is as near as they were (0.19 to 0.28 texels a word against 0.18 to 0.25).
   The other glyphs are TeX Gyre Heros Condensed Bold's.

@@ -1,7 +1,8 @@
 """A picture word's letters moved toward the console's pixels, the word
 whole: adapt_font.py's way (each outline point moved a little, held to the
 typeface's design) for a word whose letters cannot be cut apart, slanted so
-that their columns overlap: the briefing screen's "Story" (story_font.py).
+that their columns overlap: the briefing screen's "Story" (its letters were
+so until they were traced from a drawing, trace_word.py).
 
 Against the console word's core (pieces.load_words), in its box as the cell:
 - placed: one scale across, one down, one baseline and one slant for the
@@ -9,7 +10,8 @@ Against the console word's core (pieces.load_words), in its box as the cell:
 - adapted: every letter's points moved toward the console's pixels, the
   word's letters drawn together, held as adapt_font.py holds them.
 It writes the letters (the typeface's units, upright) and the word's place
-to letters_story.json, which story_font.py makes the font from, and a page
+to the letters' file (--out; Story's own, letters_story.json, is traced
+now), which the word's font script makes the font from, and a page
 of the console's core, the word before and after and their differences.
 
     python -I tools/typeface/strokes/adapt_word.py [--steps 600] [--only ry]
@@ -19,9 +21,9 @@ of the console's core, the word before and after and their differences.
 The second command (one line) is the briefing screen's "Press" (press_font.py): an upright
 word, its two s one letter fitted to both.
 
---only: the word's place and the other letters kept as letters_story.json
+--only: the word's place and the other letters kept as the letters' file
 has them, the letters named taken again from the base font and adapted
-alone (a letter redrawn in story_font.py after the word was placed).
+alone (a letter redrawn in the font's script after the word was placed).
 
 Needs fontTools, numpy and torch (the fonts project's environment).
 """
@@ -43,7 +45,7 @@ import raster as fg  # noqa: E402
 
 torch.set_default_dtype(torch.float64)
 WORD = "Story"
-OUT = HERE / "letters_story.json"
+OUT = HERE / "letters_story_adapted.json"
 # The hold on the design (adapt_font.py's terms). Looser than the Factory's:
 # the console's word was drawn small and each letter met its pixels its own
 # way, which the user wants matched (2026-11-29: "ainda nao bate pixel com
@@ -69,7 +71,7 @@ def main():
     global WORD, OUT
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", default=str(fg.ROOT / "build/typeface/story_base.otf"),
-                    help="the font before this step (story_font.py --base)")
+                    help="the font before this step")
     ap.add_argument("--disc", default=str(fg.ROOT / "disc"))
     ap.add_argument("--steps", type=int, default=600)
     ap.add_argument("--only", default="", help="the letters to adapt again, the rest kept")
