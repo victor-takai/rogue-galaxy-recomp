@@ -10,16 +10,17 @@ Against the console word's core (pieces.load_words), in its box as the cell:
 - adapted: every letter's points moved toward the console's pixels, the
   word's letters drawn together, held as adapt_font.py holds them.
 It writes the letters (the typeface's units, upright) and the word's place
-to the letters' file (--out; Story's own, letters_story.json, is traced
-now), which the word's font script makes the font from, and a page
+to the letters' file (--out; Story's and Press's own, letters_story.json
+and letters_press.json, are traced now), which the word's font script makes
+the font from, and a page
 of the console's core, the word before and after and their differences.
 
     python -I tools/typeface/strokes/adapt_word.py [--steps 600] [--only ry]
     python -I tools/typeface/strokes/adapt_word.py --word Press --upright --rows 763 --top 718 --wide 0.94
-        --out tools/typeface/strokes/letters_press.json --base thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf
+        --out build/typeface/letters_press_adapted.json --base thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf
 
-The second command (one line) is the briefing screen's "Press" (press_font.py): an upright
-word, its two s one letter fitted to both.
+The second command (one line) is how the briefing screen's "Press" was made before its
+letters were traced: an upright word, its two s one letter fitted to both.
 
 --only: the word's place and the other letters kept as the letters' file
 has them, the letters named taken again from the base font and adapted

@@ -9,12 +9,17 @@ writes in one design drawn with the same letters, each letter drawn once
   the same design twice as large; the drawings are not kept here. Then each
   outline was cleaned (its corners sharp, its straight runs straight), and
   the letters brought to one baseline, one x-height, one capitals' height
-  and one stem width. The colon is two ovals, measured on "SKIP:"; the
-  parentheses, which only the shop's "(Buy)" and "(Sell)" have, are one
-  drawing and its mirror, two arcs fitted to those four (the console's are
-  one drawing too, pixel for pixel); the G, O and U, which only the battle's
-  "HIGH", "LOW" and "AUTO Lock-On" have, are Heros Bold's own brought to the
-  family's height, its stems and bars, as wide as the console's. The shop's
+  and one stem width. The colon is two ovals, measured on "SKIP:". The
+  parentheses, which only the shop's "(Buy)" and "(Sell)" have, and the G,
+  which only the battle's "HIGH" has, are traced from later drawings of
+  those words, as drawn: the ( from Gemini 3 Pro Image's "(Buy)", the ) from
+  its "(Sell)", the nearer of each to the console's, at the parentheses'
+  height before (fitted to the console's four), and the G at the capitals'
+  height (the console's G stands on the H's rows), each by its outline (the
+  user, 2026-12-17, from a sheet of them in the family). The O and U, which
+  only "LOW" and "AUTO Lock-On" have, are Heros Bold's own brought to the
+  family's height, its stems and bars, as wide as the console's: the
+  drawing's were lighter than the console's (the same sheet). The shop's
   titles "Shop", "(Buy)" and "(Sell)" take the h and the l no taller than
   the capitals (LOWERED), as the console has them there (the user,
   2026-12-12, from a sheet of both; each had a font of its own before). The

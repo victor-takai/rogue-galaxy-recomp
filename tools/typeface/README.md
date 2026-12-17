@@ -55,7 +55,20 @@ python -I tools/typeface/make_table.py \
     words_infinity=thirdparty/fonts/rogue-letters/RogueLettersInfinity-Regular.otf \
     words_labels=thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf \
     words_pause=thirdparty/fonts/rogue-letters/RogueLettersPause-Regular.otf \
-    words_operating=thirdparty/fonts/rogue-letters/RogueLettersOperating-Regular.otf
+    words_operating=thirdparty/fonts/rogue-letters/RogueLettersOperating-Regular.otf \
+    words_weapons=thirdparty/fonts/rogue-letters/RogueLettersWeapons-Regular.otf \
+    words_tabs=thirdparty/fonts/rogue-letters/RogueLettersTabs-Regular.otf \
+    words_max=thirdparty/fonts/rogue-letters/RogueLettersMax-Regular.otf \
+    words_l3=thirdparty/fonts/rogue-letters/RogueLettersL3-Regular.otf \
+    words_lvup=thirdparty/fonts/rogue-letters/RogueLettersLvUp-Regular.otf \
+    words_stats=thirdparty/fonts/rogue-letters/RogueLettersStats-Regular.otf \
+    words_question=thirdparty/fonts/rogue-letters/RogueLettersQuestion-Regular.otf \
+    words_questions=thirdparty/fonts/rogue-letters/RogueLettersQuestions-Regular.otf \
+    words_bonus=thirdparty/fonts/rogue-letters/RogueLettersBonus-Regular.otf \
+    words_acquired=thirdparty/fonts/rogue-letters/RogueLettersAcquired-Regular.otf \
+    words_skills=thirdparty/fonts/rogue-letters/RogueLettersSkills-Regular.otf \
+    words_endexp=thirdparty/fonts/rogue-letters/RogueLettersEndExp-Regular.otf \
+    words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -537,12 +550,8 @@ source and renames it:
   strokes wider (the table draws these digits squeezed across), and the P
   a small capital (the P after the Battle Recorder's points, the only
   letter drawn from the digits' rows).
-- `press_font.py`: Rogue Letters Press, from TeX Gyre Heros Condensed Bold:
-  the P, r, e and s of the briefing screen's "Press" moved toward the
-  console's pixels (`letters_press.json`, made by `adapt_word.py`), the e
-  and the r with points put by hand after them.
 - `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold, now the
-  letters of "Acquired Items" and of the plate "Complete" alone: the 21
+  letters of the plate "Complete" alone: the 21
   letters drawn for the Battle Recorder's list words ("Hunter", "Name", "Points",
   "Monster", "Target", "List", "Total", "Rank", "Hunted"). No typeface
   measured is the console's there (letter by letter another came nearest,
@@ -627,7 +636,17 @@ source and renames it:
   Gyre Termes Regular, slanted as drawn); Rogue Letters Pause and
   Operating, the pause screen's "PAUSE" and the Factory's "OPERATING" (TeX
   Gyre Heros Condensed Bold); and the shop's infinity sign, Rogue Letters
-  Infinity.
+  Infinity. And, picked the same way, the briefing screen's "Press"
+  (Rogue Letters Press), the weapons screen's "'s Weapons" and its tabs M,
+  S and W (one face, Tabs), the main menu's AP, HP and EXP (one face,
+  Stats: the A, P and H traced, EXP's E and X Heros Bold's at the size the
+  table fitted them before, the face's em that size), its "?", the items'
+  and the battle's end "MAX", the battle's "L3" and "Abilities", the
+  Factory's "? ? ?", and the battle's end "Lv UP!", "Player Bonus!",
+  "Acquired Items", "Skills" and "Exp". A face's rows hold the letters
+  file's em (`set=`); with `pens=` where the drawing's places came nearer
+  the console's than each letter centred on it ("'s Weapons", MAX, L3,
+  "? ? ?"), without it elsewhere.
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its

@@ -1,6 +1,7 @@
 """Rogue Letters Warning, Attack, Game Over, Suggestions, Status, Big Digits
-and Down, and the shop's Shop, Money and Infinity, and Level, Story, Pause
-and Operating: the letters of the picture words that are alone in their
+and Down, and the shop's Shop, Money and Infinity, and Level, Story, Pause,
+Operating, Press and the faces of batch 2 (below): the letters of the
+picture words that are alone in their
 design on the console. The battle's (battle_menu_fix_b_EN.img,
 ga_last.img), "WARNING!!" when a battle starts,
 "ATTACK!" over the field, the defeat's "GAME OVER", the balloon
@@ -61,16 +62,30 @@ License asks:
 - PAUSE and OPERATING: TeX Gyre Heros Condensed Bold with each word's
   letters traced from one drawing of both (the user, 2026-12-17: "pause
   operating - desenho 1"), a font each: their letters are not one design.
+- the briefing screen's "Press", the weapons screen's "'s Weapons" (Weapons)
+  and its tabs M, S and W (Tabs, one design), the main menu's AP, HP and EXP
+  (Stats, one design: AP's A and P, HP's H; EXP's E and X Heros Bold's own,
+  the user, 2026-12-17: "E e X de hoje, P do AP/HP"; the letters scaled to
+  EXP's em, the size the table fitted it before, which their rows hold) and
+  its "?" (Question), the items' and the battle's end "MAX" (Max, one
+  design), the battle's "L3" and "Abilities", the Factory's "? ? ?"
+  (Questions), and the battle's end "Lv UP!" (LvUp), "Player Bonus!"
+  (Bonus), "Acquired Items", "Skills" and "Exp" (EndExp): TeX Gyre Heros
+  Bold or Condensed Bold, as the word was drawn before, with the word's
+  letters traced from the drawing of the console's the user picked from
+  sheets of two (2026-12-17); L3's and Lv UP!'s from Gemini 3 Pro Image's,
+  the L's foot cut square as the console's.
 
     python -I tools/typeface/strokes/battle_font.py FACE [--out FILE] [--letters FILE]
 
 FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
-infinity, money, level, story, pause or operating. Needs fontTools.
+infinity, money, level, story, pause, operating, press, weapons, tabs, stats,
+question, max, l3, abilities, questions, lvup, bonus, acquired, skills or
+endexp. Needs fontTools.
 """
 import argparse
 import json
 import site
-import sys
 from pathlib import Path
 
 site.addsitedir(site.getusersitepackages())  # a pip --user install, which -I hides
@@ -81,9 +96,6 @@ from fontTools.pens.t2CharStringPen import T2CharStringPen  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from press_font import quadratic  # noqa: E402
-
 ROOT = HERE.parents[2]
 MENU = ROOT / "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf"
 HEROS = ROOT / "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf"
@@ -110,6 +122,20 @@ FACES = {
     "story": (TERMES, "Story", "Story", "briefing screen's \"Story\"", "TeX Gyre Termes Regular's"),
     "pause": (HEROSCN, "Pause", "PAUSE", "pause screen's \"PAUSE\"", "TeX Gyre Heros Condensed Bold's"),
     "operating": (HEROSCN, "Operating", "OPERATING", "Factory's \"OPERATING\"", "TeX Gyre Heros Condensed Bold's"),
+    "weapons": (HEROS, "Weapons", "'sWeapons", "weapons screen's \"'s Weapons\"", "TeX Gyre Heros Bold's"),
+    "tabs": (HEROS, "Tabs", "MSW", "weapons screen's tabs \"M\", \"S\" and \"W\"", "TeX Gyre Heros Bold's"),
+    "max": (HEROSCN, "Max", "MAX", "items' and battle's end \"MAX\"", "TeX Gyre Heros Condensed Bold's"),
+    "l3": (HEROS, "L3", "L3", "battle menu's \"L3\"", "TeX Gyre Heros Bold's"),
+    "lvup": (HEROSCN, "LvUp", "LvUP!", "battle's end \"Lv UP!\"", "TeX Gyre Heros Condensed Bold's"),
+    "stats": (HEROS, "Stats", "APH", "main menu's \"AP\", \"HP\" and \"EXP\"", "TeX Gyre Heros Bold's"),
+    "question": (HEROSCN, "Question", "?", "main menu's \"?\"", "TeX Gyre Heros Condensed Bold's"),
+    "questions": (HEROS, "Questions", "???", "Factory's \"? ? ?\"", "TeX Gyre Heros Bold's"),
+    "bonus": (HEROS, "Bonus", "PlayerBonus!", "battle's end \"Player Bonus!\"", "TeX Gyre Heros Bold's"),
+    "acquired": (HEROS, "Acquired", "AcquiredItems", "battle's end \"Acquired Items\"", "TeX Gyre Heros Bold's"),
+    "skills": (HEROS, "Skills", "Skills", "battle's end \"Skills\"", "TeX Gyre Heros Bold's"),
+    "endexp": (HEROSCN, "EndExp", "Exp", "battle's end \"Exp\"", "TeX Gyre Heros Condensed Bold's"),
+    "press": (HEROSCN, "Press", "Press", "briefing screen's \"Press\"", "TeX Gyre Heros Condensed Bold's"),
+    "abilities": (HEROSCN, "Abilities", "Abilities", "battle menu's \"Abilities\"", "TeX Gyre Heros Condensed Bold's"),
 }
 # Put right after the tracing, by the console's pixels (its word's core,
 # pieces.load_words; the points in the traced file's units, its place and
@@ -167,6 +193,27 @@ def moved(glyph, points):
                 n += 1
         out.append((op, tuple(new)))
     return out
+
+
+def quadratic(g):
+    """A letter of a letters' file (trace_word.py's: TrueType points, on-curve
+    flags and contour ends) as pen commands."""
+    commands, start = [], 0
+    for end in g["ends"]:
+        pts = [tuple(p) for p in g["coords"][start:end + 1]]
+        on = g["on"][start:end + 1]
+        first = on.index(1)
+        pts, on = pts[first:] + pts[:first], on[first:] + on[:first]
+        commands.append(("moveTo", [pts[0]]))
+        run = []
+        for p, o in list(zip(pts[1:], on[1:])) + [(pts[0], 1)]:
+            run.append(p)
+            if o:
+                commands.append(("lineTo", run) if len(run) == 1 else ("qCurveTo", run))
+                run = []
+        commands.append(("closePath", []))
+        start = end + 1
+    return commands
 
 
 def put_right(face, adapted):

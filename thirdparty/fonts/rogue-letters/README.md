@@ -30,13 +30,12 @@ made for this project after the console's (`tools/typeface/strokes`):
   drawing Gemini made of the console's word, the drawing not kept here
   (`trace_word.py`, `battle_font.py`, `letters_story.json`).
 - `RogueLettersPress-Regular.otf` (the briefing screen's "Press"): TeX Gyre
-  Heros Condensed Bold with the word's P, r, e and s moved toward the
-  console's pixels (`press_font.py`).
+  Heros Condensed Bold with the word's letters traced the same way
+  (`battle_font.py`, `letters_press.json`).
 - `RogueLettersLevel-Regular.otf` (the battle's "LEVEL UP !"): TeX Gyre
   Heros Regular's printable ASCII with the word's letters traced the same
   way (`battle_font.py`, `letters_level.json`).
-- `RogueLettersColumn-Regular.otf` ("Acquired Items" after a battle, the
-  plate "Complete"): TeX Gyre Heros Bold's printable ASCII with 21 letters
+- `RogueLettersColumn-Regular.otf` (the Factory's plate "Complete"): TeX Gyre Heros Bold's printable ASCII with 21 letters
   redrawn after the console's, wider and lighter, the g with two
   bowls, the M with a thinner left stem and a short vertex
   (`column_font.py`, `column_letters.json`).
@@ -91,6 +90,23 @@ made for this project after the console's (`tools/typeface/strokes`):
   `RogueLettersOperating-Regular.otf` (the Factory's "OPERATING"): TeX Gyre
   Heros Condensed Bold with the word's letters traced from one drawing of
   both words (`letters_pause.json`, `letters_operating.json`).
+- `RogueLettersWeapons-Regular.otf` (the weapons screen's "'s Weapons"),
+  `RogueLettersTabs-Regular.otf` (its tabs M, S and W),
+  `RogueLettersStats-Regular.otf` (the main menu's AP, HP and EXP),
+  `RogueLettersL3-Regular.otf` (the battle's "L3"),
+  `RogueLettersQuestions-Regular.otf` (the Factory's "? ? ?"),
+  `RogueLettersBonus-Regular.otf`, `RogueLettersAcquired-Regular.otf` and
+  `RogueLettersSkills-Regular.otf` (the battle's end "Player Bonus!",
+  "Acquired Items" and "Skills"): TeX Gyre Heros Bold's printable ASCII
+  with the word's letters traced from a drawing of the console's (EXP's E
+  and X Heros Bold's own, as before); `RogueLettersMax-Regular.otf` (the
+  items' and the battle's end "MAX"), `RogueLettersQuestion-Regular.otf`
+  (the main menu's "?"), `RogueLettersLvUp-Regular.otf`,
+  `RogueLettersEndExp-Regular.otf` (the battle's end "Lv UP!" and "Exp")
+  and `RogueLettersAbilities-Regular.otf` (the battle's "Abilities"): TeX
+  Gyre Heros Condensed Bold's so (`battle_font.py`, `letters_weapons.json`
+  and the others by the same names). L3's and Lv UP!'s drawings are Gemini 3
+  Pro Image's, the others Gemini's.
 - `RogueLettersMoney-Regular.otf` (the menus' money digits, 0 to 9): TeX
   Gyre Heros Condensed Bold with its ten digits traced from a drawing of
   the console's (`letters_money.json`).
@@ -99,9 +115,11 @@ made for this project after the console's (`tools/typeface/strokes`):
   the shop's "Shop", "(Buy)" and "(Sell)", and the battle's "SKIP:",
   "CAMERA: HIGH", "CAMERA: LOW" and "AUTO Lock-On"): TeX Gyre Heros Bold's
   printable ASCII with 42 letters traced from drawings that Gemini made of
-  the console's words, the drawings not kept here, the colon and the
-  parentheses drawn after the console's, and the G, O and U reshaped to the
-  other letters' height and weight (`family_font.py`, `letters_labels.json`).
+  the console's words, the drawings not kept here, the colon drawn after
+  the console's, the G and the parentheses traced from later drawings,
+  sized to the other letters' height and to the parentheses' before, and the
+  O and U reshaped to the other letters' height and weight (`family_font.py`,
+  `letters_labels.json`).
   After them, an h and an l no taller than the capitals, the shop's.
 
 Those from `RogueLettersFactory-Regular.ttf` on are under the GUST Font

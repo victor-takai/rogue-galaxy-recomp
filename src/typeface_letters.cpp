@@ -103,6 +103,32 @@ extern const unsigned char rg_typeface_rogue_letters_pause_regular[];
 extern const size_t rg_typeface_rogue_letters_pause_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_operating_regular[];
 extern const size_t rg_typeface_rogue_letters_operating_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_weapons_regular[];
+extern const size_t rg_typeface_rogue_letters_weapons_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_tabs_regular[];
+extern const size_t rg_typeface_rogue_letters_tabs_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_max_regular[];
+extern const size_t rg_typeface_rogue_letters_max_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_l3_regular[];
+extern const size_t rg_typeface_rogue_letters_l3_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_lv_up_regular[];
+extern const size_t rg_typeface_rogue_letters_lv_up_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_stats_regular[];
+extern const size_t rg_typeface_rogue_letters_stats_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_question_regular[];
+extern const size_t rg_typeface_rogue_letters_question_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_questions_regular[];
+extern const size_t rg_typeface_rogue_letters_questions_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_bonus_regular[];
+extern const size_t rg_typeface_rogue_letters_bonus_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_acquired_regular[];
+extern const size_t rg_typeface_rogue_letters_acquired_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_skills_regular[];
+extern const size_t rg_typeface_rogue_letters_skills_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_end_exp_regular[];
+extern const size_t rg_typeface_rogue_letters_end_exp_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_abilities_regular[];
+extern const size_t rg_typeface_rogue_letters_abilities_regular_size;
 
 namespace rg::typeface
 {
@@ -525,10 +551,9 @@ Typeface g_typefaces[] = {
      &rg_typeface_rogue_letters_factory_regular_size, true},
     // Words the console drew with another family (pieces.py's type=): the
     // framed Player (Helvetica Bold), the briefing's Press (Rogue Letters
-    // Press, TeX Gyre Heros Condensed Bold with the word's letters moved to
-    // the console's pixels) and Story (Times, slanted: Rogue Letters Story,
-    // TeX Gyre Termes with the word's letters traced from a drawing of the
-    // console's).
+    // Press, TeX Gyre Heros Condensed Bold) and Story (Times, slanted: Rogue
+    // Letters Story, TeX Gyre Termes), each with the word's letters traced
+    // from a drawing of the console's.
     {"texgyreheros-bold.otf", rg_typeface_tex_gyre_heros_bold, &rg_typeface_tex_gyre_heros_bold_size},
     {"texgyreheroscn-bold.otf", rg_typeface_tex_gyre_heros_cn_bold, &rg_typeface_tex_gyre_heros_cn_bold_size},
     // The battle's end "Player Bonus!": a Helvetica of regular weight.
@@ -546,7 +571,7 @@ Typeface g_typefaces[] = {
     // letters traced from a drawing of the console's
     // (tools/typeface/strokes/battle_font.py).
     {"RogueLettersLevel-Regular.otf", rg_typeface_rogue_letters_level_regular, &rg_typeface_rogue_letters_level_regular_size},
-    // "Acquired Items" and the plate "Complete": TeX Gyre Heros Bold with 21
+    // The Factory's plate "Complete": TeX Gyre Heros Bold with 21
     // letters redrawn after the console's
     // (tools/typeface/strokes/column_font.py).
     {"RogueLettersColumn-Regular.otf", rg_typeface_rogue_letters_column_regular, &rg_typeface_rogue_letters_column_regular_size},
@@ -603,6 +628,37 @@ Typeface g_typefaces[] = {
     {"RogueLettersPause-Regular.otf", rg_typeface_rogue_letters_pause_regular, &rg_typeface_rogue_letters_pause_regular_size},
     {"RogueLettersOperating-Regular.otf", rg_typeface_rogue_letters_operating_regular,
      &rg_typeface_rogue_letters_operating_regular_size},
+    // Picture words alone in their design: the weapons screen's "'s Weapons"
+    // and its tabs, the items' and the battle's end "MAX", the battle's
+    // "L3" and "Abilities", the main menu's "AP", "HP", "EXP" and "?",
+    // the Factory's "? ? ?", the battle's end "Lv UP!", "Player Bonus!",
+    // "Acquired Items", "Skills" and "Exp": TeX Gyre Heros Bold's or
+    // Condensed Bold's, each word's letters traced from a drawing of the
+    // console's (tools/typeface/strokes/battle_font.py).
+    {"RogueLettersWeapons-Regular.otf", rg_typeface_rogue_letters_weapons_regular,
+     &rg_typeface_rogue_letters_weapons_regular_size},
+    {"RogueLettersTabs-Regular.otf", rg_typeface_rogue_letters_tabs_regular,
+     &rg_typeface_rogue_letters_tabs_regular_size},
+    {"RogueLettersMax-Regular.otf", rg_typeface_rogue_letters_max_regular, &rg_typeface_rogue_letters_max_regular_size},
+    {"RogueLettersL3-Regular.otf", rg_typeface_rogue_letters_l3_regular, &rg_typeface_rogue_letters_l3_regular_size},
+    {"RogueLettersLvUp-Regular.otf", rg_typeface_rogue_letters_lv_up_regular,
+     &rg_typeface_rogue_letters_lv_up_regular_size},
+    {"RogueLettersStats-Regular.otf", rg_typeface_rogue_letters_stats_regular,
+     &rg_typeface_rogue_letters_stats_regular_size},
+    {"RogueLettersQuestion-Regular.otf", rg_typeface_rogue_letters_question_regular,
+     &rg_typeface_rogue_letters_question_regular_size},
+    {"RogueLettersQuestions-Regular.otf", rg_typeface_rogue_letters_questions_regular,
+     &rg_typeface_rogue_letters_questions_regular_size},
+    {"RogueLettersBonus-Regular.otf", rg_typeface_rogue_letters_bonus_regular,
+     &rg_typeface_rogue_letters_bonus_regular_size},
+    {"RogueLettersAcquired-Regular.otf", rg_typeface_rogue_letters_acquired_regular,
+     &rg_typeface_rogue_letters_acquired_regular_size},
+    {"RogueLettersSkills-Regular.otf", rg_typeface_rogue_letters_skills_regular,
+     &rg_typeface_rogue_letters_skills_regular_size},
+    {"RogueLettersEndExp-Regular.otf", rg_typeface_rogue_letters_end_exp_regular,
+     &rg_typeface_rogue_letters_end_exp_regular_size},
+    {"RogueLettersAbilities-Regular.otf", rg_typeface_rogue_letters_abilities_regular,
+     &rg_typeface_rogue_letters_abilities_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus
