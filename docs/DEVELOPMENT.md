@@ -204,6 +204,7 @@ the project's fixes off to compare.
 | `PS2_VU_AOT_PROFILE=FILE` | Framework: records the VU blocks the interpreter runs; the build compiles every `build/vu-blocks/*.txt` ([BUILDING.md](BUILDING.md)) |
 | `PS2_VU_EXECUTION=interpreter` | Framework: every VU program on the interpreter, none compiled; for comparing |
 | `PS2X_EE_SAFE_POINT_SLOW=1` | Framework: every guest safe point runs the scheduler's whole checkpoint, as before patch 0051, instead of comparing the EE clock with the next cycle anything can be due at; the same decisions, slower, for comparing |
+| `PS2X_TAIL_JUMP_UNWIND=1` | Framework: a jump through a register other than `$ra` goes back to the scheduler, as before patch 0056, which enters its target from there, instead of calling the target's function in place; for comparing |
 | The framework's other `DQ8_*`, `PS2X_*` and `PS2_VU_*` | Its own diagnosis switches: the code by each `getenv` in `thirdparty/PS2Recomp/ps2xRuntime/src/lib` says what it does |
 
 ### Renderer internals

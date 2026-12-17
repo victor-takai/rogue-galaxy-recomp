@@ -244,6 +244,7 @@ void run(PS2Runtime *runtime, double threshold)
     // a semaphore nobody signals (2026-10-19, a return to the title).
     uint32_t mainPc = 0u, mainSp = 0u;
     uint8_t mainStatus = 0u;
+    int mainSemaphore = 0;
     uint64_t lastMainFlips = 0u;
     Clock::time_point mainChange = Clock::now();
     while (!g_stop.load(std::memory_order_acquire))
@@ -272,6 +273,16 @@ void run(PS2Runtime *runtime, double threshold)
             const R5900Context &ctx = main->activeContext();
             const uint32_t pc = ctx.pc, sp = getRegU32(&ctx, 29);
             const uint8_t status = static_cast<uint8_t>(main->status);
+            // The semaphore it waits on: DelayThread makes a new one for each
+            // wait, so a main thread polling through it waits at the same pc
+            // and sp at every sample but on another semaphore each time. The
+            // scheduler's passes at every jump through a register caught it
+            // out of the wait now and then; since PS2Recomp patch 0056 it
+            // runs straight to the next one.
+            const auto *semaphoreWait = main->wait.reason == EeWaitReason::Semaphore
+                                            ? std::get_if<EeSemaphoreWait>(&main->wait.payload)
+                                            : nullptr;
+            const int semaphore = semaphoreWait ? semaphoreWait->id : 0;
             // The main loop sits in WaitVsyncCount(count, n) every frame, so
             // a sample inside that wait says nothing by itself; it is stuck
             // only once the vsync counter has passed count + n and it still
@@ -305,12 +316,13 @@ void run(PS2Runtime *runtime, double threshold)
             // found it ready there while it ran and flipped every frame
             // (2026-12-06). One ready that never gets the EE does not flip,
             // and is still reported.
-            if (pc != mainPc || sp != mainSp || status != mainStatus ||
+            if (pc != mainPc || sp != mainSp || status != mainStatus || semaphore != mainSemaphore ||
                 status == static_cast<uint8_t>(EeThreadStatus::Running) || mainFlipped || waitingItsTurn)
             {
                 mainPc = pc;
                 mainSp = sp;
                 mainStatus = status;
+                mainSemaphore = semaphore;
                 mainChange = now;
             }
             // Reported only while the game flips; a freeze of the flips
