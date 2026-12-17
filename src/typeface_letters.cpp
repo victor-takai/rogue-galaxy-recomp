@@ -3234,7 +3234,8 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
 // texel's. A row's mean (pieceColours) counts the letters' half tones too:
 // where a bar of theirs is thinner than a texel (the e's), the whole row came
 // out darker, a grey band across the word (the Insectron's titles, 174 to 209
-// where the console's letters have 209 in every row).
+// where the console's letters have 209 in every row; the menus' older words
+// of one colour too, Hunting Record's rows 33 levels apart).
 void flatRows(const uint8_t *rgba, size_t texels, PieceColours &out)
 {
     const auto light = [](const uint8_t *t) { return 3 * t[0] + 6 * t[1] + t[2]; };
