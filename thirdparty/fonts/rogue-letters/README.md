@@ -107,6 +107,10 @@ made for this project after the console's (`tools/typeface/strokes`):
   others Gemini's; in seven of these words the stems and bars the drawing
   left leaning a few degrees were set upright or level after tracing, and
   L3's L given square ends.
+- `RogueLettersChallenge-Regular.otf` (the battle's "CHALLENGE!"): TeX
+  Gyre Heros Condensed Bold with the word's letters traced from a drawing
+  of the console's, its "!" the typeface's, as the word had it before
+  (`letters_challenge.json`).
 - `RogueLettersMoney-Regular.otf` (the menus' money digits, 0 to 9): TeX
   Gyre Heros Condensed Bold with its ten digits traced from a drawing of
   the console's (`letters_money.json`).

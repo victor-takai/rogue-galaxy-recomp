@@ -65,7 +65,8 @@ python -I tools/typeface/make_table.py \
     words_acquired=thirdparty/fonts/rogue-letters/RogueLettersAcquired-Regular.otf \
     words_skills=thirdparty/fonts/rogue-letters/RogueLettersSkills-Regular.otf \
     words_endexp=thirdparty/fonts/rogue-letters/RogueLettersEndExp-Regular.otf \
-    words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf
+    words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf \
+    words_challenge=thirdparty/fonts/rogue-letters/RogueLettersChallenge-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -280,7 +281,12 @@ word is added.
   half tones. A word marked "flat" (every word whose console letters are
   one colour: the Insectron's, and the menus' older ones) takes one colour, its
   lightest texel's, not each row's mean, which the letters' half tones
-  darken: a grey band across the word at the bar of its e's. A name card (a boss's or an area master's, up to 384x128,
+  darken: a grey band across the word at the bar of its e's. A word marked
+  "bevel" (the battle's CHALLENGE!, 2026-12-18) gives its console letters'
+  first core row, under a row of stray texels, the colour of the row inside
+  it: that row is a bevel (a dark olive over the flat letters, a pale gold
+  over the round ones), and its mean laid a grey band over the new letters'
+  tops. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
   over a name, and nothing else: `kNameCards` has its file (and the others
   of the disc with the same picture, as the Mother's three), its texels'
@@ -641,16 +647,17 @@ source and renames it:
   Infinity. And, picked the same way, the weapons screen's "'s Weapons" and
   its tabs M, S and W (one face, Tabs), the main menu's "?", the battle's
   "L3" and "Abilities", the Factory's "? ? ?", and the battle's end
-  "Player Bonus!", "Acquired Items", "Skills" and "Exp". In seven of them
-  ("'s Weapons", "L3", "Abilities", "Player Bonus!", "Acquired Items",
-  "Skills" and "Exp") the stems and bars the drawing left leaning a few
-  degrees were then set upright or level, each where it measured nearer
-  the console's ("'s Weapons" only its level ones: the word is slanted),
-  and L3's L given square ends, as the console's (the user, 2026-12-17, by
-  eye); the letters files hold them so. A face's rows hold the letters
-  file's em (`set=`); with `pens=` where the drawing's places came nearer
-  the console's than each letter centred on it ("'s Weapons", L3,
-  "? ? ?"), without it elsewhere.
+  "Player Bonus!", "Acquired Items", "Skills" and "Exp"; and the battle's
+  "CHALLENGE!" (2026-12-18, its "!" TeX Gyre Heros Condensed Bold's as
+  before). In seven of them ("'s Weapons", "L3", "Abilities", "Player
+  Bonus!", "Acquired Items", "Skills" and "Exp") the stems and bars the
+  drawing left leaning a few degrees were then set upright or level, each
+  where it measured nearer the console's ("'s Weapons" only its level ones:
+  the word is slanted), and L3's L given square ends, as the console's (the
+  user, 2026-12-17, by eye); the letters files hold them so. A face's rows
+  hold the letters file's em (`set=`); with `pens=` where the drawing's
+  places came nearer the console's than each letter centred on it ("'s
+  Weapons", L3, "? ? ?"), without it elsewhere.
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its

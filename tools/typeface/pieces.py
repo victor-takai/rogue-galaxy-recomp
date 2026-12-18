@@ -203,6 +203,8 @@ class PieceSet:
 # (the Galaxy Map's planets): the edge's colour its darkest texels'
 # (Word.label),
 # "flat" its console letters of one colour, every row in it (Word.flat),
+# "bevel" its console letters' first core row a bevel, in the row inside's
+# colour (Word.bevel),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -379,9 +381,12 @@ WORDS = [
     # "B"). Miss!'s edge is a hair wider (ring=1.65) and the i of Miss! and
     # Hits! an eighth of a texel nearer the letter before it than measured:
     # their stems run alongside, and the background showed between the two
-    # edges as a thread. CHALLENGE! and the heading Abilities: TeX Gyre Heros Condensed
-    # Bold as it is, about as near the console's as a font of their own (0.22
-    # and 0.20 texels against 0.19 and 0.18; the same sheet, the same yes).
+    # edges as a thread. CHALLENGE! and the heading Abilities: faces of their
+    # own (strokes/battle_font.py), their letters traced from drawings of the
+    # console's (2026-12-17 and 18; CHALLENGE!'s "!" TeX Gyre Heros Condensed
+    # Bold's as before); earlier that typeface as it is, about as near the
+    # console's as a font of their own then (0.22 and 0.20 texels against 0.19
+    # and 0.18; the same sheet, the same yes).
     # Edge E on all but
     # PUSH!!, whose edge was left as it was (the user: "a firme faz mais
     # sentido"). STATUS, over the battle menu's status balloon: a face of its
@@ -397,7 +402,7 @@ WORDS = [
         ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Miss!", 92, 84, 72, 32, "i shadow edge type=battle grow=-2 set=31.54,36.88,0.25 pens=battle band=1,2,0.30,4.0 ring=1.65"),
-        ("CHALLENGE!", 54, 25, 148, 26, "shadow edge type=heroscn grow=1 set=25.2,26.85,0 band=1,2,0.30,4.0 ring=1.5"),
+        ("CHALLENGE!", 54, 25, 148, 26, "shadow edge bevel type=challenge grow=1 set=25.2,26.85,0 band=1,2,0.30,4.0 ring=1.5"),
         ("PERFECT!", 64, 52, 128, 31, "i shadow edge type=battle grow=-2 set=31.84,37.06,0.27 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 1, [
         ("Hits!", 0, 0, 47, 22, "i shadow edge type=battle grow=-1 set=21.44,23.59,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=battle grow=-1 set=23.87,24.05,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
@@ -782,6 +787,15 @@ class Word:
     # spread 4 to 25 (build/research/padronizar-fontes/faixas). One colour
     # means the lightest texel of each row within 4 levels of the others'.
     flat: bool = False
+    # Its console letters' first core row a bevel (2026-12-18, the battle's
+    # CHALLENGE!: its flat letters' tops a dark olive, its round ones' a pale
+    # gold): that row takes the colour of the row inside it. The renderer
+    # drops a first row much darker than the next as a bevel, but here a row
+    # of stray texels over it came first, and the bevel's mean spread a grey
+    # band over the new letters' tops (the user: "essa pequena sombra"; from
+    # a sheet of it, the band, and a pale one, typeface_letters.cpp's
+    # pieceColours).
+    bevel: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
 
@@ -1262,6 +1276,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                 raise ValueError(f"{entry}#{tim}: {text!r}: label is for a plain edged word")
             if "flat" in flags and (backings or {"label", "card"} & set(flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: flat is for a word on a clear background, not on a label or a card")
+            if "bevel" in flags and (backings or {"label", "card", "flat"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: bevel is for a word of shaded rows on a clear background")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -1406,7 +1422,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             "plate" in flags,
                             float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
-                            "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags))
+                            "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags,
+                            bevel="bevel" in flags))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:

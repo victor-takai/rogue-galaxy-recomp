@@ -123,6 +123,8 @@ extern const unsigned char rg_typeface_rogue_letters_end_exp_regular[];
 extern const size_t rg_typeface_rogue_letters_end_exp_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_abilities_regular[];
 extern const size_t rg_typeface_rogue_letters_abilities_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_challenge_regular[];
+extern const size_t rg_typeface_rogue_letters_challenge_regular_size;
 
 namespace rg::typeface
 {
@@ -270,6 +272,9 @@ struct PieceWord
     bool onCard = false;
     // Its console letters of one colour, every row in it (flatRows).
     bool flat = false;
+    // The core's first row, a bevel of the console's, in the row inside's
+    // colour (pieceColours' bevel).
+    bool bevel = false;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -648,6 +653,11 @@ Typeface g_typefaces[] = {
      &rg_typeface_rogue_letters_end_exp_regular_size},
     {"RogueLettersAbilities-Regular.otf", rg_typeface_rogue_letters_abilities_regular,
      &rg_typeface_rogue_letters_abilities_regular_size},
+    // The battle's "CHALLENGE!": TeX Gyre Heros Condensed Bold's, the
+    // word's letters traced from a drawing of the console's, its "!" as it
+    // was (tools/typeface/strokes/battle_font.py).
+    {"RogueLettersChallenge-Regular.otf", rg_typeface_rogue_letters_challenge_regular,
+     &rg_typeface_rogue_letters_challenge_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus
@@ -3120,9 +3130,10 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bo
 // half tones: their mean, up to 26 on a label of 9, ringed the planets'
 // names in grey. A first or last row of half tones alone (the tops of Ghost
 // Ship's G and S, the tail of Mariglenn's g) takes the row inside sooner
-// there. False when it has no edge or no core.
+// there. With `topBevel`, the core's first row left after that takes the row
+// inside's too. False when it has no edge or no core.
 bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false,
-                  float coreShare = 0.65f, bool onLabel = false)
+                  float coreShare = 0.65f, bool onLabel = false, bool topBevel = false)
 {
     auto at = [&](uint32_t x, uint32_t y) { return rgba + (size_t(y) * width + x) * 4u; };
     auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
@@ -3231,6 +3242,23 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     if (const int next = last >= 0 ? inner(last, -1) : -1; next >= 0 && rise[last] < bevel * rise[next])
     {
         rise[last] = 0.0f;
+    }
+    // A word's top bevel (PieceWord::bevel) the rule above passed by, a
+    // row of stray texels over it having been the first: the core's first
+    // row left takes the row inside's colour (the battle's CHALLENGE!: its
+    // flat letters' tops a dark olive, its round ones' a pale gold; their
+    // mean spread a grey band over the new letters' tops, the user,
+    // 2026-12-18).
+    for (int y = std::max(first, 0); topBevel && first >= 0 && y <= last; ++y)
+    {
+        if (rise[y] >= 24.0f)
+        {
+            if (inner(y, 1) >= 0)
+            {
+                rise[y] = 0.0f;
+            }
+            break;
+        }
     }
     bool has[kPieceRows] = {};
     bool any = false;
@@ -3744,7 +3772,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         else
         {
             coloured = roomy && pieceColours(only.data(), request.width, request.height, colours,
-                                             word.shadowStrength > 0.0f, 0.65f, word.onLabel);
+                                             word.shadowStrength > 0.0f, 0.65f, word.onLabel, word.bevel);
             if (coloured && word.flat)
             {
                 flatRows(only.data(), only.size() / 4u, colours);

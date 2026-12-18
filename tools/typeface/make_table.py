@@ -746,6 +746,12 @@ def word_row(n, w):
     if word.card:
         dx, dy, sigma, strength = word.shadow
         shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f, 0, {word.edge:.3f}f, {word.ring:.3f}f, false, true"
+    if word.bevel:
+        # The fields before it, as PieceWord has them by default (load_words:
+        # neither backed, on a label, on a card nor flat).
+        dx, dy, sigma, strength = word.shadow or (0, 0, 0.0, 0.0)
+        shadow = (f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f, 0, {word.edge:.3f}f, {word.ring:.3f}f, "
+                  "false, false, false, true")
     return (f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
             f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
             f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")
