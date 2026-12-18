@@ -42,11 +42,12 @@ the same license:
   (`../rogue-letters/RogueLettersMainMenu-Regular.otf`, the words of the
   main menu, the transporter and the Factory's menu, and others in their
   typeface) is made from it: 46 letters redrawn after the console's
-  (`tools/typeface/strokes/family_font.py`); so are Rogue Letters Press
+  (`tools/typeface/strokes/family_font.py`); so is Rogue Letters Press
   (`../rogue-letters/RogueLettersPress-Regular.otf`, the briefing screen's
-  "Press") and the faces of "MAX", "?", "Lv UP!", the battle's end "Exp"
-  and "Abilities": the word's letters traced from a drawing of the console's
-  (`tools/typeface/strokes/battle_font.py`).
+  "Press"): the word's four letters moved toward the console's pixels
+  (`tools/typeface/strokes/press_font.py`); and so are the faces of "?",
+  the battle's end "Exp" and "Abilities": the word's letters traced from a
+  drawing of the console's (`tools/typeface/strokes/battle_font.py`).
 - `texgyreheros-regular.otf`, TeX Gyre Heros Regular: Rogue Letters Level
   (`../rogue-letters/RogueLettersLevel-Regular.otf`, the battle's end "LEVEL
   UP !") is made from it: the word's letters traced from a drawing of the

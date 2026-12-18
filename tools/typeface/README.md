@@ -58,10 +58,7 @@ python -I tools/typeface/make_table.py \
     words_operating=thirdparty/fonts/rogue-letters/RogueLettersOperating-Regular.otf \
     words_weapons=thirdparty/fonts/rogue-letters/RogueLettersWeapons-Regular.otf \
     words_tabs=thirdparty/fonts/rogue-letters/RogueLettersTabs-Regular.otf \
-    words_max=thirdparty/fonts/rogue-letters/RogueLettersMax-Regular.otf \
     words_l3=thirdparty/fonts/rogue-letters/RogueLettersL3-Regular.otf \
-    words_lvup=thirdparty/fonts/rogue-letters/RogueLettersLvUp-Regular.otf \
-    words_stats=thirdparty/fonts/rogue-letters/RogueLettersStats-Regular.otf \
     words_question=thirdparty/fonts/rogue-letters/RogueLettersQuestion-Regular.otf \
     words_questions=thirdparty/fonts/rogue-letters/RogueLettersQuestions-Regular.otf \
     words_bonus=thirdparty/fonts/rogue-letters/RogueLettersBonus-Regular.otf \
@@ -550,6 +547,10 @@ source and renames it:
   strokes wider (the table draws these digits squeezed across), and the P
   a small capital (the P after the Battle Recorder's points, the only
   letter drawn from the digits' rows).
+- `press_font.py`: Rogue Letters Press, from TeX Gyre Heros Condensed Bold:
+  the P, r, e and s of the briefing screen's "Press" moved toward the
+  console's pixels (`letters_press.json`, made by `adapt_word.py`), the e
+  and the r with points put by hand after them.
 - `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold, now the
   letters of the plate "Complete" alone: the 21
   letters drawn for the Battle Recorder's list words ("Hunter", "Name", "Points",
@@ -566,7 +567,8 @@ source and renames it:
   diferente para cada palavra"). Rogue Letters Labels is the first: 24
   list and column titles of the menus, which had five fonts between them,
   the shop's titles "Shop", "(Buy)" and "(Sell)" (their h and l no taller
-  than the capitals: the glyphs `h.Low` and `l.Low` at its end, `LOWERED`),
+  than the capitals: the glyphs `h.Low` and `l.Low` at its end, `LOWERED`;
+  the l's top there cut level, `LEVELLED`),
   the battle's "SKIP:", "CAMERA: HIGH", "CAMERA: LOW" and "AUTO
   Lock-On", the Insectron's nine titles and its "Resistance", and the Frog
   Log's "Combine List". Rogue Letters Battle is the second: the battle's slanted
@@ -636,16 +638,18 @@ source and renames it:
   Gyre Termes Regular, slanted as drawn); Rogue Letters Pause and
   Operating, the pause screen's "PAUSE" and the Factory's "OPERATING" (TeX
   Gyre Heros Condensed Bold); and the shop's infinity sign, Rogue Letters
-  Infinity. And, picked the same way, the briefing screen's "Press"
-  (Rogue Letters Press), the weapons screen's "'s Weapons" and its tabs M,
-  S and W (one face, Tabs), the main menu's AP, HP and EXP (one face,
-  Stats: the A, P and H traced, EXP's E and X Heros Bold's at the size the
-  table fitted them before, the face's em that size), its "?", the items'
-  and the battle's end "MAX", the battle's "L3" and "Abilities", the
-  Factory's "? ? ?", and the battle's end "Lv UP!", "Player Bonus!",
-  "Acquired Items", "Skills" and "Exp". A face's rows hold the letters
+  Infinity. And, picked the same way, the weapons screen's "'s Weapons" and
+  its tabs M, S and W (one face, Tabs), the main menu's "?", the battle's
+  "L3" and "Abilities", the Factory's "? ? ?", and the battle's end
+  "Player Bonus!", "Acquired Items", "Skills" and "Exp". In seven of them
+  ("'s Weapons", "L3", "Abilities", "Player Bonus!", "Acquired Items",
+  "Skills" and "Exp") the stems and bars the drawing left leaning a few
+  degrees were then set upright or level, each where it measured nearer
+  the console's ("'s Weapons" only its level ones: the word is slanted),
+  and L3's L given square ends, as the console's (the user, 2026-12-17, by
+  eye); the letters files hold them so. A face's rows hold the letters
   file's em (`set=`); with `pens=` where the drawing's places came nearer
-  the console's than each letter centred on it ("'s Weapons", MAX, L3,
+  the console's than each letter centred on it ("'s Weapons", L3,
   "? ? ?"), without it elsewhere.
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
