@@ -1,6 +1,6 @@
 """Rogue Letters Warning, Attack, Game Over, Suggestions, Status, Big Digits
 and Down, and the shop's Shop, Money and Infinity, and Level, Story, Pause,
-Operating and the faces of batch 2 (below): the letters of the
+Operating and the faces of batches 2 and 3 (below): the letters of the
 picture words that are alone in their
 design on the console. The battle's (battle_menu_fix_b_EN.img,
 ga_last.img), "WARNING!!" when a battle starts,
@@ -72,12 +72,19 @@ License asks:
   In seven of them the stems and bars the drawing left leaning a few
   degrees were then set upright or level in the letters files, and L3's L
   given square ends (the user, 2026-12-17).
+- the battle's "CHALLENGE!" (Challenge): TeX Gyre Heros Condensed Bold,
+  as the word was drawn before, with the word's letters traced from the
+  drawing of the console's the user picked from a sheet of two, its "!"
+  the typeface's as before (the user, 2026-12-18: "sim" to the second
+  drawing with the "!" of the word as it was); the letters' file at the
+  em the word was fitted at, so the "!" keeps its size.
 
     python -I tools/typeface/strokes/battle_font.py FACE [--out FILE] [--letters FILE]
 
 FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
 infinity, money, level, story, pause, operating, weapons, tabs, l3, question,
-abilities, questions, bonus, acquired, skills or endexp. Needs fontTools.
+abilities, questions, bonus, acquired, skills, endexp or challenge. Needs
+fontTools.
 """
 import argparse
 import json
@@ -132,6 +139,7 @@ FACES = {
     "skills": (HEROS, "Skills", "Skills", "battle's end \"Skills\"", "TeX Gyre Heros Bold's"),
     "endexp": (HEROSCN, "EndExp", "Exp", "battle's end \"Exp\"", "TeX Gyre Heros Condensed Bold's"),
     "abilities": (HEROSCN, "Abilities", "Abilities", "battle menu's \"Abilities\"", "TeX Gyre Heros Condensed Bold's"),
+    "challenge": (HEROSCN, "Challenge", "CHALLENGE", "battle's \"CHALLENGE!\"", "TeX Gyre Heros Condensed Bold's"),
 }
 # Put right after the tracing, by the console's pixels (its word's core,
 # pieces.load_words; the points in the traced file's units, its place and
