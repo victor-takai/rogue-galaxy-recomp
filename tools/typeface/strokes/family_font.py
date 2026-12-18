@@ -16,13 +16,19 @@ writes in one design drawn with the same letters, each letter drawn once
   its "(Sell)", the nearer of each to the console's, at the parentheses'
   height before (fitted to the console's four), and the G at the capitals'
   height (the console's G stands on the H's rows), each by its outline (the
-  user, 2026-12-17, from a sheet of them in the family). The O and U, which
-  only "LOW" and "AUTO Lock-On" have, are Heros Bold's own brought to the
-  family's height, its stems and bars, as wide as the console's: the
-  drawing's were lighter than the console's (the same sheet). The shop's
-  titles "Shop", "(Buy)" and "(Sell)" take the h and the l no taller than
-  the capitals (LOWERED), as the console has them there (the user,
-  2026-12-12, from a sheet of both; each had a font of its own before). The
+  user, 2026-12-17, from a sheet of them in the family). The R is traced the
+  same way from a later drawing of "Registration", at the capitals' height
+  and 1.04 times as wide as drawn (the user, 2026-12-18, of the battle's
+  "CAMERA:", whose dark band left the old R's counter a triangle: "o R do
+  Camera não ta legal"; from a sheet of the R at four widths in the game,
+  the widest bringing its leg against the A: "1.04 parece melhor"). The O
+  and U, which only "LOW" and "AUTO Lock-On" have, are Heros Bold's own
+  brought to the family's height, its stems and bars, as wide as the
+  console's: the drawing's were lighter than the console's (the same
+  sheet). The shop's titles "Shop", "(Buy)" and "(Sell)" take the h and
+  the l no taller than the capitals (LOWERED), as the console has them
+  there (the user, 2026-12-12, from a sheet of both; each had a font of its
+  own before). The
   shop's l has its top cut level besides (LEVELLED), at the height the
   slanted cut has in its middle, as the console has it there (the user,
   2026-12-18, of "(Sell)": "os 2 l ainda tão tortos em cima"); the other
