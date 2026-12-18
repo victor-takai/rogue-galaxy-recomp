@@ -1,4 +1,4 @@
-"""Rogue Letters Column: the letters of "Acquired Items" and of the plate
+"""Rogue Letters Column: the letters of the plate
 "Complete", drawn for the Battle Recorder's list words
 ("Hunter", "Name", "Points", "Monster", "Target", "List", "Total", "Rank",
 "Hunted": menu_br_a_EN.img), which are Rogue Letters Labels' since

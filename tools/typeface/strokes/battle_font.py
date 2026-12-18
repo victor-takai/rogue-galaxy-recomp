@@ -1,6 +1,7 @@
 """Rogue Letters Warning, Attack, Game Over, Suggestions, Status, Big Digits
-and Down, and the shop's Shop, Money and Infinity, and Level, Story, Pause
-and Operating: the letters of the picture words that are alone in their
+and Down, and the shop's Shop, Money and Infinity, and Level, Story, Pause,
+Operating and the faces of batch 2 (below): the letters of the
+picture words that are alone in their
 design on the console. The battle's (battle_menu_fix_b_EN.img,
 ga_last.img), "WARNING!!" when a battle starts,
 "ATTACK!" over the field, the defeat's "GAME OVER", the balloon
@@ -61,11 +62,22 @@ License asks:
 - PAUSE and OPERATING: TeX Gyre Heros Condensed Bold with each word's
   letters traced from one drawing of both (the user, 2026-12-17: "pause
   operating - desenho 1"), a font each: their letters are not one design.
+- the weapons screen's "'s Weapons" (Weapons) and its tabs M, S and W
+  (Tabs, one design), the main menu's "?" (Question), the battle's "L3"
+  and "Abilities", the Factory's "? ? ?" (Questions), and the battle's end
+  "Player Bonus!" (Bonus), "Acquired Items", "Skills" and "Exp" (EndExp):
+  TeX Gyre Heros Bold or Condensed Bold, as the word was drawn before, with
+  the word's letters traced from the drawing of the console's the user
+  picked from sheets of two (2026-12-17); L3's from Gemini 3 Pro Image's.
+  In seven of them the stems and bars the drawing left leaning a few
+  degrees were then set upright or level in the letters files, and L3's L
+  given square ends (the user, 2026-12-17).
 
     python -I tools/typeface/strokes/battle_font.py FACE [--out FILE] [--letters FILE]
 
 FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
-infinity, money, level, story, pause or operating. Needs fontTools.
+infinity, money, level, story, pause, operating, weapons, tabs, l3, question,
+abilities, questions, bonus, acquired, skills or endexp. Needs fontTools.
 """
 import argparse
 import json
@@ -110,6 +122,16 @@ FACES = {
     "story": (TERMES, "Story", "Story", "briefing screen's \"Story\"", "TeX Gyre Termes Regular's"),
     "pause": (HEROSCN, "Pause", "PAUSE", "pause screen's \"PAUSE\"", "TeX Gyre Heros Condensed Bold's"),
     "operating": (HEROSCN, "Operating", "OPERATING", "Factory's \"OPERATING\"", "TeX Gyre Heros Condensed Bold's"),
+    "weapons": (HEROS, "Weapons", "'sWeapons", "weapons screen's \"'s Weapons\"", "TeX Gyre Heros Bold's"),
+    "tabs": (HEROS, "Tabs", "MSW", "weapons screen's tabs \"M\", \"S\" and \"W\"", "TeX Gyre Heros Bold's"),
+    "l3": (HEROS, "L3", "L3", "battle menu's \"L3\"", "TeX Gyre Heros Bold's"),
+    "question": (HEROSCN, "Question", "?", "main menu's \"?\"", "TeX Gyre Heros Condensed Bold's"),
+    "questions": (HEROS, "Questions", "???", "Factory's \"? ? ?\"", "TeX Gyre Heros Bold's"),
+    "bonus": (HEROS, "Bonus", "PlayerBonus!", "battle's end \"Player Bonus!\"", "TeX Gyre Heros Bold's"),
+    "acquired": (HEROS, "Acquired", "AcquiredItems", "battle's end \"Acquired Items\"", "TeX Gyre Heros Bold's"),
+    "skills": (HEROS, "Skills", "Skills", "battle's end \"Skills\"", "TeX Gyre Heros Bold's"),
+    "endexp": (HEROSCN, "EndExp", "Exp", "battle's end \"Exp\"", "TeX Gyre Heros Condensed Bold's"),
+    "abilities": (HEROSCN, "Abilities", "Abilities", "battle menu's \"Abilities\"", "TeX Gyre Heros Condensed Bold's"),
 }
 # Put right after the tracing, by the console's pixels (its word's core,
 # pieces.load_words; the points in the traced file's units, its place and

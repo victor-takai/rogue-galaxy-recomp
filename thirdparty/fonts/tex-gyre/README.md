@@ -21,17 +21,20 @@ are drawn from these fonts as they are (`tools/typeface/pieces.py`, the
 words marked `type=`), all unmodified, from the same CTAN folder and under
 the same license:
 
-- `texgyreheros-bold.otf` (above): a Helvetica Bold (Skills, the
-  framed "Player", the bars' HP and AP...). Rogue Letters Column
-  (`../rogue-letters/RogueLettersColumn-Regular.otf`, "Acquired Items" and
-  "Complete") is made from it: 21 letters redrawn after the console's
+- `texgyreheros-bold.otf` (above): a Helvetica Bold (the framed
+  "Player", the battle's HP and AP...). Rogue Letters Column
+  (`../rogue-letters/RogueLettersColumn-Regular.otf`, "Complete") is made
+  from it: 21 letters redrawn after the console's
   (`tools/typeface/strokes/column_font.py`); so is Rogue Letters Labels
   (`../rogue-letters/RogueLettersLabels-Regular.otf`, the menus' list and
-  column titles): 42 letters traced from drawings of the console's and three
-  of Heros's own reshaped to match (`tools/typeface/strokes/family_font.py`).
+  column titles): 45 letters traced from drawings of the console's and two
+  of Heros's own reshaped to match (`tools/typeface/strokes/family_font.py`);
+  and the faces of single words in `tools/typeface/strokes/battle_font.py`
+  ("'s Weapons", AP, HP and EXP, "Player Bonus!", "Acquired Items",
+  "Skills"...): the word's letters traced from a drawing of the console's.
 - `texgyreheroscn-bold.otf`, TeX Gyre Heros Condensed Bold: a Helvetica
-  Condensed Bold (FILE, MAX, the battle's "CHALLENGE!" and
-  "Abilities"...), and the battle's damage digits. Rogue Letters Battle
+  Condensed Bold (FILE, the battle's "CHALLENGE!"...), and the battle's
+  damage digits. Rogue Letters Battle
   (`../rogue-letters/RogueLettersBattle-Regular.otf`, the battle's slanted
   "Hits!", "Miss!", "PUSH!!" and others) is made from it: 21 letters traced
   from drawings of the console's (`tools/typeface/strokes/family_font.py`).
@@ -42,9 +45,10 @@ the same license:
   (`tools/typeface/strokes/family_font.py`); so is Rogue Letters Press
   (`../rogue-letters/RogueLettersPress-Regular.otf`, the briefing screen's
   "Press"): the word's four letters moved toward the console's pixels
-  (`tools/typeface/strokes/press_font.py`).
-- `texgyreheros-regular.otf`, TeX Gyre Heros Regular: the battle's end
-  "Player Bonus!". Rogue Letters Level
+  (`tools/typeface/strokes/press_font.py`); and so are the faces of "?",
+  the battle's end "Exp" and "Abilities": the word's letters traced from a
+  drawing of the console's (`tools/typeface/strokes/battle_font.py`).
+- `texgyreheros-regular.otf`, TeX Gyre Heros Regular: Rogue Letters Level
   (`../rogue-letters/RogueLettersLevel-Regular.otf`, the battle's end "LEVEL
   UP !") is made from it: the word's letters traced from a drawing of the
   console's (`tools/typeface/strokes/battle_font.py`).

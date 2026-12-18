@@ -9,16 +9,25 @@ writes in one design drawn with the same letters, each letter drawn once
   the same design twice as large; the drawings are not kept here. Then each
   outline was cleaned (its corners sharp, its straight runs straight), and
   the letters brought to one baseline, one x-height, one capitals' height
-  and one stem width. The colon is two ovals, measured on "SKIP:"; the
-  parentheses, which only the shop's "(Buy)" and "(Sell)" have, are one
-  drawing and its mirror, two arcs fitted to those four (the console's are
-  one drawing too, pixel for pixel); the G, O and U, which only the battle's
-  "HIGH", "LOW" and "AUTO Lock-On" have, are Heros Bold's own brought to the
-  family's height, its stems and bars, as wide as the console's. The shop's
+  and one stem width. The colon is two ovals, measured on "SKIP:". The
+  parentheses, which only the shop's "(Buy)" and "(Sell)" have, and the G,
+  which only the battle's "HIGH" has, are traced from later drawings of
+  those words, as drawn: the ( from Gemini 3 Pro Image's "(Buy)", the ) from
+  its "(Sell)", the nearer of each to the console's, at the parentheses'
+  height before (fitted to the console's four), and the G at the capitals'
+  height (the console's G stands on the H's rows), each by its outline (the
+  user, 2026-12-17, from a sheet of them in the family). The O and U, which
+  only "LOW" and "AUTO Lock-On" have, are Heros Bold's own brought to the
+  family's height, its stems and bars, as wide as the console's: the
+  drawing's were lighter than the console's (the same sheet). The shop's
   titles "Shop", "(Buy)" and "(Sell)" take the h and the l no taller than
   the capitals (LOWERED), as the console has them there (the user,
   2026-12-12, from a sheet of both; each had a font of its own before). The
-  other glyphs are TeX Gyre Heros Bold's.
+  shop's l has its top cut level besides (LEVELLED), at the height the
+  slanted cut has in its middle, as the console has it there (the user,
+  2026-12-18, of "(Sell)": "os 2 l ainda tão tortos em cima"); the other
+  words' l keeps the slant, which the console's Insectron titles have too.
+  The other glyphs are TeX Gyre Heros Bold's.
 - battle: Rogue Letters Battle, the battle's slanted words: the Burning
   Strike's "Hits!", "Miss!", "Damage" and "PERFECT!", the battle's "No
   Damage", the attack chain's "PUSH!!". Its 21 letters were traced from
@@ -107,6 +116,10 @@ FAMILIES = {
 #: is a glyph of its own (h.Low) after the accents' slots, the alternate that
 #: a word's "h=h.Low" names (pieces.WORDS).
 LOWERED = {"labels": {"h": 86, "l": 86}}
+#: Lowered letters whose top is cut level as well, at its points' mean height
+#: (the shop's l: level on the console there, slanted in the family's other
+#: words; the user, 2026-12-18).
+LEVELLED = {"labels": {"l"}}
 X_HEIGHT = 600  # above every small letter's body, under the ascenders' tops
 
 
@@ -141,10 +154,17 @@ def check_holes(letters):
             raise SystemExit(f"{c}: a hole runs the way its outside does")
 
 
-def lowered(letter, down):
-    """The letter with its ascender's top `down` lower."""
-    contours = [[[op, [[x, y - down if y > X_HEIGHT else y] for x, y in points]] for op, points in contour]
-                for contour in letter["contours"]]
+def lowered(letter, down, level=False):
+    """The letter with its ascender's top `down` lower; with `level`, every
+    point of the top (above X_HEIGHT) at their mean height first (a stem's
+    top cut straight across: only points on lines, no curve up there)."""
+    tops = [y for contour in letter["contours"] for _, points in contour for _, y in points if y > X_HEIGHT]
+    if level and any(op == "C" and any(y > X_HEIGHT for _, y in points)
+                     for contour in letter["contours"] for op, points in contour):
+        raise SystemExit("a levelled letter has a curve in its top")
+    mean = round(sum(tops) / len(tops)) if level else None
+    contours = [[[op, [[x, (mean if level else y) - down if y > X_HEIGHT else y] for x, y in points]]
+                 for op, points in contour] for contour in letter["contours"]]
     return {"width": letter["width"], "contours": contours}
 
 
@@ -155,7 +175,7 @@ def add_lowered(out, letters, family):
     top = font["CFF "].cff.topDictIndex[0]
     strings, names, rules = top.CharStrings, font.getBestCmap(), []
     for c, down in sorted(LOWERED[family].items()):
-        letter = lowered(letters[c], down)
+        letter = lowered(letters[c], down, c in LEVELLED.get(family, ()))
         base, path = names[ord(c)], path_of(letter)
         pen = T2CharStringPen(letter["width"] - top.Private.nominalWidthX, None)
         path.draw(pen)

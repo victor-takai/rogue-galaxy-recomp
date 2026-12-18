@@ -222,7 +222,7 @@ WORDS = [
         ("Items", 0, 45, 40, 18, "flat type=mainmenu grow=0 set=16.05,18.51,0 pens=mainmenu"), ("Allies", 0, 65, 41, 18, "flat type=mainmenu grow=0 set=16.74,18.51,0 pens=mainmenu"), ("Strategy", 0, 84, 60, 20, "flat type=mainmenu grow=0 set=16.38,16.72,0 pens=mainmenu"),
         ("Revelation", 0, 105, 73, 18, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"), ("Battle Recorder", 86, 45, 86, 18, "flat type=mainmenu grow=0 set=13.07,18.51,0 pens=mainmenu"), ("Frog Log", 86, 64, 62, 20, "flat type=mainmenu grow=0 set=16.62,16.72,0 pens=mainmenu"),
         ("Factory", 86, 84, 53, 20, "flat type=mainmenu grow=0 set=15.78,16.72,0 pens=mainmenu"), ("System", 86, 104, 51, 20, "flat type=mainmenu grow=0 set=16.41,16.72,0 pens=mainmenu"), ("Settings", 172, 84, 59, 20, "flat type=mainmenu grow=0 set=16.41,16.72,0 pens=mainmenu"),
-        ("Help", 172, 104, 33, 20, "flat type=mainmenu grow=0 set=16.56,16.72,0 pens=mainmenu"), ("Sold-out", 204, 64, 48, 16, "flat type=mainmenu grow=0 set=12.96,15.33,0 pens=mainmenu"), ("?", 172, 64, 20, 20, "flat type=heroscn"), ("AP", 205, 2, 18, 13, "flat type=heros"),
+        ("Help", 172, 104, 33, 20, "flat type=mainmenu grow=0 set=16.56,16.72,0 pens=mainmenu"), ("Sold-out", 204, 64, 48, 16, "flat type=mainmenu grow=0 set=12.96,15.33,0 pens=mainmenu"), ("?", 172, 64, 20, 20, "flat type=question grow=0 set=18.0556,18.0556,0"), ("AP", 205, 2, 18, 13, "flat type=heros"),
         ("EXP", 232, 0, 24, 13, "flat type=heros"), ("HP", 238, 14, 18, 13, "flat type=heros"), ("Lv", 204, 16, 19, 16, "flat type=rogue place=15.9572,17.1080,12.1274,0,0.5"), ("AP", 238, 28, 18, 13, "flat type=heros"),
         ("Lv", 238, 42, 15, 13, "flat type=rogue place=11.7189,12.5031,10.0,0,0.25")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
@@ -247,11 +247,11 @@ WORDS = [
         ("Deego", 0, 18, 60, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Jupis", 76, 18, 53, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Simon", 0, 36, 58, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Zegram", 76, 36, 73, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"),
         ("Kisala", 0, 54, 60, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 53, 75, 19, "flat i type=party grow=1 set=9.6,19.9,0.295"),
         ("Steve", 0, 72, 57, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "flat i type=party grow=1 set=9.6,19.9,0.295"),
-        ("'s Weapons", 0, 90, 81, 18, "flat i type=heros"),
-        # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece. Their size and the dash's are
-        # held (set=, place=) below the freest fit's: beside the console's on the same screen the fitted letters stood
-        # taller and the dash shorter (the user, 2026-12-07).
-        ("M", 1, 107, 13, 17, "flat type=heros grow=1 set=12.6,14.9,0"), ("S", 15, 107, 12, 17, "flat type=heros grow=1 set=11.4,14.9,0"), ("W", 27, 107, 16, 17, "flat type=heros grow=1 set=12.4,14.9,0"),
+        ("'s Weapons", 0, 90, 81, 18, "flat type=weapons grow=0 set=16.9444,16.9444,0 pens=weapons"),
+        # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece: Rogue Letters Tabs, the three
+        # traced from one drawing of the console's (strokes/battle_font.py). The dash's size held (place=) below the
+        # freest fit's: beside the console's on the same screen it stood shorter (the user, 2026-12-07).
+        ("M", 1, 107, 13, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"), ("S", 15, 107, 12, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"), ("W", 27, 107, 16, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"),
         ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
         ("Equipment", 152, 0, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Base", 152, 18, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Defense Status", 152, 36, 104, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"),
         ("Ability List", 152, 53, 80, 18, "type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Equipped", 152, 72, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels")]),
@@ -280,10 +280,13 @@ WORDS = [
     # Gemini's drawing of the console's, slanted as drawn (set='s slant 0).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
         ("Story", 26, 0, 102, 27, "shadow edge type=story grow=0 set=25.2894,25.2894,0"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
+    # The battle's end: Skills, Exp, Acquired Items and Player Bonus!, each in a face of its own, its letters
+    # traced from a drawing of the console's word (strokes/battle_font.py; the user, 2026-12-17, from sheets of two
+    # drawings each).
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
-        ("Skills", 169, 0, 45, 22, "flat shadow type=heros"), ("Exp", 217, 0, 34, 24, "flat shadow type=heroscn"),
-        ("Acquired Items", 0, 64, 112, 23, "flat shadow type=heroscolumn"),
-        ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
+        ("Skills", 169, 0, 45, 22, "flat shadow type=skills grow=0 set=16.2879,16.2879,0"), ("Exp", 217, 0, 34, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0"),
+        ("Acquired Items", 0, 64, 112, 23, "flat shadow type=acquired grow=0 set=16.5022,16.5022,0"),
+        ("Player Bonus!", 56, 108, 107, 20, "type=bonus grow=0 set=18.8825,18.8825,0"), ("MASTERED", 160, 22, 70, 20, "i type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
         ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
@@ -309,7 +312,7 @@ WORDS = [
         # A scene's pause screen: ":Skip", set as ":Continue" is.
         (":Skip", 196, 20, 37, 18, "flat type=roguemenu set=12.0,17.7,0"),
         # The battle's "SKIP: L3 button", beside the analog stick's drawing.
-        ("L3", 0, 0, 17, 16, "flat type=heros")]),
+        ("L3", 0, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
     # in capitals of their own design (Rogue Letters Title, strokes/).
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
@@ -347,7 +350,7 @@ WORDS = [
         ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=roguemenu set=14.5,18.7,0")]),
     # A material kind not found yet, after the kinds' names and as they are.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("? ? ?", 262, 213, 46, 21, "type=heros thin=1")]),
+        ("? ? ?", 262, 213, 46, 21, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
     # The Factory running: green letters inside a green frame (the frame
     # outside the window), a shadow right of and under them.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
@@ -389,7 +392,7 @@ WORDS = [
     # user, "a altura das letras do gemini está incorreta"; its light
     # letters then rows 2 to 10, as the console's), its edge as it was.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
-        ("Abilities", 0, 21, 68, 19, "shadow edge type=heroscn grow=0 set=17.71,18.45,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 set=19.1903,19.1903,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=25,25,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
         ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
@@ -463,10 +466,13 @@ WORDS = [
     # The battle's lines still in the console's pixels (2026-12-12): the
     # camera's height (CAMERA: HIGH, CAMERA: LOW) and the lock's, in the
     # menus' titles' letters (Rogue Letters Labels) at SKIP:'s tall narrow
-    # cut; the tactics list's title, on its dark plate, in the messages'.
+    # cut; the tactics list's title, on its dark plate, in the messages'. The
+    # camera's and the lock's with a hard shadow a texel right and down under
+    # their dark edge, as the console's (band=; the user, 2026-12-18, from a
+    # sheet of three shadows beside the console's: the hard one).
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
-        ("CAMERA:", 80, 297, 77, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("HIGH", 157, 297, 40, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"),
-        ("LOW", 198, 297, 41, 17, "type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("AUTO Lock-On", 80, 280, 110, 17, "type=labels grow=0 set=13.8,15.9,0 pens=labels"),
+        ("CAMERA:", 80, 297, 77, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("HIGH", 157, 297, 40, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"),
+        ("LOW", 198, 297, 41, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("AUTO Lock-On", 80, 280, 110, 17, "band=1,1,0.30,4.0 type=labels grow=0 set=13.8,15.9,0 pens=labels"),
         ("Team Command", 11, 258, 84, 16, "panel type=roguemenu grow=1 set=10.9,18.9,0 pens=menu")]),
     # The shop's words still in the console's pixels (2026-12-12): "(In
     # Development)" and "(Coming Soon)", at one size, in the game text's
