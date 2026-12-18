@@ -1495,7 +1495,7 @@ constexpr TypefaceFont kWord67Font{"List", 27, 14, "RogueLettersLabels-Regular.o
 constexpr WordGlyph kWord68Glyphs[] = {{78, 0.000f}, {55, 9.125f}, {79, 17.875f}, {2, 22.875f}, {46, 30.375f}};
 constexpr TypefaceFont kWord68Font{"Total", 37, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
 
-// word 'Rank' (menu_br_a_EN.img#0, error 0.11)
+// word 'Rank' (menu_br_a_EN.img#0, error 0.12)
 constexpr WordGlyph kWord69Glyphs[] = {{69, 0.000f}, {2, 8.875f}, {51, 16.375f}, {44, 25.000f}};
 constexpr TypefaceFont kWord69Font{"Rank", 35, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
 
@@ -1543,7 +1543,7 @@ constexpr TypefaceFont kWord79Font{"MAX", 52, 13, "texgyreheroscn-bold.otf", 22.
 constexpr WordGlyph kWord80Glyphs[] = {{48, 0.000f}, {1, 8.000f}, {71, 14.000f}, {78, 20.625f}, {23, 26.000f}, {69, 32.375f}, {23, 38.375f}, {20, 44.375f}};
 constexpr TypefaceFont kWord80Font{"MASTERED", 53, 13, "RogueLettersMainMenu-Regular.otf", 11.4300f, 13.8000f, 11.4167f, 0, 0.7434f, 0.8976f, 0.0000f, nullptr, 0};
 
-// word 'Rare Items' (menu_item_sp_EN.img#0, error 0.12)
+// word 'Rare Items' (menu_item_sp_EN.img#0, error 0.13)
 constexpr WordGlyph kWord81Glyphs[] = {{69, 0.000f}, {2, 9.000f}, {70, 17.000f}, {24, 22.625f}, {39, 34.500f}, {79, 39.250f}, {24, 44.625f}, {49, 52.250f}, {72, 63.750f}};
 constexpr TypefaceFont kWord81Font{"Rare Items", 73, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
 
@@ -2211,15 +2211,15 @@ constexpr TypefaceFont kWord246Font{"Password Battle", 192, 22, "RogueLettersLab
 constexpr WordGlyph kWord247Glyphs[] = {{87, 0.000f}, {2, 22.375f}, {79, 35.750f}, {17, 45.125f}, {37, 58.125f}, {8, 80.875f}, {2, 97.375f}, {79, 110.750f}, {79, 120.125f}, {46, 129.375f}, {24, 136.500f}};
 constexpr TypefaceFont kWord247Font{"Watch Battle", 151, 22, "RogueLettersLabels-Regular.otf", 24.1000f, 23.7000f, 19.7500f, 0, 0.9052f, 0.8901f, 0.0000f, nullptr, 0};
 
-// word 'Registration' (insect_vs_EN.img#2, error 0.10)
+// word 'Registration' (insect_vs_EN.img#2, error 0.11)
 constexpr WordGlyph kWord248Glyphs[] = {{69, 0.000f}, {24, 16.625f}, {33, 29.750f}, {40, 43.250f}, {72, 50.250f}, {79, 61.875f}, {70, 71.875f}, {2, 81.000f}, {79, 94.500f}, {40, 103.250f}, {55, 111.125f}, {51, 124.500f}};
 constexpr TypefaceFont kWord248Font{"Registration", 140, 26, "RogueLettersLabels-Regular.otf", 24.1000f, 23.7000f, 19.7112f, 0, 0.7473f, 0.7349f, 0.0000f, nullptr, 0};
 
-// word 'Register from password' (insect_vs_EN.img#2, error 0.10)
+// word 'Register from password' (insect_vs_EN.img#2, error 0.11)
 constexpr WordGlyph kWord249Glyphs[] = {{69, 0.000f}, {24, 16.625f}, {33, 29.750f}, {40, 43.250f}, {72, 50.250f}, {79, 61.875f}, {24, 71.375f}, {70, 85.250f}, {29, 101.750f}, {70, 112.250f}, {55, 122.375f}, {49, 137.000f}, {58, 165.375f}, {2, 179.750f}, {72, 193.250f}, {72, 205.000f}, {88, 217.000f}, {55, 237.625f}, {70, 252.250f}, {21, 261.625f}};
 constexpr TypefaceFont kWord249Font{"Register from password", 278, 26, "RogueLettersLabels-Regular.otf", 24.1000f, 23.7000f, 19.6982f, 0, 0.7473f, 0.7349f, 0.0000f, nullptr, 0};
 
-// word 'Register from save data' (insect_vs_EN.img#2, error 0.10)
+// word 'Register from save data' (insect_vs_EN.img#2, error 0.11)
 constexpr WordGlyph kWord250Glyphs[] = {{69, 0.000f}, {24, 16.625f}, {33, 29.750f}, {40, 43.250f}, {72, 50.250f}, {79, 61.875f}, {24, 71.375f}, {70, 85.250f}, {29, 101.750f}, {70, 112.250f}, {55, 122.375f}, {49, 137.000f}, {72, 165.250f}, {2, 176.750f}, {86, 190.000f}, {24, 203.625f}, {21, 224.875f}, {2, 239.500f}, {79, 253.125f}, {2, 262.125f}};
 constexpr TypefaceFont kWord250Font{"Register from save data", 278, 26, "RogueLettersLabels-Regular.otf", 24.1000f, 23.7000f, 19.6982f, 0, 0.7473f, 0.7349f, 0.0000f, nullptr, 0};
 
@@ -2259,7 +2259,7 @@ constexpr TypefaceFont kWord258Font{"Str", 22, 14, "RogueLettersMainMenu-Regular
 constexpr WordGlyph kWord259Glyphs[] = {{20, 0.000f}, {24, 10.000f}, {29, 18.375f}};
 constexpr TypefaceFont kWord259Font{"Def", 25, 15, "RogueLettersMainMenu-Regular.otf", 13.9000f, 16.0000f, 14.0259f, 0, 0.7616f, 0.8767f, 0.0000f, nullptr, 0};
 
-// word 'Resistance' (insect01_EN.img#1, error 0.12)
+// word 'Resistance' (insect01_EN.img#1, error 0.13)
 constexpr WordGlyph kWord260Glyphs[] = {{69, 0.000f}, {24, 8.875f}, {72, 16.875f}, {40, 23.500f}, {72, 27.500f}, {79, 34.250f}, {2, 40.000f}, {51, 47.375f}, {17, 55.875f}, {24, 62.875f}};
 constexpr TypefaceFont kWord260Font{"Resistance", 73, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
 
@@ -2295,7 +2295,7 @@ constexpr TypefaceFont kWord267Font{"Str", 22, 14, "RogueLettersMainMenu-Regular
 constexpr WordGlyph kWord268Glyphs[] = {{20, 0.000f}, {24, 10.000f}, {29, 18.375f}};
 constexpr TypefaceFont kWord268Font{"Def", 25, 15, "RogueLettersMainMenu-Regular.otf", 13.9000f, 16.0000f, 14.0259f, 0, 0.7616f, 0.8767f, 0.0000f, nullptr, 0};
 
-// word 'Resistance' (ins_cap_EN.img#1, error 0.12)
+// word 'Resistance' (ins_cap_EN.img#1, error 0.13)
 constexpr WordGlyph kWord269Glyphs[] = {{69, 0.000f}, {24, 8.875f}, {72, 16.875f}, {40, 23.500f}, {72, 27.500f}, {79, 34.250f}, {2, 40.000f}, {51, 47.375f}, {17, 55.875f}, {24, 62.875f}};
 constexpr TypefaceFont kWord269Font{"Resistance", 73, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
 

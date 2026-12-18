@@ -116,8 +116,9 @@ made for this project after the console's (`tools/typeface/strokes`):
   "CAMERA: HIGH", "CAMERA: LOW" and "AUTO Lock-On"): TeX Gyre Heros Bold's
   printable ASCII with 42 letters traced from drawings that Gemini made of
   the console's words, the drawings not kept here, the colon drawn after
-  the console's, the G and the parentheses traced from later drawings,
-  sized to the other letters' height and to the parentheses' before, and the
+  the console's, the G, the parentheses and the R traced from later
+  drawings, sized to the other letters' height (the R a little wider than
+  drawn) and to the parentheses' before, and the
   O and U reshaped to the other letters' height and weight (`family_font.py`,
   `letters_labels.json`).
   After them, an h and an l no taller than the capitals, the shop's.
