@@ -205,6 +205,8 @@ the project's fixes off to compare.
 | `PS2_VU_EXECUTION=interpreter` | Framework: every VU program on the interpreter, none compiled; for comparing |
 | `PS2X_EE_SAFE_POINT_SLOW=1` | Framework: every guest safe point runs the scheduler's whole checkpoint, as before patch 0051, instead of comparing the EE clock with the next cycle anything can be due at; the same decisions, slower, for comparing |
 | `PS2X_TAIL_JUMP_UNWIND=1` | Framework: a jump through a register other than `$ra` goes back to the scheduler, as before patch 0056, which enters its target from there, instead of calling the target's function in place; for comparing |
+| `PS2X_EE_HOST_SLEEP=0` | Framework, Windows: the waits for a vblank spin their last millisecond, as before patch 0057, instead of sleeping on a high-resolution timer; for comparing |
+| `PS2X_EE_HOST_SLEEP_LEAD_US=N` | Framework, Windows: a vblank wait's timer sleep ends N µs before the deadline (default 250) and the wait spins the rest; 0 never spins and can wake up to the timer's interval (0.5 ms) late |
 | The framework's other `DQ8_*`, `PS2X_*` and `PS2_VU_*` | Its own diagnosis switches: the code by each `getenv` in `thirdparty/PS2Recomp/ps2xRuntime/src/lib` says what it does |
 
 ### Renderer internals
