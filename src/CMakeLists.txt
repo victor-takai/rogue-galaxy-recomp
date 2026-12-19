@@ -92,6 +92,7 @@ add_executable(roguegalaxy
     map_chests.cpp
     native_renderer.cpp
     opening.cpp
+    pcm_mixer.cpp
     process_priority.cpp
     text_language.cpp
     insectron_layouts.cpp

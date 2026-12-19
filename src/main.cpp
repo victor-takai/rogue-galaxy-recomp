@@ -51,6 +51,7 @@
 #include "hud_size.h"
 #include "inventory.h"
 #include "opening.h"
+#include "pcm_mixer.h"
 #include "widescreen.h"
 #include "quick_scenes.h"
 #include "scene_timing.h"
@@ -152,6 +153,8 @@ int run(int argc, char **argv)
     ps2_native_iop::setModules(runtime, {"LIBSD.IRX", "SDRDRV.IRX", "MODHSYN.IRX", "MODMIDI.IRX",
                                          "MODMSIN.IRX", "SKSOUND.IRX", "SKHSYNTH.IRX", "SKMIDI.IRX",
                                          "SKMSIN.IRX", "PCMPLAY.IRX"});
+    // PCMPLAY's mixing loop runs in C++, where its code is the disc's.
+    rg::pcm_mixer::install(runtime);
     if (const char *mute = std::getenv("RG_MUTE"); mute && *mute && *mute != '0')
     {
         ps2_native_iop::setVolume(0.0f);

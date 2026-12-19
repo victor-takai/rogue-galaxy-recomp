@@ -28,6 +28,8 @@
   the Steam Deck, 19 to 40% on a PC), with the same picture.
 - On Windows, the game's main thread does 12 to 16% less work per frame, with
   the same picture.
+- The game's main thread does about 4% less work per frame on a PC, with the
+  same sound and picture.
 - Above 1x, the button icons in the game's text and in its menus (the
   battle's suggestions and Burning Strike, the pause screens) are drawn
   sharp instead of enlarged as blocks: the PlayStation's and the Xbox's in

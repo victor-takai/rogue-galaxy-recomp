@@ -1,0 +1,1141 @@
+diff --git a/ps2xIOP/CMakeLists.txt b/ps2xIOP/CMakeLists.txt
+index d289937..58ce739 100644
+--- a/ps2xIOP/CMakeLists.txt
++++ b/ps2xIOP/CMakeLists.txt
+@@ -21,6 +21,7 @@ add_library(ps2_iop STATIC
+     src/lle/irx.cpp
+     src/lle/iop.cpp
+     src/lle/kernel.cpp
++    src/lle/native_loops.cpp
+     src/lle/spu2.cpp
+ )
+ 
+diff --git a/ps2xIOP/include/ps2x/iop/native_iop.h b/ps2xIOP/include/ps2x/iop/native_iop.h
+index 7cf6d92..5463db9 100644
+--- a/ps2xIOP/include/ps2x/iop/native_iop.h
++++ b/ps2xIOP/include/ps2x/iop/native_iop.h
+@@ -10,6 +10,52 @@
+ 
+ namespace ps2x::iop
+ {
++    // The registers of a loop C++ does in place of the interpreter
++    // (NativeLoop), as the module's code leaves them.
++    struct NativeLoopState
++    {
++        uint32_t gpr[32]{};
++        uint32_t hi = 0;
++        uint32_t lo = 0;
++        uint32_t pc = 0;     // in: the loop's first instruction; out: where the code goes on
++        uint64_t cycles = 0; // out: the instructions the interpreter would have run
++    };
++
++    // A hot loop in a module's code, done in C++ (NativeIop::addNativeLoop).
++    // The interpreter hands it over when a taken branch lands on the loop's
++    // first instruction and the code there is still the bytes checked when
++    // the module loaded.
++    struct NativeLoop
++    {
++        std::string module;  // the name the module gives itself, as in "[iop] started NAME"
++        uint32_t offset = 0; // the loop's first instruction, from the module's load address
++        uint32_t size = 0;   // the bytes of code it stands for, from offset
++        uint64_t fnv1a = 0;  // FNV-1a 64 of those bytes, relocated; other bytes keep the interpreter
++        std::string label;   // for the log
++        // Does what the code from state.pc would, on IOP RAM (2 MiB), and
++        // fills in state. Returns false, having written nothing, to leave the
++        // code to the interpreter: it must when the work would take more than
++        // budget instructions, or reach anything but plain RAM (nativeRam).
++        bool (*run)(NativeLoopState &state, uint8_t *ram, uint64_t budget) = nullptr;
++        // Optional, for PS2X_IOP_NATIVE_CHECK: makes up a start for the loop,
++        // registers and RAM, from seed, to run it both ways and compare.
++        void (*trial)(NativeLoopState &state, uint8_t *ram, uint64_t seed) = nullptr;
++    };
++
++    // [address, address + size) of IOP RAM as the interpreter reaches it: a
++    // pointer into ram when the range is plain RAM in one piece (the first
++    // 8 MiB of the physical space mirror its 2 MiB) and address is a
++    // multiple of align; nullptr otherwise.
++    inline uint8_t *nativeRam(uint8_t *ram, uint32_t address, uint32_t size, uint32_t align = 1u)
++    {
++        constexpr uint32_t kRamBytes = 2u << 20;
++        const uint32_t physical = address & 0x1FFFFFFFu;
++        const uint32_t offset = physical & (kRamBytes - 1u);
++        if (physical >= 0x00800000u || align == 0u || address % align != 0u || size > kRamBytes - offset)
++            return nullptr;
++        return ram + offset;
++    }
++
+     // Runs a game's own IRX modules, sound drivers mostly, on an emulated IOP
+     // with an SPU2. The audio callback calls render() while the EE thread loads
+     // modules and makes calls, so every entry point takes the same lock.
+@@ -29,6 +75,8 @@ namespace ps2x::iop
+         bool claims(std::string_view guestPath) const;
+         // Load a claimed module; arguments are NUL-separated as sceSifLoadModule passes them.
+         int32_t load(std::string_view guestPath, std::string_view arguments);
++        // A loop in a module's code to do in C++ (NativeLoop); before the module loads.
++        void addNativeLoop(NativeLoop loop);
+ 
+         // A server a native module registered, with its record and receive buffer.
+         bool server(uint32_t sid, uint32_t &record, uint32_t &buffer) const;
+diff --git a/ps2xIOP/src/lle/bus.h b/ps2xIOP/src/lle/bus.h
+index 7072536..41822b7 100644
+--- a/ps2xIOP/src/lle/bus.h
++++ b/ps2xIOP/src/lle/bus.h
+@@ -26,6 +26,9 @@ namespace ps2x::iop::lle
+ 
+         uint8_t *ram() { return m_ram.data(); }
+         const uint8_t *ram() const { return m_ram.data(); }
++        // Trades the RAM for other storage of kRamBytes: a copy the
++        // interpreter runs on for NativeLoops' checks, then trades back.
++        void swapRam(std::vector<uint8_t> &other) noexcept { m_ram.swap(other); }
+ 
+         uint32_t fetch(uint32_t address) { return read32(address); }
+ 
+diff --git a/ps2xIOP/src/lle/cpu.cpp b/ps2xIOP/src/lle/cpu.cpp
+index 0a3714b..b6881e1 100644
+--- a/ps2xIOP/src/lle/cpu.cpp
++++ b/ps2xIOP/src/lle/cpu.cpp
+@@ -1,6 +1,8 @@
+ #include "cpu.h"
+ #include "bus.h"
+ 
++#include <algorithm>
++
+ namespace ps2x::iop::lle
+ {
+     namespace
+@@ -8,6 +10,24 @@ namespace ps2x::iop::lle
+         inline int32_t signExtend16(uint32_t value) { return static_cast<int16_t>(value & 0xFFFFu); }
+     }
+ 
++    void Cpu::setLoops(LoopHost *host, const uint32_t *physical, unsigned count) noexcept
++    {
++        m_loopHost = host;
++        m_loopCount = host ? std::min(count, kMaxLoops) : 0u;
++        for (unsigned index = 0; index < m_loopCount; ++index)
++            m_loops[index] = physical[index];
++        m_loopsLive = m_loopsPaused ? 0u : m_loopCount;
++    }
++
++    bool Cpu::enterLoop(CpuContext &c, uint64_t &cycles, uint64_t budget, StopReason &stop)
++    {
++        const uint32_t physical = c.pc & 0x1FFFFFFFu;
++        for (unsigned index = 0; index < m_loopsLive; ++index)
++            if (m_loops[index] == physical)
++                return m_loopHost->enterLoop(c, cycles, budget, stop);
++        return false;
++    }
++
+     StopReason Cpu::run(CpuContext &c, uint64_t &cycles, uint64_t budget)
+     {
+         uint32_t *const r = c.gpr;
+@@ -19,10 +39,12 @@ namespace ps2x::iop::lle
+ 
+             // Leaving a delay slot takes the branch; otherwise fall through.
+             uint32_t next = pc + 4u;
++            bool landing = false;
+             if (c.branchPending)
+             {
+                 next = c.branchTarget;
+                 c.branchPending = false;
++                landing = m_loopsLive != 0u;
+             }
+ 
+             // A load issued by the previous instruction lands after this one
+@@ -243,6 +265,13 @@ namespace ps2x::iop::lle
+             }
+             r[0] = 0;
+             c.pc = next;
++            // A taken branch landed: the code there may be a loop done in C++.
++            if (landing)
++            {
++                StopReason stop = StopReason::Budget;
++                if (enterLoop(c, cycles, budget, stop))
++                    return stop;
++            }
+         }
+         return StopReason::Budget;
+     }
+diff --git a/ps2xIOP/src/lle/cpu.h b/ps2xIOP/src/lle/cpu.h
+index 4128b5e..d0c896b 100644
+--- a/ps2xIOP/src/lle/cpu.h
++++ b/ps2xIOP/src/lle/cpu.h
+@@ -28,11 +28,46 @@ namespace ps2x::iop::lle
+         Fault,   // an instruction the IOP sound modules never use
+     };
+ 
++    // Does loops in C++ for run() (NativeLoops): run() calls it when a taken
++    // branch lands on one of the addresses given to Cpu::setLoops.
++    class LoopHost
++    {
++    public:
++        virtual ~LoopHost() = default;
++        // The context is at the loop's first instruction, the branch's delay
++        // slot done. Either does the loop's work, leaving context, cycles and
++        // RAM as the interpreter would, or leaves it to the interpreter.
++        // Returns true when run() must return stop at once: the host ran the
++        // interpreter itself, and it stopped short of the budget.
++        virtual bool enterLoop(CpuContext &context, uint64_t &cycles, uint64_t budget, StopReason &stop) = 0;
++    };
++
+     class Cpu
+     {
+     public:
+         explicit Cpu(Bus &bus) noexcept : m_bus(bus) {}
+ 
++        // The physical addresses of the loops host does, kMaxLoops at most.
++        static constexpr unsigned kMaxLoops = 8u;
++        void setLoops(LoopHost *host, const uint32_t *physical, unsigned count) noexcept;
++        // While a host runs the interpreter over a loop it checks.
++        void pauseLoops(bool paused) noexcept
++        {
++            m_loopsPaused = paused;
++            m_loopsLive = paused ? 0u : m_loopCount;
++        }
++
++    private:
++        bool enterLoop(CpuContext &context, uint64_t &cycles, uint64_t budget, StopReason &stop);
++
++        LoopHost *m_loopHost = nullptr;
++        uint32_t m_loops[kMaxLoops]{};
++        unsigned m_loopCount = 0;
++        unsigned m_loopsLive = 0; // m_loopCount, or 0 while paused
++        bool m_loopsPaused = false;
++
++    public:
++
+         // Run until the budget is spent or a trap needs the kernel. Returns
+         // with pc already past the trapping instruction.
+         StopReason run(CpuContext &context, uint64_t &cycles, uint64_t budget);
+diff --git a/ps2xIOP/src/lle/iop.cpp b/ps2xIOP/src/lle/iop.cpp
+index 625d38c..065fd71 100644
+--- a/ps2xIOP/src/lle/iop.cpp
++++ b/ps2xIOP/src/lle/iop.cpp
+@@ -552,6 +552,8 @@ namespace ps2x::iop::lle
+             return -1;
+         }
+         linkImports(imports);
++        // The module's code is in place: its loops done in C++ go in now.
++        m_nativeLoops.install(irx.name, base);
+ 
+         // argv: the path followed by the arguments, as C strings.
+         std::vector<std::string> argv{path};
+diff --git a/ps2xIOP/src/lle/iop.h b/ps2xIOP/src/lle/iop.h
+index 434efac..30b84ad 100644
+--- a/ps2xIOP/src/lle/iop.h
++++ b/ps2xIOP/src/lle/iop.h
+@@ -3,6 +3,7 @@
+ #include "bus.h"
+ #include "cpu.h"
+ #include "irx.h"
++#include "native_loops.h"
+ #include "spu2.h"
+ 
+ #include <array>
+@@ -66,6 +67,10 @@ namespace ps2x::iop::lle
+         uint32_t allocate(uint32_t size);
+         void release(uint32_t address);
+ 
++        // Loops done in C++ (NativeLoop): registered before their module loads.
++        void addNativeLoop(NativeLoop loop) { m_nativeLoops.add(std::move(loop)); }
++        NativeLoops &nativeLoops() { return m_nativeLoops; }
++
+         // Run until every ready thread has blocked, without advancing time.
+         void settle();
+         // Advance time by one output sample and produce it.
+@@ -229,5 +234,6 @@ namespace ps2x::iop::lle
+         int32_t m_loaderThread = 0;
+         uint32_t m_loaderResult = 0;
+         uint32_t m_sifDmaId = 0;
++        NativeLoops m_nativeLoops{m_bus, m_cpu, [this](const std::string &message) { m_ee.log(message); }};
+     };
+ }
+diff --git a/ps2xIOP/src/lle/native_loops.cpp b/ps2xIOP/src/lle/native_loops.cpp
+new file mode 100644
+index 0000000..554570e
+--- /dev/null
++++ b/ps2xIOP/src/lle/native_loops.cpp
+@@ -0,0 +1,293 @@
++#include "native_loops.h"
++
++#include <algorithm>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++
++namespace ps2x::iop::lle
++{
++    namespace
++    {
++        constexpr uint64_t kTrialBudget = 2'000'000u; // what settle() gives a command
++        constexpr uint64_t kReports = 8u;             // differences logged per loop
++        constexpr uint64_t kSummaryEvery = 1024u;     // a check line at 1, 2, 4... entries, then every 1024
++
++        uint64_t fnv1a(const uint8_t *data, size_t size)
++        {
++            uint64_t hash = 0xCBF29CE484222325ull;
++            for (size_t index = 0; index < size; ++index)
++                hash = (hash ^ data[index]) * 0x100000001B3ull;
++            return hash;
++        }
++
++        bool envFlag(const char *name, bool fallback)
++        {
++            const char *value = std::getenv(name);
++            return value && *value ? *value != '0' : fallback;
++        }
++
++        uint64_t splitmix(uint64_t &state)
++        {
++            uint64_t z = (state += 0x9E3779B97F4A7C15ull);
++            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
++            z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
++            return z ^ (z >> 31);
++        }
++
++        std::string hex(uint32_t value)
++        {
++            char text[12];
++            std::snprintf(text, sizeof(text), "0x%08X", value);
++            return text;
++        }
++
++        // What the interpreter's run left that the loop in C++ did not, or "".
++        std::string compare(const NativeLoopState &native, const CpuContext &c, uint64_t cycles, StopReason reason,
++                            const uint8_t *ram, const uint8_t *nativeRam)
++        {
++            std::string text;
++            if (reason != StopReason::Budget)
++                text += reason == StopReason::Syscall ? " the interpreter reached a syscall"
++                                                      : " the interpreter reached an unsupported instruction";
++            if (cycles != native.cycles)
++                text += " cycles " + std::to_string(native.cycles) + " (interpreter " + std::to_string(cycles) + ")";
++            if (c.pc != native.pc)
++                text += " pc " + hex(native.pc) + " (interpreter " + hex(c.pc) + ")";
++            for (unsigned reg = 1u; reg < 32u; ++reg)
++                if (c.gpr[reg] != native.gpr[reg])
++                    text += " r" + std::to_string(reg) + " " + hex(native.gpr[reg]) + " (interpreter " + hex(c.gpr[reg]) + ")";
++            if (c.hi != native.hi)
++                text += " hi " + hex(native.hi) + " (interpreter " + hex(c.hi) + ")";
++            if (c.lo != native.lo)
++                text += " lo " + hex(native.lo) + " (interpreter " + hex(c.lo) + ")";
++            if (c.branchPending || c.loadRegister != 0u)
++                text += " the interpreter has a branch or a load in flight there";
++            if (std::memcmp(ram, nativeRam, Bus::kRamBytes) != 0)
++            {
++                uint32_t first = 0, bytes = 0;
++                for (uint32_t index = Bus::kRamBytes; index-- > 0u;)
++                    if (ram[index] != nativeRam[index])
++                    {
++                        first = index;
++                        ++bytes;
++                    }
++                text += " RAM from " + hex(first) + " (" + std::to_string(bytes) + " bytes)";
++            }
++            return text;
++        }
++    }
++
++    NativeLoops::NativeLoops(Bus &bus, Cpu &cpu, Log log)
++        : m_bus(bus), m_cpu(cpu), m_log(std::move(log)), m_enabled(envFlag("PS2X_IOP_NATIVE", true)),
++          m_check(envFlag("PS2X_IOP_NATIVE_CHECK", false))
++    {
++    }
++
++    void NativeLoops::setMode(bool enabled, bool check, unsigned trials)
++    {
++        m_enabled = enabled;
++        m_check = check;
++        m_trials = trials;
++    }
++
++    std::vector<std::pair<std::string, NativeLoops::Counts>> NativeLoops::report() const
++    {
++        std::vector<std::pair<std::string, Counts>> lines;
++        for (const Installed &entry : m_installed)
++            lines.emplace_back(entry.where, entry.counts);
++        return lines;
++    }
++
++    void NativeLoops::install(const std::string &module, uint32_t base)
++    {
++        for (const NativeLoop &loop : m_loops)
++        {
++            if (loop.module != module || !loop.run)
++                continue;
++            char offset[12];
++            std::snprintf(offset, sizeof(offset), "+0x%X", loop.offset);
++            const std::string where = module + offset;
++            const uint32_t physical = base + loop.offset;
++            if (loop.size == 0u || physical % 4u != 0u || physical >= Bus::kRamBytes ||
++                loop.size > Bus::kRamBytes - physical)
++            {
++                m_log("[iop] " + where + ": " + loop.label + " lies outside IOP memory, left to the interpreter");
++                continue;
++            }
++            const uint8_t *code = m_bus.ram() + physical;
++            if (fnv1a(code, loop.size) != loop.fnv1a)
++            {
++                m_log("[iop] " + where + ": not the code " + loop.label + " stands for, left to the interpreter");
++                continue;
++            }
++            if (!m_enabled)
++            {
++                m_log("[iop] " + where + ": " + loop.label + " left to the interpreter (PS2X_IOP_NATIVE=0)");
++                continue;
++            }
++            std::erase_if(m_installed, [physical](const Installed &entry) { return entry.physical == physical; });
++            if (m_installed.size() >= Cpu::kMaxLoops)
++            {
++                m_log("[iop] " + where + ": too many native loops, " + loop.label + " left to the interpreter");
++                continue;
++            }
++            Installed entry;
++            entry.loop = loop;
++            entry.physical = physical;
++            entry.code.assign(code, code + loop.size);
++            entry.where = where;
++            m_installed.push_back(std::move(entry));
++            m_log("[iop] " + where + ": " + loop.label + " runs in C++" +
++                  (m_check ? ", checked against the interpreter (PS2X_IOP_NATIVE_CHECK)" : ""));
++            if (m_check)
++                trials(m_installed.back());
++        }
++        std::vector<uint32_t> addresses;
++        for (const Installed &entry : m_installed)
++            addresses.push_back(entry.physical);
++        m_cpu.setLoops(this, addresses.data(), static_cast<unsigned>(addresses.size()));
++    }
++
++    bool NativeLoops::enterLoop(CpuContext &c, uint64_t &cycles, uint64_t budget, StopReason &stop)
++    {
++        const uint32_t physical = c.pc & 0x1FFFFFFFu;
++        Installed *entry = nullptr;
++        for (Installed &candidate : m_installed)
++            if (candidate.physical == physical)
++            {
++                entry = &candidate;
++                break;
++            }
++        if (!entry)
++            return false;
++        uint8_t *ram = m_bus.ram();
++        if (c.loadRegister != 0u || c.branchPending || cycles >= budget ||
++            std::memcmp(ram + physical, entry->code.data(), entry->code.size()) != 0)
++        {
++            ++entry->counts.declined;
++            return false;
++        }
++        NativeLoopState state;
++        std::memcpy(state.gpr, c.gpr, sizeof(state.gpr));
++        state.hi = c.hi;
++        state.lo = c.lo;
++        state.pc = c.pc;
++        if (m_check)
++            return check(*entry, c, cycles, budget, stop, state);
++        if (!entry->loop.run(state, ram, budget - cycles))
++        {
++            ++entry->counts.declined;
++            return false;
++        }
++        std::memcpy(c.gpr, state.gpr, sizeof(c.gpr));
++        c.gpr[0] = 0u;
++        c.hi = state.hi;
++        c.lo = state.lo;
++        c.pc = state.pc;
++        cycles += state.cycles;
++        ++entry->counts.runs;
++        return false;
++    }
++
++    bool NativeLoops::check(Installed &entry, CpuContext &c, uint64_t &cycles, uint64_t budget, StopReason &stop,
++                            NativeLoopState native)
++    {
++        const uint8_t *ram = m_bus.ram();
++        m_copy.assign(ram, ram + Bus::kRamBytes);
++        const uint64_t left = budget - cycles;
++        if (!entry.loop.run(native, m_copy.data(), left))
++        {
++            ++entry.counts.declined;
++            return false;
++        }
++        // The interpreter runs as many instructions as the loop in C++ said
++        // the code takes, on the real state: the IOP goes on with its work.
++        const CpuContext start = c;
++        uint64_t spent = cycles;
++        m_cpu.pauseLoops(true);
++        const StopReason reason = m_cpu.run(c, spent, cycles + std::min(native.cycles, left));
++        m_cpu.pauseLoops(false);
++        const uint64_t interpreted = spent - cycles;
++        cycles = spent;
++        ++entry.counts.checked;
++        const std::string difference = compare(native, c, interpreted, reason, m_bus.ram(), m_copy.data());
++        if (!difference.empty() && ++entry.counts.differ <= kReports)
++        {
++            std::string from = " (from pc " + hex(start.pc);
++            for (unsigned reg = 1u; reg < 32u; ++reg)
++                from += " r" + std::to_string(reg) + " " + hex(start.gpr[reg]);
++            m_log("[iop] native check: " + entry.loop.label + " at " + entry.where + " differs:" + difference + from + ")");
++        }
++        const uint64_t checked = entry.counts.checked;
++        if ((checked < kSummaryEvery && (checked & (checked - 1u)) == 0u) || checked % kSummaryEvery == 0u)
++            m_log("[iop] native check: " + entry.loop.label + ": " + std::to_string(entry.counts.checked) +
++                  " entries compared, " + std::to_string(entry.counts.differ) + " differ");
++        if (reason != StopReason::Budget)
++        {
++            stop = reason;
++            return true;
++        }
++        return false;
++    }
++
++    void NativeLoops::trials(Installed &entry)
++    {
++        if (!entry.loop.trial)
++        {
++            m_log("[iop] native check: " + entry.loop.label + " has no trial function, no random starts");
++            return;
++        }
++        std::vector<uint8_t> interpreted;
++        uint64_t seeds = entry.loop.fnv1a;
++        uint64_t compared = 0, differ = 0, declined = 0;
++        for (unsigned trial = 0; trial < m_trials; ++trial)
++        {
++            const uint64_t seed = splitmix(seeds);
++            uint64_t bits = seed;
++            NativeLoopState start;
++            for (unsigned reg = 1u; reg < 32u; ++reg)
++                start.gpr[reg] = static_cast<uint32_t>(splitmix(bits));
++            start.hi = static_cast<uint32_t>(splitmix(bits));
++            start.lo = static_cast<uint32_t>(splitmix(bits));
++            const uint8_t *ram = m_bus.ram();
++            m_copy.assign(ram, ram + Bus::kRamBytes);
++            entry.loop.trial(start, m_copy.data(), seed);
++            start.gpr[0] = 0u;
++            start.pc = entry.physical;
++            start.cycles = 0u;
++            interpreted = m_copy;
++            NativeLoopState native = start;
++            if (!entry.loop.run(native, m_copy.data(), kTrialBudget))
++            {
++                ++declined;
++                continue;
++            }
++            CpuContext c{};
++            std::memcpy(c.gpr, start.gpr, sizeof(c.gpr));
++            c.hi = start.hi;
++            c.lo = start.lo;
++            c.pc = start.pc;
++            uint64_t spent = 0;
++            // The interpreter runs on the trial's RAM; the IOP's comes back after.
++            m_bus.swapRam(interpreted);
++            m_cpu.pauseLoops(true);
++            const StopReason reason = m_cpu.run(c, spent, std::min(native.cycles, kTrialBudget));
++            m_cpu.pauseLoops(false);
++            m_bus.swapRam(interpreted);
++            ++compared;
++            const std::string difference = compare(native, c, spent, reason, interpreted.data(), m_copy.data());
++            if (!difference.empty() && ++differ <= kReports)
++            {
++                std::string from = " (from";
++                for (unsigned reg = 1u; reg < 32u; ++reg)
++                    from += " r" + std::to_string(reg) + " " + hex(start.gpr[reg]);
++                m_log("[iop] native check: " + entry.loop.label + " random start " + std::to_string(trial) +
++                      " differs:" + difference + from + ")");
++            }
++        }
++        m_log("[iop] native check: " + entry.loop.label + ": " + std::to_string(compared) +
++              " random starts compared, " + std::to_string(differ) + " differ, " + std::to_string(declined) +
++              " left to the interpreter");
++    }
++}
+diff --git a/ps2xIOP/src/lle/native_loops.h b/ps2xIOP/src/lle/native_loops.h
+new file mode 100644
+index 0000000..ed48a7c
+--- /dev/null
++++ b/ps2xIOP/src/lle/native_loops.h
+@@ -0,0 +1,79 @@
++#pragma once
++
++#include "bus.h"
++#include "cpu.h"
++#include "ps2x/iop/native_iop.h"
++
++#include <functional>
++#include <string>
++#include <utility>
++#include <vector>
++
++namespace ps2x::iop::lle
++{
++    using ps2x::iop::NativeLoop;
++    using ps2x::iop::NativeLoopState;
++
++    // The loops a game has done in C++ in place of the interpreter
++    // (ps2x::iop::NativeLoop). A loop's bytes are checked against its
++    // module's code when the module loads, and again each time the loop is
++    // entered; a loop with anything in flight there (a load landing, a
++    // branch) or too little budget left stays on the interpreter.
++    // PS2X_IOP_NATIVE=0 leaves every loop to the interpreter.
++    // PS2X_IOP_NATIVE_CHECK=1 runs each loop both ways: every time it is
++    // entered, in C++ on a copy of RAM, then on the interpreter, whose work
++    // the IOP keeps; and when its module loads, from 4096 random starts that
++    // the loop's trial function makes up. What differs goes to the log.
++    class NativeLoops final : public LoopHost
++    {
++    public:
++        using Log = std::function<void(const std::string &)>;
++
++        struct Counts
++        {
++            uint64_t runs = 0;     // done in C++
++            uint64_t declined = 0; // left to the interpreter on entry
++            uint64_t checked = 0;  // run both ways (PS2X_IOP_NATIVE_CHECK)
++            uint64_t differ = 0;   // of those, the ones that did not match
++        };
++
++        NativeLoops(Bus &bus, Cpu &cpu, Log log);
++
++        void add(NativeLoop loop) { m_loops.push_back(std::move(loop)); }
++        // A module's code is in place at base: its loops whose bytes match
++        // go to the CPU.
++        void install(const std::string &module, uint32_t base);
++
++        bool enterLoop(CpuContext &context, uint64_t &cycles, uint64_t budget, StopReason &stop) override;
++
++        // The switches as PS2X_IOP_NATIVE and PS2X_IOP_NATIVE_CHECK set them,
++        // and the random starts a check makes per loop; for tests.
++        void setMode(bool enabled, bool check, unsigned trials = 4096u);
++        // Each installed loop, as "module+0xOFFSET", with its counts.
++        std::vector<std::pair<std::string, Counts>> report() const;
++
++    private:
++        struct Installed
++        {
++            NativeLoop loop;
++            uint32_t physical = 0;
++            std::vector<uint8_t> code; // the bytes checked at load
++            std::string where;
++            Counts counts;
++        };
++
++        bool check(Installed &entry, CpuContext &c, uint64_t &cycles, uint64_t budget, StopReason &stop,
++                   NativeLoopState native);
++        void trials(Installed &entry);
++
++        Bus &m_bus;
++        Cpu &m_cpu;
++        Log m_log;
++        bool m_enabled = true;
++        bool m_check = false;
++        unsigned m_trials = 4096u;
++        std::vector<NativeLoop> m_loops;
++        std::vector<Installed> m_installed;
++        std::vector<uint8_t> m_copy; // RAM for the C++ side of a check
++    };
++}
+diff --git a/ps2xIOP/src/native_iop.cpp b/ps2xIOP/src/native_iop.cpp
+index 6325ee0..c49bbd7 100644
+--- a/ps2xIOP/src/native_iop.cpp
++++ b/ps2xIOP/src/native_iop.cpp
+@@ -123,6 +123,12 @@ namespace ps2x::iop
+         return id;
+     }
+ 
++    void NativeIop::addNativeLoop(NativeLoop loop)
++    {
++        std::lock_guard lock(m_impl->mutex);
++        m_impl->iop.addNativeLoop(std::move(loop));
++    }
++
+     bool NativeIop::server(uint32_t sid, uint32_t &record, uint32_t &buffer) const
+     {
+         std::lock_guard lock(m_impl->mutex);
+diff --git a/ps2xRuntime/include/runtime/ps2_native_iop.h b/ps2xRuntime/include/runtime/ps2_native_iop.h
+index d160426..0f37894 100644
+--- a/ps2xRuntime/include/runtime/ps2_native_iop.h
++++ b/ps2xRuntime/include/runtime/ps2_native_iop.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include "ps2x/iop/native_iop.h"
++
+ #include <string>
+ #include <vector>
+ 
+@@ -13,6 +15,10 @@ namespace ps2_native_iop
+     // File names as the game loads them, for example "LIBSD.IRX". Call this
+     // before the game starts.
+     void setModules(PS2Runtime &runtime, std::vector<std::string> names);
++    // A loop in a native module's code to do in C++ (ps2x::iop::NativeLoop),
++    // checked against the module's code when it loads. Call before the game
++    // starts.
++    void addNativeLoop(PS2Runtime &runtime, ps2x::iop::NativeLoop loop);
+     // 0 mutes the output. The IOP keeps running in step with the device either
+     // way, since games wait on their sound driver. Any thread.
+     void setVolume(float volume);
+diff --git a/ps2xRuntime/src/lib/ps2_native_iop.cpp b/ps2xRuntime/src/lib/ps2_native_iop.cpp
+index 309ce36..2bc589a 100644
+--- a/ps2xRuntime/src/lib/ps2_native_iop.cpp
++++ b/ps2xRuntime/src/lib/ps2_native_iop.cpp
+@@ -44,6 +44,12 @@ namespace ps2_native_iop
+             native->setModules(std::move(names));
+     }
+ 
++    void addNativeLoop(PS2Runtime &runtime, ps2x::iop::NativeLoop loop)
++    {
++        if (ps2x::iop::NativeIop *native = PS2IopTransport::native(&runtime))
++            native->addNativeLoop(std::move(loop));
++    }
++
+     void setVolume(float volume)
+     {
+         std::lock_guard lock(g_streamMutex);
+diff --git a/ps2xTest/src/ps2_native_iop_tests.cpp b/ps2xTest/src/ps2_native_iop_tests.cpp
+index 521aed1..4bd0e19 100644
+--- a/ps2xTest/src/ps2_native_iop_tests.cpp
++++ b/ps2xTest/src/ps2_native_iop_tests.cpp
+@@ -1,5 +1,6 @@
+ #include "MiniTest.h"
+ #include "../../ps2xIOP/src/lle/iop.h"
++#include "../../ps2xIOP/src/lle/native_loops.h"
+ #include "../../ps2xIOP/src/lle/spu2.h"
+ 
+ #include <array>
+@@ -7,6 +8,7 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <deque>
++#include <random>
+ #include <string>
+ #include <vector>
+ 
+@@ -92,6 +94,250 @@ namespace
+         }
+         return true;
+     }
++
++    // ---- native loops
++
++    using ps2x::iop::NativeLoop;
++    using ps2x::iop::NativeLoopState;
++    using ps2x::iop::lle::Bus;
++    using ps2x::iop::lle::Cpu;
++    using ps2x::iop::lle::CpuContext;
++    using ps2x::iop::lle::NativeLoops;
++    using ps2x::iop::lle::StopReason;
++
++    struct NullIo final : ps2x::iop::lle::IoDevice
++    {
++        uint32_t ioRead(uint32_t, unsigned) override { return 0u; }
++        void ioWrite(uint32_t, uint32_t, unsigned) override {}
++    };
++
++    struct LogEe final : ps2x::iop::lle::EeLink
++    {
++        std::vector<std::string> lines;
++        bool readEe(uint32_t, void *, uint32_t) override { return false; }
++        bool writeEe(uint32_t, const void *, uint32_t) override { return false; }
++        bool eeServer(uint32_t) override { return false; }
++        void log(const std::string &message) override { lines.push_back(message); }
++    };
++
++    bool logged(const std::vector<std::string> &lines, const std::string &text)
++    {
++        for (const std::string &line : lines)
++            if (line.find(text) != std::string::npos)
++                return true;
++        return false;
++    }
++
++    // R3000A encodings for the test's own program.
++    constexpr uint32_t kZero = 0u, kV0 = 2u, kA0 = 4u, kA1 = 5u, kA2 = 6u, kT2 = 10u, kT3 = 11u, kRa = 31u;
++    uint32_t immediate(uint32_t op, uint32_t rs, uint32_t rt, uint32_t value)
++    {
++        return op << 26 | rs << 21 | rt << 16 | (value & 0xFFFFu);
++    }
++    uint32_t addiu(uint32_t rt, uint32_t rs, uint32_t value) { return immediate(0x09u, rs, rt, value); }
++    uint32_t lui(uint32_t rt, uint32_t value) { return immediate(0x0Fu, 0u, rt, value); }
++    uint32_t lw(uint32_t rt, uint32_t offset, uint32_t base) { return immediate(0x23u, base, rt, offset); }
++    uint32_t sw(uint32_t rt, uint32_t offset, uint32_t base) { return immediate(0x2Bu, base, rt, offset); }
++    uint32_t beq(uint32_t rs, uint32_t rt, int32_t words) { return immediate(0x04u, rs, rt, static_cast<uint32_t>(words)); }
++    uint32_t bgtz(uint32_t rs, int32_t words) { return immediate(0x07u, rs, 0u, static_cast<uint32_t>(words)); }
++    uint32_t addu(uint32_t rd, uint32_t rs, uint32_t rt) { return rs << 21 | rt << 16 | rd << 11 | 0x21u; }
++    uint32_t jr(uint32_t rs) { return rs << 21 | 0x08u; }
++    constexpr uint32_t kSyscall = 0x0000000Cu;
++
++    // Sums a1 words from a0 into v0 and stores the running sum at a2 on each
++    // pass, then returns 0. The loop is 0x18..0x30: six instructions a pass.
++    constexpr uint32_t kSumSource = 0x1F0000u;
++    constexpr uint32_t kSumTarget = 0x1F7000u;
++    constexpr uint32_t kSumCount = 10u;
++    constexpr uint32_t kLoopOffset = 0x18u;
++    constexpr uint32_t kLoopBytes = 0x18u;
++    std::vector<uint32_t> sumProgram(bool loadInDelaySlot = false)
++    {
++        return {
++            lui(kA0, kSumSource >> 16),
++            addiu(kA1, kZero, kSumCount),
++            lui(kA2, kSumTarget >> 16),
++            addiu(kA2, kA2, kSumTarget & 0xFFFFu),
++            beq(kZero, kZero, 1),                                 // into the loop
++            loadInDelaySlot ? lw(kT3, 0u, kA0) : addiu(kV0, kZero, 0u),
++            lw(kT2, 0u, kA0),                                     // 0x18: the loop
++            addiu(kA0, kA0, 4u),
++            addiu(kA1, kA1, 0xFFFFu),
++            addu(kV0, kV0, kT2),
++            bgtz(kA1, -5),
++            sw(kV0, 0u, kA2),
++            jr(kRa),                                              // 0x30
++            addu(kV0, kZero, kZero),
++        };
++    }
++
++    uint64_t fnv1a(const std::vector<uint32_t> &words, uint32_t offset, uint32_t bytes)
++    {
++        std::vector<uint8_t> data(words.size() * 4u);
++        std::memcpy(data.data(), words.data(), data.size());
++        uint64_t hash = 0xCBF29CE484222325ull;
++        for (uint32_t index = offset; index < offset + bytes; ++index)
++            hash = (hash ^ data[index]) * 0x100000001B3ull;
++        return hash;
++    }
++
++    // The sum loop in C++, written from the program above.
++    bool sumLoop(NativeLoopState &s, uint8_t *ram, uint64_t budget)
++    {
++        uint32_t *r = s.gpr;
++        const int32_t count = static_cast<int32_t>(r[kA1]);
++        if (count <= 0 || static_cast<uint64_t>(count) * 6u > budget)
++            return false;
++        const uint32_t passes = static_cast<uint32_t>(count);
++        uint8_t *source = ps2x::iop::nativeRam(ram, r[kA0], passes * 4u, 4u);
++        uint8_t *target = ps2x::iop::nativeRam(ram, r[kA2], 4u, 4u);
++        if (!source || !target)
++            return false;
++        uint32_t sum = r[kV0], word = 0u;
++        for (uint32_t pass = 0; pass < passes; ++pass)
++        {
++            std::memcpy(&word, source + pass * 4u, 4u);
++            sum += word;
++            std::memcpy(target, &sum, 4u);
++        }
++        r[kT2] = word;
++        r[kV0] = sum;
++        r[kA0] += passes * 4u;
++        r[kA1] = 0u;
++        s.pc += kLoopBytes;
++        s.cycles = static_cast<uint64_t>(passes) * 6u;
++        return true;
++    }
++
++    // The same with the last sum one off, for the checks to catch.
++    bool wrongSumLoop(NativeLoopState &s, uint8_t *ram, uint64_t budget)
++    {
++        if (!sumLoop(s, ram, budget))
++            return false;
++        s.gpr[kV0] ^= 1u;
++        return true;
++    }
++
++    void sumTrial(NativeLoopState &s, uint8_t *ram, uint64_t seed)
++    {
++        std::mt19937 random(static_cast<uint32_t>(seed));
++        const uint32_t count = 1u + random() % 64u;
++        const uint32_t source = 0x100000u + (random() % 0x1000u) * 4u;
++        s.gpr[kA0] = source | (random() % 2u ? 0x80000000u : 0u);
++        s.gpr[kA1] = count;
++        s.gpr[kA2] = 0x180000u + (random() % 64u) * 4u;
++        for (uint32_t index = 0; index < count; ++index)
++        {
++            const uint32_t word = random();
++            std::memcpy(ram + source + index * 4u, &word, 4u);
++        }
++    }
++
++    NativeLoop sumNativeLoop(const std::vector<uint32_t> &program, const std::string &module,
++                             bool (*run)(NativeLoopState &, uint8_t *, uint64_t) = sumLoop)
++    {
++        NativeLoop loop;
++        loop.module = module;
++        loop.offset = kLoopOffset;
++        loop.size = kLoopBytes;
++        loop.fnv1a = fnv1a(program, kLoopOffset, kLoopBytes);
++        loop.label = "sum loop";
++        loop.run = run;
++        loop.trial = sumTrial;
++        return loop;
++    }
++
++    // An R3000A on its own with the program at kBase, a return trap and the
++    // words to sum.
++    struct Machine
++    {
++        static constexpr uint32_t kBase = 0x10000u;
++        static constexpr uint32_t kTrap = 0x8000u;
++        NullIo io;
++        Bus bus{io};
++        Cpu cpu{bus};
++        std::vector<std::string> lines;
++        NativeLoops loops{bus, cpu, [this](const std::string &message) { lines.push_back(message); }};
++
++        explicit Machine(const std::vector<uint32_t> &program)
++        {
++            loops.setMode(true, false);
++            std::memcpy(bus.ram() + kBase, program.data(), program.size() * 4u);
++            std::memcpy(bus.ram() + kTrap, &kSyscall, 4u);
++            for (uint32_t index = 0; index < kSumCount; ++index)
++            {
++                const uint32_t word = 0x01020304u * (index + 1u) + (index << 28);
++                std::memcpy(bus.ram() + kSumSource + index * 4u, &word, 4u);
++            }
++        }
++    };
++
++    struct Outcome
++    {
++        CpuContext context;
++        uint64_t cycles = 0;
++        StopReason reason = StopReason::Budget;
++        std::vector<uint8_t> ram;
++    };
++
++    Outcome runFrom(Machine &machine, uint64_t budget, uint32_t segment = 0u, uint32_t v0 = 0u)
++    {
++        Outcome outcome;
++        outcome.context.pc = segment | Machine::kBase;
++        outcome.context.gpr[kRa] = Machine::kTrap;
++        outcome.context.gpr[kV0] = v0;
++        outcome.reason = machine.cpu.run(outcome.context, outcome.cycles, budget);
++        outcome.ram.assign(machine.bus.ram(), machine.bus.ram() + Bus::kRamBytes);
++        return outcome;
++    }
++
++    bool same(const Outcome &a, const Outcome &b)
++    {
++        return a.cycles == b.cycles && a.reason == b.reason && a.context.pc == b.context.pc &&
++               std::memcmp(a.context.gpr, b.context.gpr, sizeof(a.context.gpr)) == 0 && a.context.hi == b.context.hi &&
++               a.context.lo == b.context.lo && a.context.branchPending == b.context.branchPending &&
++               a.context.loadRegister == b.context.loadRegister && a.ram == b.ram;
++    }
++
++    NativeLoops::Counts countsOf(const NativeLoops &loops)
++    {
++        const auto report = loops.report();
++        return report.size() == 1u ? report[0].second : NativeLoops::Counts{};
++    }
++
++    // A minimal IRX: the .iopmod segment and one load segment holding code.
++    std::vector<uint8_t> makeIrx(const std::string &name, const std::vector<uint32_t> &code)
++    {
++        constexpr uint32_t kModule = 0x80u, kImage = 0x100u;
++        const uint32_t bytes = static_cast<uint32_t>(code.size() * 4u);
++        std::vector<uint8_t> file(kImage + bytes, 0u);
++        const auto put16 = [&](size_t at, uint16_t value) { std::memcpy(&file[at], &value, 2u); };
++        const auto put32 = [&](size_t at, uint32_t value) { std::memcpy(&file[at], &value, 4u); };
++        std::memcpy(file.data(), "\x7F" "ELF\x01\x01\x01", 7u);
++        put16(0x10, 0xFF80u);
++        put16(0x12, 8u);
++        put32(0x14, 1u);
++        put32(0x1C, 0x34u);
++        put16(0x28, 0x34u);
++        put16(0x2A, 0x20u);
++        put16(0x2C, 2u);
++        put16(0x2E, 0x28u);
++        const uint32_t moduleBytes = 26u + static_cast<uint32_t>(name.size()) + 1u;
++        put32(0x34, 0x70000080u);
++        put32(0x38, kModule);
++        put32(0x44, moduleBytes);
++        put32(0x48, moduleBytes);
++        put32(0x54, 1u);
++        put32(0x58, kImage);
++        put32(0x64, bytes);
++        put32(0x68, bytes);
++        put32(kModule, 0xFFFFFFFFu);
++        put32(kModule + 12u, bytes);
++        put16(kModule + 24u, 0x0101u);
++        std::memcpy(&file[kModule + 26u], name.c_str(), name.size() + 1u);
++        std::memcpy(&file[kImage], code.data(), bytes);
++        return file;
++    }
+ }
+ 
+ void register_ps2_native_iop_tests()
+@@ -185,4 +431,178 @@ void register_ps2_native_iop_tests()
+             t.Equals(iop.ioRead(0x1F8010C8u, 4u) & 0x01000000u, 0u, "the channel is idle again");
+         });
+     });
++
++    MiniTest::Case("PS2NativeLoops", [](TestCase &tc)
++    {
++        tc.Run("nativeRam reaches RAM where the bus does", [](TestCase &t)
++        {
++            std::vector<uint8_t> ram(Bus::kRamBytes);
++            uint8_t *base = ram.data();
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x00001000u, 4u) == base + 0x1000u, "a plain address");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x80001000u, 4u) == base + 0x1000u, "KSEG0");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0xA0001000u, 4u) == base + 0x1000u, "KSEG1");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x00601000u, 4u) == base + 0x1000u, "a mirror of the 2 MiB");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x001FFFFCu, 4u) == base + 0x1FFFFCu, "the last word");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x001FFFFCu, 8u) == nullptr, "not a range past the end");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x00800000u, 4u) == nullptr, "not past the mirrors");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x1F800000u, 4u) == nullptr, "not the scratchpad");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x1F801070u, 4u) == nullptr, "not the hardware");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x00001002u, 4u, 4u) == nullptr, "not a misaligned address");
++            t.IsTrue(ps2x::iop::nativeRam(base, 0x00001002u, 4u, 2u) == base + 0x1002u, "an aligned halfword");
++        });
++
++        tc.Run("a loop done in C++ leaves what the interpreter leaves", [](TestCase &t)
++        {
++            const std::vector<uint32_t> program = sumProgram();
++            for (uint32_t segment : {0u, 0x80000000u})
++            {
++                Machine plain(program), native(program);
++                native.loops.add(sumNativeLoop(program, "test"));
++                native.loops.install("test", Machine::kBase);
++                const Outcome a = runFrom(plain, 1'000'000u, segment);
++                const Outcome b = runFrom(native, 1'000'000u, segment);
++                t.Equals(a.reason, StopReason::Syscall, "the program runs to its return");
++                t.IsTrue(same(a, b), "registers, cycles and RAM match the interpreter's");
++                t.Equals(countsOf(native.loops).runs, 1u, "the loop ran in C++ once");
++                uint32_t sum = 0;
++                std::memcpy(&sum, b.ram.data() + kSumTarget, 4u);
++                t.IsTrue(sum != 0u, "the sum was stored");
++            }
++        });
++
++        tc.Run("code that is not the loop's bytes stays on the interpreter", [](TestCase &t)
++        {
++            const std::vector<uint32_t> program = sumProgram();
++            {
++                Machine native(program);
++                NativeLoop loop = sumNativeLoop(program, "test");
++                loop.fnv1a ^= 1u;
++                native.loops.add(loop);
++                native.loops.install("test", Machine::kBase);
++                t.IsTrue(native.loops.report().empty(), "other bytes: not installed");
++                t.IsTrue(logged(native.lines, "left to the interpreter"), "and said so");
++            }
++            {
++                Machine native(program);
++                native.loops.add(sumNativeLoop(program, "other"));
++                native.loops.install("test", Machine::kBase);
++                t.IsTrue(native.loops.report().empty(), "another module's loop: not installed");
++            }
++            {
++                // The code changes after the module loaded: a pass takes two.
++                std::vector<uint32_t> changed = program;
++                changed[8] = addiu(kA1, kA1, 0xFFFEu);
++                Machine plain(changed), native(program);
++                native.loops.add(sumNativeLoop(program, "test"));
++                native.loops.install("test", Machine::kBase);
++                std::memcpy(native.bus.ram() + Machine::kBase + 8u * 4u, &changed[8], 4u);
++                const Outcome a = runFrom(plain, 1'000'000u);
++                const Outcome b = runFrom(native, 1'000'000u);
++                t.IsTrue(same(a, b), "the changed code runs as the interpreter runs it");
++                t.Equals(countsOf(native.loops).runs, 0u, "never in C++");
++                t.IsTrue(countsOf(native.loops).declined >= 1u, "declined at the loop");
++            }
++            {
++                Machine plain(program), native(program);
++                native.loops.setMode(false, false);
++                native.loops.add(sumNativeLoop(program, "test"));
++                native.loops.install("test", Machine::kBase);
++                t.IsTrue(native.loops.report().empty(), "PS2X_IOP_NATIVE=0: not installed");
++                t.IsTrue(same(runFrom(plain, 1'000'000u), runFrom(native, 1'000'000u)), "and the interpreter runs it");
++            }
++        });
++
++        tc.Run("a budget that ends inside the loop stops where the interpreter stops", [](TestCase &t)
++        {
++            const std::vector<uint32_t> program = sumProgram();
++            bool all = true;
++            uint64_t runs = 0;
++            for (uint64_t budget = 1u; budget <= 80u; ++budget)
++            {
++                Machine plain(program), native(program);
++                native.loops.add(sumNativeLoop(program, "test"));
++                native.loops.install("test", Machine::kBase);
++                all = all && same(runFrom(plain, budget), runFrom(native, budget));
++                runs += countsOf(native.loops).runs;
++            }
++            t.IsTrue(all, "every budget from 1 to 80 leaves the interpreter's state");
++            t.IsTrue(runs > 0u, "the loop ran in C++ once enough budget was left");
++        });
++
++        tc.Run("a load landing on the loop's first instruction leaves that entry to the interpreter", [](TestCase &t)
++        {
++            const std::vector<uint32_t> program = sumProgram(true);
++            Machine plain(program), native(program);
++            native.loops.add(sumNativeLoop(program, "test"));
++            native.loops.install("test", Machine::kBase);
++            const Outcome a = runFrom(plain, 1'000'000u);
++            const Outcome b = runFrom(native, 1'000'000u);
++            t.IsTrue(same(a, b), "the interpreter's state");
++            t.Equals(countsOf(native.loops).declined, 1u, "the entry under the load declined");
++            t.Equals(countsOf(native.loops).runs, 1u, "the loop's own branch then entered it");
++        });
++
++        tc.Run("PS2X_IOP_NATIVE_CHECK passes a right loop, on the program and on random starts", [](TestCase &t)
++        {
++            const std::vector<uint32_t> program = sumProgram();
++            Machine plain(program), native(program);
++            native.loops.setMode(true, true, 64u);
++            native.loops.add(sumNativeLoop(program, "test"));
++            native.loops.install("test", Machine::kBase);
++            t.IsTrue(same(runFrom(plain, 1'000'000u), runFrom(native, 1'000'000u)), "the interpreter's state");
++            const NativeLoops::Counts counts = countsOf(native.loops);
++            t.Equals(counts.checked, 1u, "the entry was compared");
++            t.Equals(counts.differ, 0u, "and matched");
++            t.IsTrue(logged(native.lines, "64 random starts compared, 0 differ"), "every random start matched");
++        });
++
++        tc.Run("PS2X_IOP_NATIVE_CHECK reports a loop that differs and keeps the interpreter's work", [](TestCase &t)
++        {
++            const std::vector<uint32_t> program = sumProgram();
++            Machine plain(program), native(program);
++            native.loops.setMode(true, true, 64u);
++            native.loops.add(sumNativeLoop(program, "test", wrongSumLoop));
++            native.loops.install("test", Machine::kBase);
++            t.IsTrue(same(runFrom(plain, 1'000'000u), runFrom(native, 1'000'000u)), "the interpreter's state");
++            const NativeLoops::Counts counts = countsOf(native.loops);
++            t.Equals(counts.differ, 1u, "the entry differed");
++            t.IsTrue(logged(native.lines, "differs: r2"), "the log names the register");
++            t.IsTrue(logged(native.lines, "64 random starts compared, 64 differ"), "every random start differed");
++        });
++
++        tc.Run("a module's loop goes in as the module loads", [](TestCase &t)
++        {
++            const std::vector<uint32_t> program = sumProgram();
++            const std::vector<uint8_t> irx = makeIrx("loopmod", program);
++            uint32_t sums[2] = {};
++            for (int other = 0; other < 2; ++other)
++            {
++                LogEe ee;
++                Iop iop(ee);
++                iop.nativeLoops().setMode(true, false);
++                iop.addNativeLoop(sumNativeLoop(program, other ? "othermod" : "loopmod"));
++                std::vector<uint8_t> words(kSumCount * 4u);
++                for (uint32_t index = 0; index < kSumCount; ++index)
++                {
++                    const uint32_t word = 1000u + index;
++                    std::memcpy(words.data() + index * 4u, &word, 4u);
++                }
++                iop.writeMemory(kSumSource, words.data(), static_cast<uint32_t>(words.size()));
++                t.IsTrue(iop.loadModule(irx, "host:loopmod.irx", {}) > 0, "the module loads");
++                iop.readMemory(kSumTarget, &sums[other], 4u);
++                const auto report = iop.nativeLoops().report();
++                if (other)
++                    t.IsTrue(report.empty(), "another module's loop does not go in");
++                else
++                {
++                    t.Equals(report.size(), 1u, "the loop went in");
++                    t.IsTrue(!report.empty() && report[0].first == "loopmod+0x18", "at the module's offset");
++                    t.IsTrue(!report.empty() && report[0].second.runs == 1u, "and the start function ran it in C++");
++                    t.IsTrue(logged(ee.lines, "loopmod+0x18: sum loop runs in C++"), "the log says so");
++                }
++            }
++            t.Equals(sums[0], 10045u, "the sum, in C++");
++            t.Equals(sums[1], 10045u, "the sum, interpreted");
++        });
++    });
+ }
