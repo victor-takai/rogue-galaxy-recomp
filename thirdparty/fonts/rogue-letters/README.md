@@ -3,8 +3,16 @@
 The typefaces the Typeface letters option draws the game's letters from,
 made for this project after the console's (`tools/typeface/strokes`):
 
-- `RogueLetters-Regular.ttf` (the dialogue and the menus' lists),
-  `RogueLettersNames-Regular.ttf` (the names) and
+- `RogueLetters-Regular.ttf` (the dialogue and the menus' lists): pen
+  strokes in a copy of Andika, its letters and most of its signs and
+  European marks traced instead from drawings Gemini made of the console's
+  glyphs, a sheet of words at a time (the letters from two drawings by
+  Gemini, the signs and marks from two by Gemini 3 Pro Image), the drawings
+  not kept here (`traced_glyphs.py`, `letters_rogue.json`); the small spurs
+  where the bars of A, B, D, F, H, P and R meet the stem, which the drawing
+  had smoothed away, were added to it before tracing, along its own edges;
+  SIL Open Font License, `OFL.txt`.
+- `RogueLettersNames-Regular.ttf` (the names) and
   `RogueLettersTitle-Regular.ttf` (the title screen's choices): pen strokes,
   in a copy of Andika; SIL Open Font License, `OFL.txt`.
 - `RogueLettersMenu-Regular.ttf` (the menus' own font and the words drawn
@@ -35,11 +43,6 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersLevel-Regular.otf` (the battle's "LEVEL UP !"): TeX Gyre
   Heros Regular's printable ASCII with the word's letters traced the same
   way (`battle_font.py`, `letters_level.json`).
-- `RogueLettersColumn-Regular.otf` (the Factory's plate "Complete"): TeX
-  Gyre Heros Bold's printable ASCII with 21 letters
-  redrawn after the console's, wider and lighter, the g with two
-  bowls, the M with a thinner left stem and a short vertex
-  (`column_font.py`, `column_letters.json`).
 - `RogueLettersMainMenu-Regular.otf` (the words of the main menu, the
   transporter, the slots, the Factory's menu and its materials: "Items",
   "Save", "Blueprints", "Metal"...; the Battle Recorder's "Quarries",

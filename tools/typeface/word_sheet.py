@@ -9,7 +9,7 @@ backgrounds, bold draws and the system font are drawn only by the game).
         [--per-page 12] [--jobs 8]
 
 FACE: the words of a face of the table (its words_ fonts without the
-prefix: heroscolumn, shop...). Writes OUT_NN.png and OUT.tsv (a row per
+prefix: mainmenu, shop...). Writes OUT_NN.png and OUT.tsv (a row per
 letter: word, picture, letter, its columns, edge error and ink before and
 after) and prints each word's worst letter.
 

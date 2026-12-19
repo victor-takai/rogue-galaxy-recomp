@@ -71,8 +71,6 @@ extern const unsigned char rg_typeface_rogue_letters_press_regular[];
 extern const size_t rg_typeface_rogue_letters_press_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_level_regular[];
 extern const size_t rg_typeface_rogue_letters_level_regular_size;
-extern const unsigned char rg_typeface_rogue_letters_column_regular[];
-extern const size_t rg_typeface_rogue_letters_column_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_main_menu_regular[];
 extern const size_t rg_typeface_rogue_letters_main_menu_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_warning_regular[];
@@ -571,10 +569,6 @@ Typeface g_typefaces[] = {
     // letters traced from a drawing of the console's
     // (tools/typeface/strokes/battle_font.py).
     {"RogueLettersLevel-Regular.otf", rg_typeface_rogue_letters_level_regular, &rg_typeface_rogue_letters_level_regular_size},
-    // The Factory's plate "Complete": TeX Gyre Heros Bold with 21
-    // letters redrawn after the console's
-    // (tools/typeface/strokes/column_font.py).
-    {"RogueLettersColumn-Regular.otf", rg_typeface_rogue_letters_column_regular, &rg_typeface_rogue_letters_column_regular_size},
     // The menus' own words ("Items", "Save", "Blueprints", "Quarries", "Buy",
     // "Sold-out"...), in one lettering: TeX Gyre Heros Condensed Bold with
     // their 46 letters redrawn after the console's, which are heavier
