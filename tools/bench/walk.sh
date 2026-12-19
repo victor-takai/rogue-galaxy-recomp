@@ -16,7 +16,8 @@
 #                21:23 (the b ones differ only in 915 bytes of texture
 #                area the old block patch left stale; the display buffer
 #                is what must match).
-#   PROFILE=1    also samples every thread from 30 s in for 25 s into
+#   PROFILE=1    also samples every thread from 30 s in for 25 s (the
+#                intro's end, the title and the load) into
 #                build/run/NAME.prof (tools/profile/report.py); with LONG=1
 #                the walk goes on 40 s more and the window is 62 s to 92 s,
 #                all of it in the streets.

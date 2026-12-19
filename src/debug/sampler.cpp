@@ -2,7 +2,10 @@
 
 #if defined(_WIN32)
 
+#include "flip_pacing.h"
+
 #include <windows.h>
+#include <intrin.h>
 #include <tlhelp32.h>
 
 #include <algorithm>
@@ -12,6 +15,7 @@
 #include <cstdlib>
 #include <deque>
 #include <map>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
@@ -180,6 +184,26 @@ struct Samples
     // RG_PROFILE_STACKS=1: samples inside the executable with their callers
     // too, for inclusive times.
     std::map<std::pair<std::string, std::string>, uint64_t> stacks;
+    // The samples taken where their thread had run since the round before
+    // (its cycle count moved): a cost report shares the thread's cycles out
+    // by these, as a thread found waiting spent none of them there. "busy":
+    // those where it ran nearly all that time, so that one in a system call
+    // that waits is a wait with no time left, which spins (Sampler::round).
+    struct Ran
+    {
+        uint64_t n = 0;
+        uint64_t busy = 0;
+    };
+    std::map<std::pair<std::string, uint64_t>, Ran> ran;
+    // Each thread's cycles (QueryThreadCycleTime) from the round before the
+    // first one here to the last, and that stretch's ends with the game's
+    // flips at each (guestFlips): the cost per second and per game frame.
+    // They hold what the sampler's suspensions cost the thread: a few tens of
+    // thousands of cycles each round it ran.
+    std::map<std::string, uint64_t> cycles;
+    bool timed = false;
+    std::chrono::steady_clock::time_point from{}, to{};
+    uint64_t flipsFrom = 0, flipsTo = 0;
     uint64_t rounds = 0;
 
     void add(const Samples &other)
@@ -195,6 +219,23 @@ struct Samples
         for (const auto &[key, n] : other.stacks)
         {
             stacks[key] += n;
+        }
+        for (const auto &[key, r] : other.ran)
+        {
+            ran[key].n += r.n;
+            ran[key].busy += r.busy;
+        }
+        for (const auto &[key, n] : other.cycles)
+        {
+            cycles[key] += n;
+        }
+        if (other.timed)
+        {
+            from = timed ? std::min(from, other.from) : other.from;
+            to = timed ? std::max(to, other.to) : other.to;
+            flipsFrom = timed ? std::min(flipsFrom, other.flipsFrom) : other.flipsFrom;
+            flipsTo = timed ? std::max(flipsTo, other.flipsTo) : other.flipsTo;
+            timed = true;
         }
         rounds += other.rounds;
     }
@@ -234,44 +275,94 @@ public:
             listThreads();
             m_listed = std::chrono::steady_clock::now();
         }
+        // The cycles each thread ran since the round before, which this
+        // round's stretch covers: from that round's time to this one's.
+        const auto sampledAt = std::chrono::steady_clock::now();
+        const uint64_t flips = rg::graphics::guestFlips();
+        if (m_sampledBefore)
+        {
+            if (!into.timed)
+            {
+                into.from = m_lastSampledAt;
+                into.flipsFrom = m_lastFlips;
+                into.timed = true;
+            }
+            into.to = sampledAt;
+            into.flipsTo = flips;
+        }
         for (const Sampled &th : m_threads)
         {
             HANDLE t = th.handle;
-            const auto *it = &th.label;
-            if (SuspendThread(t) != static_cast<DWORD>(-1))
+            const auto &label = th.label;
+            Track &track = m_track[label.first];
+            // Whether the thread ran since the round before: its cycle count
+            // (QueryThreadCycleTime, in TSC ticks, which keeps up with a
+            // thread while it runs) moved. A suspension costs the thread the
+            // suspend APC once it is resumed (40 to 60 thousand cycles), so
+            // right after one a smaller move is the sampler's own. A thread
+            // that did not run and was last found in a system call is not
+            // suspended again: it is still there, and that sample counts once
+            // more. Found elsewhere, it may have run a little past the
+            // sample, under the APC's floor, before it blocked: sampled anew.
+            // Ran nearly the whole time since ("busy"): a sample in a system
+            // call that waits is then a wait with no time left (a 0 ms
+            // condition-variable wait spins through one), not a thread asleep.
+            bool known = false, ran = false, busy = false;
+            ULONG64 cycles = 0;
+            const uint64_t tsc = __rdtsc();
+            if (QueryThreadCycleTime(t, &cycles))
             {
-                // Nothing that may lock or allocate until the thread runs
-                // again: it could be holding the heap or loader lock.
-                CONTEXT ctx{};
-                ctx.ContextFlags = CONTEXT_FULL;
-                const bool got = GetThreadContext(t, &ctx) != 0;
-                uint64_t chain[kCallerDepth] = {};
-                int depth = 0;
-                const bool outside = got && (ctx.Rip < m_exeBase || ctx.Rip >= m_exeEnd);
-                if (outside || (got && m_allStacks))
+                if (track.counted && cycles >= track.cycles)
                 {
-                    depth = exeCallers(m_images, ctx, m_exeBase, m_exeEnd, chain);
+                    known = true;
+                    const uint64_t delta = cycles - track.cycles;
+                    into.cycles[label.second] += delta;
+                    ran = delta > (track.suspended ? kSuspendCycles : 0u);
+                    busy = ran && tsc > track.tsc && delta * 10u >= (tsc - track.tsc) * 9u;
                 }
-                ResumeThread(t);
-                if (got)
-                {
-                    ++into.counts[{it->second, ctx.Rip}];
-                    if (outside)
-                    {
-                        ++into.callers[{it->second, callerKey(chain, depth)}];
-                    }
-                    else if (m_allStacks)
-                    {
-                        // The leaf first, then its callers.
-                        const std::string callersOnly = callerKey(chain, depth);
-                        char head[24];
-                        std::snprintf(head, sizeof(head), "0x%llx", static_cast<unsigned long long>(ctx.Rip));
-                        ++into.stacks[{it->second, callersOnly.empty() ? std::string(head)
-                                                                      : std::string(head) + "," + callersOnly}];
-                    }
-                }
+                track.cycles = cycles;
+                track.tsc = tsc;
+                track.counted = true;
+            }
+            if (known && !ran && track.got && track.inCall)
+            {
+                track.suspended = false;
+                count(into, label.second, track, false, false);
+                continue;
+            }
+            track.suspended = false;
+            if (SuspendThread(t) == static_cast<DWORD>(-1))
+            {
+                continue;
+            }
+            track.suspended = true;
+            // Nothing that may lock or allocate until the thread runs again:
+            // it could be holding the heap or loader lock.
+            CONTEXT ctx{};
+            ctx.ContextFlags = CONTEXT_FULL;
+            track.got = GetThreadContext(t, &ctx) != 0;
+            track.rip = ctx.Rip;
+            track.depth = 0;
+            track.outside = track.got && (ctx.Rip < m_exeBase || ctx.Rip >= m_exeEnd);
+            if (track.outside || (track.got && m_allStacks))
+            {
+                track.depth = exeCallers(m_images, ctx, m_exeBase, m_exeEnd, track.chain);
+            }
+            ResumeThread(t);
+            if (track.got)
+            {
+                // In a system call: just after a syscall instruction (0f 05),
+                // as a thread blocked in the kernel is.
+                uint8_t before[2] = {};
+                track.inCall = ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void *>(track.rip - 2),
+                                                 before, sizeof(before), nullptr) &&
+                               before[0] == 0x0f && before[1] == 0x05;
+                count(into, label.second, track, ran, busy);
             }
         }
+        m_lastSampledAt = sampledAt;
+        m_lastFlips = flips;
+        m_sampledBefore = true;
         ++into.rounds;
     }
 
@@ -281,6 +372,48 @@ private:
         HANDLE handle;
         std::pair<DWORD, std::string> label;
     };
+
+    // Above what one suspension costs a thread (Sampler::round).
+    static constexpr uint64_t kSuspendCycles = 250000u;
+
+    // A thread between rounds: its cycle count and the TSC when it was read,
+    // and its last sample.
+    struct Track
+    {
+        uint64_t cycles = 0;
+        uint64_t tsc = 0;
+        bool counted = false;
+        bool suspended = false;
+        bool got = false;
+        bool outside = false;
+        bool inCall = false;
+        uint64_t rip = 0;
+        uint64_t chain[kCallerDepth] = {};
+        int depth = 0;
+    };
+
+    void count(Samples &into, const std::string &label, const Track &track, bool ran, bool busy)
+    {
+        ++into.counts[{label, track.rip}];
+        if (ran)
+        {
+            Samples::Ran &r = into.ran[{label, track.rip}];
+            ++r.n;
+            r.busy += busy ? 1u : 0u;
+        }
+        if (track.outside)
+        {
+            ++into.callers[{label, callerKey(track.chain, track.depth)}];
+        }
+        else if (m_allStacks)
+        {
+            // The leaf first, then its callers.
+            const std::string callersOnly = callerKey(track.chain, track.depth);
+            char head[24];
+            std::snprintf(head, sizeof(head), "0x%llx", static_cast<unsigned long long>(track.rip));
+            ++into.stacks[{label, callersOnly.empty() ? std::string(head) : std::string(head) + "," + callersOnly}];
+        }
+    }
 
     // The process's threads, listed again every quarter second: a snapshot
     // walks every thread of the system, and taking one each round held the
@@ -293,17 +426,33 @@ private:
         HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
         THREADENTRY32 te{};
         te.dwSize = sizeof(te);
+        std::set<DWORD> alive;
         for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te))
         {
             if (te.th32OwnerProcessID != m_pid || te.th32ThreadID == m_self)
             {
                 continue;
             }
+            alive.insert(te.th32ThreadID);
             HANDLE t = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION,
                                   FALSE, te.th32ThreadID);
             if (!t)
             {
                 continue;
+            }
+            // Windows gives a gone thread's id to the next thread made: one
+            // made at another time is another thread, with its own name and
+            // counts.
+            FILETIME made{}, ended{}, kernel{}, user{};
+            const uint64_t born = GetThreadTimes(t, &made, &ended, &kernel, &user)
+                                      ? (static_cast<uint64_t>(made.dwHighDateTime) << 32) | made.dwLowDateTime
+                                      : 0u;
+            const auto [known, first] = m_born.try_emplace(te.th32ThreadID, born);
+            if (!first && known->second != born)
+            {
+                known->second = born;
+                m_names.erase(te.th32ThreadID);
+                m_track.erase(te.th32ThreadID);
             }
             auto named = m_names.find(te.th32ThreadID);
             if (named == m_names.end())
@@ -318,6 +467,19 @@ private:
             m_threads.push_back({t, *named});
         }
         CloseHandle(snap);
+        // A thread gone takes its name and counts along.
+        for (auto it = m_names.begin(); it != m_names.end();)
+        {
+            it = alive.count(it->first) ? std::next(it) : m_names.erase(it);
+        }
+        for (auto it = m_track.begin(); it != m_track.end();)
+        {
+            it = alive.count(it->first) ? std::next(it) : m_track.erase(it);
+        }
+        for (auto it = m_born.begin(); it != m_born.end();)
+        {
+            it = alive.count(it->first) ? std::next(it) : m_born.erase(it);
+        }
     }
 
     void closeAll()
@@ -340,6 +502,13 @@ private:
     std::map<DWORD, std::string> m_names;
     std::vector<Sampled> m_threads;
     std::chrono::steady_clock::time_point m_listed{};
+    // Each thread, by id, and when it was made; the round before's time and
+    // the game's flips then.
+    std::map<DWORD, Track> m_track;
+    std::map<DWORD, uint64_t> m_born;
+    std::chrono::steady_clock::time_point m_lastSampledAt{};
+    uint64_t m_lastFlips = 0;
+    bool m_sampledBefore = false;
 };
 
 void writeProfile(const std::string &path, const Samples &samples)
@@ -349,9 +518,27 @@ void writeProfile(const std::string &path, const Samples &samples)
     {
         return;
     }
-    std::fprintf(f, "base 0x%llx rounds %llu\n",
+    std::fprintf(f, "base 0x%llx rounds %llu",
                  static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr))),
                  static_cast<unsigned long long>(samples.rounds));
+    // The stretch the cycles cover and the game's flips in it (a report's
+    // "per game frame").
+    if (samples.timed)
+    {
+        std::fprintf(f, " seconds %.6f flips %llu",
+                     std::chrono::duration<double>(samples.to - samples.from).count(),
+                     static_cast<unsigned long long>(samples.flipsTo - samples.flipsFrom));
+    }
+    std::fprintf(f, "\n");
+    for (const auto &[thread, n] : samples.cycles)
+    {
+        std::fprintf(f, "cycles %s %llu\n", thread.c_str(), static_cast<unsigned long long>(n));
+    }
+    for (const auto &[key, r] : samples.ran)
+    {
+        std::fprintf(f, "ran %s 0x%llx %llu %llu\n", key.first.c_str(), static_cast<unsigned long long>(key.second),
+                     static_cast<unsigned long long>(r.n), static_cast<unsigned long long>(r.busy));
+    }
     for (const auto &[key, n] : samples.counts)
     {
         std::fprintf(f, "%s 0x%llx %llu\n", key.first.c_str(), static_cast<unsigned long long>(key.second),
@@ -385,6 +572,14 @@ void writeProfile(const std::string &path, const Samples &samples)
         std::fprintf(f, "module 0x%llx 0x%lx %s\n",
                      static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(me.modBaseAddr)),
                      static_cast<unsigned long>(me.modBaseSize), name.c_str());
+        // And where it was loaded from, for the report to name a sample by
+        // the module's exports (a driver's DLL is not in System32).
+        char where[MAX_PATH * 3];
+        if (WideCharToMultiByte(CP_UTF8, 0, me.szExePath, -1, where, sizeof(where), nullptr, nullptr) > 0)
+        {
+            std::fprintf(f, "modulepath 0x%llx %s\n",
+                         static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(me.modBaseAddr)), where);
+        }
     }
     CloseHandle(modules);
     std::fclose(f);
