@@ -41,7 +41,6 @@ python -I tools/typeface/make_table.py \
     words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
     words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
-    words_heroscolumn=thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf \
     words_mainmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
     battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
     words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
@@ -150,7 +149,10 @@ word is added.
   with the tools in `strokes/` (below). The system font (`system`) and
   the menus' own font (`menu`) are drawn from it too, and the European fonts
   with them: the accented letters and marks of the European text are drawn
-  with the same pen (`strokes/accents.py`, below).
+  with the same pen (`strokes/accents.py`, below). Its letters, and most of
+  its signs and European marks, were then traced from drawings Gemini made
+  of the console's glyphs, in place of the strokes' ("Rogue Letters from
+  Gemini's drawings", below); the menus' own font keeps its strokes.
 - **The names font's own typeface** (`name`): Rogue Letters Names, drawn
   the same way from the console's names font, another design than the
   message font's (below), and drawn the same way in the game (its widths
@@ -475,6 +477,77 @@ build/venv/Scripts/python -I tools/typeface/make_table.py normal=... (the comman
 `stroke_fit.py --assemble` and `build_font.py` with the table as it is
 give back the font in the repository byte for byte.
 
+### Rogue Letters from Gemini's drawings
+
+The message font's letters, and most of its signs and European marks, are
+no longer the strokes' (2026-12-19): Gemini drew the console's glyphs and
+the drawings were traced, the way the menus' words' letters were (#140).
+`strokes/letters_rogue.json` holds each traced character's glyph as the
+font holds it (TrueType points in font units), its advance (the strokes'
+glyph's), and the name of a glyph of its own when it gets one;
+`build_font.py` puts them in place of the strokes' glyphs
+(`traced_glyphs.apply`), and `--strokes-only` leaves them out. The
+characters not in the file keep their strokes: for now the digits, `'`,
+`"`, the comma, the period, `@`, the braces, `–`, `¡`, `ª`, `º`, and
+the European page's own letters (those with marks, `ß`, `Œ`) but `â`,
+`é`, `í`, `ò`, `õ` and `œ`. Until those are traced, a European word can
+hold a letter of the strokes' beside traced ones (the font has no
+composites: `è` is the strokes' whole).
+
+- **The drawings.** A sheet of words the console writes, set from the
+  console's glyphs at the game's advances, white on black, hard pixels,
+  enlarged six to nine times (the letters' sheets with every letter, some
+  twice; the signs' with every sign; the European page's with its 64
+  characters); each sheet's drawing is registered on it, so every letter
+  of it falls in its glyph's 18x22 cell. The capitals and the small letters
+  are two drawings by Gemini (Antigravity); the signs and marks two by
+  Gemini 3 Pro Image (Nano Banana Pro). Before tracing, the small spurs
+  where the bars of A, B, D, F, H, P and R meet the stem (the console's
+  pixels show them; the drawing had smoothed them away) were added to the
+  capitals' drawing along its own edges.
+- **The tracing**, outside the repository (it reads the drawings, made
+  from the console's glyphs): each character's copy nearest the console's
+  (the best of its copies in the sheets), potrace on it enlarged, straight
+  runs kept straight; levelled (a flat foot on the baseline, a flat top on
+  the capitals' or the small letters' line, moves under a third of a
+  pixel; the signs as drawn); into font units with the strokes' em
+  (`andika_fit.json`) for the US page's characters and the table's
+  European fit for the European page's, centred where the strokes' glyph
+  is. A trial font from it; `traced_glyphs.py --from TRIAL.ttf --chars ...
+  --base` (the `--strokes-only` font) writes the file.
+- **Glyphs of their own.** The strokes' font draws `'` and the European
+  `’` with one glyph, `"` and `”` with another; the console draws them
+  apart (the English page's upright ticks, the European page's slanted
+  ones). A traced character that shares its glyph with one the console
+  draws otherwise gets a glyph of its own, at the end of the glyph order,
+  so no other glyph's index moves. Those two are drawings of the European
+  page's quotes: the table offers them for `'` and `"` on the European
+  pages only (`make_table.py`'s `EUROPEAN_ONLY`).
+- **The gate.** Each traced sign and mark is measured in the table's fit
+  against the strokes' (`make_table`'s error, in the four text fonts: one
+  glyph serves them all, so they are weighed together) and looked at
+  large over the console's; a character worse by more than 0.03 stays the
+  strokes' unless the difference is only the drawing's style (rounded
+  ends, the quotes' wedges). The European small letters of one
+  drawing failed (a steep grave accent, a tall circumflex, a cedilla cut
+  at the cell's foot) and kept their strokes; so did the `@` (a narrower
+  ring), the braces and the en dash (shorter), the `¡` (its stem farther
+  from its dot) and the ordinals (better on one European page, worse on
+  the other). The other signs worse by more than 0.03 differ by style,
+  rounded ends and bars a little heavier, and were kept: the worst are the
+  hyphen (0.08 to 0.20 in the US dialogue) and the underscore (0.05 to
+  0.17); the middle dot is worse in the US dialogue (0.05 to 0.24) and
+  better in the three others (0.31 to 0.51 down to 0.13 to 0.16). The
+  letters were judged by eye instead, large and in the game, beside the
+  console's: the strokes were fitted to its pixels one by one, so the
+  traced letters measure further from them in the table (the Z 0.12 to
+  0.27) where they follow the same design. The European fit moved with
+  the traced letters, and the strokes' glyphs it places moved with it, by
+  a quarter of a pixel at most (`Ù`, `Ú`, `Û` 0.11 to 0.17).
+
+After a change to the file, build the font (`build_font.py`) and the whole
+table again.
+
 ### The names' font: Rogue Letters Names
 
 The console's names font (`name`: the speaker's name over the dialogue
@@ -557,8 +630,10 @@ source and renames it:
   the P, r, e and s of the briefing screen's "Press" moved toward the
   console's pixels (`letters_press.json`, made by `adapt_word.py`), the e
   and the r with points put by hand after them.
-- `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold, now the
-  letters of the plate "Complete" alone: the 21
+- `column_font.py`: Rogue Letters Column, from TeX Gyre Heros Bold, no
+  longer drawn by the game (its last word, the Factory's plate "Complete",
+  went to Rogue Letters on 2026-12-19, the letters of the screen's text;
+  its `build` still makes the families' fonts, `family_font.py`): the 21
   letters drawn for the Battle Recorder's list words ("Hunter", "Name", "Points",
   "Monster", "Target", "List", "Total", "Rank", "Hunted"). No typeface
   measured is the console's there (letter by letter another came nearest,

@@ -22,13 +22,11 @@ words marked `type=`), all unmodified, from the same CTAN folder and under
 the same license:
 
 - `texgyreheros-bold.otf` (above): a Helvetica Bold (the framed
-  "Player", the battle's HP and AP...). Rogue Letters Column
-  (`../rogue-letters/RogueLettersColumn-Regular.otf`, "Complete") is made
-  from it: 21 letters redrawn after the console's
-  (`tools/typeface/strokes/column_font.py`); so is Rogue Letters Labels
+  "Player", the battle's HP and AP...). Rogue Letters Labels
   (`../rogue-letters/RogueLettersLabels-Regular.otf`, the menus' list and
-  column titles): 45 letters traced from drawings of the console's and two
-  of Heros's own reshaped to match (`tools/typeface/strokes/family_font.py`);
+  column titles) is made from it: 45 letters traced from drawings of the
+  console's and two of Heros's own reshaped to match
+  (`tools/typeface/strokes/family_font.py`);
   and the faces of single words in `tools/typeface/strokes/battle_font.py`
   ("'s Weapons", AP, HP and EXP, "Player Bonus!", "Acquired Items",
   "Skills"...): the word's letters traced from a drawing of the console's.

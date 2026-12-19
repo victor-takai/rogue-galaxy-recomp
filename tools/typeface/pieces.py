@@ -230,10 +230,15 @@ WORDS = [
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
         ("Save", 0, 14, 86, 20, "flat type=mainmenu grow=0 set=16.16,18.51,0 pens=mainmenu"), ("Teleport", 0, 34, 86, 20, "flat type=mainmenu grow=0 set=15.88,16.72,0 pens=mainmenu"), ("Exchange Points", 86, 14, 86, 20, "flat type=mainmenu grow=0 set=11.84,16.72,0 pens=mainmenu"),
         ("Load", 172, 14, 84, 20, "flat type=mainmenu grow=0 set=16.37,18.51,0 pens=mainmenu"), ("Item Storage", 86, 34, 86, 20, "flat type=mainmenu grow=0 set=15.36,16.72,0 pens=mainmenu"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
+    # The Settings' values are the message font's letters (type=rogue).
+    # Normal, Mono and Low hold the growth they had with the strokes' letters
+    # (1, 1 and 2): left free, the fit gave the traced letters a step or two
+    # less, which measures worse (Normal 0.43 against 0.34, Mono 0.21
+    # against 0.16, Low 0.20 against 0.19) and reads fainter (2026-12-19).
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("On", 87, 38, 25, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue shade=0.7"),
-        ("Normal", 4, 74, 52, 18, "flat shadow edge type=rogue shade=0.7"), ("Reversed", 60, 74, 60, 18, "flat shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
-        ("Mono", 68, 92, 43, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
+        ("Settings", 72, 0, 56, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("On", 87, 38, 25, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue grow=2 shade=0.7"),
+        ("Normal", 4, 74, 52, 18, "flat shadow edge type=rogue grow=1 shade=0.7"), ("Reversed", 60, 74, 60, 18, "flat shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
+        ("Mono", 68, 92, 43, 18, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
         ("FILE", 140, 0, 41, 19, "flat type=heroscn"), ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu"), ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
@@ -268,8 +273,10 @@ WORDS = [
         ("Total", 164, 96, 39, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Rank", 164, 112, 37, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Hunted", 164, 128, 51, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Quarries", 13, 129, 64, 19, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"), ("Hunting Record", 2, 149, 86, 19, "flat type=mainmenu grow=0 set=13.24,15.69,0 pens=mainmenu"), ("Ranking", 15, 169, 60, 19, "flat type=mainmenu grow=0 set=14.95,15.69,0 pens=mainmenu"),
         ("Hunter Points", 162, 184, 94, 19, "flat type=roguemenu set=14.2,19.5,0")]),
+    # Power holds the growth it had with the strokes' letters (3): left free,
+    # the traced letters took a step less (0.22 either way; 2026-12-19).
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
-        ("Power", 0, 0, 47, 16, "type=rogue"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "flat type=heros"), ("P", 52, 16, 12, 16, "flat type=heros")]),
+        ("Power", 0, 0, 47, 16, "type=rogue grow=3"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "flat type=heros"), ("P", 52, 16, 12, 16, "flat type=heros")]),
     # A weapon's Skills when they are all learned (MAX, its letters apart on
     # a blue band) and when mastered.
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
@@ -343,9 +350,10 @@ WORDS = [
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAX", 84, 85, 64, 16, "bar spaced type=heroscn")]),
     # A Blueprint's plans all met: gold letters on the gold oval they light
-    # (the oval's rim outside the window).
+    # (the oval's rim outside the window). The message font's letters, as
+    # the screen's text around it ("Plans", "Use this production plan?").
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("Complete", 254, 50, 71, 18, "plate type=heroscolumn")]),
+        ("Complete", 254, 50, 71, 18, "plate type=rogue")]),
     # A Blueprint not yet met: grey letters on a slate box, as a button's
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [

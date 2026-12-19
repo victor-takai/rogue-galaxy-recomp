@@ -56,6 +56,13 @@ LIFTS = [d / 4 for d in range(-28, 29)]
 # The console's apostrophe and quotes are curly: the typeface's curly ones
 # are candidates too.
 CURLY = {"'": [0x2019], '"': [0x201D], "`": [0x2018]}
+# Rogue Letters' ’ and ” traced from the European page's slanted quotes
+# (strokes/traced_glyphs.py gives them glyphs of their own): candidates on
+# the European pages only. On the US pages, weighed at every height, the ”
+# beat the strokes' quote in the dialogue (0.18 against 0.51, lowered 1.5
+# pixels) but not in the system messages, so the two would differ
+# (2026-12-19); the US pages' own quotes are still to be traced.
+EUROPEAN_ONLY = ("uni2019", "uni201D")
 # The console's times sign is a large x: the typeface's x, raised, is a
 # candidate for it (Andika's times sign is half the console's height).
 STAND_INS = {"×": [ord("x")]}
@@ -152,9 +159,15 @@ def choose_variants(inst, target, p, table, chars, tags):
         o = target.by_char[c]
         oc = (o.ink[0] + o.ink[2] + 1) / 2
         best = None
-        # A symbol's candidates are weighed each at its best height (the x
-        # standing in for the times sign sits raised); the rest on the line.
-        lifts = LIFTS if c in pages.SYMBOLS.values() else [0.0]
+        # A sign's candidates are weighed each at its best height, as the
+        # sign is then placed (table_for): the x standing in for the times
+        # sign sits raised. Weighed on the line only, the European system
+        # page's apostrophe took the curly glyph, then placed at an error of
+        # 0.44 where the default one places at 0.21 (2026-12-19). A picture
+        # row's signs (fit.SMOOTH) are centred there instead, and letters
+        # and digits stay on the line: theirs are weighed on it.
+        sign = not c.isalnum() and target.quant is not fit.SMOOTH
+        lifts = LIFTS if c in pages.SYMBOLS.values() or sign else [0.0]
         for drawn, name in options:
             g = fit.grown(fit.render_glyph(font, drawn, 4 * fit.R, notdef), p.grow)
             if g.missing:
@@ -217,7 +230,7 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
     for tag, extra in (("curly", CURLY), ("stand-in", STAND_INS)):
         for c, cps in extra.items():
             for cp in cps:
-                if cp in cmap and c in chars:
+                if cp in cmap and c in chars and (font in pages.EUR_FONTS or cmap[cp] not in EUROPEAN_ONLY):
                     table = {**table, c: list(table.get(c, [])) + [[cp, cmap[cp], tag]]}
     names = {chr(cp): glyph for alts in table.values() for cp, glyph, _ in alts}
     tags = []

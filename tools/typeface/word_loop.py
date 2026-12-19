@@ -43,7 +43,6 @@ FACES = {
     "heroscn": "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf",
     "herosreg": "thirdparty/fonts/tex-gyre/texgyreheros-regular.otf",
     "heroslevel": "thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf",
-    "heroscolumn": "thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf",
     "labels": "thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf",
     "battle": "thirdparty/fonts/rogue-letters/RogueLettersBattle-Regular.otf",
     "mainmenu": "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf",
@@ -55,7 +54,6 @@ FACES = {
 }
 FONTS = {"story": "tools/typeface/strokes/battle_font.py story", "press": "tools/typeface/strokes/press_font.py",
          "heroslevel": "tools/typeface/strokes/battle_font.py level",
-         "heroscolumn": "tools/typeface/strokes/column_font.py",
          "labels": "tools/typeface/strokes/family_font.py labels",
          "battle": "tools/typeface/strokes/family_font.py battle",
          "mainmenu": "tools/typeface/strokes/family_font.py mainmenu",
