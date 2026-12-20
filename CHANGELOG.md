@@ -30,6 +30,8 @@
   the same picture.
 - The game's main thread does about 4% less work per frame on a PC, with the
   same sound and picture.
+- On Windows, the loading screen's story no longer keeps a processor core
+  busy while it waits for the X button.
 - Above 1x, the button icons in the game's text and in its menus (the
   battle's suggestions and Burning Strike, the pause screens) are drawn
   sharp instead of enlarged as blocks: the PlayStation's and the Xbox's in
