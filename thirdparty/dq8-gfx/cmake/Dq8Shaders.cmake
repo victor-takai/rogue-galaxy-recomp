@@ -87,7 +87,7 @@ endfunction()
 # generated header, which <target> can then #include. Embedding rather than
 # loading at runtime keeps a backend a single self-contained object.
 function(dq8_add_shader TARGET)
-    cmake_parse_arguments(ARG "FRAMEBUFFER_FETCH;DESTINATION_COPY;DUAL_SOURCE;MSL_DECORATION_BINDING" "SOURCE;STAGE;SYMBOL" ""
+    cmake_parse_arguments(ARG "FRAMEBUFFER_FETCH;DESTINATION_COPY;DUAL_SOURCE;SOLID;MSL_DECORATION_BINDING" "SOURCE;STAGE;SYMBOL;READS" ""
                           ${ARGN})
     if(NOT ARG_SOURCE OR NOT ARG_STAGE OR NOT ARG_SYMBOL)
         message(FATAL_ERROR "dq8_add_shader: SOURCE, STAGE and SYMBOL are required")
@@ -123,6 +123,16 @@ function(dq8_add_shader TARGET)
     if(ARG_DUAL_SOURCE)
         string(APPEND STEM ".dual")
         list(APPEND SHADER_DEFINES -DDQ8_DUAL_SOURCE=1)
+    endif()
+    # No pixel discarded (Rogue Galaxy: added).
+    if(ARG_SOLID)
+        string(APPEND STEM ".solid")
+        list(APPEND SHADER_DEFINES -DDQ8_SOLID=1)
+    endif()
+    # What the draw reads, known (Rogue Galaxy: added).
+    if(DEFINED ARG_READS)
+        string(APPEND STEM ".reads${ARG_READS}")
+        list(APPEND SHADER_DEFINES -DDQ8_READS=${ARG_READS})
     endif()
     set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/shaders")
     set(SPIRV "${GENERATED_DIR}/${STEM}.spv")

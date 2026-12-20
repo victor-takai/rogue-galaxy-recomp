@@ -131,7 +131,8 @@ and the texels a draw does not show are cleared, which blocks do not allow.
 `RG_TEXTURE_DUMP_WHOLE=DIR` writes each such texture the game builds, whole
 and in colour, as `TEX0HASH-CLUTHASH-BITS.pam` (RGBA, alpha as the GS's),
 to make a pack for the textures the game really uses. The two textures that
-differ only by palette get a file each. The disc does not give the list
+differ only by palette get a file each. With "Native renderer" on, as it is by
+default, it writes the 3D's only: turn it off for the sprites' too. The disc does not give the list
 beforehand: the game builds most of its 8-bit textures in memory from several
 pieces, so only what the game draws names them.
 

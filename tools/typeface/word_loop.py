@@ -43,19 +43,20 @@ FACES = {
     "heroscn": "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf",
     "herosreg": "thirdparty/fonts/tex-gyre/texgyreheros-regular.otf",
     "heroslevel": "thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf",
-    "herosrecorder": "thirdparty/fonts/rogue-letters/RogueLettersRecorder-Regular.otf",
-    "heroscolumn": "thirdparty/fonts/rogue-letters/RogueLettersColumn-Regular.otf",
-    "heroscnmenu": "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf",
+    "labels": "thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf",
+    "battle": "thirdparty/fonts/rogue-letters/RogueLettersBattle-Regular.otf",
+    "mainmenu": "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf",
     "rogue": "thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf",
     "party": "thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf",
     "roguemenu": "thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf",
     "story": "thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf",
     "press": "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf",
 }
-FONTS = {"story": "tools/typeface/strokes/story_font.py", "press": "tools/typeface/strokes/press_font.py", "heroslevel": "tools/typeface/strokes/level_font.py",
-         "herosrecorder": "tools/typeface/strokes/recorder_font.py",
-         "heroscolumn": "tools/typeface/strokes/column_font.py",
-         "heroscnmenu": "tools/typeface/strokes/mainmenu_font.py",
+FONTS = {"story": "tools/typeface/strokes/battle_font.py story", "press": "tools/typeface/strokes/press_font.py",
+         "heroslevel": "tools/typeface/strokes/battle_font.py level",
+         "labels": "tools/typeface/strokes/family_font.py labels",
+         "battle": "tools/typeface/strokes/family_font.py battle",
+         "mainmenu": "tools/typeface/strokes/family_font.py mainmenu",
          "party": "tools/typeface/strokes/party_font.py"}
 TABLE = ROOT / "src/typeface_table.inc"
 
@@ -107,9 +108,7 @@ def run_game(a, sheet, name):
     env = dict(os.environ, RG_SETTINGS_FILE=str(Path(a.settings).resolve()), RG_MUTE="1",
                DQ8_GFX_HIDDEN_WINDOW="1", RG_MC0_DIR=str(Path(a.card).resolve()),
                RG_INPUT=Path(a.input).read_text().strip(), RG_INPUT_CLOCK="pad", RG_TYPEFACE_SHEET=str(sheet),
-               # The project's own typeface, the one fitted here: with the system's Arial Black the main menu's
-               # words would be drawn from it, and the page would not move with the font.
-               RG_TYPEFACE_SYSTEM_FONT="0")
+               RG_NATIVE_RENDERER=os.environ.get("RG_NATIVE_RENDERER") or "0")
     with open(sheet / "game.log", "w") as log:
         game = subprocess.Popen([str(ROOT / "build/game/src/roguegalaxy.exe"), "disc/SCUS_974.90"], cwd=ROOT,
                                 env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -191,7 +190,7 @@ def main():
     if not own:
         raise SystemExit(f"{a.word!r} is drawn with the menu font's typeface: make the whole table (make_table.py)")
     if own in FONTS and not a.no_font:
-        subprocess.run([sys.executable, "-I", FONTS[own]], check=True)
+        subprocess.run([sys.executable, "-I", *FONTS[own].split()], check=True)
     if own not in FACES:
         raise SystemExit(f"{a.word!r} is drawn with the face {own!r}, which FACES does not name")
     fit = "the table's fit kept" if a.no_fit else fit_word(n, word, ROOT / FACES[own])

@@ -105,5 +105,6 @@ changes the generated code needs `setup.py tools`, `recompile` and `build`.
   `rand` (`src/libc_rand.cpp`).
 - **A table hook that skips the original sets `ctx->pc = ra`.**
 - **The emulated GS/VU1 path stays intact.** Native rendering work goes
-  behind the native renderer switch, off by default
+  behind the native renderer switch, on by default; with it off, or on a GPU
+  that cannot run it, the GS path draws the game
   ([docs/NATIVE-RENDERER.md](docs/NATIVE-RENDERER.md)).

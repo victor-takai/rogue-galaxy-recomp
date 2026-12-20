@@ -1,0 +1,806 @@
+diff --git a/ps2xRecomp/include/ps2recomp/code_generator.h b/ps2xRecomp/include/ps2recomp/code_generator.h
+index b4af127..2f6bb1a 100644
+--- a/ps2xRecomp/include/ps2recomp/code_generator.h
++++ b/ps2xRecomp/include/ps2recomp/code_generator.h
+@@ -88,6 +88,12 @@ namespace ps2recomp
+         // they skip elsewhere for speed (Rogue Galaxy: added).
+         bool m_vu0FlagsWanted = false;
+         std::string vu0FmacFlags(const Instruction &inst) const;
++        // The function being generated writes sp other than by adding an
++        // immediate to it (a context restore: a longjmp, the C++ exception
++        // landing): its JR through a register keeps the dispatcher's unwind
++        // (Rogue Galaxy: added).
++        bool m_setsStackPointer = false;
++        static bool setsStackPointer(const Instruction &inst);
+ 
+         std::string translateInstruction(const Instruction &inst);
+         std::string translateInstruction(const Instruction &inst, const MemoryAccessHint &memoryHint);
+diff --git a/ps2xRecomp/src/lib/code_generator.cpp b/ps2xRecomp/src/lib/code_generator.cpp
+index 9d11221..bbca55c 100644
+--- a/ps2xRecomp/src/lib/code_generator.cpp
++++ b/ps2xRecomp/src/lib/code_generator.cpp
+@@ -350,20 +350,78 @@ namespace ps2recomp
+         const bool &useHeaders)
+     {
+         m_vu0FlagsWanted = false;
++        m_setsStackPointer = false;
+         for (const Instruction &inst : instructions)
+         {
+             if (inst.opcode == OPCODE_COP2 && inst.rs == COP2_CFC2 && (inst.rd == VU0_CR_STATUS || inst.rd == VU0_CR_MAC))
+             {
+                 m_vu0FlagsWanted = true;
+-                break;
++            }
++            if (setsStackPointer(inst))
++            {
++                m_setsStackPointer = true;
+             }
+         }
+         FunctionEmitter emitter(*this);
+         std::string code = emitter.emit(function, instructions, useHeaders);
+         m_vu0FlagsWanted = false;
++        m_setsStackPointer = false;
+         return code;
+     }
+ 
++    // A write to sp other than an immediate added to sp (a prologue's or an
++    // epilogue's): a context restore. By the instruction's class, any field
++    // that names the register written; one whose field is a code instead
++    // (SYSCALL, BREAK, the traps) could only cost a tail jump (Rogue Galaxy:
++    // added).
++    bool CodeGenerator::setsStackPointer(const Instruction &inst)
++    {
++        switch (inst.opcode)
++        {
++        case OPCODE_SPECIAL:
++            if (inst.function == SPECIAL_SYSCALL || inst.function == SPECIAL_BREAK ||
++                inst.function == SPECIAL_SYNC || (inst.function >= SPECIAL_TGE && inst.function <= SPECIAL_TNE))
++            {
++                return false;
++            }
++            return inst.rd == 29u;
++        case OPCODE_MMI:
++            return inst.rd == 29u;
++        case OPCODE_ADDI:
++        case OPCODE_ADDIU:
++        case OPCODE_DADDI:
++        case OPCODE_DADDIU:
++            return inst.rt == 29u && inst.rs != 29u;
++        case OPCODE_SLTI:
++        case OPCODE_SLTIU:
++        case OPCODE_ANDI:
++        case OPCODE_ORI:
++        case OPCODE_XORI:
++        case OPCODE_LUI:
++        case OPCODE_LB:
++        case OPCODE_LBU:
++        case OPCODE_LH:
++        case OPCODE_LHU:
++        case OPCODE_LW:
++        case OPCODE_LWU:
++        case OPCODE_LWL:
++        case OPCODE_LWR:
++        case OPCODE_LD:
++        case OPCODE_LDL:
++        case OPCODE_LDR:
++        case OPCODE_LQ:
++            return inst.rt == 29u;
++        case OPCODE_COP0:
++            return inst.rs == COP0_MF && inst.rt == 29u;
++        case OPCODE_COP1:
++            return (inst.rs == COP1_MF || inst.rs == COP1_CF) && inst.rt == 29u;
++        case OPCODE_COP2:
++            return (inst.rs == COP2_QMFC2 || inst.rs == COP2_CFC2) && inst.rt == 29u;
++        default:
++            return false;
++        }
++    }
++
+     std::string CodeGenerator::emitUnhandledInstruction(const Instruction &inst, const std::string &message)
+     {
+         if (m_reporter)
+diff --git a/ps2xRecomp/src/lib/control_flow_emitter.cpp b/ps2xRecomp/src/lib/control_flow_emitter.cpp
+index 17f4fd4..c6350f9 100644
+--- a/ps2xRecomp/src/lib/control_flow_emitter.cpp
++++ b/ps2xRecomp/src/lib/control_flow_emitter.cpp
+@@ -288,6 +288,19 @@ namespace ps2recomp
+             return;
+         }
+ 
++        // Any other register: a tail jump, the target's function called in
++        // place (PS2_GUEST_TAIL_JUMP, ps2_runtime.h), where the dispatcher
++        // unwound every host frame to the scheduler. A function that sets sp
++        // (other than by adding to it) keeps the unwind: the C++ exception
++        // landing (EhRestoreContextAndJump) restores the catcher's sp, then
++        // jumps, and a call in place would leave the throw path's host frames
++        // under the catcher (Rogue Galaxy: added).
++        if (kind == RegisterBranchKind::Jump && !m_gen.m_setsStackPointer)
++        {
++            m_ss << fmt::format("{}PS2_GUEST_TAIL_JUMP({}, 0x{:X}u);\n", indent, jumpTargetExpression, branchPc());
++            return;
++        }
++
+         emitRuntimeBranchDispatch(jumpTargetExpression,
+                                   branchPc(),
+                                   0u,
+diff --git a/ps2xRuntime/include/ps2_runtime.h b/ps2xRuntime/include/ps2_runtime.h
+index 94eb8ca..291a2b6 100644
+--- a/ps2xRuntime/include/ps2_runtime.h
++++ b/ps2xRuntime/include/ps2_runtime.h
+@@ -43,6 +43,48 @@ class PS2IopTransport;
+ class EeScheduler;
+ struct EeEvent;
+ 
++// A JR through a register other than $ra in the generated code (a thunk's
++// jump through a table, Rogue Galaxy's DataTableCompareThunk_* and
++// ContainerViewGetAtFwd_*): the target's function is called in tail
++// position. Through the dispatcher the jump unwound every host frame to the
++// scheduler, which entered the target, and at the target's return each guest
++// frame above it again through its resume switch, one pass each; called in
++// place, the target returns to the jumping function's caller like any
++// callee. musttail replaces the jumping function's host frame, so a chain or
++// a loop of such jumps takes no more host stack than the round trip did.
++// Where indirectTailJump gives nothing, the jump leaves to the scheduler as
++// before. Only with clang (GCC 15 takes the spelling but refuses a musttail
++// call where a local's address may be live) and without
++// PS2_FUNCTION_LOG_TRACKER, whose guard in every generated function has a
++// destructor; otherwise every such jump goes to the dispatcher, as before
++// (Rogue Galaxy: added).
++#if defined(__clang__) && defined(__has_cpp_attribute) && !defined(PS2_FUNCTION_LOG_TRACKER)
++#if __has_cpp_attribute(clang::musttail)
++#define PS2_GUEST_TAIL_CALLS 1
++#endif
++#endif
++
++#if defined(PS2_GUEST_TAIL_CALLS)
++#define PS2_GUEST_TAIL_JUMP(target, source)                                                                    \
++    do                                                                                                         \
++    {                                                                                                          \
++        const PS2Runtime::RecompiledFunction ps2TailFn = runtime->indirectTailJump(rdram, ctx, (target), (source)); \
++        if (ps2TailFn != nullptr)                                                                              \
++        {                                                                                                      \
++            [[clang::musttail]] return ps2TailFn(rdram, ctx, runtime);                                         \
++        }                                                                                                      \
++        return;                                                                                                \
++    } while (0)
++#else
++#define PS2_GUEST_TAIL_JUMP(target, source)                                                                    \
++    do                                                                                                         \
++    {                                                                                                          \
++        (void)runtime->dispatchGuestBranch(rdram, ctx, (target), (source), 0u,                                 \
++                                           PS2Runtime::GuestBranchKind::IndirectJump, "JR");                   \
++        return;                                                                                                \
++    } while (0)
++#endif
++
+ enum PS2Exception
+ {
+     EXCEPTION_TLB_REFILL = 0x02,          // TLB refill/load exception
+@@ -415,6 +457,14 @@ public:
+                              uint32_t fallthroughPc,
+                              GuestBranchKind kind,
+                              const char *debugName);
++    // A JR through a register other than $ra, for PS2_GUEST_TAIL_JUMP: the
++    // function the generated code calls in tail position, or nullptr to leave
++    // the jump to the scheduler as dispatchGuestBranch does (a checkpoint
++    // due, no function at the target, a jump to $ra's address, or
++    // PS2X_TAIL_JUMP_UNWIND=1, which setTailJumpUnwind overrides for tests)
++    // (Rogue Galaxy: added).
++    RecompiledFunction indirectTailJump(uint8_t *rdram, R5900Context *ctx, uint32_t targetPc, uint32_t sourcePc);
++    void setTailJumpUnwind(bool unwind) { m_tailJumpUnwind = unwind; }
+     void reportMissingFunction(uint8_t *rdram,
+                                R5900Context *ctx,
+                                uint32_t targetPc,
+@@ -661,6 +711,10 @@ private:
+     std::atomic<uint32_t> m_missingFunctionPolicy{static_cast<uint32_t>(MissingFunctionPolicy::ContinueToTarget)};
+     std::atomic<bool> m_missingFunctionReported{false};
+     std::atomic<bool> m_stopRequested{false};
++    // PS2X_TAIL_JUMP_UNWIND: every JR through a register other than $ra
++    // leaves to the scheduler, as before patch 0056 (Rogue Galaxy: added).
++    bool m_tailJumpUnwind = tailJumpUnwindFromEnvironment();
++    static bool tailJumpUnwindFromEnvironment();
+     FramePumpCallback m_framePump = nullptr;
+     void *m_framePumpUserData = nullptr;
+     DebugUiCallback m_debugUiInitCallback = nullptr;
+diff --git a/ps2xRuntime/include/runtime/ps2_memory.h b/ps2xRuntime/include/runtime/ps2_memory.h
+index ba7808c..cb35fbd 100644
+--- a/ps2xRuntime/include/runtime/ps2_memory.h
++++ b/ps2xRuntime/include/runtime/ps2_memory.h
+@@ -348,6 +348,11 @@ public:
+     // A VIFcode carrying the i bit raises INTC VIF0/VIF1. Bit 0 is VIF0,
+     // bit 1 is VIF1; the scheduler drains this and dispatches the handlers.
+     uint32_t takePendingVifInterrupts() noexcept;
++    // Whether one is pending, without taking it (Rogue Galaxy: added).
++    [[nodiscard]] bool hasPendingVifInterrupts() const noexcept
++    {
++        return m_pendingVifInterrupts.load(std::memory_order_acquire) != 0u;
++    }
+ 
+     using GifPacketCallback = std::function<void(const uint8_t *, uint32_t)>;
+     void setGifPacketCallback(GifPacketCallback cb) { m_gifPacketCallback = std::move(cb); }
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 90ffdc1..8ad2e9a 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -2687,6 +2687,18 @@ void EeScheduler::processPendingEvents()
+                              cycleEventDue || deliverable ||
+                              m_stopRequested.load(std::memory_order_acquire);
+     m_checkpointPending.store(pendingWork, std::memory_order_release);
++    // A VIFcode's interrupt raised since the take above asked for a
++    // checkpoint this store may have cleared: ask again. The fences, here
++    // and in the VIF's, make one of the two see the other (Rogue Galaxy:
++    // added).
++    if (!pendingWork)
++    {
++        std::atomic_thread_fence(std::memory_order_seq_cst);
++        if (m_runtime.memory().hasPendingVifInterrupts())
++        {
++            m_checkpointPending.store(true, std::memory_order_release);
++        }
++    }
+     applyPendingPreemption();
+ }
+ 
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+index 20015e9..720225f 100644
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -1771,6 +1771,58 @@ void PS2Runtime::SignalException(R5900Context *ctx, PS2Exception exception)
+                        exception == EXCEPTION_TLB_REFILL);
+ }
+ 
++bool PS2Runtime::tailJumpUnwindFromEnvironment()
++{
++    const char *value = std::getenv("PS2X_TAIL_JUMP_UNWIND");
++    return value != nullptr && value[0] != '\0' && std::strcmp(value, "0") != 0;
++}
++
++PS2Runtime::RecompiledFunction PS2Runtime::indirectTailJump(uint8_t *rdram,
++                                                            R5900Context *ctx,
++                                                            uint32_t targetPc,
++                                                            uint32_t sourcePc)
++{
++    // dispatchGuestBranch's path for an IndirectJump up to the unwind: the
++    // same charge, the same safe point, the same report of a missing target.
++    ctx->pc = targetPc;
++    if (m_eeScheduler && m_eeScheduler->checkpointDue(EeScheduler::kGuestDispatchCycles))
++    {
++        m_eeScheduler->noteGuestUnwind();
++        return nullptr;
++    }
++
++    const RecompiledFunction *slot = functionTableSlotPointer(targetPc);
++    if (slot == nullptr || *slot == nullptr)
++    {
++        reportMissingFunction(rdram, ctx, targetPc, sourcePc, GuestBranchKind::IndirectJump, "JR");
++        ctx->pc = targetPc;
++        if (m_eeScheduler)
++        {
++            m_eeScheduler->noteGuestUnwind();
++        }
++        return nullptr;
++    }
++
++    // A jump to the address $ra holds is a return in all but name: unwound,
++    // it lands at the caller's fallthrough and the caller's call goes on at
++    // once; called in place it would enter the caller again inside its own
++    // call, a host frame deeper each time. The table holds function entries
++    // and resume targets only, so what is left is what the scheduler would
++    // have entered after the unwind, with the same pc.
++    if (m_tailJumpUnwind || targetPc == static_cast<uint32_t>(_mm_cvtsi128_si32(ctx->r[31])))
++    {
++        if (m_eeScheduler)
++        {
++            m_eeScheduler->noteGuestUnwind();
++        }
++        return nullptr;
++    }
++
++    // The scheduler's lookupFunction recorded the target before.
++    pushDispatchPc(targetPc);
++    return *slot;
++}
++
+ void PS2Runtime::executeVU0Microprogram(uint8_t *rdram, R5900Context *ctx, uint32_t address)
+ {
+     (void)rdram;
+diff --git a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+index 90c4076..2b849f7 100644
+--- a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
++++ b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+@@ -129,6 +129,10 @@ namespace
+     }
+ }
+ 
++// The EE's safe point, which a VIFcode's interrupt asks for (Rogue Galaxy:
++// added).
++#include "runtime/ee_safe_point.h"
++
+ void PS2Memory::processVIF0Data(uint32_t srcPhys, uint32_t sizeBytes)
+ {
+     if (sizeBytes == 0u || srcPhys >= PS2_RAM_SIZE)
+@@ -164,6 +168,17 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
+         {
+             vif0_regs.stat |= (1u << 11);
+             m_pendingVifInterrupts.fetch_or(0x1u, std::memory_order_relaxed);
++            // The scheduler takes it at its next pass: ask for one at the next
++            // safe point, so it does not wait for whatever checkpoint is due
++            // next (patch 0056 took away the jumps' frequent passes) (Rogue
++            // Galaxy: added).
++            if (m_eeSafePoint != nullptr)
++            {
++                // After the bit, against the scheduler's clear of the
++                // request (EeScheduler::processPendingEvents).
++                std::atomic_thread_fence(std::memory_order_seq_cst);
++                m_eeSafePoint->m_checkpointPending.store(true, std::memory_order_release);
++            }
+         }
+ 
+         if (opcode == VIF_NOP)
+@@ -372,6 +387,16 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+         {
+             vif1_regs.stat |= (1u << 11); // INT
+             m_pendingVifInterrupts.fetch_or(0x2u, std::memory_order_relaxed);
++            // The scheduler takes it at its next pass: ask for one at the next
++            // safe point, so it does not wait for whatever checkpoint is due
++            // next (Rogue Galaxy: added).
++            if (m_eeSafePoint != nullptr)
++            {
++                // After the bit, against the scheduler's clear of the
++                // request (EeScheduler::processPendingEvents).
++                std::atomic_thread_fence(std::memory_order_seq_cst);
++                m_eeSafePoint->m_checkpointPending.store(true, std::memory_order_release);
++            }
+         }
+ 
+         if (opcode == VIF_NOP)
+diff --git a/ps2xTest/src/code_generator_tests.cpp b/ps2xTest/src/code_generator_tests.cpp
+index c4bf6b9..35356bb 100644
+--- a/ps2xTest/src/code_generator_tests.cpp
++++ b/ps2xTest/src/code_generator_tests.cpp
+@@ -1795,8 +1795,128 @@ void register_code_generator_tests()
+                      "owner resume switch should include internal fallback labels");
+             t.IsTrue(generated.find("ctx->pc = jumpTarget;") != std::string::npos,
+                      "unresolved JR should hand the dynamic target back through ctx->pc");
++            t.IsTrue(generated.find("PS2_GUEST_TAIL_JUMP(jumpTarget, 0x1404u);") != std::string::npos,
++                     "unresolved non-RA JR should become a tail jump (Rogue Galaxy: changed)");
++            t.IsTrue(generated.find("PS2Runtime::GuestBranchKind::IndirectJump") == std::string::npos,
++                     "the tail jump replaces the dispatcher's indirect jump (Rogue Galaxy: changed)");
++        });
++
++        // Rogue Galaxy: added.
++        tc.Run("JR non-RA in a function that loads sp keeps the dispatcher", [](TestCase &t) {
++            Function func;
++            func.name = "jr_after_sp_restore";
++            func.start = 0x1700;
++            func.end = 0x1710;
++            func.isRecompiled = true;
++            func.isStub = false;
++
++            // 0x1700: lw $sp, 0($a0) (a context restore, as the C++ exception landing does)
++            // 0x1704: jr $a2
++            // 0x1708: nop
++            Instruction restoreSp{};
++            restoreSp.address = 0x1700;
++            restoreSp.opcode = OPCODE_LW;
++            restoreSp.rs = 4;
++            restoreSp.rt = 29;
++            restoreSp.isLoad = true;
++            restoreSp.raw = (OPCODE_LW << 26) | (4u << 21) | (29u << 16);
++            Instruction jr = makeJr(0x1704, 6);
++            Instruction delay = makeNop(0x1708);
++
++            CodeGenerator gen({}, {});
++            std::string generated = gen.generateFunction(func, {restoreSp, jr, delay}, false);
++            printGeneratedCode("JR non-RA in a function that loads sp keeps the dispatcher", generated);
++
++            t.IsTrue(generated.find("PS2_GUEST_TAIL_JUMP") == std::string::npos,
++                     "a JR after loading sp from memory must not be a tail jump");
+             t.IsTrue(generated.find("PS2Runtime::GuestBranchKind::IndirectJump") != std::string::npos,
+-                     "unresolved non-RA JR should use indirect-jump diagnostics");
++                     "a JR after loading sp from memory should keep the dispatcher's unwind");
++
++            // The same generator's next function, without the load.
++            Function next = func;
++            next.name = "jr_after_no_sp_restore";
++            next.start = 0x1720;
++            next.end = 0x172C;
++            std::string nextGenerated =
++                gen.generateFunction(next, {makeNop(0x1720), makeJr(0x1724, 6), makeNop(0x1728)}, false);
++            t.IsTrue(nextGenerated.find("PS2_GUEST_TAIL_JUMP(jumpTarget, 0x1724u);") != std::string::npos,
++                     "the flag must not carry over to the next function");
++        });
++
++        // Rogue Galaxy: added.
++        tc.Run("JR non-RA in a function that copies sp from a register keeps the dispatcher", [](TestCase &t)
++        {
++            Function func;
++            func.name = "jr_after_sp_move";
++            func.start = 0x1740;
++            func.end = 0x174C;
++            func.isRecompiled = true;
++            func.isStub = false;
++
++            // 0x1740: daddu $sp, $a0, $zero (move $sp, $a0)
++            // 0x1744: jr $a2
++            // 0x1748: nop
++            Instruction moveSp{};
++            moveSp.address = 0x1740;
++            moveSp.opcode = OPCODE_SPECIAL;
++            moveSp.function = SPECIAL_DADDU;
++            moveSp.rs = 4;
++            moveSp.rt = 0;
++            moveSp.rd = 29;
++            moveSp.raw = (OPCODE_SPECIAL << 26) | (4u << 21) | (0u << 16) | (29u << 11) | SPECIAL_DADDU;
++            Instruction jr = makeJr(0x1744, 6);
++            Instruction delay = makeNop(0x1748);
++
++            CodeGenerator gen({}, {});
++            std::string generated = gen.generateFunction(func, {moveSp, jr, delay}, false);
++            printGeneratedCode("JR non-RA in a function that copies sp from a register keeps the dispatcher", generated);
++
++            t.IsTrue(generated.find("PS2_GUEST_TAIL_JUMP") == std::string::npos,
++                     "a JR after copying sp from a register must not be a tail jump");
++            t.IsTrue(generated.find("PS2Runtime::GuestBranchKind::IndirectJump") != std::string::npos,
++                     "a JR after copying sp from a register should keep the dispatcher's unwind");
++        });
++
++        // Rogue Galaxy: added.
++        tc.Run("JR non-RA keeps the dispatcher after any write to sp but an immediate added to it", [](TestCase &t)
++        {
++            // Decoded from their words, as the recompiler sees them.
++            const struct
++            {
++                const char *name;
++                uint32_t raw;
++                bool keepsDispatcher;
++            } cases[] = {
++                {"addiu $sp, $a1, -16", (OPCODE_ADDIU << 26) | (5u << 21) | (29u << 16) | 0xFFF0u, true},
++                {"lui $sp, 0x0200", (OPCODE_LUI << 26) | (29u << 16) | 0x0200u, true},
++                {"or $sp, $a0, $zero", (OPCODE_SPECIAL << 26) | (4u << 21) | (29u << 11) | SPECIAL_OR, true},
++                {"por $sp, $a0, $zero", (OPCODE_MMI << 26) | (4u << 21) | (29u << 11) | (MMI3_POR << 6) | MMI_MMI3, true},
++                {"mfc1 $sp, $f0", (OPCODE_COP1 << 26) | (COP1_MF << 21) | (29u << 16), true},
++                {"lq $sp, 0($a0)", (OPCODE_LQ << 26) | (4u << 21) | (29u << 16), true},
++                {"addiu $sp, $sp, -16", (OPCODE_ADDIU << 26) | (29u << 21) | (29u << 16) | 0xFFF0u, false},
++                {"daddiu $sp, $sp, 16", (OPCODE_DADDIU << 26) | (29u << 21) | (29u << 16) | 0x0010u, false},
++                {"sq $sp, 0($a0)", (OPCODE_SQ << 26) | (4u << 21) | (29u << 16), false},
++            };
++            R5900Decoder decoder;
++            for (size_t i = 0; i < std::size(cases); ++i)
++            {
++                const uint32_t start = 0x1800u + static_cast<uint32_t>(i) * 0x10u;
++                Function func;
++                func.name = "jr_after_sp_write";
++                func.start = start;
++                func.end = start + 0xCu;
++                func.isRecompiled = true;
++                func.isStub = false;
++                const Instruction write = decoder.decodeInstruction(start, cases[i].raw);
++                CodeGenerator gen({}, {});
++                const std::string generated =
++                    gen.generateFunction(func, {write, makeJr(start + 4u, 6), makeNop(start + 8u)}, false);
++                const bool tail = generated.find("PS2_GUEST_TAIL_JUMP") != std::string::npos;
++                t.Equals(tail, !cases[i].keepsDispatcher,
++                         std::string(cases[i].name) +
++                             (cases[i].keepsDispatcher ? ": a JR after it must keep the dispatcher"
++                                                       : ": a JR after it should be a tail jump"));
++            }
+         });
+ 
+         tc.Run("configured jump table addresses drive JR dispatch targets", [](TestCase &t) {
+diff --git a/ps2xTest/src/ps2_runtime_expansion_tests.cpp b/ps2xTest/src/ps2_runtime_expansion_tests.cpp
+index abf7ac9..974dd96 100644
+--- a/ps2xTest/src/ps2_runtime_expansion_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_expansion_tests.cpp
+@@ -167,6 +167,57 @@ namespace
+         }
+     }
+ 
++    // PS2_GUEST_TAIL_JUMP's functions (Rogue Galaxy: added). The jumper ends
++    // in a JR to the target, as a generated thunk does; the target returns
++    // as a generated JR $ra does, through ctx->pc.
++    constexpr uint32_t kTailJumper = 0x00E15000u;
++    constexpr uint32_t kTailTarget = 0x00E15100u;
++    constexpr uint32_t kTailMissing = 0x00E15110u;
++    constexpr uint32_t kTailCallerFallthrough = 0x00E15208u;
++    uint32_t gTailTargetRuns = 0u;
++    uint32_t gTailJumpTo = 0u;
++    uint32_t gTailOtherRuns = 0u;
++
++    void testTailTarget(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        ++gTailTargetRuns;
++        setRegU32(*ctx, 2, 0x00C0FFEEu);
++        ctx->pc = ::getRegU32(ctx, 31);
++    }
++
++    void testTailOtherTarget(uint8_t *, R5900Context *ctx, PS2Runtime *)
++    {
++        ++gTailOtherRuns;
++        ctx->pc = ::getRegU32(ctx, 31);
++    }
++
++    void testTailJumper(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        ctx->pc = gTailJumpTo;
++        PS2_GUEST_TAIL_JUMP(gTailJumpTo, kTailJumper + 4u);
++    }
++
++#if defined(PS2_GUEST_TAIL_CALLS)
++    // A function that jumps to its own entry kTailLoops times. Built without
++    // optimization, so only musttail keeps the host stack from growing a
++    // frame per jump: a million frames would overflow the test's 8 MB.
++    constexpr uint32_t kTailLoopEntry = 0x00E15300u;
++    constexpr uint32_t kTailLoops = 1000000u;
++    uint32_t gTailLoopRuns = 0u;
++
++    [[clang::optnone]] __attribute__((noinline)) void testTailLoop(uint8_t *rdram, R5900Context *ctx,
++                                                                   PS2Runtime *runtime)
++    {
++        if (++gTailLoopRuns >= kTailLoops)
++        {
++            ctx->pc = ::getRegU32(ctx, 31);
++            return;
++        }
++        ctx->pc = kTailLoopEntry;
++        PS2_GUEST_TAIL_JUMP(kTailLoopEntry, kTailLoopEntry + 4u);
++    }
++#endif
++
+     std::atomic<uint32_t> gGuestJumpTargetCount{0u};
+ 
+     void testGuestJumpTargetHandler(uint8_t *, R5900Context *, PS2Runtime *)
+@@ -649,6 +700,153 @@ void register_ps2_runtime_expansion_tests()
+                      "central dispatcher should receive the exact jump target");
+         });
+ 
++        // PS2_GUEST_TAIL_JUMP, the generated JR through a register other
++        // than $ra (Rogue Galaxy: added). The test above stays the contract
++        // of dispatchGuestBranch, which the jump still takes without clang.
++        tc.Run("tail jump: the target runs in place and returns to the jumper's caller", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            runtime.setTailJumpUnwind(false);
++            runtime.registerFunction(kTailTarget, &testTailTarget);
++            gTailTargetRuns = 0u;
++            gTailJumpTo = kTailTarget;
++
++            R5900Context ctx{};
++            setRegU32(ctx, 29, 0x01F00000u);
++            setRegU32(ctx, 31, kTailCallerFallthrough);
++            const uint64_t serial = runtime.eeScheduler().guestUnwindSerial();
++            const bool continued = runtime.directGuestCall(nullptr, &ctx, &testTailJumper, kTailJumper,
++                                                           kTailCallerFallthrough - 8u, kTailCallerFallthrough);
++#if defined(PS2_GUEST_TAIL_CALLS)
++            t.IsTrue(continued, "the jumper's call should go on at its fallthrough");
++            t.Equals(gTailTargetRuns, 1u, "the target should run once, in place");
++            t.Equals(ctx.pc, kTailCallerFallthrough, "pc should be the caller's fallthrough");
++            t.Equals(::getRegU32(&ctx, 2), 0x00C0FFEEu, "the target's result should be there");
++            t.Equals(runtime.eeScheduler().guestUnwindSerial(), serial, "nothing should unwind");
++#else
++            t.IsFalse(continued, "without tail calls the jump leaves to the scheduler");
++            t.Equals(gTailTargetRuns, 0u, "the target waits for the scheduler");
++            t.Equals(ctx.pc, kTailTarget, "pc should be the target");
++#endif
++        });
++
++#if defined(PS2_GUEST_TAIL_CALLS)
++        tc.Run("tail jump: a checkpoint due at the jump leaves to the scheduler", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            runtime.registerFunction(kTailTarget, &testTailTarget);
++            gTailTargetRuns = 0u;
++            gTailJumpTo = kTailTarget;
++
++            R5900Context ctx{};
++            setRegU32(ctx, 31, kTailCallerFallthrough);
++            const uint64_t serial = runtime.eeScheduler().guestUnwindSerial();
++            runtime.requestStop();
++            testTailJumper(nullptr, &ctx, &runtime);
++            t.Equals(gTailTargetRuns, 0u, "the target must not run before the scheduler");
++            t.Equals(ctx.pc, kTailTarget, "pc should be the target, where the scheduler resumes");
++            t.Equals(runtime.eeScheduler().guestUnwindSerial(), serial + 1u, "the unwind should be noted once");
++        });
++
++        tc.Run("tail jump: a missing target is reported and leaves to the scheduler", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            runtime.setMissingFunctionPolicy(PS2Runtime::MissingFunctionPolicy::Stop);
++            gTailJumpTo = kTailMissing;
++
++            R5900Context ctx{};
++            setRegU32(ctx, 31, kTailCallerFallthrough);
++            const uint64_t serial = runtime.eeScheduler().guestUnwindSerial();
++            testTailJumper(nullptr, &ctx, &runtime);
++            t.IsTrue(runtime.isStopRequested(), "under the Stop policy the runtime should stop");
++            t.Equals(ctx.pc, kTailMissing, "pc should show the missing target");
++            t.Equals(runtime.eeScheduler().guestUnwindSerial(), serial + 1u, "the unwind should be noted");
++        });
++
++        tc.Run("tail jump: a jump to $ra's address leaves to the scheduler as before", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            runtime.registerFunction(kTailTarget, &testTailTarget);
++            gTailTargetRuns = 0u;
++            gTailJumpTo = kTailTarget;
++
++            R5900Context ctx{};
++            setRegU32(ctx, 29, 0x01F00000u);
++            setRegU32(ctx, 31, kTailTarget);
++            const uint64_t serial = runtime.eeScheduler().guestUnwindSerial();
++            const bool continued = runtime.directGuestCall(nullptr, &ctx, &testTailJumper, kTailJumper,
++                                                           kTailTarget - 8u, kTailTarget);
++            t.IsTrue(continued, "a jump to the caller's fallthrough is its return");
++            t.Equals(gTailTargetRuns, 0u, "the caller's code must not run inside its own call");
++            t.Equals(ctx.pc, kTailTarget, "pc should be the fallthrough");
++            t.Equals(runtime.eeScheduler().guestUnwindSerial(), serial + 1u,
++                     "the unwind should be noted, as dispatchGuestBranch does");
++        });
++
++        tc.Run("tail jump: the target is the table's function at the jump", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            runtime.setTailJumpUnwind(false);
++            runtime.registerFunction(kTailTarget, &testTailTarget);
++            runtime.replaceFunction(kTailTarget, &testTailOtherTarget);
++            gTailTargetRuns = 0u;
++            gTailOtherRuns = 0u;
++            gTailJumpTo = kTailTarget;
++
++            R5900Context ctx{};
++            setRegU32(ctx, 29, 0x01F00000u);
++            setRegU32(ctx, 31, kTailCallerFallthrough);
++            const bool continued = runtime.directGuestCall(nullptr, &ctx, &testTailJumper, kTailJumper,
++                                                           kTailCallerFallthrough - 8u, kTailCallerFallthrough);
++            t.IsTrue(continued, "the jumper's call should go on at its fallthrough");
++            t.Equals(gTailOtherRuns, 1u, "a hook put in the target's entry should run");
++            t.Equals(gTailTargetRuns, 0u, "the replaced function should not run");
++        });
++
++        tc.Run("tail jump: PS2X_TAIL_JUMP_UNWIND leaves every jump to the scheduler", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            runtime.setTailJumpUnwind(true);
++            runtime.registerFunction(kTailTarget, &testTailTarget);
++            gTailTargetRuns = 0u;
++            gTailJumpTo = kTailTarget;
++
++            R5900Context ctx{};
++            setRegU32(ctx, 29, 0x01F00000u);
++            setRegU32(ctx, 31, kTailCallerFallthrough);
++            const uint64_t serial = runtime.eeScheduler().guestUnwindSerial();
++            const bool continued = runtime.directGuestCall(nullptr, &ctx, &testTailJumper, kTailJumper,
++                                                           kTailCallerFallthrough - 8u, kTailCallerFallthrough);
++            t.IsFalse(continued, "the jump should leave to the scheduler, as before patch 0056");
++            t.Equals(gTailTargetRuns, 0u, "the target waits for the scheduler");
++            t.Equals(ctx.pc, kTailTarget, "pc should be the target");
++            t.Equals(runtime.eeScheduler().guestUnwindSerial(), serial + 1u, "the unwind should be noted once");
++        });
++
++        tc.Run("tail jump: a million jumps in a row take no host stack", [](TestCase &t)
++        {
++            PS2Runtime runtime;
++            runtime.setTailJumpUnwind(false);
++            runtime.registerFunction(kTailLoopEntry, &testTailLoop);
++            gTailLoopRuns = 0u;
++
++            R5900Context ctx{};
++            setRegU32(ctx, 29, 0x01F00000u);
++            setRegU32(ctx, 31, kTailCallerFallthrough);
++            // As the scheduler does: enter again wherever a checkpoint left it.
++            uint32_t entries = 0u;
++            ctx.pc = kTailLoopEntry;
++            while (ctx.pc == kTailLoopEntry && entries < kTailLoops)
++            {
++                ++entries;
++                runtime.lookupFunction(ctx.pc)(nullptr, &ctx, &runtime);
++            }
++            t.Equals(gTailLoopRuns, kTailLoops, "every jump should have run");
++            t.Equals(ctx.pc, kTailCallerFallthrough, "the last run should return");
++            t.IsTrue(entries < 1000u, "the jumps should stay in place, not unwind each time");
++        });
++#endif
++
+         tc.Run("dispatchGuestBranch call returns false when callee transfers elsewhere", [](TestCase &t)
+         {
+             PS2Runtime runtime;
+diff --git a/ps2xTest/src/ps2_runtime_interrupt_tests.cpp b/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
+index 3b7acf1..1846354 100644
+--- a/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_interrupt_tests.cpp
+@@ -46,6 +46,64 @@ namespace
+         }
+     };
+ 
++    // Patch 0016's case with the jumps of 0056 (Rogue Galaxy: added): a
++    // frameless function that jumps through a register back to its own
++    // entry, sp unmoved, with a checkpoint due at the jump. The jump leaves
++    // to the scheduler; its caller must not take that for a stub's return.
++    constexpr uint32_t kSelfJumpCallerPc = 0x00160B00u;
++    constexpr uint32_t kSelfJumpCallerFallthroughPc = 0x00160B08u;
++    constexpr uint32_t kSelfJumperPc = 0x00160B10u;
++    uint32_t g_selfJumperRuns = 0u;
++    std::vector<int> g_selfJumpTrace;
++
++    void selfJumper(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        if (++g_selfJumperRuns > 1u)
++        {
++            // Entered again by the scheduler: the work is done, return.
++            g_selfJumpTrace.push_back(5);
++            ctx->pc = static_cast<uint32_t>(_mm_cvtsi128_si32(ctx->r[31]));
++            return;
++        }
++        g_selfJumpTrace.push_back(3);
++        // Due at the jump, not at the call before it.
++        runtime->eeScheduler().postEvent(EeEvent{EeEventType::ExternalWake, 0u, 0u});
++        const uint32_t jumpTarget = kSelfJumperPc;
++        ctx->pc = jumpTarget;
++        PS2_GUEST_TAIL_JUMP(jumpTarget, kSelfJumperPc + 4u);
++    }
++
++    void selfJumpCaller(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_selfJumpTrace.push_back(1);
++        ctx->r[31] = _mm_cvtsi32_si128(static_cast<int32_t>(kSelfJumpCallerFallthroughPc));
++        if (!runtime->directGuestCall(rdram, ctx, &selfJumper, kSelfJumperPc, kSelfJumpCallerPc,
++                                      kSelfJumpCallerFallthroughPc))
++        {
++            if (ctx->pc != kSelfJumperPc)
++            {
++                // Somewhere else: stop, or the scheduler would wait there.
++                g_selfJumpTrace.push_back(97);
++                ctx->pc = 0u;
++                runtime->requestStop();
++                return;
++            }
++            g_selfJumpTrace.push_back(2);
++            return;
++        }
++        // Taken for a return: the jumper's second pass would be skipped.
++        g_selfJumpTrace.push_back(98);
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
++
++    void selfJumpCallerTail(uint8_t *, R5900Context *ctx, PS2Runtime *runtime)
++    {
++        g_selfJumpTrace.push_back(6);
++        ctx->pc = 0u;
++        runtime->requestStop();
++    }
++
+     std::atomic<uint32_t> g_lastIntcArg{0u};
+     constexpr uint32_t kIdleVSyncWaitPc = 0x00160000u;
+     constexpr uint32_t kVSyncWaitPc = 0x00160100u;
+@@ -712,6 +770,30 @@ void register_ps2_runtime_interrupt_tests()
+ {
+     MiniTest::Case("PS2RuntimeInterrupt", [](TestCase &tc)
+     {
++        // Rogue Galaxy: added.
++        tc.Run("a jump through a register to the jumper's own entry, unwound there, is no return", [](TestCase &t)
++        {
++            TestEnv env;
++            env.runtime.setTailJumpUnwind(false);
++            env.runtime.registerFunction(kSelfJumpCallerPc, selfJumpCaller);
++            env.runtime.registerFunction(kSelfJumpCallerFallthroughPc, selfJumpCallerTail);
++            env.runtime.registerFunction(kSelfJumperPc, selfJumper);
++
++            g_selfJumpTrace.clear();
++            g_selfJumperRuns = 0u;
++            R5900Context mainContext{};
++            mainContext.pc = kSelfJumpCallerPc;
++            env.runtime.eeScheduler().reset(env.rdram.data(), mainContext);
++            env.runtime.eeScheduler().run();
++
++            // The jumper jumps to itself (3) and its caller returns to the
++            // scheduler (2), which enters the jumper again (5), back at the
++            // caller's fallthrough (6).
++            const std::vector<int> expected{1, 3, 2, 5, 6};
++            t.IsTrue(g_selfJumpTrace == expected,
++                     "an unwind at a jump to the jumper's own entry must not be taken for its return");
++        });
++
+         tc.Run("negative interrupt-safe EE syscall ids dispatch", [](TestCase &t)
+         {
+             TestEnv env;

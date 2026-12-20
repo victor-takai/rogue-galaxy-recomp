@@ -1,0 +1,370 @@
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index f93361d..a7d3d27 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -22,6 +22,11 @@
+ #include <variant>
+ #include <vector>
+ 
++namespace ee_host_pacing
++{
++    class HostSleep;
++}
++
+ // This exception is the EE equivalent of a longjmp to the dispatcher.  It is
+ // not an error and must only be caught at EeScheduler::run().
+ struct EeDispatcherTransfer final
+@@ -626,6 +631,9 @@ private:
+ 
+     mutable std::mutex m_eventMutex;
+     std::condition_variable m_eventCv;
++    // Woken with every notify of m_eventCv; null where there is none
++    // (EeHostPacing.h; Rogue Galaxy: added).
++    std::unique_ptr<ee_host_pacing::HostSleep> m_hostSleep;
+     std::deque<EeEvent> m_events;
+     // Nonzero while m_events has anything in it. The post-dispatch pump's
+     // tail used to take m_eventMutex to ask m_events.empty(); at the movie
+diff --git a/ps2xRuntime/src/lib/Kernel/EeHostPacing.cpp b/ps2xRuntime/src/lib/Kernel/EeHostPacing.cpp
+new file mode 100644
+index 0000000..1b803a4
+--- /dev/null
++++ b/ps2xRuntime/src/lib/Kernel/EeHostPacing.cpp
+@@ -0,0 +1,80 @@
++// The vblank waits' sleep (EeHostPacing.h; Rogue Galaxy: added).
++#include "EeHostPacing.h"
++
++#include <cstdlib>
++
++#if defined(_WIN32)
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#include <windows.h>
++#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
++#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
++#endif
++#endif
++
++namespace ee_host_pacing {
++#if defined(_WIN32)
++std::unique_ptr<HostSleep> HostSleep::create() {
++    const char *setting = std::getenv("PS2X_EE_HOST_SLEEP");
++    if (setting != nullptr && setting[0] == '0')
++        return nullptr;
++    HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
++                                          SYNCHRONIZE | TIMER_MODIFY_STATE);
++    if (timer == nullptr)
++        return nullptr;
++    HANDLE event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
++    if (event == nullptr) {
++        CloseHandle(timer);
++        return nullptr;
++    }
++    const char *leadUs = std::getenv("PS2X_EE_HOST_SLEEP_LEAD_US");
++    const long long lead = leadUs != nullptr ? std::atoll(leadUs) : 250;
++    return std::unique_ptr<HostSleep>(
++        new HostSleep(timer, event, std::chrono::microseconds(lead > 0 ? lead : 0)));
++}
++
++HostSleep::~HostSleep() {
++    CloseHandle(static_cast<HANDLE>(m_timer));
++    CloseHandle(static_cast<HANDLE>(m_event));
++}
++
++bool HostSleep::sleepUntil(std::unique_lock<std::mutex> &lock, Clock::time_point until) noexcept {
++    using Ticks = std::chrono::duration<LONGLONG, std::ratio<1, 10000000>>;
++    const LONGLONG left = std::chrono::duration_cast<Ticks>(until - Clock::now()).count();
++    LARGE_INTEGER due;
++    // Negative: relative to now, in 100 ns units.
++    due.QuadPart = -(left > 1 ? left : 1);
++    if (!SetWaitableTimerEx(static_cast<HANDLE>(m_timer), &due, 0, nullptr, nullptr, nullptr, 0)) {
++        disarm();
++        return false;
++    }
++    const HANDLE handles[2] = {static_cast<HANDLE>(m_event), static_cast<HANDLE>(m_timer)};
++    lock.unlock();
++    WaitForMultipleObjects(2, handles, FALSE, INFINITE);
++    disarm();
++    lock.lock();
++    return true;
++}
++
++void HostSleep::signal() noexcept {
++    SetEvent(static_cast<HANDLE>(m_event));
++}
++#else
++std::unique_ptr<HostSleep> HostSleep::create() {
++    return nullptr;
++}
++
++HostSleep::~HostSleep() = default;
++
++bool HostSleep::sleepUntil(std::unique_lock<std::mutex> &, Clock::time_point) noexcept {
++    disarm();
++    return false;
++}
++
++void HostSleep::signal() noexcept {}
++#endif
++}
+diff --git a/ps2xRuntime/src/lib/Kernel/EeHostPacing.h b/ps2xRuntime/src/lib/Kernel/EeHostPacing.h
+index 7b988ff..e98e5c8 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeHostPacing.h
++++ b/ps2xRuntime/src/lib/Kernel/EeHostPacing.h
+@@ -1,7 +1,9 @@
+ #pragma once
+ 
++#include <atomic>
+ #include <chrono>
+ #include <condition_variable>
++#include <memory>
+ #include <mutex>
+ 
+ namespace ee_host_pacing {
+@@ -35,11 +37,80 @@ inline Clock::time_point now() {
+     return clockHooks ? clockHooks->now(clockHooks->context) : Clock::now();
+ }
+ 
++// A sleep for the vblank waits that does not spin (Rogue Galaxy: added).
++// On Windows a timed condition-variable wait counts whole milliseconds,
++// rounded down (libc++ hands SleepConditionVariableSRW its milliseconds):
++// with less than one left it waits 0 ms, and wait_until goes round until
++// the deadline. This sleeps on a high-resolution waitable timer instead,
++// which wakes on the system's finest timer interval (0.5 ms), and ends at
++// once on wake(). It stops lead() short of the deadline and the wait spins
++// the rest, so a wake before the deadline spins at most the lead and one
++// after it is at most the interval minus the lead late. Only for vblanks:
++// their deadlines are fixed on the host clock, so a late wake moves no later
++// one. create() gives null off Windows, on Windows before 10 1803 and with
++// PS2X_EE_HOST_SLEEP=0: the waits are then as they were. One sleeper.
++class HostSleep {
++public:
++    static std::unique_ptr<HostSleep> create();
++    ~HostSleep();
++    HostSleep(const HostSleep &) = delete;
++    HostSleep &operator=(const HostSleep &) = delete;
++
++    Clock::duration lead() const noexcept { return m_lead; }
++    // Before the sleeper, holding its mutex, tests its predicate: a wake()
++    // from here on ends the sleep that follows.
++    void arm() noexcept {
++        m_sleeping.store(true, std::memory_order_relaxed);
++        std::atomic_thread_fence(std::memory_order_seq_cst);
++    }
++    void disarm() noexcept { m_sleeping.store(false, std::memory_order_relaxed); }
++    // Releases `lock` until `until` or a wake(), and disarms. False if the
++    // timer could not be set: no sleep.
++    bool sleepUntil(std::unique_lock<std::mutex> &lock, Clock::time_point until) noexcept;
++    // After a change the sleeper waits for, beside the notify. The fence
++    // pairs with arm()'s for a change made outside the mutex (a stop).
++    void wake() noexcept {
++        std::atomic_thread_fence(std::memory_order_seq_cst);
++        if (m_sleeping.load(std::memory_order_relaxed))
++            signal();
++    }
++
++private:
++    HostSleep(void *timer, void *event, Clock::duration lead) noexcept
++        : m_timer(timer), m_event(event), m_lead(lead) {}
++    void signal() noexcept;
++
++    void *m_timer;
++    void *m_event;
++    Clock::duration m_lead;
++    std::atomic<bool> m_sleeping{false};
++};
++
++// Sleeps until `sleep`'s lead before `deadline`, unless the predicate holds.
++template <typename Predicate>
++void sleepBefore(HostSleep &sleep, std::unique_lock<std::mutex> &lock, Clock::time_point deadline,
++                 Predicate &predicate) {
++    const auto until = deadline - sleep.lead();
++    while (Clock::now() < until) {
++        sleep.arm();
++        if (predicate()) {
++            sleep.disarm();
++            return;
++        }
++        if (!sleep.sleepUntil(lock, until))
++            return;
++    }
++}
++
++// `sleep`, for a vblank's deadline: the HostSleep to sleep on first.
+ template <typename Predicate>
+ bool waitUntil(std::condition_variable &cv, std::unique_lock<std::mutex> &lock,
+-               Clock::time_point deadline, Predicate predicate) {
+-    if (!clockHooks)
++               Clock::time_point deadline, Predicate predicate, HostSleep *sleep = nullptr) {
++    if (!clockHooks) {
++        if (sleep != nullptr && deadline != Clock::time_point::max())
++            sleepBefore(*sleep, lock, deadline, predicate);
+         return cv.wait_until(lock, deadline, predicate);
++    }
+     if (predicate())
+         return true;
+     clockHooks->waitUntil(clockHooks->context, deadline);
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 8ad2e9a..68cd7b8 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -229,6 +229,7 @@ EeScheduler::EeScheduler(PS2Runtime &runtime)
+     m_chargeBackEdge = std::max<uint64_t>(1u, kGeneratedCheckpointCycles) * m_cycleScale;
+     const char *slow = std::getenv("PS2X_EE_SAFE_POINT_SLOW");
+     m_safePointAlwaysSlow = slow != nullptr && slow[0] == '1';
++    m_hostSleep = ee_host_pacing::HostSleep::create();
+     // The timers read this scheduler's clock from now on.
+     m_runtime.memory().bindEeSafePoint(this);
+ }
+@@ -599,6 +600,8 @@ void EeScheduler::requestStop()
+     m_stopRequested.store(true, std::memory_order_release);
+     m_checkpointPending.store(true, std::memory_order_release);
+     m_eventCv.notify_all();
++    if (m_hostSleep)
++        m_hostSleep->wake();
+ }
+ 
+ namespace
+@@ -649,12 +652,29 @@ void EeScheduler::notifyPacingChanged()
+         m_pacingGeneration.fetch_add(1u, std::memory_order_acq_rel);
+     }
+     m_eventCv.notify_all();
++    if (m_hostSleep)
++        m_hostSleep->wake();
+ }
+ 
+ template <typename Predicate>
+ bool EeScheduler::pacingWaitUntil(std::unique_lock<std::mutex> &lock,
+                                   std::chrono::steady_clock::time_point deadline, Predicate predicate)
+ {
++    // A vblank's deadline is fixed on the host clock, so a wake a little late
++    // moves no later one: it is slept to on m_hostSleep, which does not spin
++    // (EeHostPacing.h; Rogue Galaxy: added). The caller holds m_eventMutex.
++    ee_host_pacing::HostSleep *sleep = nullptr;
++    if (m_hostSleep)
++    {
++        for (const ScheduledEvent &item : m_deadlines)
++        {
++            if (item.hostDeadline == deadline &&
++                (item.event.type == EeEventType::VBlankStart || item.event.type == EeEventType::VBlankEnd))
++            {
++                sleep = m_hostSleep.get();
++            }
++        }
++    }
+     for (;;)
+     {
+         if (predicate())
+@@ -698,7 +718,7 @@ bool EeScheduler::pacingWaitUntil(std::unique_lock<std::mutex> &lock,
+         {
+             m_eventCv.wait(lock, readyOrChanged);
+         }
+-        else if (!ee_host_pacing::waitUntil(m_eventCv, lock, wallDeadline, readyOrChanged))
++        else if (!ee_host_pacing::waitUntil(m_eventCv, lock, wallDeadline, readyOrChanged, sleep))
+         {
+             return predicate();
+         }
+@@ -764,6 +784,8 @@ void EeScheduler::postEvent(EeEvent event)
+         m_checkpointPending.store(true, std::memory_order_release);
+     }
+     m_eventCv.notify_one();
++    if (m_hostSleep)
++        m_hostSleep->wake();
+ }
+ 
+ void EeScheduler::accountCycles(uint32_t cycles) noexcept
+@@ -3044,6 +3066,8 @@ void EeScheduler::scheduleEvent(uint64_t deadlineCycle,
+         updateNextDeadline();
+     }
+     m_eventCv.notify_one();
++    if (m_hostSleep)
++        m_hostSleep->wake();
+ }
+ 
+ // Executor only, as every scheduleEvent and cancel is: the threshold it
+diff --git a/ps2xTest/src/ps2_runtime_kernel_tests.cpp b/ps2xTest/src/ps2_runtime_kernel_tests.cpp
+index 8fe425e..01a2ec0 100644
+--- a/ps2xTest/src/ps2_runtime_kernel_tests.cpp
++++ b/ps2xTest/src/ps2_runtime_kernel_tests.cpp
+@@ -5,7 +5,9 @@
+ #include "ps2_stubs.h"
+ #include "runtime/ee_scheduler.h"
+ #include "runtime/gs/gs_frontend.h"
++#include "Kernel/EeHostPacing.h"
+ 
++#include <algorithm>
+ #include <array>
+ #include <atomic>
+ #include <chrono>
+@@ -2196,4 +2198,68 @@ void register_ps2_runtime_kernel_tests()
+                      "GetEntryAddress should read and return the handler address from the table");
+         });
+     });
++
++    // Rogue Galaxy: the vblank waits' sleep (patch 0057), on the real clock.
++    MiniTest::Case("EeHostSleep", [](TestCase &tc)
++    {
++        using namespace std::chrono_literals;
++        using Clock = ee_host_pacing::Clock;
++
++        tc.Run("an event ends a vblank wait at once, wherever it falls", [](TestCase &t)
++        {
++            t.IsTrue(ee_host_pacing::clockHooks == nullptr, "the real clock");
++            const auto sleep = ee_host_pacing::HostSleep::create();
++#ifdef _WIN32
++            t.IsTrue(sleep != nullptr, "Windows sleeps on a high-resolution timer");
++#endif
++            std::mutex mutex;
++            std::condition_variable cv;
++            bool ready = false;
++            auto longest = Clock::duration::zero();
++            for (int i = 0; i < 300 && longest < 1s; ++i)
++            {
++                ready = false;
++                const auto delay = std::chrono::microseconds(i % 7 * 50);
++                std::thread poster([&]
++                {
++                    const auto until = Clock::now() + delay;
++                    while (Clock::now() < until)
++                    {
++                    }
++                    {
++                        std::lock_guard<std::mutex> guard(mutex);
++                        ready = true;
++                    }
++                    cv.notify_all();
++                    if (sleep)
++                        sleep->wake();
++                });
++                std::unique_lock<std::mutex> lock(mutex);
++                const auto start = Clock::now();
++                const bool woke = ee_host_pacing::waitUntil(cv, lock, start + 2s, [&] { return ready; }, sleep.get());
++                longest = std::max(longest, Clock::now() - start);
++                lock.unlock();
++                poster.join();
++                t.IsTrue(woke, "the wait sees the event");
++            }
++            t.IsTrue(longest < 1s, "no wake is lost");
++        });
++
++        tc.Run("a vblank wait with no event ends at its deadline", [](TestCase &t)
++        {
++            const auto sleep = ee_host_pacing::HostSleep::create();
++            std::mutex mutex;
++            std::condition_variable cv;
++            std::unique_lock<std::mutex> lock(mutex);
++            for (const auto ahead : {0us, 100us, 300us, 2000us, 20000us})
++            {
++                const auto deadline = Clock::now() + ahead;
++                const bool woke = ee_host_pacing::waitUntil(cv, lock, deadline, [] { return false; }, sleep.get());
++                const auto end = Clock::now();
++                t.IsFalse(woke, "no event: a timeout");
++                t.IsTrue(end >= deadline, "never before the deadline");
++                t.IsTrue(end < deadline + 500ms, "soon after it");
++            }
++        });
++    });
+ }

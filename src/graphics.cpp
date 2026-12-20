@@ -34,6 +34,7 @@
 #include "native_renderer.h"
 #include "loading_screen.h"
 #include "opening.h"
+#include "process_priority.h"
 #include "quick_scenes.h"
 // RG_REVISION, written by the build (src/CMakeLists.txt).
 #include "rg_revision.h"
@@ -573,6 +574,8 @@ const char *gameOptionBlocked(const std::string &key, dq8::gfx::SdlGpuAspect asp
     }
     if (key == "text_language" && !installed().european)
         return "Needs your European disc: run Install-European.bat.";
+    if (key == "native_renderer" && rg::nativerenderer::refused())
+        return "Your graphics card cannot run it.";
     return nullptr;
 }
 
@@ -827,6 +830,8 @@ bool pump(void *userData)
     {
         return false;
     }
+    // A step above other programs while the window has the focus (Windows).
+    rg::priority::update((SDL_GetWindowFlags(backend->window()) & SDL_WINDOW_INPUT_FOCUS) != 0);
     {
         const dq8::gfx::SdlPadInput &pad = backend->padInput();
         rg::mousecamera::pump(backend->window(),
@@ -1234,8 +1239,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "Japanese voices in scenes and movies. Needs your Japanese disc and a restart.",
          false, 0, 0, 0, "", 1, true, true, "language"},
         {"native_renderer", "Native renderer",
-         "Experimental, for development: part of the drawing done by the PC's renderer. Needs a restart.",
-         false, 0, 0, 0, "", 1, true, true},
+         "Draws the game with the PC's renderer instead of imitating the PS2's graphics chip. "
+         "Faster in heavy scenes. Needs a restart.",
+         true, 0, 0, 0, "", 1, true, true},
         // The one description that lists its buttons: nothing in the game
         // says them (the user, 2026-12-07).
         {"dev_tools", "Developer tools",
@@ -1483,9 +1489,22 @@ Setup::~Setup()
 void Setup::install(PS2Runtime &runtime)
 {
 #if defined(RG_HAS_SDLGPU)
-    // RG_NATIVE_PIPELINE counts only under the native renderer flag; decided
-    // at its first use, after the menu's settings (docs/NATIVE-PIPELINE.md).
-    dq8::gfx::native::setOuterSwitch(&rg::nativerenderer::enabled);
+    // The native renderer draws through the native pipeline, which presents
+    // to this backend's window (none with RG_GS=sw); decided at its first
+    // use, after the menu's settings (docs/NATIVE-PIPELINE.md).
+    if (m_window)
+    {
+        // A GPU that cannot run the pipeline would leave the screen black:
+        // asked here, while the GS can still be chosen.
+        const bool pipeline = env("RG_NATIVE_PIPELINE", "1").compare(0, 1, "0") != 0;
+        if (std::string why; pipeline && rg::nativerenderer::wanted() && !m_window->nativePipelineUsable(why))
+        {
+            rg::nativerenderer::refuse();
+            std::fprintf(stderr, "[rg] native renderer: this GPU cannot run it (%s); the GS emulation draws instead\n",
+                         why.c_str());
+        }
+        dq8::gfx::native::setOuterSwitch(&rg::nativerenderer::enabled);
+    }
 #endif
     std::unique_ptr<GSRasterBackend> backend = std::move(m_backend);
     if (!backend)

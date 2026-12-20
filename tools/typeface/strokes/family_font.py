@@ -1,0 +1,242 @@
+"""One font for a family of the console's letters: every word the console
+writes in one design drawn with the same letters, each letter drawn once
+(the user, 2026-12-11: not "uma letra diferente para cada palavra").
+
+- labels: Rogue Letters Labels, the menus' list and column titles
+  ("Settings", "Hunter", "Equipment", "Item List"...) and the battle's
+  "SKIP:". Its 42 letters were traced from three drawings Gemini (Google's
+  Antigravity) made of those words and of the Insectron menu's, which are
+  the same design twice as large; the drawings are not kept here. Then each
+  outline was cleaned (its corners sharp, its straight runs straight), and
+  the letters brought to one baseline, one x-height, one capitals' height
+  and one stem width. The colon is two ovals, measured on "SKIP:". The
+  parentheses, which only the shop's "(Buy)" and "(Sell)" have, and the G,
+  which only the battle's "HIGH" has, are traced from later drawings of
+  those words, as drawn: the ( from Gemini 3 Pro Image's "(Buy)", the ) from
+  its "(Sell)", the nearer of each to the console's, at the parentheses'
+  height before (fitted to the console's four), and the G at the capitals'
+  height (the console's G stands on the H's rows), each by its outline (the
+  user, 2026-12-17, from a sheet of them in the family). The R is traced the
+  same way from a later drawing of "Registration", at the capitals' height
+  and 1.04 times as wide as drawn (the user, 2026-12-18, of the battle's
+  "CAMERA:", whose dark band left the old R's counter a triangle: "o R do
+  Camera não ta legal"; from a sheet of the R at four widths in the game,
+  the widest bringing its leg against the A: "1.04 parece melhor"). The O
+  and U, which only "LOW" and "AUTO Lock-On" have, are Heros Bold's own
+  brought to the family's height, its stems and bars, as wide as the
+  console's: the drawing's were lighter than the console's (the same
+  sheet). The shop's titles "Shop", "(Buy)" and "(Sell)" take the h and
+  the l no taller than the capitals (LOWERED), as the console has them
+  there (the user, 2026-12-12, from a sheet of both; each had a font of its
+  own before). The
+  shop's l has its top cut level besides (LEVELLED), at the height the
+  slanted cut has in its middle, as the console has it there (the user,
+  2026-12-18, of "(Sell)": "os 2 l ainda tão tortos em cima"); the other
+  words' l keeps the slant, which the console's Insectron titles have too.
+  The other glyphs are TeX Gyre Heros Bold's.
+- battle: Rogue Letters Battle, the battle's slanted words: the Burning
+  Strike's "Hits!", "Miss!", "Damage" and "PERFECT!", the battle's "No
+  Damage", the attack chain's "PUSH!!". Its 21 letters were traced from
+  drawings Gemini made of those words, stood upright (each word leans its
+  own way: pieces.py's set=), cleaned and levelled the same way; the capital
+  S is "Miss!"'s s at the capitals' height (the user, 2026-12-12, of the
+  drawing's cut corners: "porque o S do PUSH!! é tao diferente?"; of the
+  options sheet: "B"); the exclamation mark, a wedge, is from a later
+  drawing of "Hits!" (the user, 2026-12-17, from a sheet of four drawings of
+  that mark alone: "! do hits - concordo com o que vc disse"). Each word had a font of its own before, the same
+  letter drawn anew in each; measured on the console's edges the one family
+  is as near as they were (0.19 to 0.28 texels a word against 0.18 to 0.25).
+  The other glyphs are TeX Gyre Heros Condensed Bold's.
+- mainmenu: Rogue Letters Main Menu, the menus' own words in a squeezed
+  heavy grotesque: the main menu's ("Items", "Allies", "Strategy"...), the
+  transporter's and the load screen's, the Factory's menu and its materials,
+  the Battle Recorder's "Quarries", "Hunting Record" and "Ranking", the
+  shop's "Buy", "Sell", "Sold-out" and "Hunter's License", "MASTERED",
+  "START" and "button", the Galaxy Map's title and planets, and the name
+  cards of the bosses and the area masters (the names at an em of 35 texels
+  across and 28.2 down, the epithets over them at 25.5 and 17.9). Its 53
+  letters were traced from four drawings Gemini made of the console's words:
+  45 of them from three of the cards' names, the same typeface as the menus'
+  in capitals 21 rows tall, and the N, Q, U, Z, 1, 2 and hyphen, which were
+  not on those, from one of the menus' words; the apostrophe alone, which it
+  drew curled, is a straight wedge as the console's. The drawings are not
+  kept here (the user, 2026-12-13, of letters redrawn by code: "voce precisa
+  usar gemini, sempre"). Each was cleaned, brought to one baseline, x-height and
+  capitals' height, to the cards' own stem (five pixels, 143 units) and to
+  the width the console's has. Some of these words had a font of their own,
+  and on Windows 27 of them were drawn with the system's Arial Black: one
+  font on every system now (the user, 2026-12-13). The other glyphs are TeX
+  Gyre Heros Condensed Bold's.
+
+A family's file, letters_NAME.json, is the source: "letters", each one's
+"width" (its advance) and "contours" (M, L and C commands, a thousandth of an
+em, a hole run the other way), and "words", where place_letters.py keeps the
+letters' places in each word for the table (make_table.py's pens=).
+
+The glyphs' order is fixed: the printable ASCII by glyph name, then an empty
+slot for each accent and mark of the European texts (pages.EUR_ACCENTS), so
+that drawing them later moves no glyph's number in the table. No character
+maps to a slot: a word that needs one stops the table, and is not drawn
+blank.
+
+    python -I tools/typeface/strokes/family_font.py labels [--out FILE]
+
+Needs fontTools, numpy and skia-pathops.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+import column_font  # noqa: E402  (adds the user's site-packages)
+
+import pathops  # noqa: E402
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString  # noqa: E402
+from fontTools.pens.t2CharStringPen import T2CharStringPen  # noqa: E402
+from fontTools.ttLib import TTFont  # noqa: E402
+
+import pages  # noqa: E402
+
+#: Each family: the typeface its other glyphs and its metrics come from, the
+#: font's name, its PostScript name and its description.
+FAMILIES = {
+    "labels": (column_font.SOURCE, "Rogue Letters Labels", "RogueLettersLabels-Regular",
+               "The letters of the list and column titles of Rogue Galaxy Recompiled, redrawn after the "
+               "PlayStation 2 game's. The other glyphs: TeX Gyre Heros Bold's, www.gust.org.pl"),
+    "battle": (column_font.SOURCE.with_name("texgyreheroscn-bold.otf"), "Rogue Letters Battle",
+               "RogueLettersBattle-Regular",
+               "The letters of the slanted battle words of Rogue Galaxy Recompiled, redrawn after the PlayStation 2 "
+               "game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
+    "mainmenu": (column_font.SOURCE.with_name("texgyreheroscn-bold.otf"), "Rogue Letters Main Menu",
+                 "RogueLettersMainMenu-Regular",
+                 "The letters of the main menu's words of Rogue Galaxy Recompiled, redrawn after the PlayStation 2 "
+                 "game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
+}
+
+#: Letters a family's words also have with a shorter ascender: how far its top
+#: comes down, in thousandths of an em. The drawing is the letter's own; each
+#: is a glyph of its own (h.Low) after the accents' slots, the alternate that
+#: a word's "h=h.Low" names (pieces.WORDS).
+LOWERED = {"labels": {"h": 86, "l": 86}}
+#: Lowered letters whose top is cut level as well, at its points' mean height
+#: (the shop's l: level on the console there, slanted in the family's other
+#: words; the user, 2026-12-18).
+LEVELLED = {"labels": {"l"}}
+X_HEIGHT = 600  # above every small letter's body, under the ascenders' tops
+
+
+def path_of(letter):
+    """The letter's outline as it is."""
+    path = pathops.Path()
+    pen = path.getPen()
+    call = {"M": pen.moveTo, "L": pen.lineTo, "C": pen.curveTo}
+    for contour in letter["contours"]:
+        for op, points in contour:
+            call[op](*map(tuple, points))
+        pen.closePath()
+    return path
+
+
+def check_holes(letters):
+    """A hole that runs the way its outside does would be filled in the game
+    (the cards' p and b were, 2026-12-13)."""
+    def points(contour):
+        return [p for _, drawn in contour for p in drawn]
+
+    def turn(p):
+        return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) > 0
+
+    def inside(a, b):
+        return all(min(q[k] for q in b) < min(p[k] for p in a) and max(p[k] for p in a) < max(q[k] for q in b)
+                   for k in (0, 1))
+
+    for c, letter in letters.items():
+        shapes = [points(contour) for contour in letter["contours"]]
+        if any(a is not b and inside(a, b) and turn(a) == turn(b) for a in shapes for b in shapes):
+            raise SystemExit(f"{c}: a hole runs the way its outside does")
+
+
+def lowered(letter, down, level=False):
+    """The letter with its ascender's top `down` lower; with `level`, every
+    point of the top (above X_HEIGHT) at their mean height first (a stem's
+    top cut straight across: only points on lines, no curve up there)."""
+    tops = [y for contour in letter["contours"] for _, points in contour for _, y in points if y > X_HEIGHT]
+    if level and any(op == "C" and any(y > X_HEIGHT for _, y in points)
+                     for contour in letter["contours"] for op, points in contour):
+        raise SystemExit("a levelled letter has a curve in its top")
+    mean = round(sum(tops) / len(tops)) if level else None
+    contours = [[[op, [[x, (mean if level else y) - down if y > X_HEIGHT else y] for x, y in points]]
+                 for op, points in contour] for contour in letter["contours"]]
+    return {"width": letter["width"], "contours": contours}
+
+
+def add_lowered(out, letters, family):
+    """The family's LOWERED letters, at the end of the font's order, and the
+    feature cv01 that names each the letter's alternate."""
+    font = TTFont(str(out), recalcTimestamp=False)
+    top = font["CFF "].cff.topDictIndex[0]
+    strings, names, rules = top.CharStrings, font.getBestCmap(), []
+    for c, down in sorted(LOWERED[family].items()):
+        letter = lowered(letters[c], down, c in LEVELLED.get(family, ()))
+        base, path = names[ord(c)], path_of(letter)
+        pen = T2CharStringPen(letter["width"] - top.Private.nominalWidthX, None)
+        path.draw(pen)
+        old = strings[base]
+        name = f"{base}.Low"
+        strings.charStrings[name] = len(strings.charStringsIndex)
+        strings.charStringsIndex.append(pen.getCharString(private=old.private, globalSubrs=old.globalSubrs))
+        top.charset.append(name)
+        font["hmtx"][name] = (letter["width"], int(round(path.bounds[0])))
+        rules.append(f"sub {base} by {name};")
+    font.setGlyphOrder(list(top.charset))
+    addOpenTypeFeaturesFromString(font, f"feature cv01 {{ {' '.join(rules)} }} cv01;")
+    font.save(str(out))
+
+
+def write_words(file, words):
+    """The family's file with these words' places, its letters as they are."""
+    letters, _, _ = file.read_text(encoding="utf-8").partition('\n "words": {')
+    rows = ",\n".join(f"  {json.dumps(text, ensure_ascii=False)}: {json.dumps(word)}" for text, word in words.items())
+    file.write_text(f'{letters}\n "words": {{\n{rows}\n }}\n}}\n', encoding="utf-8", newline="\n")
+
+
+def check_order(path, family):
+    """The order a family's font must have: a source whose ASCII comes in
+    another would move every glyph's number in the table."""
+    font = TTFont(str(path))
+    order, names = font.getGlyphOrder(), font.getBestCmap()
+    low = [f"{c}.Low" for c in sorted(LOWERED.get(family, {}))]
+    if order[len(order) - len(low):] != low:
+        raise SystemExit(f"{path}: its lowered letters are not at its end")
+    order = order[:len(order) - len(low)]
+    marks = [f"uni{ord(c):04X}" for c in pages.EUR_ACCENTS]
+    ascii_ = order[1:-len(marks)]
+    if (order[0] != ".notdef" or order[-len(marks):] != marks or sorted(names) != list(range(0x20, 0x7F))
+            or ascii_ != sorted(ascii_, key=lambda n: (n.lower(), n)) or set(names.values()) != set(ascii_)):
+        raise SystemExit(f"{path}: its glyphs are not in the families' order")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("family", choices=sorted(FAMILIES))
+    ap.add_argument("--out", help="by default the family's font in thirdparty/fonts/rogue-letters")
+    a = ap.parse_args()
+    source, family, ps_name, what = FAMILIES[a.family]
+    out = Path(a.out or column_font.OUT.with_name(f"{ps_name}.otf"))
+    letters = json.loads((HERE / f"letters_{a.family}.json").read_text(encoding="utf-8"))["letters"]
+    check_holes(letters)
+    column_font.build({c: (path_of(g), g["width"]) for c, g in letters.items()}, source, out, family, ps_name, what,
+                      reserve=pages.EUR_ACCENTS)
+    if a.family in LOWERED:
+        add_lowered(out, letters, a.family)
+    check_order(out, a.family)
+    print(f"{out}: {len(letters)} letters drawn, {len(pages.EUR_ACCENTS)} slots kept, "
+          f"{len(LOWERED.get(a.family, {}))} lowered")
+
+
+if __name__ == "__main__":
+    main()

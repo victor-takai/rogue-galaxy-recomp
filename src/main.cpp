@@ -52,6 +52,7 @@
 #include "inventory.h"
 #include "efl.h"
 #include "opening.h"
+#include "pcm_mixer.h"
 #include "widescreen.h"
 #include "quick_scenes.h"
 #include "scene_timing.h"
@@ -64,6 +65,7 @@
 #include "vu0_flags.h"
 #include "vu0_native.h"
 #include "ps2_runtime.h"
+#include "runtime/ee_scheduler.h"
 #include "runtime/ps2_native_iop.h"
 
 namespace
@@ -152,6 +154,8 @@ int run(int argc, char **argv)
     ps2_native_iop::setModules(runtime, {"LIBSD.IRX", "SDRDRV.IRX", "MODHSYN.IRX", "MODMIDI.IRX",
                                          "MODMSIN.IRX", "SKSOUND.IRX", "SKHSYNTH.IRX", "SKMIDI.IRX",
                                          "SKMSIN.IRX", "PCMPLAY.IRX"});
+    // PCMPLAY's mixing loop runs in C++, where its code is the disc's.
+    rg::pcm_mixer::install(runtime);
     if (const char *mute = std::getenv("RG_MUTE"); mute && *mute && *mute != '0')
     {
         ps2_native_iop::setVolume(0.0f);
@@ -171,6 +175,13 @@ int run(int argc, char **argv)
         PS2Runtime::IoPaths paths = PS2Runtime::getIoPaths();
         paths.mcRoot = std::filesystem::absolute(mc0).lexically_normal();
         PS2Runtime::setIoPaths(paths);
+    }
+    // RG_EE_TIME_SLICES=1: the threads of one priority take turns by time
+    // again, as before the fix of the walls missing after a load (the loading
+    // screen's thread set up memory the main one was building a map mesh in).
+    if (const char *slices = std::getenv("RG_EE_TIME_SLICES"); slices && *slices && *slices != '0')
+    {
+        runtime.eeScheduler().setTimeSlices(true);
     }
     // After loadELF(): it sets the defaults these override, and fills the
     // function table the hooks replace entries of.
@@ -215,7 +226,7 @@ int run(int argc, char **argv)
     // itself up, so the whole run sees one answer.
     if (rg::nativerenderer::enabled())
         std::fprintf(stderr, "[rg] native renderer on\n");
-    // The native pipeline's game hooks, with it on (RG_NATIVE_PIPELINE=1).
+    // The native pipeline's game hooks, with it on.
     rg::nativecapture::install(runtime);
     rg::nativefx::install(runtime);
     // A hook in place of CharaGaugeReset: below RG_FORCE_RETURN and RG_TRACE,

@@ -4,13 +4,17 @@ game font's characters, no hinting nor Andika's layout tables, named anew
 font's is Rogue Letters; --font name makes the names' (Rogue Letters
 Names), --font title the title screen's capitals' (profiles.py).
 
+The message font's characters traced from Gemini's drawings
+(letters_rogue.json, traced_glyphs.py) take the strokes' place in it;
+--strokes-only leaves them out.
+
 --font factory makes the Factory title's, Rogue Letters Factory, from its
 typeface's letters as adapt_font.py moved them (letters_factory.json): TeX
 Gyre Heros Bold's, under the GUST Font License, renamed as it asks, with
 what changed and where the original is in its names.
 
     python -I tools/typeface/strokes/build_font.py [--font name] [--src build/typeface/strokes]
-        [--dest thirdparty/fonts/rogue-letters]
+        [--dest thirdparty/fonts/rogue-letters] [--strokes-only]
 """
 import argparse
 import json
@@ -30,6 +34,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 from bar_i import add_bar_i  # noqa: E402
 from tilde import add_tilde  # noqa: E402
+import traced_glyphs  # noqa: E402
 from profiles import PROFILES  # noqa: E402
 from word_letters import SOURCES, spacing  # noqa: E402
 
@@ -128,6 +133,9 @@ def main():
     ap.add_argument("--src", type=Path, default=None,
                     help="stroke_fit.py's output (Fitted-Regular.ttf, fit_report.json; default: the font's)")
     ap.add_argument("--dest", type=Path, default=ROOT / "thirdparty/fonts/rogue-letters")
+    ap.add_argument("--strokes-only", action="store_true",
+                    help="the message font without the characters traced from Gemini's drawings (letters_rogue.json): "
+                         "the font a new tracing starts from")
     args = ap.parse_args()
     prof = PROFILES[args.font]
     if prof.source:
@@ -182,6 +190,12 @@ def main():
     sub = subset.Subsetter(opts)
     sub.populate(unicodes=unicodes)
     sub.subset(tt)
+    if args.font == "normal" and not args.strokes_only:
+        # The characters traced from Gemini's drawings (traced_glyphs.py): the
+        # strokes' glyphs replaced where they are, a glyph of a character's own
+        # added at the end, so no glyph's index moves (the table names glyphs
+        # by index).
+        print("traced from Gemini's drawings:", traced_glyphs.apply(tt), "characters")
 
     andika_copyright = "Copyright (c) 2004-2022 SIL International (http://www.sil.org/)"
     names = {

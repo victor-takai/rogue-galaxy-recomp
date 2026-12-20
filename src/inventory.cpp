@@ -139,6 +139,25 @@ constexpr Range kThinkMenuTabs{0x00520500u, 0x005207F4u};
 constexpr uint32_t kWidgetSprites = 0x20u;
 constexpr uint32_t kWidgetNext = 0x8u;
 constexpr uint32_t kSpriteSize = 0x20u;
+// The shop's and the Think menu's rows are the game's six pages in two more
+// places. Opening, they write 6 as the tabs of the grid, where L1 and R1
+// stop. And each writes the counts of the pages not chosen in a list (+0x24
+// of the widget `counts`, entries and end as the sprites') which it ends at
+// the first page the bag does not have: with seven there is none, and the
+// entries after the sixth stay as the menu made them, a 0 left of the tabs.
+struct PageTabs
+{
+    Range layout;
+    uint32_t grid;
+    uint32_t counts;
+};
+constexpr PageTabs kPageTabs[] = {
+    {kShopSellTabs, 0x004845D4u, 0x39u},
+    {kThinkMenuTabs, 0x00484934u, 0x7536u},
+};
+constexpr uint32_t kGridTabs = 0x10u;
+constexpr uint32_t kWidgetNumbers = 0x24u;
+constexpr uint32_t kNumberSize = 0x20u;
 constexpr uint32_t kItemTabSprites = 16u;
 constexpr uint32_t kSellTabSprites = 14u;
 constexpr uint32_t kSpritesMax = 64u;
@@ -517,23 +536,50 @@ uint32_t findWidget(const uint8_t *rdram, uint32_t layout, uint32_t id)
     return 0u;
 }
 
-// The sprites the tab row calling writes, or 0.
-uint32_t tabRowSprites(uint32_t returnPc)
+// The shop's or the Think menu's row, if it is the one calling.
+const PageTabs *pageTabs(uint32_t returnPc)
 {
-    if (inside(kMenuDrawItemTabs, returnPc))
-        return kItemTabSprites;
-    if ((inside(kShopSellTabs, returnPc) || inside(kThinkMenuTabs, returnPc)) &&
-        std::strcmp(rg::overlay::residentName(), "normal") == 0)
-        return kSellTabSprites;
-    return 0u;
+    for (const PageTabs &tabs : kPageTabs)
+    {
+        if (inside(tabs.layout, returnPc) && std::strcmp(rg::overlay::residentName(), "normal") == 0)
+            return &tabs;
+    }
+    return nullptr;
 }
 
-// (layout, widget, x, y, ...): a tab row's widget gets room for its tabs.
+// The grid's tabs as many as the bag's pages, and the counts ended after the
+// pages not chosen. The row writes the counts after its sprites, and never
+// that entry.
+void fitPageTabs(uint8_t *rdram, uint32_t layout, const PageTabs &tabs)
+{
+    const uint32_t pages = readU32(rdram, kBagPages);
+    const uint32_t grid = readU32(rdram, tabs.grid) & 0x1FFFFFFFu;
+    if (grid)
+        rdram[grid + kGridTabs] = static_cast<uint8_t>(pages);
+    const uint32_t widget = findWidget(rdram, layout, tabs.counts);
+    const uint32_t counts = widget ? readU32(rdram, widget + kWidgetNumbers) & 0x1FFFFFFFu : 0u;
+    if (counts)
+        writeS16(rdram, counts + (pages - 1u) * kNumberSize, -1);
+}
+
+// (layout, widget, x, y, ...): a tab row's widget gets room for its tabs, and
+// the shop's and the Think menu's rows the seventh page.
 void uiSetSpritePosSizeUv(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
-    const uint32_t room = g_biggerBag ? tabRowSprites(getRegU32(ctx, 31)) : 0u;
-    const uint32_t widget =
-        room ? findWidget(rdram, getRegU32(ctx, 4) & 0x1FFFFFFFu, getRegU32(ctx, 5) & 0xFFFFu) : 0u;
+    const uint32_t returnPc = getRegU32(ctx, 31);
+    const uint32_t layout = getRegU32(ctx, 4) & 0x1FFFFFFFu;
+    const PageTabs *const tabs = g_biggerBag ? pageTabs(returnPc) : nullptr;
+    uint32_t room = 0u;
+    if (tabs)
+    {
+        fitPageTabs(rdram, layout, *tabs);
+        room = kSellTabSprites;
+    }
+    else if (g_biggerBag && inside(kMenuDrawItemTabs, returnPc))
+    {
+        room = kItemTabSprites;
+    }
+    const uint32_t widget = room ? findWidget(rdram, layout, getRegU32(ctx, 5) & 0xFFFFu) : 0u;
     const uint32_t list = widget ? readU32(rdram, widget + kWidgetSprites) & 0x1FFFFFFFu : 0u;
     const bool ours = std::any_of(g_tabLists.begin(), g_tabLists.end(),
                                   [list](const auto &copy) { return copy.second == list; });

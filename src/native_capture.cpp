@@ -15,6 +15,7 @@
 #include "ps2_runtime.h"
 #include "return_hook.h"
 #include "scene_timing.h"
+#include "vif1_thread.h"
 
 namespace rg::nativecapture
 {
@@ -188,7 +189,10 @@ void texBuildUpload(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
             level.bufferWidth = preSwizzled ? (textureTbw > 1u ? textureTbw : 1u) : tbw;
             level.preSwizzled = preSwizzled;
             level.cbp = static_cast<uint32_t>((tex0 >> 37) & 0x3FFFu);
-            rg::nativeproducer::texture(level);
+            // A level the producer took, sent by the game's REF builder (mode
+            // 0; the others go by the GIF): the next list leaves it out.
+            if (const uint32_t bytes = rg::nativeproducer::texture(level); bytes != 0u && mode == 0u)
+                rg::vif1::noteLevel(at, bytes);
             const int32_t k = bpp * (w * h) / 256 / 8;
             w >>= 1;
             h >>= 1;
@@ -204,10 +208,11 @@ void texBuildUpload(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 // sceGsExecStoreImage(si, buf) and sceGsSyncPath(0, 0)) answered from the
 // renderer instead: a depth read (the lens flare's 8x8 block of Z at the
 // sun) from its depth a frame or two late, a colour read (the fades' and
-// the menus' frame captures) from its targets as the last frame drawn left
-// them. Straight into buf, with no GS transfer. The sceGsSyncPath after it
-// is left alone: the game drains VIF1 before these reads, so it has nothing
-// to wait for. A colour read the renderer does not answer in time gets the
+// the menus' frame captures) from its targets as the frame so far left
+// them (the display buffer, as the last frame drawn did). Straight into
+// buf, with no GS transfer. The sceGsSyncPath after it is left alone: the
+// game drains VIF1 before these reads, so it has nothing to wait for. A
+// colour read the renderer does not answer in time gets the
 // last answer of its size, or black (under the pipeline the GS has nothing
 // to give); a depth read it cannot place goes to the GS as before.
 constexpr uint32_t kSceGsSetDefStoreImage = 0x00109348u;
@@ -274,7 +279,7 @@ bool answer(const StoreImageCall &q, std::vector<uint8_t> &bytes)
         return false;
     namespace native = dq8::gfx::native;
     native::ColorRead read;
-    read.target = rg::nativeproducer::captureTarget(q.base);
+    read.target = rg::nativeproducer::captureTarget(q.base, read.open);
     read.rect = {static_cast<int32_t>(q.x), static_cast<int32_t>(q.y), static_cast<int32_t>(q.x + q.width),
                  static_cast<int32_t>(q.y + q.height)};
     // The presenting thread answers it (step 7d), nothing on the GS queue.
@@ -326,14 +331,37 @@ void execStoreImage(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     thread_local std::vector<uint8_t> bytes;
     if (si == t_storeImage.si && answer(t_storeImage, bytes))
     {
-        std::memcpy(g_rdram + physical(buffer), bytes.data(), std::min<size_t>(bytes.size(), PS2_RAM_SIZE - physical(buffer)));
+        const size_t written = std::min<size_t>(bytes.size(), PS2_RAM_SIZE - physical(buffer));
+        std::memcpy(g_rdram + physical(buffer), bytes.data(), written);
+        rg::nativeproducer::touched(g_rdram + physical(buffer), written);
         t_storeImage.si = 0u;
         setReturnS32(ctx, 0);
         ctx->pc = getRegU32(ctx, 31);
         return;
     }
+    // A read left to the GS (a depth read the renderer could not place)
+    // writes guest memory too: its size is the definition's (4 bytes a pixel
+    // at most), or, without one, up to the end of RAM.
+    const StoreImageCall &q = t_storeImage;
+    const size_t span = si == q.si ? size_t(q.width) * q.height * 4u : PS2_RAM_SIZE;
     t_storeImage.si = 0u;
     g_execStoreImageOriginal(rdram, ctx, runtime);
+    rg::nativeproducer::touched(g_rdram + physical(buffer), std::min<size_t>(span, PS2_RAM_SIZE - physical(buffer)));
+}
+
+// sceCdRead(lsn, sectors, buffer, mode), the runtime's stub: disc reads
+// (packs, art, the loose-file loader's files) land in guest memory at once.
+// Texture levels there are hashed in full at their next upload (step B1),
+// before and after, in case the read lets another guest thread run.
+constexpr uint32_t kSceCdRead = 0x0012A728u;
+PS2Runtime::RecompiledFunction g_cdReadOriginal = nullptr;
+void cdRead(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t at = getRegU32(ctx, 6) & (PS2_RAM_SIZE - 1u);
+    const size_t bytes = std::min<size_t>(size_t(getRegU32(ctx, 5)) * 2048u, PS2_RAM_SIZE - at);
+    rg::nativeproducer::touched(g_rdram + at, bytes);
+    g_cdReadOriginal(rdram, ctx, runtime);
+    rg::nativeproducer::touched(g_rdram + at, bytes);
 }
 
 } // namespace
@@ -352,6 +380,8 @@ void install(PS2Runtime &runtime)
     if (!rg::timing::hookFunction(runtime, kSceGsSetDefStoreImage, &setDefStoreImage, g_setDefStoreImageOriginal) ||
         !rg::timing::hookFunction(runtime, kSceGsExecStoreImage, &execStoreImage, g_execStoreImageOriginal))
         std::fprintf(stderr, "[native-capture] the GS memory reads could not be hooked: they stay GS transfers\n");
+    if (!rg::timing::hookFunction(runtime, kSceCdRead, &cdRead, g_cdReadOriginal))
+        std::fprintf(stderr, "[native-capture] sceCdRead could not be hooked: texture reuse sees disc reads late\n");
 }
 
 } // namespace rg::nativecapture

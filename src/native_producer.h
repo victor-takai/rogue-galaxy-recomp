@@ -15,8 +15,7 @@ struct GSNativeEffect;
 // here, for the producers of draws (step 4). A producer may know the GS
 // (this file does: the layouts the game uploads in); the renderer may not.
 //
-// Every function is a no-op unless the native pipeline is on
-// (RG_NATIVE_PIPELINE=1 under the native renderer flag).
+// Every function is a no-op unless the native pipeline is on.
 namespace rg::nativeproducer
 {
 // Whether the native pipeline is on (for the game's other switches that
@@ -46,7 +45,16 @@ struct TextureLevel
     uint32_t transferPsm = 0;
     uint32_t cbp = 0; // the node's palette (TEX0's CBP), for an indexed texture
 };
-void texture(const TextureLevel &level);
+// The bytes of guest memory the record found or made is of; 0: none (the
+// level refused, or the pipeline off).
+uint32_t texture(const TextureLevel &level);
+// A host writer (a disc read, a frame capture, the button icons) wrote
+// `bytes` of guest memory at `at` (into the RDRAM the hook reads): texture
+// levels there are hashed in full at their next call (step B1).
+void touched(const uint8_t *at, size_t bytes);
+// RG_SELFTEST=texreuse: step B1's cache against full hashes; false on a
+// failure (logged).
+bool selfTestTextureReuse();
 
 // A palette as the node uploads it (game thread): 256 entries (a 16x16
 // image, CSM1's order) or 16 (8x2), CT32 or CT16, to the GS block `cbp`.
@@ -79,9 +87,9 @@ void noteEffect(const GSNativeEffect &effect);
 // Step 5b: a 2D piece (src/native_2d.h: primitives the converter made a
 // mesh in the GS's window coordinates) under its draw state, as the
 // renderer's window-space mesh draw. `texels`: its UVs are texels (FST),
-// not normalised. True when made; false leaves it to the GS (counted by
+// not normalised; `sprites`: it is of sprites. True when made; false leaves it to the GS (counted by
 // why).
-bool piece(const GSNativeMesh &mesh, const GSDrawState *state, bool texels);
+bool piece(const GSNativeMesh &mesh, const GSDrawState *state, bool texels, bool sprites);
 
 // Step 5b: an effect's sprites (src/native_effects.h) as the renderer's
 // window-space mesh draws, and step 5c's object layer commands. True when
@@ -129,6 +137,16 @@ void noteWithheld(bool palette, uint32_t imageBytes);
 void notePassed(Passed why);
 void noteSplit();
 void noteContinuedInPacket();
+// RG_TEX_HOLES (src/vif1_thread.cpp): texture levels left out of a VIF1 list,
+// as the game thread made them (lists, notes, spans, bytes) and as the VIF1
+// thread met them (the rest), added to the stats line's counts.
+struct HoleCounts
+{
+    uint64_t lists = 0, notes = 0, spans = 0, bytes = 0;
+    uint64_t covered = 0, filled = 0, fills = 0, checked = 0, packets = 0, undelivered = 0, threw = 0;
+    uint64_t differ = 0, poison = 0;
+};
+void noteHoles(const HoleCounts &counts);
 
 // Step 7b: a depth read the game makes (sceGsExecStoreImage of a Z buffer:
 // the lens flare's 8x8 block at the sun), from the renderer's depth a frame
@@ -140,9 +158,9 @@ bool readDepth(uint32_t base, uint32_t psm, uint32_t x, uint32_t y, uint32_t wid
                std::vector<uint8_t> &out);
 
 // Step 7c: the target a colour read of the GS buffer at `base` reads: the
-// one drawn there, or the scene (for the display buffer, or a buffer never
-// drawn).
-uint32_t captureTarget(uint32_t base);
+// one drawn there (`open`: with the open frame's draws), or the last frame's
+// scene (for the display buffer, or a buffer never drawn).
+uint32_t captureTarget(uint32_t base, bool &open);
 
 // The scene target's id (the frame's).
 constexpr uint32_t kSceneTarget = 1u;

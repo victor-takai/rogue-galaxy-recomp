@@ -40,10 +40,11 @@ def alternates_of(font) -> dict:
     return out
 
 
-def drawable_copy(path: Path, dest: Path) -> dict:
-    """Writes `dest`, the font with each alternate of a game character at a
-    private-use code point from U+E000; returns {char: [[code point, glyph,
-    tag], ...]} (empty, and nothing written, when it has none)."""
+def drawable_copy(path: Path, dest) -> dict:
+    """Writes `dest` (a path, or a binary stream), the font with each
+    alternate of a game character at a private-use code point from U+E000;
+    returns {char: [[code point, glyph, tag], ...]} (empty, and nothing
+    written, when it has none)."""
     font = TTFont(str(path))
     cmap = font.getBestCmap() or {}
     alts = alternates_of(font)
@@ -63,6 +64,7 @@ def drawable_copy(path: Path, dest: Path) -> dict:
     for sub in font["cmap"].tables:
         if sub.isUnicode() and sub.format in (4, 12):
             sub.cmap.update(mapping)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    font.save(str(dest))
+    if isinstance(dest, Path):
+        dest.parent.mkdir(parents=True, exist_ok=True)
+    font.save(dest)
     return table

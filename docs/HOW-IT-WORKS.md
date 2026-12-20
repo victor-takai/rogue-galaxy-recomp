@@ -15,7 +15,7 @@ recompiler ([PS2Recomp](https://github.com/ran-j/PS2Recomp)) reads the game's
 program once and translates every one of its functions into C++, the
 language Windows programs are written in. That C++ is then compiled into an
 ordinary program: `roguegalaxy.exe` on Windows, `roguegalaxy` on Linux and
-the Steam Deck (experimental, [README](../README.md#install-linux-and-steam-deck)).
+the Steam Deck (experimental, [install guide](INSTALL.md#install-linux-and-steam-deck)).
 The game's own logic runs as it did on the PS2, but as native code.
 
 That is why it is called a static recompilation: "static" because the
@@ -48,10 +48,10 @@ that on your PC:
 - The 3D models go through a second processor on the PS2, the VU1, which
   runs small programs of its own. Those programs are compiled ahead of time
   too, so 3D scenes run at full speed.
-- A switch in the F1 menu, Native renderer (off by default, experimental,
-  for development), does most of that VU1 work on your PC and graphics card
-  instead; the models are still drawn through the imitated GS
-  ([NATIVE-RENDERER.md](NATIVE-RENDERER.md)).
+- With Native renderer in the F1 menu, on by default, your PC and graphics
+  card do that VU1 work instead and draw the whole picture, with no imitated
+  GS ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)). Turned off, or on a graphics
+  card that cannot run it, the game is drawn as the two points above say.
 
 The runtime comes with PS2Recomp. Our changes to it live in
 `patches/ps2recomp/` and are applied when the game is built.

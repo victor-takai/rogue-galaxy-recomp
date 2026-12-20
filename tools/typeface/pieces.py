@@ -183,6 +183,14 @@ class PieceSet:
 # "set=EM_X,EM_Y,SLANT" its size and lean held, each letter put on the
 # console's (Word.held), "pens=NAME" with set=, the letters' places one from
 # the next those of strokes/letters_NAME.json (Word.pens),
+# "type=labels" the menus' list and column titles and the battle's SKIP:, one
+# lettering on the console, small: one font for them all (Rogue Letters
+# Labels, strokes/family_font.py), at one size (the SKIP: taller), each
+# letter on the console's place (strokes/place_letters.py); the menus' with
+# no shadow a step bolder. The user, 2026-12-12, from a sheet of the 25
+# beside the console's and the five fonts they had: the edge error a letter
+# 0.43 texels before, 0.33 now; Item List and Ability List, chosen apart
+# before, now as their neighbours,
 # "ring=X" its dark edge X of a cell pixel wide (Word.ring),
 # "shade=X" a shadowed word's dark edge at X of its full strength (Word.edge),
 # "frame" printed on its frame's metal (the shop's "Shop" title): its texels
@@ -190,35 +198,51 @@ class PieceSet:
 # the frame put back under the new word as art's is (Word.frame),
 # "balloon" printed on a balloon of its own colour (the "SHOP" over the
 # shopkeeper): as "plate", its dark edge lighter (balloon_kind), the balloon
-# put back by the distance from its oval's middle (Word.balloon).
+# put back by the distance from its oval's middle (Word.balloon),
+# "label" printed, with its dark edge, over a dark label the game draws apart
+# (the Galaxy Map's planets): the edge's colour its darkest texels'
+# (Word.label),
+# "flat" its console letters of one colour, every row in it (Word.flat),
+# "bevel" its console letters' first core row a bevel, in the row inside's
+# colour (Word.bevel),
+# "card" on a name card, a whole picture of a name, or of an epithet and a
+# name, and nothing else (Card): every word of the picture has the mark, with
+# "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
+# the game's.
 WORDS = [
-    # The main menu's, the save menu's and the slots' words are one family on
-    # the console, a condensed Helvetica Bold: all drawn with TeX Gyre Heros
-    # Condensed Bold, a step thinner than they fit (the user, 2026-12-01:
-    # Andika's Revelation and Battle Recorder stood out among them, and the
-    # fit's weight read fatter than the console's). But Sold-out (the shop's
-    # list): its letters traced from Gemini's drawing of the console's (the
-    # agent Gemini 4 Neon XHigh, 2026-12-11), fitted freely: the error 0.12
-    # (Rogue Letters Main Menu 0.26), and not taken over by the system's
-    # Arial Black, as the main menu's other words are (system_words.py).
+    # The main menu's, the transporter's, the slots' and the Factory's words,
+    # and the other type=mainmenu ones, are one typeface on the console, a
+    # heavy grotesque squeezed across: one font here, Rogue Letters Main Menu
+    # (family_font.py), each letter on the console's own place (pens=; the
+    # user, 2026-12-13, from a sheet of the 41 words). Their sizes are the
+    # console's own two: capitals 13 rows tall where a word of the same list
+    # has a descender, 14 where none has, and the small pictures' apart; a
+    # word's width is its own. Not grown (grow=0: the fit's weight read
+    # fatter than the console's, the user, 2026-12-01), but the slots and
+    # "Hunter's License", which the console has a step heavier.
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
-        ("Items", 0, 45, 40, 18, "type=heroscnmenu grow=0"), ("Allies", 0, 65, 41, 18, "type=heroscnmenu grow=0"), ("Strategy", 0, 84, 60, 20, "type=heroscnmenu grow=0"),
-        ("Revelation", 0, 105, 73, 18, "type=heroscnmenu grow=0"), ("Battle Recorder", 86, 45, 86, 18, "type=heroscnmenu grow=0"), ("Frog Log", 86, 64, 62, 20, "type=heroscnmenu grow=0"),
-        ("Factory", 86, 84, 53, 20, "type=heroscnmenu grow=0"), ("System", 86, 104, 51, 20, "type=heroscnmenu grow=0"), ("Settings", 172, 84, 59, 20, "type=heroscnmenu grow=0"),
-        ("Help", 172, 104, 33, 20, "type=heroscnmenu grow=0"), ("Sold-out", 204, 64, 48, 16, "type=soldout"), ("?", 172, 64, 20, 20, "type=heroscn"), ("AP", 205, 2, 18, 13, "type=heros"),
-        ("EXP", 232, 0, 24, 13, "type=heros"), ("HP", 238, 14, 18, 13, "type=heros"), ("Lv", 204, 16, 19, 16, "type=rogue place=15.9572,17.1080,12.1274,0,0.5"), ("AP", 238, 28, 18, 13, "type=heros"),
-        ("Lv", 238, 42, 15, 13, "type=rogue place=11.7189,12.5031,10.0,0,0.25")]),
+        ("Items", 0, 45, 40, 18, "flat type=mainmenu grow=0 set=16.05,18.51,0 pens=mainmenu"), ("Allies", 0, 65, 41, 18, "flat type=mainmenu grow=0 set=16.74,18.51,0 pens=mainmenu"), ("Strategy", 0, 84, 60, 20, "flat type=mainmenu grow=0 set=16.38,16.72,0 pens=mainmenu"),
+        ("Revelation", 0, 105, 73, 18, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"), ("Battle Recorder", 86, 45, 86, 18, "flat type=mainmenu grow=0 set=13.07,18.51,0 pens=mainmenu"), ("Frog Log", 86, 64, 62, 20, "flat type=mainmenu grow=0 set=16.62,16.72,0 pens=mainmenu"),
+        ("Factory", 86, 84, 53, 20, "flat type=mainmenu grow=0 set=15.78,16.72,0 pens=mainmenu"), ("System", 86, 104, 51, 20, "flat type=mainmenu grow=0 set=16.41,16.72,0 pens=mainmenu"), ("Settings", 172, 84, 59, 20, "flat type=mainmenu grow=0 set=16.41,16.72,0 pens=mainmenu"),
+        ("Help", 172, 104, 33, 20, "flat type=mainmenu grow=0 set=16.56,16.72,0 pens=mainmenu"), ("Sold-out", 204, 64, 48, 16, "flat type=mainmenu grow=0 set=12.96,15.33,0 pens=mainmenu"), ("?", 172, 64, 20, 20, "flat type=question grow=0 set=18.0556,18.0556,0"), ("AP", 205, 2, 18, 13, "flat type=heros"),
+        ("EXP", 232, 0, 24, 13, "flat type=heros"), ("HP", 238, 14, 18, 13, "flat type=heros"), ("Lv", 204, 16, 19, 16, "flat type=rogue place=15.9572,17.1080,12.1274,0,0.5"), ("AP", 238, 28, 18, 13, "flat type=heros"),
+        ("Lv", 238, 42, 15, 13, "flat type=rogue place=11.7189,12.5031,10.0,0,0.25")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
-        ("Save", 0, 14, 86, 20, "type=heroscnmenu grow=0"), ("Teleport", 0, 34, 86, 20, "type=heroscnmenu grow=0"), ("Exchange Points", 86, 14, 86, 20, "type=heroscnmenu grow=0"),
-        ("Load", 172, 14, 84, 20, "type=heroscnmenu grow=0"), ("Item Storage", 86, 34, 86, 20, "type=heroscnmenu grow=0"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
+        ("Save", 0, 14, 86, 20, "flat type=mainmenu grow=0 set=16.16,18.51,0 pens=mainmenu"), ("Teleport", 0, 34, 86, 20, "flat type=mainmenu grow=0 set=15.88,16.72,0 pens=mainmenu"), ("Exchange Points", 86, 14, 86, 20, "flat type=mainmenu grow=0 set=11.84,16.72,0 pens=mainmenu"),
+        ("Load", 172, 14, 84, 20, "flat type=mainmenu grow=0 set=16.37,18.51,0 pens=mainmenu"), ("Item Storage", 86, 34, 86, 20, "flat type=mainmenu grow=0 set=15.36,16.72,0 pens=mainmenu"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
+    # The Settings' values are the message font's letters (type=rogue).
+    # Normal, Mono and Low hold the growth they had with the strokes' letters
+    # (1, 1 and 2): left free, the fit gave the traced letters a step or two
+    # less, which measures worse (Normal 0.43 against 0.34, Mono 0.21
+    # against 0.16, Low 0.20 against 0.19) and reads fainter (2026-12-19).
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("On", 87, 38, 25, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue shade=0.7"),
-        ("Normal", 4, 74, 52, 18, "shadow edge type=rogue shade=0.7"), ("Reversed", 60, 74, 60, 18, "shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
-        ("Mono", 68, 92, 43, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
+        ("Settings", 72, 0, 56, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("On", 87, 38, 25, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue grow=2 shade=0.7"),
+        ("Normal", 4, 74, 52, 18, "flat shadow edge type=rogue grow=1 shade=0.7"), ("Reversed", 60, 74, 60, 18, "flat shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
+        ("Mono", 68, 92, 43, 18, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
-        ("FILE", 140, 0, 41, 19, "type=heroscn"), ("Slot 1", 0, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.5"), ("Slot 2", 56, 40, 56, 16, "type=heroscnmenu grow=1 place=19.863,17.69,14.5224,0,-0.75")]),
+        ("FILE", 140, 0, 41, 19, "flat type=heroscn"), ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu"), ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
-        ("Player", 2, 0, 44, 16, "shadow edge type=heroscn"), ("Party", 5, 17, 39, 15, "shadow edge type=heroscn"),
+        ("Player", 2, 0, 44, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels"), ("Party", 5, 17, 39, 15, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels"),
         # The framed button with Player printed on its fill (Allies, Strategy):
         # the box is the word and its edge, the fill left and right of it. Its
         # letters are a wide Helvetica Bold's (the P 11 pixels across and 10
@@ -226,47 +250,53 @@ WORDS = [
         # stretches across.
         ("Player", 19, 70, 58, 12, "button band=1,1,0.30,4.0 type=heros")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
-        ("Jaster", 0, 0, 64, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Lilika", 76, 0, 56, 18, "i type=party grow=1 set=15.4,19.9,0.295"),
-        ("Deego", 0, 18, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Jupis", 76, 18, 53, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Simon", 0, 36, 58, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Zegram", 76, 36, 73, 18, "i type=party grow=1 set=15.4,19.9,0.295"),
-        ("Kisala", 0, 54, 60, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 53, 75, 19, "i type=party grow=1 set=9.6,19.9,0.295"),
-        ("Steve", 0, 72, 57, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "i type=party grow=1 set=9.6,19.9,0.295"),
-        ("'s Weapons", 0, 90, 81, 18, "i type=heros"),
-        # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece. Their size and the dash's are
-        # held (set=, place=) below the freest fit's: beside the console's on the same screen the fitted letters stood
-        # taller and the dash shorter (the user, 2026-12-07).
-        ("M", 1, 107, 13, 17, "type=heros grow=1 set=12.6,14.9,0"), ("S", 15, 107, 12, 17, "type=heros grow=1 set=11.4,14.9,0"), ("W", 27, 107, 16, 17, "type=heros grow=1 set=12.4,14.9,0"),
+        ("Jaster", 0, 0, 64, 18, "i type=party grow=1 set=15.4,19.9,0.295"), ("Lilika", 76, 0, 56, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"),
+        ("Deego", 0, 18, 60, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Jupis", 76, 18, 53, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Simon", 0, 36, 58, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Zegram", 76, 36, 73, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"),
+        ("Kisala", 0, 54, 60, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 53, 75, 19, "flat i type=party grow=1 set=9.6,19.9,0.295"),
+        ("Steve", 0, 72, 57, 18, "flat i type=party grow=1 set=15.4,19.9,0.295"), ("Hooded Man", 76, 71, 76, 19, "flat i type=party grow=1 set=9.6,19.9,0.295"),
+        ("'s Weapons", 0, 90, 81, 18, "flat type=weapons grow=0 set=16.9444,16.9444,0 pens=weapons"),
+        # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece: Rogue Letters Tabs, the three
+        # traced from one drawing of the console's (strokes/battle_font.py). The dash's size held (place=) below the
+        # freest fit's: beside the console's on the same screen it stood shorter (the user, 2026-12-07).
+        ("M", 1, 107, 13, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"), ("S", 15, 107, 12, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"), ("W", 27, 107, 16, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"),
         ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
-        ("Equipment", 152, 0, 92, 18, "type=heros"), ("Base", 152, 18, 92, 18, "type=heros"), ("Defense Status", 152, 36, 104, 18, "type=heroscn"),
-        ("Ability List", 152, 53, 80, 18, "type=heros thin=2"), ("Equipped", 152, 72, 92, 18, "type=heroscn")]),
+        ("Equipment", 152, 0, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Base", 152, 18, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Defense Status", 152, 36, 104, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"),
+        ("Ability List", 152, 53, 80, 18, "type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Equipped", 152, 72, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
-        ("Suggestion Settings", 0, 60, 128, 17, "shadow edge type=heroscolumn grow=0 shade=0.7")]),
+        ("Suggestion Settings", 0, 60, 128, 17, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
     # The Revelation Flow's title, printed on the wood of its frame.
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
         ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
-        ("Hunter", 164, 0, 49, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Name", 164, 16, 41, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Points", 164, 32, 46, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"),
-        ("Monster", 164, 48, 57, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Target", 164, 64, 48, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("List", 164, 80, 29, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"),
-        ("Total", 164, 96, 39, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Rank", 164, 112, 37, 15, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Hunted", 164, 128, 51, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"),
-        ("Quarries", 13, 129, 64, 19, "type=herosrecorder thin=2"), ("Hunting Record", 2, 149, 86, 19, "type=herosrecorder thin=4"), ("Ranking", 15, 169, 60, 19, "type=herosrecorder thin=2"),
-        ("Hunter Points", 162, 184, 94, 19, "type=roguemenu set=14.2,19.5,0")]),
+        ("Hunter", 164, 0, 49, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Name", 164, 16, 41, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Points", 164, 32, 46, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Monster", 164, 48, 57, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Target", 164, 64, 48, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("List", 164, 80, 29, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Total", 164, 96, 39, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Rank", 164, 112, 37, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Hunted", 164, 128, 51, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Quarries", 13, 129, 64, 19, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"), ("Hunting Record", 2, 149, 86, 19, "flat type=mainmenu grow=0 set=13.24,15.69,0 pens=mainmenu"), ("Ranking", 15, 169, 60, 19, "flat type=mainmenu grow=0 set=14.95,15.69,0 pens=mainmenu"),
+        ("Hunter Points", 162, 184, 94, 19, "flat type=roguemenu set=14.2,19.5,0")]),
+    # Power holds the growth it had with the strokes' letters (3): left free,
+    # the traced letters took a step less (0.22 either way; 2026-12-19).
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
-        ("Power", 0, 0, 47, 16, "type=rogue"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "type=heros"), ("P", 52, 16, 12, 16, "type=heros")]),
+        ("Power", 0, 0, 47, 16, "type=rogue grow=3"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "flat type=heros"), ("P", 52, 16, 12, 16, "flat type=heros")]),
     # A weapon's Skills when they are all learned (MAX, its letters apart on
     # a blue band) and when mastered.
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
-        ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=heroscnmenu grow=0")]),
+        ("MAX", 0, 48, 54, 16, "bar spaced type=heroscn"), ("MASTERED", 55, 48, 55, 16, "type=mainmenu grow=0 set=11.43,13.8,0 pens=mainmenu")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
-        ("Rare Items", 160, 70, 75, 16, "shadow edge type=heroscolumn grow=0 shade=0.7"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=heroscolumn grow=0 shade=0.7"),
-        ("Power of the Heart", 1, 104, 132, 16, "shadow edge type=heroscolumn grow=0 shade=0.7")]),
+        ("Rare Items", 160, 70, 75, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Ancient Key Pieces", 0, 86, 132, 17, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Power of the Heart", 1, 104, 132, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
     # The story screen's title is a serif italic (a Times): drawn with Rogue
-    # Letters Story (strokes/story_font.py), slanted, its fit held (place=).
+    # Letters Story (strokes/battle_font.py), its letters traced from
+    # Gemini's drawing of the console's, slanted as drawn (set='s slant 0).
     ("rc\\loading2_en.img", "loading2_en.img", 0, [
-        ("Story", 26, 0, 102, 27, "i shadow edge type=story grow=-1 place=32.7403,24.8134,18.4759,0.1847,0.75"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
+        ("Story", 26, 0, 102, 27, "shadow edge type=story grow=0 set=25.2894,25.2894,0"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
+    # The battle's end: Skills, Exp, Acquired Items and Player Bonus!, each in a face of its own, its letters
+    # traced from a drawing of the console's word (strokes/battle_font.py; the user, 2026-12-17, from sheets of two
+    # drawings each).
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
-        ("Skills", 169, 0, 45, 22, "shadow type=heros"), ("Exp", 217, 0, 34, 24, "shadow type=heroscn"),
-        ("Acquired Items", 0, 64, 112, 23, "shadow type=heroscolumn"),
-        ("Player Bonus!", 56, 108, 107, 20, "type=heros set=14.8,18.4,0"), ("MASTERED", 160, 22, 70, 20, "i type=heroscnmenu grow=0"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
-        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
+        ("Skills", 169, 0, 45, 22, "flat shadow type=skills grow=0 set=16.2879,16.2879,0"), ("Exp", 217, 0, 34, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0"),
+        ("Acquired Items", 0, 64, 112, 23, "flat shadow type=acquired grow=0 set=16.5022,16.5022,0"),
+        ("Player Bonus!", 56, 108, 107, 20, "type=bonus grow=0 set=18.8825,18.8825,0"), ("MASTERED", 160, 22, 70, 20, "i type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
+        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
     # a straight l, an upright e): no typeface here is it. Drawn with Rogue
@@ -277,9 +307,9 @@ WORDS = [
     # piece holds both, a texel apart): the colon is the word's, listed
     # before the word alone.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
-        (":Continue", 122, 76, 66, 17, "type=roguemenu set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=heroscn"),
+        (":Continue", 122, 76, 66, 17, "type=roguemenu set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
         ("Continue", 127, 76, 61, 17, "type=roguemenu set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
-        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "type=heroscolumn"),
+        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "flat type=labels set=12.5,15.2,0 pens=labels"),
         # The battle's "Suggestions" balloon: on its panel, a texel of it
         # round the word (the frame's curl, kept, then stands apart from the S).
         # Its letters traced from Gemini's drawing (2026-12-10; the fit's error
@@ -287,11 +317,11 @@ WORDS = [
         ("Suggestions", 52, 177, 60, 17, "panel type=suggestions grow=0 pens=suggestions set=17.334,17.334,0")]),
     # The pause screen's "START button": two words of the battle's picture.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
-        ("button", 144, 142, 42, 16, "type=roguemenu grow=1"), ("START", 144, 158, 38, 17, "type=heros"),
+        ("button", 144, 142, 42, 16, "flat type=mainmenu grow=0 set=14.23,14.99,0 pens=mainmenu"), ("START", 144, 158, 38, 17, "flat type=mainmenu grow=0 set=13.38,15.9,0 pens=mainmenu"),
         # A scene's pause screen: ":Skip", set as ":Continue" is.
-        (":Skip", 196, 20, 37, 18, "type=roguemenu set=12.0,17.7,0"),
+        (":Skip", 196, 20, 37, 18, "flat type=roguemenu set=12.0,17.7,0"),
         # The battle's "SKIP: L3 button", beside the analog stick's drawing.
-        ("L3", 0, 0, 17, 16, "type=heros")]),
+        ("L3", 0, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
     # in capitals of their own design (Rogue Letters Title, strokes/).
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
@@ -304,12 +334,12 @@ WORDS = [
     # Manual's box takes those two columns and Run's starts after them. Its
     # apostrophe straight, as the console's (the fit took the curly one).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("Blueprints", 0, 0, 80, 20, "type=heroscnmenu grow=0"), ("Place", 84, 0, 42, 20, "type=heroscnmenu grow=0"), ("Move", 170, 0, 42, 20, "type=heroscnmenu grow=0"),
-        ("Remove", 254, 0, 58, 20, "type=heroscnmenu grow=0"), ("Set Material", 0, 20, 85, 19, "type=heroscnmenu grow=0"),
-        ("User's Manual", 86, 20, 86, 19, "'=quotesingle type=heroscnmenu grow=0"),
-        ("Run", 172, 20, 30, 19, "type=heroscnmenu grow=0"), ("Go Back", 254, 20, 61, 19, "type=heroscnmenu grow=0"), ("Metal", 0, 213, 43, 21, "type=heros thin=1"),
-        ("Mecha", 51, 213, 46, 21, "type=heros thin=1"), ("Circuit", 103, 213, 47, 21, "type=heros thin=1"), ("Gem", 155, 213, 36, 21, "type=heros thin=1"),
-        ("Alchemy", 206, 213, 54, 21, "type=heros thin=1")]),
+        ("Blueprints", 0, 0, 80, 20, "flat type=mainmenu grow=0 set=16.25,16.72,0 pens=mainmenu"), ("Place", 84, 0, 42, 20, "flat type=mainmenu grow=0 set=15.28,18.51,0 pens=mainmenu"), ("Move", 170, 0, 42, 20, "flat type=mainmenu grow=0 set=16.59,18.51,0 pens=mainmenu"),
+        ("Remove", 254, 0, 58, 20, "flat type=mainmenu grow=0 set=16.05,18.51,0 pens=mainmenu"), ("Set Material", 0, 20, 85, 19, "flat type=mainmenu grow=0 set=16.6,18.51,0 pens=mainmenu"),
+        ("User's Manual", 86, 20, 86, 19, "flat type=mainmenu grow=0 set=13.94,18.51,0 pens=mainmenu"),
+        ("Run", 172, 20, 30, 19, "flat type=mainmenu grow=0 set=15.49,18.51,0 pens=mainmenu"), ("Go Back", 254, 20, 61, 19, "flat type=mainmenu grow=0 set=16.28,18.51,0 pens=mainmenu"), ("Metal", 0, 213, 43, 21, "flat type=mainmenu grow=0 set=18,17.4,0 pens=mainmenu"),
+        ("Mecha", 51, 213, 46, 21, "flat type=mainmenu grow=0 set=16.15,17.4,0 pens=mainmenu"), ("Circuit", 103, 213, 47, 21, "flat type=mainmenu grow=0 set=15.51,17.4,0 pens=mainmenu"), ("Gem", 155, 213, 36, 21, "flat type=mainmenu grow=0 set=17.06,17.4,0 pens=mainmenu"),
+        ("Alchemy", 206, 213, 54, 21, "flat type=mainmenu grow=0 set=14.3,17.4,0 pens=mainmenu")]),
     # The Factory's title, printed on its frame's metal, in letters of their
     # own design (Rogue Letters Factory, strokes/), as heavy as they were
     # fitted (the word's fit took a step thinner, lighter than the console's).
@@ -320,47 +350,72 @@ WORDS = [
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAX", 84, 85, 64, 16, "bar spaced type=heroscn")]),
     # A Blueprint's plans all met: gold letters on the gold oval they light
-    # (the oval's rim outside the window).
+    # (the oval's rim outside the window). The message font's letters, as
+    # the screen's text around it ("Plans", "Use this production plan?").
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("Complete", 254, 50, 71, 18, "plate type=heroscolumn")]),
+        ("Complete", 254, 50, 71, 18, "plate type=rogue")]),
     # A Blueprint not yet met: grey letters on a slate box, as a button's
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
         ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=roguemenu set=14.5,18.7,0")]),
     # A material kind not found yet, after the kinds' names and as they are.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("? ? ?", 262, 213, 46, 21, "type=heros thin=1")]),
+        ("? ? ?", 262, 213, 46, 21, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
     # The Factory running: green letters inside a green frame (the frame
     # outside the window), a shadow right of and under them.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("OPERATING", 8, 47, 144, 31, "shadow type=heroscn")]),
-    # The battle's words (2026-12-09). WARNING!!, ATTACK! and Abilities: faces
-    # of their own, the letters moved to the console's pixels
-    # (strokes/battle_font.py), each letter put on the console's at the size
-    # they were moved at (set=), at the weight they were drawn (grow=0), with
+        ("OPERATING", 8, 47, 144, 31, "shadow type=operating grow=0 set=37.7956,37.7956,0")]),
+    # The battle's words (2026-12-09). WARNING!! and ATTACK!: faces of their
+    # own (strokes/battle_font.py), their letters traced from drawings of
+    # the console's words (ATTACK!'s Gemini's, 2026-12-16; WARNING!!'s Gemini
+    # 3 Pro Image's, 2026-12-17). ATTACK!'s at the size of its file (set=)
+    # and where its file puts them (pens=). WARNING!!'s centred on the
+    # console's, at the size that puts their tops and feet on the console's
+    # rows 1 and 21 (set=28.26: the tracing fitted the drawing's G, which
+    # passed the others' top and foot, to the console's height, so its
+    # letters came out a third of a texel short; the fit's error 0.142 at
+    # the earlier set=27.7778, 0.125 now), at the weight they were drawn
+    # (grow=0), with
     # a hard shadow and a whole dark edge a pixel and a half wide (the user
     # picked it, "E", from a sheet of edges beside the console's: band= with
-    # the measured offset, ring=1.5). The Burning Strike's Miss!, Hits! and
-    # Damage, the battle's No Damage and the attack chain's PUSH!!: a face
-    # each, the letters traced from a sharp drawing of the console's word
-    # (strokes/trace_word.py: Gemini's, which the user found closer than the
-    # letters moved), already slanted (set='s slant 0); edge E on all but
+    # the measured offset, ring=1.5).
+    # The slanted ones, the Burning Strike's Miss!, Hits!, Damage and
+    # PERFECT! (every press on time), the battle's No Damage and the attack
+    # chain's PUSH!!: one font, each letter drawn once (Rogue Letters Battle,
+    # strokes/family_font.py), each word's size and lean its own, measured on
+    # the console's pixels, its strokes one or two steps thinner (the user,
+    # 2026-12-12, of the sheet beside the console's and the font each had:
+    # "certo"; of PUSH!!'s S, the round one of Miss! at the capitals' height:
+    # "B"). Miss!'s edge is a hair wider (ring=1.65) and the i of Miss! and
+    # Hits! an eighth of a texel nearer the letter before it than measured:
+    # their stems run alongside, and the background showed between the two
+    # edges as a thread. CHALLENGE! and the heading Abilities: faces of their
+    # own (strokes/battle_font.py), their letters traced from drawings of the
+    # console's (2026-12-17 and 18; CHALLENGE!'s "!" TeX Gyre Heros Condensed
+    # Bold's as before); earlier that typeface as it is, about as near the
+    # console's as a font of their own then (0.22 and 0.20 texels against 0.19
+    # and 0.18; the same sheet, the same yes).
+    # Edge E on all but
     # PUSH!!, whose edge was left as it was (the user: "a firme faz mais
-    # sentido"). STATUS, over the battle menu's status balloon: traced the
-    # same way (2026-12-10, the fit's error 0.15, TeX Gyre Heros Bold's
+    # sentido"). STATUS, over the battle menu's status balloon: a face of its
+    # own, its letters traced from a sharp drawing of the console's word
+    # (strokes/trace_word.py: Gemini's, which the user found closer than
+    # letters moved; 2026-12-10, the fit's error 0.15, TeX Gyre Heros Bold's
     # 0.28), held lower than drawn (set='s 11.4 down, 12.5 across: the
     # user, "a altura das letras do gemini está incorreta"; its light
     # letters then rows 2 to 10, as the console's), its edge as it was.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
-        ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 pens=abilities set=15.4343,18.7119,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "shadow edge type=nodamage grow=0 pens=nodamage set=16.7517,16.7517,0 band=1,2,0.30,4.0 ring=1.5"),
-        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=17.564,24.0603,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
-        ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 pens=warning set=25.5301,26.9342,0 band=2,2,0.30,4.0 ring=1.5")]),
+        ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 set=19.1903,19.1903,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=25,25,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
+        ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
-        ("Miss!", 92, 84, 72, 32, "i shadow edge type=miss grow=0 pens=miss set=36.926,36.926,0 band=1,2,0.30,4.0 ring=1.5")]),
+        ("Miss!", 92, 84, 72, 32, "i shadow edge type=battle grow=-2 set=31.54,36.88,0.25 pens=battle band=1,2,0.30,4.0 ring=1.65"),
+        ("CHALLENGE!", 54, 25, 148, 26, "shadow edge bevel type=challenge grow=1 set=25.2,26.85,0 band=1,2,0.30,4.0 ring=1.5"),
+        ("PERFECT!", 64, 52, 128, 31, "i shadow edge type=battle grow=-2 set=31.84,37.06,0.27 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 1, [
-        ("Hits!", 0, 0, 47, 22, "i shadow edge type=hits grow=0 pens=hits set=23.3606,23.3606,0 band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=damage grow=0 pens=damage set=23.7091,23.7091,0 band=1,2,0.30,4.0 ring=1.5")]),
+        ("Hits!", 0, 0, 47, 22, "i shadow edge type=battle grow=-1 set=21.44,23.59,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=battle grow=-1 set=23.87,24.05,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 0, [
-        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=push grow=0 pens=push set=16.6667,16.6667,0 shade=0.7")]),
+        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=battle grow=-2 set=21.04,16.8,0.28 pens=battle shade=0.7")]),
     # The defeat's GAME OVER: its own picture, the whole screen, black with the
     # word in the middle (drawn as one sprite, first red, then lilac, then
     # blue: the game tints it); the box is the word's and its glow's, a texel
@@ -374,25 +429,20 @@ WORDS = [
     # console (2026-12-10, the fit's error beside the other typefaces'):
     # the Buy and Sell buttons the main menu's (0.16, 0.18), held a step
     # thinner as those are; the dimmed Sell a condensed Helvetica (0.20);
-    # the list's Item List, Stock and Price the column headings' (0.19,
-    # 0.18, 0.19). The headings (Buy) and (Sell): their letters traced from
-    # Gemini's drawings of the console's (the agent Gemini 4 Neon XHigh,
-    # 2026-12-11; the user, of TeX Gyre Heros Condensed Bold's: "ainda ta
-    # com as fontes erradas"), fitted freely: the error 0.10 and 0.18
-    # (Heros Cn 0.27 and 0.23; each letter at the drawing's place 0.41 and
-    # 0.65). The list's Item List and Price the same way (2026-12-11): the
-    # error 0.13 and 0.12 (Rogue Letters Column 0.19 and 0.19), Item List
-    # at the drawing's places a step bolder (fitted freely 0.32: the space
-    # between its words; each letter on the console's 0.15; the user chose
-    # the drawing's places from an options sheet beside the Column's). Stock stays: two drawings of it measured below
-    # its letters (0.62 and 0.64 of the console's fill against 0.79), the
-    # first's letters squared. Plain edges: a shadow fitted worse on each.
+    # the list's Item List, Stock and Price the column headings', with their
+    # letters (Rogue Letters Labels). The headings (Buy) and (Sell), and the
+    # title Shop below: the same letters larger, the h and the l no taller
+    # than the capitals there (h.Low, l.Low). Until 2026-12-12 each had a font
+    # of its own, traced from a drawing (the user, of one letter drawn for each
+    # word: "nao ter uma letra diferente para cada palavra"; of the sheet of
+    # both: "sim"): the edge error, place_letters.py's, 0.25 and 0.22 (the
+    # letters free, 0.22 and 0.21; their own fonts' 0.21 and 0.25).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
-        ("Buy", 0, 0, 30, 21, "type=heroscnmenu grow=0"), ("Sell", 0, 23, 30, 20, "type=heroscnmenu grow=0")]),
+        ("Buy", 0, 0, 30, 21, "flat type=mainmenu grow=0 set=17.05,19.6,0 pens=mainmenu"), ("Sell", 0, 23, 30, 20, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
-        ("(Buy)", 159, 156, 48, 24, "shadow edge shade=0.7 type=buy"), ("(Sell)", 208, 156, 47, 24, "shadow edge shade=0.7 type=sell"),
-        ("Sell", 70, 180, 28, 16, "type=heroscn"), ("Item List", 98, 180, 62, 16, "type=itemlist grow=1 pens=itemlist set=12.5,12.5,0"),
-        ("Stock", 174, 180, 42, 15, "type=heroscolumn"), ("Price", 216, 180, 38, 15, "type=price")]),
+        ("(Buy)", 159, 156, 48, 24, "flat shadow edge type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"), ("(Sell)", 208, 156, 47, 24, "flat shadow edge l=l.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"),
+        ("Sell", 70, 180, 28, 16, "flat type=heroscn"), ("Item List", 98, 180, 62, 16, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"),
+        ("Stock", 174, 180, 42, 15, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Price", 216, 180, 38, 15, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels")]),
     # The battle's "Down..." over a fallen member's portrait, slanted, red:
     # its letters traced from Gemini's drawing of the console's, at their
     # places in the drawing (2026-12-10: the fit's error 0.18; Rogue Letters
@@ -401,12 +451,11 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         ("Down...", 95, 223, 78, 29, "type=down grow=0 pens=down set=31.0432,31.0432,0")]),
     # The shop's title "Shop", printed on the frame's metal beside "(Buy)"
-    # and "(Sell)" and of their typeface on the console: its letters traced
-    # from Gemini's drawing of the console's, as theirs (2026-12-11),
-    # fitted freely: the error 0.11 (TeX Gyre Heros Condensed Bold 0.20,
-    # Heros Bold 0.20, Rogue Letters Main Menu 0.28).
+    # and "(Sell)" and of their typeface on the console, at their size: the
+    # edge error 0.23 (its own font's, until 2026-12-12, 0.20; TeX Gyre Heros
+    # Bold 0.26, Rogue Letters Main Menu 0.30).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
-        ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.53 shade=0.7 type=shoptitle")]),
+        ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.53 h=h.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7")]),
     # The balloon "SHOP" over the shopkeeper: its letters traced from
     # Gemini's third drawing (the agent Gemini 4 Neon XHigh, told the
     # console's letters are embossed and to draw them solid, the S's spine
@@ -421,12 +470,220 @@ WORDS = [
         ("SHOP", 205, 263, 41, 16, "balloon type=shop")]),
     # The shop's infinity sign (the stock of what never runs out), beside
     # the main menu's Sold-out: two round rings crossing on the console,
-    # drawn so in Rogue Letters Infinity (two O's of Rogue Letters Menu, a
-    # gap between them, were "só duas bolas", the user, 2026-12-10; a
-    # typeface's infinity sign is flatter, its holes drops).
+    # traced from Gemini's drawing of it into Rogue Letters Infinity (two O's
+    # of Rogue Letters Menu, a gap between them, were "só duas bolas", the
+    # user, 2026-12-10; a typeface's infinity sign is flatter, its holes
+    # drops; two rings drawn in code stood until 2026-12-17).
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
-        ("\u221e", 202, 47, 30, 18, "type=infinity")]),
+        ("\u221e", 202, 47, 30, 18, "flat type=infinity grow=0 pens=infinity set=16.6667,16.6667,0")]),
+    # The battle's lines still in the console's pixels (2026-12-12): the
+    # camera's height (CAMERA: HIGH, CAMERA: LOW) and the lock's, in the
+    # menus' titles' letters (Rogue Letters Labels) at SKIP:'s tall narrow
+    # cut; the tactics list's title, on its dark plate, in the messages'. The
+    # camera's and the lock's with a hard shadow a texel right and down under
+    # their dark edge, as the console's (band=; the user, 2026-12-18, from a
+    # sheet of three shadows beside the console's: the hard one).
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("CAMERA:", 80, 297, 77, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("HIGH", 157, 297, 40, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"),
+        ("LOW", 198, 297, 41, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("AUTO Lock-On", 80, 280, 110, 17, "band=1,1,0.30,4.0 type=labels grow=0 set=13.8,15.9,0 pens=labels"),
+        ("Team Command", 11, 258, 84, 16, "panel type=roguemenu grow=1 set=10.9,18.9,0 pens=menu")]),
+    # The shop's words still in the console's pixels (2026-12-12): "(In
+    # Development)" and "(Coming Soon)", at one size, in the game text's
+    # letters (each letter free, the edge error 0.19 and 0.31, Rogue Letters
+    # Main Menu's 0.27 and 0.32), with the plain I of the Factory's
+    # "Incomplete"; and "Hunter's License" in the main menu's, as Buy and
+    # Sell (no screen was found to draw it: an item that needs the license
+    # shows its card, "You need a Platinum License." in plain text). Not the
+    # shop's "ALL": it lies on a picture, a head's outline, partly off it,
+    # which no backing here puts back.
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("(In Development)", 32, 216, 106, 20, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=11.7,15.4,0 pens=menu"),
+        ("(Coming Soon)", 44, 236, 94, 20, "flat shadow edge type=roguemenu grow=1 set=11.7,15.4,0 pens=menu")]),
+    ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
+        ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu")]),
+    # The Galaxy Map's planets (2026-12-13), at one size, and its title,
+    # which the console has a step thinner: the main menu's typeface on the
+    # planets (the edge error 0.22 of a texel), and the title in it too, for
+    # one lettering on the screen (0.26; TeX Gyre Heros Condensed 0.23).
+    ("menu\\rc\\spacewarp_rc_en.pac", "g_map_b_EN.img", 1, [
+        ("Rosa", 0, 257, 32, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Rose Nebula", 100, 257, 70, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Juraika", 0, 275, 44, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Zerard", 100, 275, 44, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Vedan", 0, 293, 40, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Mariglenn", 100, 293, 54, 17, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Ghost Ship", 0, 311, 62, 17, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"), ("Alistia", 100, 311, 40, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Galaxy Map", 40, 330, 88, 21, "flat shadow type=mainmenu grow=-1 set=16.5,16,0 pens=mainmenu")]),
+    # The name cards (2026-12-13): the bosses', then the area masters', each a
+    # whole picture a scene shows as they come in.
+    ("event\\boss_name\\en\\04110boss_en.img", "04110boss_en.img", 0, [
+        ("Rosencaster", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\05030boss_en.img", "05030boss_en.img", 0, [
+        ("Max", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\06040boss_en.img", "06040boss_en.img", 0, [
+        ("Morarty Clan", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\08010boss_en.img", "08010boss_en.img", 0, [
+        ("Longardian Soldier", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\08100boss_en.img", "08100boss_en.img", 0, [
+        ("Dark Gigants", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\09060boss_en.img", "09060boss_en.img", 0, [
+        ("Beast Seed", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e001_bn_en.img", "e001_bn_en.img", 0, [
+        ("Mark VIII Salamander", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e002_bn_en.img", "e002_bn_en.img", 0, [
+        ("Giants", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e003_bn_en.img", "e003_bn_en.img", 0, [
+        ("Mud Whooper", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e004_bn_en.img", "e004_bn_en.img", 0, [
+        ("Individer", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e005_bn_en.img", "e005_bn_en.img", 0, [
+        ("Rosencaster", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e006_bn_en.img", "e006_bn_en.img", 0, [
+        ("Jupis Robot", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e006a_bn_en.img", "e006a_bn_en.img", 0, [
+        ("Jupis Robot DX", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e007_bn_en.img", "e007_bn_en.img", 0, [
+        ("Early Model Drill Rig", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e009_bn_en.img", "e009_bn_en.img", 0, [
+        ("Attack Walkers", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e011_bn_en.img", "e011_bn_en.img", 0, [
+        ("Phantom Logan", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e012_bn_en.img", "e012_bn_en.img", 0, [
+        ("Phantom Gazel", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e013_bn_en.img", "e013_bn_en.img", 0, [
+        ("Seed", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e015_bn_en.img", "e015_bn_en.img", 0, [
+        ("Ragnar", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e016_bn_en.img", "e016_bn_en.img", 0, [
+        ("Sand Kraken", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e017_bn_en.img", "e017_bn_en.img", 0, [
+        ("Johanna", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e018_bn_en.img", "e018_bn_en.img", 0, [
+        ("Beast Albioth", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e019a_bn_en.img", "e019a_bn_en.img", 0, [
+        ("Mother", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e021_bn_en.img", "e021_bn_en.img", 0, [
+        ("Arabis", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e022_bn_en.img", "e022_bn_en.img", 0, [
+        ("Mad Witch", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e023_bn_en.img", "e023_bn_en.img", 0, [
+        ("The Jungle Master", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Beast Leone", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e025_bn_en.img", "e025_bn_en.img", 0, [
+        ("Demon Battleship", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e033_bn_en.img", "e033_bn_en.img", 0, [
+        ("Arabis", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e035_bn_en.img", "e035_bn_en.img", 0, [
+        ("Gale", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e064_bn_en.img", "e064_bn_en.img", 0, [
+        ("Ganymedis", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\boss_name\\en\\e435boss_en.img", "e435boss_en.img", 0, [
+        ("Assault Walkers", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e232_en.img", "e232_en.img", 0, [
+        ("The Winged Traveler", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Brutish Hawk", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e233_en.img", "e233_en.img", 0, [
+        ("The Rogue Pirates", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Lil' Devils", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e234_en.img", "e234_en.img", 0, [
+        ("The Shapeless Assassin", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Megalomantis", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e235_en.img", "e235_en.img", 0, [
+        ("The Desert Idol", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Demonlord Ronfaoh", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e236_en.img", "e236_en.img", 0, [
+        ("The Fallen Monarch", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Winged Garuda VII", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e237_en.img", "e237_en.img", 0, [
+        ("The Steel Shipwright", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Strike Ogre", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e238boss_en.img", "e238boss_en.img", 0, [
+        ("The Wayward Phantasm", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Dark Messiah", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e240_en.img", "e240_en.img", 0, [
+        ("The Tower Predator", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Lepognon Mammoth", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e241_en.img", "e241_en.img", 0, [
+        ("The Tomb Guardian", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Flabbergazer", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e242_en.img", "e242_en.img", 0, [
+        ("The Voracious Wanderer", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Hammerhead", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e243_en.img", "e243_en.img", 0, [
+        ("The Cave Bandit", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Paul the Ripper", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e244_en.img", "e244_en.img", 0, [
+        ("The Sin-Steeped Drifter", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tengulsam", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e245_en.img", "e245_en.img", 0, [
+        ("The Ancient Fairy", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Kemkul Muk", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e246_en.img", "e246_en.img", 0, [
+        ("The Rock 'n' Roller", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Burning Tortoise", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e247_en.img", "e247_en.img", 0, [
+        ("The Envoy From On High", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Sacred Thunder Dragon", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e248_en.img", "e248_en.img", 0, [
+        ("The Labyrinth Terror", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Pandora", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e249_en.img", "e249_en.img", 0, [
+        ("The Rumored Ladyhunter", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuski", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e250_en.img", "e250_en.img", 0, [
+        ("The Tower Matador", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("King Raiden", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e495_en.img", "e495_en.img", 0, [
+        ("The Seaside Terror", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Skeldon", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("event\\area_master_name\\en\\e496_en.img", "e496_en.img", 0, [
+        ("The Ferry to the Underworld", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Oedious's Vessel", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    # The Insectron's words (2026-12-14): its Vs. menu's titles, the menus'
+    # titles' typeface twice as large, at one size but the first (the edge
+    # error 0.18 to 0.23 of a texel), each drawn in a piece as wide as the
+    # picture, over a shadow a texel right and two down; Load and Save (0.14
+    # to 0.17) and the insect's sheet, in two pictures alike but for their
+    # palettes (0.14 to 0.21), in the main menu's. The sheet's HP and EXP
+    # stay the console's: HP is 0.30 off at its best size, and the game draws
+    # EXP from a piece that starts two texels inside its edge, where a word
+    # is looked for whole. And the Frog Log's title over a member's weapons,
+    # Combine List.
+    ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
+        ("Insectron", 0, 89, 160, 26, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("2-Player Battle", 0, 116, 184, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Password Battle", 0, 144, 196, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Watch Battle", 0, 172, 156, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Registration", 0, 200, 145, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Register from password", 0, 228, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Register from save data", 0, 256, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("View registered team", 0, 284, 254, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Delete registered team", 0, 312, 270, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
+    ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
+        ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("Str", 216, 89, 28, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 216, 109, 30, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+    ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("Str", 0, 54, 24, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 50, 54, 30, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Knockback", 0, 257, 64, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Confusion", 64, 257, 60, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Cut", 128, 257, 24, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Explosion", 190, 257, 60, 19, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Throw", 0, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Poison", 64, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+    ("menu\\rc\\insect_box_rc_en.pac", "ins_cap_EN.img", 1, [
+        ("Str", 0, 54, 24, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 50, 54, 30, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Knockback", 0, 257, 64, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Confusion", 64, 257, 60, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Cut", 128, 257, 24, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Explosion", 190, 257, 60, 19, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Throw", 0, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Poison", 64, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+    ("menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 0, [
+        ("Combine List", 0, 112, 122, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
 ]
+
+
+@dataclass
+class Card:
+    """A name card: the picture a scene shows whole as a boss or an area
+    master comes in (event\\boss_name, event\\area_master_name)."""
+    # The picture's file, in lower case, and the others of its folder that hold
+    # the same picture (the Mother's three): a scene asks for it by its file.
+    files: tuple
+    size: tuple
+    hash: int  # hash_rgba of the whole picture
+    letters: tuple  # its letters' one flat colour
+    shadow: tuple  # its shadow's: the dark texels' mean, weighted by their alpha
 
 
 @dataclass
@@ -456,10 +713,9 @@ class Word:
     # words_TYPE=); None: the menu font's.
     type: str | None = None
     # The fit held whole: (em across, em down, baseline, slant, shift), as
-    # the table has them. For a word whose letters were then moved by hand
-    # against the game's own picture (story_font.py's AFTER): fitted again,
-    # the word lands elsewhere and those moves no longer meet the console's
-    # pixels. None: fitted.
+    # the table has them: a word whose font changed after it was placed (Lv,
+    # High, Off: some letters of their font straightened), fitted again,
+    # lands elsewhere; the weapon tabs' dash, held by eye. None: fitted.
     place: tuple | None = None
     # Steps taken off the fitted stroke growth: the Factory's words came out
     # fuller than the console's (the user, 2026-12-01), two steps less by eye.
@@ -497,10 +753,11 @@ class Word:
     # 151 at 0.8, 215 at 0.7).
     ring: float = 1.0
     # With held (set=): the letters' places, one from the next, from a face's
-    # adapted letters (strokes/letters_NAME.json, adapt_word.py: each letter
-    # moved alone onto the console's pixels), not from the console word cut
-    # into its letters. ATTACK!'s A stands under its T's bar and the cut put
-    # them two pixels left (2026-12-09). None: cut.
+    # adapted letters (strokes/letters_NAME.json, adapt_word.py's, or a
+    # family's, place_letters.py's: each letter moved alone onto the
+    # console's pixels), not from the console word cut into its letters.
+    # ATTACK!'s A stands under its T's bar and the cut put them two pixels
+    # left (2026-12-09). None: cut.
     pens: str | None = None
     # Printed on a flat dark panel inside a frame (the battle's "Suggestions"
     # balloon): the box's light texels joined to its border are the frame's
@@ -521,6 +778,34 @@ class Word:
     # Put in the game for the user to judge by eye, its letters' fit below
     # the other words' (Gemini's drawing 0.54 of the console's fill).
     balloon: bool = False
+    # Over a dark label the game draws apart (the Galaxy Map's planets,
+    # 2026-12-13): the mean of the texels round the word, which holds the
+    # letters' own half tones, drew a grey ring on the label, 13 to 26 where
+    # the console has 10 and the label 9; the edge is the darker half of them
+    # (typeface_letters.cpp's pieceColours). The other edged words' edges stay
+    # the mean, as they were judged.
+    label: bool = False
+    # Its console letters of one colour (2026-12-14, the Insectron's words):
+    # every row takes the lightest texel's, not the row's mean, which its half
+    # tones darken where a bar is thinner than a texel: a grey band across the
+    # word (typeface_letters.cpp's flatRows). The 100 older words whose
+    # console letters are one colour took it on 2026-12-16 (the user, from a
+    # sheet of 12 of them, console | the mean | flat): their rows' means had
+    # spread 13 to 39 grey levels in the letters' core, where the console's
+    # spread 4 to 25 (build/research/padronizar-fontes/faixas). One colour
+    # means the lightest texel of each row within 4 levels of the others'.
+    flat: bool = False
+    # Its console letters' first core row a bevel (2026-12-18, the battle's
+    # CHALLENGE!: its flat letters' tops a dark olive, its round ones' a pale
+    # gold): that row takes the colour of the row inside it. The renderer
+    # drops a first row much darker than the next as a bevel, but here a row
+    # of stray texels over it came first, and the bevel's mean spread a grey
+    # band over the new letters' tops (the user: "essa pequena sombra"; from
+    # a sheet of it, the band, and a pale one, typeface_letters.cpp's
+    # pieceColours).
+    bevel: bool = False
+    # The name card it is on, the same one for each of the card's words.
+    card: Card | None = None
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -857,6 +1142,14 @@ def panel_frame(rgba, w, x0, y0, bw, bh):
     return frame
 
 
+#: The name cards' shadow (dx, dy, sigma, strength), one for the 51 of them:
+#: the letters' cover blurred and raised, at most 1, then drawn at the
+#: console's 0.84 of opacity (cardJob in src/typeface_letters.cpp): flat and
+#: dark right at the letters, gone six texels away. A fit for each word, which
+#: shadow_core makes with neither limit, came out wider and paler.
+CARD_SHADOW = (0, 0, 2.25, 2.5)
+
+
 def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
     """A shadowed word's core as coverage (rows), and its shadow fitted: the
     core is its light texels (their alpha, toward their row's lightest), the
@@ -899,11 +1192,14 @@ def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
 
 def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
     """{palette hash: picture} of a European language's copies of the WORDS
-    pictures (a picture the language has no copy of left out)."""
+    pictures (a picture the language has no copy of left out, and the name
+    cards, which the game knows by the whole picture's texels)."""
     read = pack_reader(disc_folder, lang)
     packs = {}
     out = {}
-    for pack, entry, tim, _words in WORDS:
+    for pack, entry, tim, words in WORDS:
+        if any("card" in "".join(style).split() for _, _, _, _, _, *style in words):
+            continue
         try:
             if pack not in packs and pack.lower().endswith(".img"):
                 name = re.sub(r"_en(?=\.img$)", f"_{lang.lower()}", pack, flags=re.IGNORECASE)
@@ -921,6 +1217,39 @@ def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
         _w, _h, _idx, pal = tim2(d, at)
         out[palette_hash(pal, 16 if len(pal) <= 16 else 256)] = f"{lang} {entry}#{tim}"
     return out
+
+
+def same_pictures(disc, name: str) -> tuple:
+    """`name`, a loose picture file, and the others of its folder that hold the
+    same picture (all but the name in their headers), the folder left out. Not
+    the European languages' copies: the one alike (Rosencaster's, e005) is in a
+    file no scene asks for."""
+    def picture(file):
+        data = disc.read(file)
+        return data[data.find(b"TIM2"):]
+
+    folder = name.lower().rpartition("\\")[0]
+    mine = picture(name)
+    others = sorted(n for n in disc.names() if n and n.lower().rpartition("\\")[0] == folder
+                    and n.lower() != name.lower() and picture(n) == mine)
+    return tuple(n.lower().rpartition("\\")[2] for n in (name, *others))
+
+
+def name_card(entry: str, files: tuple, rgba, w: int, h: int, boxes) -> Card:
+    """The card of a picture whose words are all marked "card", at `boxes`."""
+    if any(rgba[y * w + x][3] and not any(bx <= x < bx + bw and by <= y < by + bh for bx, by, bw, bh in boxes)
+           for y in range(h) for x in range(w)):
+        raise ValueError(f"{entry}: a card's picture holds only its words")
+    inked = [t for t in rgba[:w * h] if t[3]]
+    top = max(lightness(*t[:3]) for t in inked)
+    letters = [t for t in inked if t[3] >= 0x70 and lightness(*t[:3]) >= 0.97 * top]
+    dark = [t for t in inked if lightness(*t[:3]) < 0.35 * top]
+    strength = sum(t[3] for t in dark)
+    if not letters or not dark:
+        raise ValueError(f"{entry}: a card is light letters over a dark shadow")
+    return Card(files, (w, h), hash_rgba(bytes(v for t in rgba[:w * h] for v in t)),
+                tuple(int(sum(t[c] for t in letters) / len(letters) + 0.5) for c in range(3)),
+                tuple(int(sum(t[c] * t[3] for t in dark) / strength + 0.5) for c in range(3)))
 
 
 def load_words(disc_folder: Path = ROOT / "disc"):
@@ -949,6 +1278,14 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon"} & set(flags)
             if len(backings) > 1 and backings & {"frame", "balloon"}:
                 raise ValueError(f"{entry}#{tim}: {text!r}: one backing, not {sorted(backings)}")
+            if "card" in flags and (backings or "label" in flags or "shadow" not in flags):
+                raise ValueError(f"{entry}#{tim}: {text!r}: card is for a shadowed word on a clear background")
+            if "label" in flags and (backings or "shadow" in flags or any(f.startswith(("band=", "ring=")) for f in flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: label is for a plain edged word")
+            if "flat" in flags and (backings or {"label", "card"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: flat is for a word on a clear background, not on a label or a card")
+            if "bevel" in flags and (backings or {"label", "card", "flat"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: bevel is for a word of shaded rows on a clear background")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -962,6 +1299,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             shadow = None
             if "shadow" in flags:
                 core, shadow = shadow_core(rgba, w, x0, y0, bw, bh, "edge" in flags)
+                if "card" in flags:
+                    shadow = CARD_SHADOW
             elif "button" in flags:
                 # Printed on a button: the button's fill cleared out of the
                 # box first, the word's core then read as any word's.
@@ -1091,8 +1430,23 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             "plate" in flags,
                             float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
-                            "frame" in flags, "balloon" in flags))
+                            "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags,
+                            bevel="bevel" in flags))
+        marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
+        if any(marked):
+            if not all(marked) or len(words) > 2:
+                raise ValueError(f"{entry}#{tim}: a card is one word or two, each marked \"card\"")
+            card = name_card(entry, same_pictures(disc, pack), rgba, w, h, [word.box for word in out[-len(words):]])
+            for word in out[-len(words):]:
+                word.card = card
     return out
+
+
+def sized_key(word: Word) -> str:
+    """A word's key in its family's "words" (strokes/letters_NAME.json) where
+    the console has its text in two sizes (MASTERED): the text and its em
+    across."""
+    return f"{word.text} {word.held[0]:g}"
 
 
 def letter_runs(word: Word, core: int = 64):

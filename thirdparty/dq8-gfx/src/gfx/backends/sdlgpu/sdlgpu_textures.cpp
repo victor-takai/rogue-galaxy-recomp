@@ -1,4 +1,5 @@
 #include "gfx/backends/sdlgpu/sdlgpu_textures.h"
+#include "gfx/backends/sdlgpu/sdlgpu_region_hash.h"
 
 #include "gfx/backends/sdlgpu/sdlgpu_device.h"
 #include "gfx/backends/sdlgpu/sdlgpu_targets.h"
@@ -176,31 +177,15 @@ void dumpTexture(const GsTextureKey &key,
                  static_cast<unsigned long long>(opaque));
 }
 
-// FNV-1a. Not cryptographic, and does not need to be: a texture pack holds
-// thousands of entries, not billions.
-constexpr uint64_t kHashSeed = 1469598103934665603ull;
+// sdlgpu_region_hash.h.
+constexpr uint64_t kHashSeed = regionhash::kSeed;
 
 uint64_t hashStep(uint64_t hash, uint64_t value) {
-    for (int byte = 0; byte < 8; ++byte) {
-        hash ^= (value >> (byte * 8)) & 0xffull;
-        hash *= 1099511628211ull;
-    }
-    return hash;
+    return regionhash::step(hash, value);
 }
 
-// The same FNV-1a over a byte string, one machine word at a time. The
-// per-pixel hashStep it replaces cost eight multiply-xor rounds per texel,
-// which at 512x448 was a third of what expansion cost.
 uint64_t hashBytes(uint64_t hash, const uint8_t *data, size_t size) {
-    size_t i = 0;
-    for (; i + 8u <= size; i += 8u) {
-        uint64_t word;
-        std::memcpy(&word, data + i, sizeof(word));
-        hash = (hash ^ word) * 1099511628211ull;
-    }
-    for (; i < size; ++i)
-        hash = (hash ^ data[i]) * 1099511628211ull;
-    return hash;
+    return regionhash::bytes(hash, data, size);
 }
 
 } // namespace

@@ -304,6 +304,10 @@ public:
     SdlGpuStats stats() const;
     void resetStats();
 
+    // Whether the GPU can run the native pipeline (Rogue Galaxy: added;
+    // native::Renderer::usable), asked before the game starts. False with
+    // `error` set.
+    bool nativePipelineUsable(std::string &error);
     // The native pipeline's present (Rogue Galaxy: added;
     // docs/NATIVE-PIPELINE.md step 7d): the renderer's scene into the window,
     // with no GS display registers and nothing on the GS queue. The

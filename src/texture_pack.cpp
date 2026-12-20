@@ -135,8 +135,8 @@ bool g_scanned = false;
 std::mutex g_mutex;
 std::condition_variable g_wake;
 std::shared_ptr<const Merged> g_merged = std::make_shared<Merged>();
-std::atomic<bool> g_anyPicture{false};
-uint64_t g_generation = 0u;
+std::atomic<bool> g_anyPicture{false}, g_anyWhole{false};
+std::atomic<uint64_t> g_generation{0u}; // rebuild()'s count
 std::deque<Pending> g_queue;
 std::unordered_set<uint64_t> g_asked;
 std::unordered_map<uint64_t, Image> g_ready;
@@ -503,12 +503,14 @@ void scan()
 void rebuild()
 {
     auto merged = std::make_shared<Merged>();
+    bool whole = false;
     for (const Pack &pack : g_packs)
     {
         if (!pack.enabled)
         {
             continue;
         }
+        whole = whole || pack.wholes != 0u;
         for (const auto &item : pack.exact)
         {
             merged->exact[item.first] = item.second;
@@ -529,6 +531,7 @@ void rebuild()
         }
     }
     g_anyPicture.store(!merged->exact.empty() || !merged->wildcard.empty(), std::memory_order_relaxed);
+    g_anyWhole.store(whole, std::memory_order_relaxed);
     g_merged = std::move(merged);
     ++g_generation;
     g_queue.clear();
@@ -729,6 +732,7 @@ struct FirstSource
     bool yields = false;
 };
 std::vector<FirstSource> g_firstSources;
+std::atomic<uint64_t> g_refreshes{1u}; // refresh()'s count
 
 // Whether the backend should hash the regions drawn with a palette at all.
 bool wanted(uint64_t clut)
@@ -836,8 +840,40 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
 
 } // namespace
 
+bool installed()
+{
+    return g_backend != nullptr;
+}
+
+bool wantsPalette(uint64_t clut)
+{
+    return wanted(clut);
+}
+
+bool anyWhole()
+{
+    return g_anyWhole.load(std::memory_order_relaxed);
+}
+
+uint64_t packsGeneration()
+{
+    return g_generation.load(std::memory_order_acquire);
+}
+
+int lookupRegion(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
+                 std::vector<uint8_t> &rgba)
+{
+    return lookup(request, width, height, rgba);
+}
+
+uint64_t generation()
+{
+    return g_refreshes.load(std::memory_order_relaxed);
+}
+
 void refresh()
 {
+    g_refreshes.fetch_add(1u, std::memory_order_relaxed);
     if (g_backend)
     {
         g_backend->invalidateRegionReplacements();

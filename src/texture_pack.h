@@ -62,6 +62,23 @@ std::vector<PackInfo> packs();
 
 void setPackEnabled(const std::string &key, bool on);
 
+// The same makers and packs for the native pipeline, whose sprites the
+// backend does not draw (src/native_regions.cpp): whether install() has run,
+// whether any wants the regions drawn with a palette (its hash), and the
+// answer to one request (RegionLookup). `generation` changes with every
+// refresh(), after which the answers may be others.
+bool installed();
+bool wantsPalette(uint64_t clut);
+// Whether a pack that is on has whole textures (RegionRequest::whole), and a
+// count that changes when their answers may: a pack read or switched. The
+// icons' and the letters' pictures, which refresh() is for too, are not
+// among them.
+bool anyWhole();
+uint64_t packsGeneration();
+int lookupRegion(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
+                 std::vector<uint8_t> &rgba);
+uint64_t generation();
+
 // What dq8-gfx kept of the answers goes, so the regions and textures are
 // asked about again (a pack switched).
 void refresh();
