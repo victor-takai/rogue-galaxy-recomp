@@ -274,7 +274,7 @@ keeps Wayland, without the overlay.
 | `tools/bench/` | `walk.sh NAME [SCALE] [FPS]`: the scripted Salgin walk on the pad clock, for speed (3x, 60 fps mode, the `[gfx]` intervals before the logged frame) and for regressions (1x, 30 fps mode, `cmpvram.py` against a reference frame made with the same save); `PROFILE=1` samples the threads as well. It needs the maintainer's input scripts in `build/run/` and saves in `disc/mc0`, which are not in the repository |
 | `tools/mipsdis.py` | Disassembler for the main program, with the map's names ([FINDING-THINGS.md](FINDING-THINGS.md)) |
 | `tools/hang/` | A frozen game's memory dumped (`dumpmem.ps1`), a thread's call chain read from it (`stackwalk.py`), an AI script decoded (`aiscript.py`) |
-| `tools/profile/report.py` | Reads the profiles `RG_PROFILE` writes ([DEVELOPMENT.md](DEVELOPMENT.md)) |
+| `tools/profile/report.py` | Reads the profiles `RG_PROFILE` writes: the samples by function, the cost per game frame (`--cost`), two builds compared (`--a`, `--b`) ([DEVELOPMENT.md](DEVELOPMENT.md)) |
 | `tools/vu1/` | Study of the VU1 programs: disassembler, census, captures, and the oracle the native ones are checked against ([VU1-NATIVE.md](VU1-NATIVE.md)) |
 | `tools/native-check.sh` | The native pipeline's pass criteria, read from a run's log ([NATIVE-PIPELINE.md](NATIVE-PIPELINE.md)) |
 | `tools/assets/` | `hd6.py`: lists and extracts the files of a `DATA*.DAT` archive through its `.HD6` index; `scan_mds.py` and `scan_nodes.py`: scans of the archives' MDS data |
