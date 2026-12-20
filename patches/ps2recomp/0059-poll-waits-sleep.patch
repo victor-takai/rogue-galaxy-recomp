@@ -1,0 +1,406 @@
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index a7d3d27..4b806e3 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -515,6 +515,10 @@ private:
+     static int waitObjectId(const EeWaitState &wait);
+     void writeGuestU32(uint32_t address, uint32_t value);
+     void waitForEvent();
++    // waitForEvent's sleep for a poll, on m_hostSleep: to `deadline` (pacing
++    // time) on the wall clock, or until an event, a stop or a pacing change;
++    // whether it slept. The caller holds m_eventMutex (Rogue Galaxy: added).
++    bool sleepThroughPoll(std::unique_lock<std::mutex> &lock, std::chrono::steady_clock::time_point deadline);
+     void scheduleEvent(uint64_t deadlineCycle, std::chrono::steady_clock::time_point hostDeadline, EeEvent event);
+     void updateNextDeadline();
+     // Host-pacing time: wall time through the pause and speed above.
+@@ -659,6 +663,13 @@ private:
+     mutable std::mutex m_snapshotMutex;
+     EeKernelSnapshot m_snapshot;
+     uint64_t m_snapshotSequence = 0;
++    // For waitForEvent's polls (Rogue Galaxy: added): m_eeCycle when an idle
++    // wait last reached a timer interrupt, moved on by the clock's jumps to
++    // the scheduler's own deadlines since, so that the guest's work since
++    // tells a poll; and how late that wake came, which comes off the next
++    // timer deadline.
++    uint64_t m_idleEndCycle = 0;
++    std::chrono::nanoseconds m_pollLate{0};
+     // Set by snapshot(), cleared by publishSnapshot(). The snapshot is debug
+     // state, so it is only worth building when someone has asked for it.
+     mutable std::atomic<bool> m_snapshotWanted{false};
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 68cd7b8..d12b296 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -286,6 +286,8 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+     // (resetEeTimers), and the threshold is recomputed at the first safe
+     // point (setSliceEnd).
+     m_eeCycle = 0u;
++    m_idleEndCycle = 0u;
++    m_pollLate = std::chrono::nanoseconds::zero();
+     setSliceEnd(kDefaultTimeSliceCycles);
+     m_sliceDueCycle = kDefaultTimeSliceCycles;
+     m_stopRequested.store(false, std::memory_order_release);
+@@ -3014,6 +3016,7 @@ void EeScheduler::waitForEvent()
+ 
+     uint64_t deadlineCycle = 0u;
+     auto hostDeadline = std::chrono::steady_clock::time_point::max();
++    bool timerFirst = false;
+     if (!m_deadlines.empty())
+     {
+         const auto next = std::min_element(m_deadlines.begin(), m_deadlines.end(),
+@@ -3030,15 +3033,38 @@ void EeScheduler::waitForEvent()
+     }
+     if (hasTimerDeadline)
+     {
+-        const auto timerHostDeadline = pacingNow() + eeCyclesToHostDuration(timerCycles);
++        // A poll's late wake comes off the next timer deadline: the timers
++        // keep the host's pace, one interrupt at a time (patch 0059).
++        const auto timerHostDeadline = pacingNow() + eeCyclesToHostDuration(timerCycles) - m_pollLate;
+         if (timerHostDeadline < hostDeadline)
+         {
+             deadlineCycle = m_eeCycle + timerCycles;
+             hostDeadline = timerHostDeadline;
++            timerFirst = true;
+         }
+     }
+ 
+-    const bool signaled = pacingWaitUntil(lock, hostDeadline, [this]()
++    // A thread asking with short alarms whether something is done does
++    // little between them (the loading screen's story until X: some 4,700 a
++    // second, each 0x7333 BUSCLK ticks on, the least the EE kernel's alarms
++    // wait), and on Windows the wait spun all its time (patch 0057). After
++    // under kPollWorkCycles of guest work since the last timer interrupt an
++    // idle wait reached, it sleeps through the deadline instead, up to the
++    // timer's interval (0.5 ms) late. Guest work between short alarms (a
++    // sort yielding every 256 compares) keeps the exact wait: a late wake
++    // there would add up (Rogue Galaxy: added).
++    constexpr uint64_t kPollWorkCycles = 4096u;
++    const uint64_t startCycle = m_eeCycle;
++    bool slept = false;
++    if (timerFirst && m_eeCycle - m_idleEndCycle < kPollWorkCycles)
++    {
++        slept = sleepThroughPoll(lock, hostDeadline);
++    }
++
++    // Past the deadline after a late wake, the interrupt comes before an
++    // event queued meanwhile, as after the exact wait.
++    const bool due = timerFirst && (slept || m_pollLate.count() != 0) && pacingNow() >= hostDeadline;
++    const bool signaled = !due && pacingWaitUntil(lock, hostDeadline, [this]()
+                                           { return !m_events.empty() ||
+                                                    m_stopRequested.load(std::memory_order_acquire); });
+     if (!signaled)
+@@ -3053,7 +3079,74 @@ void EeScheduler::waitForEvent()
+             remaining -= step;
+         }
+         m_checkpointPending.store(true, std::memory_order_release);
++        if (timerFirst)
++        {
++            // How late the wake came, after a poll's sleep or behind from
++            // one already (at most a field), for the next timer deadline.
++            if (slept || m_pollLate.count() != 0)
++            {
++                m_pollLate = std::clamp<std::chrono::nanoseconds>(
++                    std::chrono::duration_cast<std::chrono::nanoseconds>(pacingNow() - hostDeadline),
++                    std::chrono::nanoseconds::zero(), kVBlankPeriod);
++            }
++            m_idleEndCycle = m_eeCycle;
++        }
++        else
++        {
++            // A deadline of the scheduler's own keeps its cycle and its host
++            // time together: nothing is late, and the jump is no guest work.
++            m_pollLate = std::chrono::nanoseconds::zero();
++            m_idleEndCycle += m_eeCycle - startCycle;
++        }
++    }
++}
++
++bool EeScheduler::sleepThroughPoll(std::unique_lock<std::mutex> &lock,
++                                   std::chrono::steady_clock::time_point deadline)
++{
++    // With no HostSleep, on a test clock, paused (no deadline) or unpaced
++    // (no wait), the wait that follows does it all.
++    if (!m_hostSleep || ee_host_pacing::clockHooks != nullptr)
++    {
++        return false;
++    }
++    // The scheduler's own deadlines (a vblank) are not overslept: the sleep
++    // ends the lead before them, as a vblank wait's does, and the wait that
++    // follows spins the rest.
++    auto until = deadline;
++    for (const ScheduledEvent &item : m_deadlines)
++    {
++        until = std::min(until, item.hostDeadline - m_hostSleep->lead());
++    }
++    auto wallDeadline = std::chrono::steady_clock::time_point{};
++    {
++        std::lock_guard pacingLock(m_pacingMutex);
++        if (m_pacingPaused || m_pacingSpeed <= 0.0)
++        {
++            return false;
++        }
++        wallDeadline = m_pacingWallBase + scaleDuration(until - m_pacingBase, 1.0 / m_pacingSpeed);
++    }
++    // A pause or speed change meanwhile ends the sleep, as an event does:
++    // the wait that follows measures the deadline again.
++    const uint64_t generation = m_pacingGeneration.load(std::memory_order_acquire);
++    bool slept = false;
++    while (ee_host_pacing::now() < wallDeadline)
++    {
++        m_hostSleep->arm();
++        if (!m_events.empty() || m_stopRequested.load(std::memory_order_acquire) ||
++            m_pacingGeneration.load(std::memory_order_acquire) != generation)
++        {
++            m_hostSleep->disarm();
++            return slept;
++        }
++        if (!m_hostSleep->sleepUntil(lock, wallDeadline))
++        {
++            return slept;
++        }
++        slept = true;
+     }
++    return slept;
+ }
+ 
+ void EeScheduler::scheduleEvent(uint64_t deadlineCycle,
+diff --git a/ps2xTest/src/ps2_ee_safe_point_tests.cpp b/ps2xTest/src/ps2_ee_safe_point_tests.cpp
+index e295856..6beb42a 100644
+--- a/ps2xTest/src/ps2_ee_safe_point_tests.cpp
++++ b/ps2xTest/src/ps2_ee_safe_point_tests.cpp
+@@ -14,6 +14,7 @@
+ #include <random>
+ #include <sstream>
+ #include <string>
++#include <thread>
+ #include <vector>
+ 
+ // The safe point's countdown (patch 0051) against the checkpoint as it was
+@@ -71,6 +72,18 @@ struct EeSafePointTestAccess
+     {
+         s.scheduleEvent(cycle, s.pacingNow() + std::chrono::hours(1), EeEvent{EeEventType::Alarm, 0xFFFFu, 0});
+     }
++    // Patch 0059's tests: a deadline of the scheduler's own at `host`, the
++    // polls' mark, and the events dropped as if handled.
++    static void scheduleAt(EeScheduler &s, uint64_t cycle, std::chrono::steady_clock::time_point host)
++    {
++        s.scheduleEvent(cycle, host, EeEvent{EeEventType::Alarm, 0xFFFDu, 0});
++    }
++    static uint64_t idleEnd(const EeScheduler &s) { return s.m_idleEndCycle; }
++    static void dropEvents(EeScheduler &s)
++    {
++        std::lock_guard lock(s.m_eventMutex);
++        s.m_events.clear();
++    }
+     static void renewSlice(EeScheduler &s) { s.renewTimeSlice(); }
+     static void setSliceEnd(EeScheduler &s, uint64_t cycle) { s.setSliceEnd(cycle); }
+     static void account(EeScheduler &s, uint32_t cycles) { s.accountCycles(cycles); }
+@@ -934,6 +947,208 @@ void register_ps2_ee_safe_point_tests()
+             t.IsTrue(interrupts > 10000u, "the runs should raise timer interrupts");
+         });
+ 
++        // The idle wait's sleep for a poll (patch 0059), on the real clock:
++        // an event ends it at once, and with none the wait ends at the
++        // timer's deadline, never before.
++        tc.Run("a poll's sleep ends at once on an event, else at the timer's deadline", [](TestCase &t)
++        {
++            using namespace std::chrono_literals;
++            t.IsTrue(ee_host_pacing::clockHooks == nullptr, "the real clock");
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++            EeScheduler &scheduler = runtime.eeScheduler();
++            R5900Context context{};
++            // Timer 0 at BUSCLK / 256 (576,000 ticks a second) from zero,
++            // compare 65,000: an interrupt 112.8 ms on. No guest work since
++            // reset: a poll.
++            const auto cue = [&]
++            {
++                scheduler.reset(runtime.memory().getRDRAM(), context);
++                Access::onlyFarDeadline(scheduler);
++                runtime.memory().writeIORegister(0x10000010u, 0u);
++                runtime.memory().writeIORegister(0x10000000u, 0u);
++                runtime.memory().writeIORegister(0x10000020u, 65000u);
++                runtime.memory().writeIORegister(0x10000010u, (1u << 7) | (1u << 8) | 2u);
++            };
++            auto longest = Clock::duration::zero();
++            for (int i = 0; i < 40; ++i)
++            {
++                cue();
++                const auto delay = std::chrono::microseconds(i % 8 * 600);
++                std::thread poster([&scheduler, delay]
++                {
++                    const auto until = Clock::now() + delay;
++                    while (Clock::now() < until)
++                    {
++                    }
++                    scheduler.postEvent(EeEvent{EeEventType::Alarm, 0xFFFEu, 0});
++                });
++                const auto start = Clock::now();
++                Access::wait(scheduler);
++                longest = std::max(longest, Clock::now() - start);
++                poster.join();
++                t.IsTrue(Access::eventsQueued(scheduler), "the event is there");
++            }
++            t.IsTrue(longest < 80ms, "the event ends the sleep, not the deadline");
++
++            cue();
++            const uint64_t before = Access::clock(scheduler);
++            const auto start = Clock::now();
++            Access::wait(scheduler);
++            const auto waited = Clock::now() - start;
++            t.IsTrue(waited >= 112ms, "never before the deadline");
++            t.IsTrue(waited < 1s, "soon after it");
++            t.IsTrue(Access::clock(scheduler) - before >= 33000000u, "the clock goes to the interrupt");
++        });
++
++        tc.Run("a poll's sleep ends before a deadline of the scheduler's own", [](TestCase &t)
++        {
++            using namespace std::chrono_literals;
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++            EeScheduler &scheduler = runtime.eeScheduler();
++            R5900Context context{};
++            // Timer 0 at BUSCLK / 256, compare 1,152: an interrupt 2 ms on,
++            // and a deadline of the scheduler's 0.1 ms after it (far off in
++            // cycles, so never due here). A sleep through the interrupt
++            // would wake up to 0.5 ms late, past that deadline most times.
++            int late = 0;
++            for (int i = 0; i < 20; ++i)
++            {
++                scheduler.reset(runtime.memory().getRDRAM(), context);
++                Access::onlyFarDeadline(scheduler);
++                runtime.memory().writeIORegister(0x10000010u, 0u);
++                runtime.memory().writeIORegister(0x10000000u, 0u);
++                runtime.memory().writeIORegister(0x10000020u, 1152u);
++                runtime.memory().writeIORegister(0x10000010u, (1u << 7) | (1u << 8) | 2u);
++                const auto own = Clock::now() + 2100us;
++                Access::scheduleAt(scheduler, Access::clock(scheduler) + (1ull << 39), own);
++                Access::wait(scheduler);
++                late += Clock::now() > own ? 1 : 0;
++            }
++            t.IsTrue(late < 10, "the wait ends before it, " + std::to_string(late) + " of 20 late");
++        });
++
++        tc.Run("a poll woken late takes its interrupt before an event that came meanwhile", [](TestCase &t)
++        {
++            using namespace std::chrono_literals;
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++            EeScheduler &scheduler = runtime.eeScheduler();
++            R5900Context context{};
++            // Timer 0 at BUSCLK / 256, compare 1,152: an interrupt 2 ms on
++            // (589,824 EE cycles), and an event 2.2 ms on. A wait back after
++            // the event had passed its deadline: the clock is at the
++            // interrupt.
++            int wrong = 0;
++            for (int i = 0; i < 20; ++i)
++            {
++                scheduler.reset(runtime.memory().getRDRAM(), context);
++                Access::onlyFarDeadline(scheduler);
++                runtime.memory().writeIORegister(0x10000010u, 0u);
++                runtime.memory().writeIORegister(0x10000000u, 0u);
++                runtime.memory().writeIORegister(0x10000020u, 1152u);
++                runtime.memory().writeIORegister(0x10000010u, (1u << 7) | (1u << 8) | 2u);
++                const uint64_t before = Access::clock(scheduler);
++                const auto start = Clock::now();
++                std::thread poster([&scheduler, start]
++                {
++                    while (Clock::now() < start + 2200us)
++                    {
++                    }
++                    scheduler.postEvent(EeEvent{EeEventType::Alarm, 0xFFFEu, 0});
++                });
++                Access::wait(scheduler);
++                const bool afterEvent = Clock::now() >= start + 2200us;
++                poster.join();
++                wrong += afterEvent && Access::clock(scheduler) - before < 589000u ? 1 : 0;
++            }
++            t.IsTrue(wrong <= 1, "the interrupt first, " + std::to_string(wrong) + " of 20 not");
++        });
++
++        tc.Run("polls keep the timers at the host's pace, every interrupt taken", [](TestCase &t)
++        {
++            using namespace std::chrono_literals;
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++            EeScheduler &scheduler = runtime.eeScheduler();
++            R5900Context context{};
++            // Timer 0 at BUSCLK, overflow interrupts: one every 444.4 us, each
++            // taken and cleared as a handler would, with no guest work
++            // between them: every wait is a poll. Each late wake comes off
++            // the next deadline, so over 40 ms the interrupts keep up with
++            // the host's clock.
++            scheduler.reset(runtime.memory().getRDRAM(), context);
++            Access::onlyFarDeadline(scheduler);
++            runtime.memory().writeIORegister(0x10000010u, 0u);
++            runtime.memory().writeIORegister(0x10000000u, 0u);
++            runtime.memory().writeIORegister(0x10000010u, (1u << 7) | (1u << 9));
++            int interrupts = 0;
++            const auto start = Clock::now();
++            while (Clock::now() - start < 40ms)
++            {
++                Access::wait(scheduler);
++                runtime.memory().settleEeTimers();
++                const uint32_t mode = runtime.memory().readIORegister(0x10000010u);
++                if ((mode & (1u << 11)) != 0u)
++                {
++                    ++interrupts;
++                    runtime.memory().writeIORegister(0x10000010u, mode);
++                }
++                Access::handled(scheduler);
++            }
++            const double expected = std::chrono::duration<double>(Clock::now() - start).count() / 444.44e-6;
++            t.IsTrue(interrupts >= expected - 3.0, std::to_string(interrupts) + " interrupts, " +
++                                                       std::to_string(expected) + " due");
++            t.IsTrue(interrupts <= expected + 1.0, "never ahead of the host");
++        });
++
++        tc.Run("a wait an event or a deadline of the scheduler's own ends keeps the guest's work", [](TestCase &t)
++        {
++            using namespace std::chrono_literals;
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "the memory initializes");
++            EeScheduler &scheduler = runtime.eeScheduler();
++            R5900Context context{};
++            // Timer 0 at BUSCLK / 256, compare 1,152: an interrupt 2 ms on.
++            // Guest work first, past a poll's; a wait an event ends, then
++            // one a deadline of the scheduler's ends: the work stays what it
++            // was. The timer's interrupt starts it again.
++            scheduler.reset(runtime.memory().getRDRAM(), context);
++            Access::onlyFarDeadline(scheduler);
++            runtime.memory().writeIORegister(0x10000010u, 0u);
++            runtime.memory().writeIORegister(0x10000000u, 0u);
++            runtime.memory().writeIORegister(0x10000020u, 1152u);
++            runtime.memory().writeIORegister(0x10000010u, (1u << 7) | (1u << 8) | 2u);
++            Access::account(scheduler, 5000u);
++            const uint64_t work = Access::clock(scheduler) - Access::idleEnd(scheduler);
++            t.IsTrue(work >= 4096u, "more work than a poll's");
++
++            std::thread poster([&scheduler]
++            {
++                const auto until = Clock::now() + 500us;
++                while (Clock::now() < until)
++                {
++                }
++                scheduler.postEvent(EeEvent{EeEventType::Alarm, 0xFFFEu, 0});
++            });
++            Access::wait(scheduler);
++            poster.join();
++            t.IsTrue(Access::eventsQueued(scheduler), "the event ended it");
++            t.IsTrue(Access::clock(scheduler) - Access::idleEnd(scheduler) == work, "an event keeps the work");
++            Access::dropEvents(scheduler);
++
++            Access::scheduleAt(scheduler, Access::clock(scheduler) + 100000u, Clock::now() + 1ms);
++            const uint64_t before = Access::clock(scheduler);
++            Access::wait(scheduler);
++            t.IsTrue(Access::clock(scheduler) - before >= 100000u, "the deadline of its own came first");
++            t.IsTrue(Access::clock(scheduler) - Access::idleEnd(scheduler) == work, "its jump is no work");
++            Access::dropDue(scheduler);
++
++            Access::wait(scheduler);
++            t.IsTrue(Access::clock(scheduler) == Access::idleEnd(scheduler), "the interrupt starts it again");
++        });
++
+         tc.Run("a timer cued between safe points moves the threshold", [](TestCase &t)
+         {
+             FakeClock clock;
