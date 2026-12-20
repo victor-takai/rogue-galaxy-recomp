@@ -1,0 +1,279 @@
+diff --git a/ps2xRuntime/src/lib/gs/gs_threaded_backend.cpp b/ps2xRuntime/src/lib/gs/gs_threaded_backend.cpp
+index d765785..24a8a97 100644
+--- a/ps2xRuntime/src/lib/gs/gs_threaded_backend.cpp
++++ b/ps2xRuntime/src/lib/gs/gs_threaded_backend.cpp
+@@ -1,4 +1,6 @@
+ #include "runtime/gs/gs_threaded_backend.h"
++// The worker's timed waits sleep on patch 0057's timer (Rogue Galaxy: added).
++#include "EeHostPacing.h"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -403,7 +405,56 @@ struct GSThreadedBackend::Impl
+     const std::shared_ptr<const int> identity = std::make_shared<const int>(0);
+     const size_t capacity;
+     std::mutex submission, mutex;
+-    std::condition_variable work, progress;
++    // The worker's wake-up (Rogue Galaxy: changed). Its two timed waits are a
++    // bound, not a deadline: a short final packet, or commands staged while the
++    // worker went idle, wait no longer than that. On Windows libc++ hands
++    // SleepConditionVariableSRW a timed wait's time in whole milliseconds,
++    // rounded down: with under one left it waits 0 ms and wait_for goes round
++    // until the bound, so the batching wait spun its whole millisecond and the
++    // idle one its last. There they sleep on patch 0057's high-resolution timer
++    // instead, past the bound by up to the timer's interval (0.5 ms), and a
++    // notify ends them at once, as it did. Without the timer (off Windows, before
++    // Windows 10 1803, PS2X_EE_HOST_SLEEP=0) they are the condition variable's,
++    // as before. Only the worker waits on it.
++    struct WorkSignal
++    {
++        std::condition_variable cv;
++        std::unique_ptr<ee_host_pacing::HostSleep> sleep = ee_host_pacing::HostSleep::create();
++
++        void notify_one()
++        {
++            cv.notify_one();
++            if (sleep)
++                sleep->wake();
++        }
++
++        template <class Predicate>
++        bool wait_for(std::unique_lock<std::mutex> &lock, std::chrono::milliseconds bound, Predicate predicate)
++        {
++            if (!sleep)
++                return cv.wait_for(lock, bound, predicate);
++            const auto until = ee_host_pacing::Clock::now() + bound;
++            for (;;)
++            {
++                // Armed before the test: a notify from here on ends the sleep.
++                sleep->arm();
++                if (predicate())
++                {
++                    sleep->disarm();
++                    return true;
++                }
++                if (ee_host_pacing::Clock::now() >= until)
++                {
++                    sleep->disarm();
++                    return false;
++                }
++                if (!sleep->sleepUntil(lock, until))
++                    return cv.wait_until(lock, until, predicate);
++            }
++        }
++    };
++    WorkSignal work;
++    std::condition_variable progress;
+     std::vector<Command> pending;
+     std::vector<Command> staged;  // guarded by `submission`
+     size_t stagedBytes = 0u;
+diff --git a/ps2xTest/src/ps2_gs_tests.cpp b/ps2xTest/src/ps2_gs_tests.cpp
+index eb58207..b10ccb3 100644
+--- a/ps2xTest/src/ps2_gs_tests.cpp
++++ b/ps2xTest/src/ps2_gs_tests.cpp
+@@ -11,6 +11,8 @@
+ #include "runtime/gs/ps2_gs_psmt8.h"
+ #include "Stubs/Helpers/Support.h"
+ #include "Stubs/GS.h"
++#include "runtime/gs/gs_threaded_backend.h"
++#include "EeHostPacing.h"
+ 
+ #include <atomic>
+ #include <chrono>
+@@ -18,6 +20,15 @@
+ #include <cstring>
+ #include <thread>
+ #include <vector>
++#if defined(_WIN32)
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#include <windows.h>
++#endif
+ 
+ using namespace ps2_syscalls;
+ 
+@@ -410,6 +421,64 @@ namespace
+     }
+ }
+ 
++namespace
++{
++    // The GS worker's waits (patch 0060): a backend that notes when each
++    // primitive reached it, the time before the count.
++    struct GsWorkerTimedBackend final : GSRasterBackend
++    {
++        std::atomic<uint32_t> submits{0u};
++        std::atomic<int64_t> lastSubmitNs{0};
++        static int64_t nowNs()
++        {
++            return std::chrono::duration_cast<std::chrono::nanoseconds>(
++                       std::chrono::steady_clock::now().time_since_epoch())
++                .count();
++        }
++        void note(size_t count)
++        {
++            lastSubmitNs.store(nowNs());
++            submits.fetch_add(static_cast<uint32_t>(count));
++        }
++        void Initialize(uint8_t *, uint32_t) override {}
++        void Reset() override {}
++        void Submit(const GSPrimitiveBatch &) override { note(1u); }
++        void SubmitMany(const GSPrimitiveBatch *const *, size_t count) override { note(count); }
++        void BeginTransfer(const GSTransferCommand &) override {}
++        void UploadImage(const uint8_t *, uint32_t) override {}
++        void Flush() override {}
++        void TextureFlush() override {}
++        void Sync(GSSyncReason) override {}
++        PresentationFrame Present(const GSPresentationRequest &) override { return {}; }
++        bool ClearFramebuffer(const GSContext &, uint32_t) override { return false; }
++        uint32_t ConsumeLocalToHostBytes(uint8_t *, uint32_t) override { return 0u; }
++        uint32_t ReadVram(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) const override { return 0u; }
++        void WriteVram(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) override {}
++        void SnapshotVram(std::vector<uint8_t> &) const override {}
++        GSTransferSnapshot GetTransferSnapshot() const override { return {}; }
++    };
++
++    void gsWorkerSpinFor(std::chrono::nanoseconds span)
++    {
++        const auto end = std::chrono::steady_clock::now() + span;
++        while (std::chrono::steady_clock::now() < end)
++        {
++        }
++    }
++
++    bool gsWorkerWaitForSubmits(const GsWorkerTimedBackend &backend, uint32_t count)
++    {
++        const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(1);
++        while (backend.submits.load() < count)
++        {
++            if (std::chrono::steady_clock::now() > giveUp)
++                return false;
++            std::this_thread::yield();
++        }
++        return true;
++    }
++}
++
+ void register_ps2_gs_tests()
+ {
+     MiniTest::Case("PS2GS", [](TestCase &tc)
+@@ -4573,5 +4642,115 @@ void register_ps2_gs_tests()
+             t.IsTrue(pattern2Ok,
+                      "second T4HL transfer to a different DBP should be byte-correct, proving the discarded excess bytes from the first transfer did not leak into subsequent transfer state");
+         });
++
++        tc.Run("the GS worker holds a short packet for its batching bound, about a millisecond", [](TestCase &t)
++        {
++            auto owned = std::make_unique<GsWorkerTimedBackend>();
++            GsWorkerTimedBackend *backend = owned.get();
++            GSThreadedBackend gs(std::move(owned));
++            int early = 0;
++            int late = 0;
++            for (int i = 0; i < 20; ++i)
++            {
++                gsWorkerSpinFor(std::chrono::milliseconds(3)); // the worker idle
++                const uint32_t before = backend->submits.load();
++                const int64_t sent = GsWorkerTimedBackend::nowNs();
++                gs.Submit(GSPrimitiveBatch{});
++                if (!gsWorkerWaitForSubmits(*backend, before + 1u))
++                {
++                    t.IsTrue(false, "a short packet should reach the backend");
++                    return;
++                }
++                const int64_t took = backend->lastSubmitNs.load() - sent;
++                early += took < 900000 ? 1 : 0;
++                late += took > 6000000 ? 1 : 0;
++            }
++            t.Equals(early, 0, "a packet of one primitive should wait for more, up to the worker's 1 ms bound");
++#if defined(_WIN32)
++            // Without the timer (before Windows 10 1803, PS2X_EE_HOST_SLEEP=0) a
++            // 1 ms wait can last a tick of the system's timer, up to 15.6 ms.
++            const bool onTime = static_cast<bool>(ee_host_pacing::HostSleep::create());
++#else
++            const bool onTime = true;
++#endif
++            if (onTime)
++                t.IsTrue(late <= 1, "a packet of one primitive should be drawn soon after the 1 ms bound");
++        });
++
++        tc.Run("a flush wakes the idle GS worker at once", [](TestCase &t)
++        {
++            auto owned = std::make_unique<GsWorkerTimedBackend>();
++            GsWorkerTimedBackend *backend = owned.get();
++            GSThreadedBackend gs(std::move(owned));
++            int slow = 0;
++            for (int i = 0; i < 20; ++i)
++            {
++                // A packet drawn, then the worker back in its idle wait (2 ms).
++                uint32_t before = backend->submits.load();
++                gs.Submit(GSPrimitiveBatch{});
++                gs.Flush();
++                if (!gsWorkerWaitForSubmits(*backend, before + 1u))
++                {
++                    t.IsTrue(false, "a flushed packet should reach the backend");
++                    return;
++                }
++                gsWorkerSpinFor(std::chrono::microseconds(300));
++                before = backend->submits.load();
++                const int64_t sent = GsWorkerTimedBackend::nowNs();
++                gs.Submit(GSPrimitiveBatch{});
++                gs.Flush();
++                if (!gsWorkerWaitForSubmits(*backend, before + 1u))
++                {
++                    t.IsTrue(false, "a flushed packet should reach the backend");
++                    return;
++                }
++                slow += backend->lastSubmitNs.load() - sent > 1000000 ? 1 : 0;
++            }
++            t.IsTrue(slow <= 2, "a flush should end the worker's idle wait at once, not at its 2 ms bound");
++        });
++
++#if defined(_WIN32)
++        tc.Run("the GS worker's timed waits sleep instead of spinning (Windows)", [](TestCase &t)
++        {
++            if (!ee_host_pacing::HostSleep::create())
++            {
++                t.IsTrue(true, "no high-resolution timer here, or PS2X_EE_HOST_SLEEP=0: the waits are as before");
++                return;
++            }
++            // This thread's cycles in a millisecond of spinning (the TSC's rate).
++            ULONG64 c0 = 0u, c1 = 0u;
++            QueryThreadCycleTime(GetCurrentThread(), &c0);
++            gsWorkerSpinFor(std::chrono::milliseconds(20));
++            QueryThreadCycleTime(GetCurrentThread(), &c1);
++            const double perMs = static_cast<double>(c1 - c0) / 20.0;
++
++            auto owned = std::make_unique<GsWorkerTimedBackend>();
++            GsWorkerTimedBackend *backend = owned.get();
++            GSThreadedBackend gs(std::move(owned));
++            gsWorkerSpinFor(std::chrono::milliseconds(5));
++            ULONG64 p0 = 0u, p1 = 0u, s0 = 0u, s1 = 0u;
++            QueryProcessCycleTime(GetCurrentProcess(), &p0);
++            QueryThreadCycleTime(GetCurrentThread(), &s0);
++            constexpr int kPackets = 30;
++            for (int i = 0; i < kPackets; ++i)
++            {
++                const uint32_t before = backend->submits.load();
++                gs.Submit(GSPrimitiveBatch{});
++                if (!gsWorkerWaitForSubmits(*backend, before + 1u))
++                {
++                    t.IsTrue(false, "a short packet should reach the backend");
++                    return;
++                }
++            }
++            QueryProcessCycleTime(GetCurrentProcess(), &p1);
++            QueryThreadCycleTime(GetCurrentThread(), &s1);
++            // Every packet waits out the batching bound: spinning, about a core
++            // for kPackets ms; asleep, a small part of one.
++            const double worker = static_cast<double>((p1 - p0) - (s1 - s0));
++            t.IsTrue(worker < 0.25 * kPackets * perMs,
++                     "the worker should sleep through its batching bound, not spin (" +
++                         std::to_string(worker / (kPackets * perMs)) + " of a core)");
++        });
++#endif
+     });
+ }
