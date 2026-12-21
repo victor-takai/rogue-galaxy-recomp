@@ -201,10 +201,18 @@ def main() -> int:
     rep.line("(a) kWords rows: each its own word", len(rows), bad, a.details)
 
     # (b) no word twice
-    # (a card's row ends at its mark: label false, card true; a "flat" word's
-    # has one more, its card's false)
-    on_card = [", false, true}" in ln and ", false, false, true}" not in ln
-               for ln in inc.split("\n") if WORD_ROW.match(ln)]
+    # (a row's marks are the booleans at its end: on a label, on a card, flat,
+    # bevel, dark edge; a card's row has the second true)
+    def marks(ln):
+        tail = ln.split("}")[-2].split(",")
+        out = []
+        for f in reversed(tail):
+            if f.strip() not in ("true", "false"):
+                break
+            out.insert(0, f.strip() == "true")
+        return out
+
+    on_card = [len(m) >= 2 and m[1] for m in (marks(ln) for ln in inc.split("\n") if WORD_ROW.match(ln))]
     keys = Counter(tuple(r[:6]) for r, card in zip(rows, on_card) if not card)
     bad = []
     for key, count in keys.items():

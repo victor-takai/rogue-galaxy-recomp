@@ -26,7 +26,13 @@ can move ("Ability List", "Item List" and "Price" would: their places are of
 before the weight counted, and stay). A slanted family's letters lean here as the row
 says (set='s third number). "menu" is not a family of family_font.py but the
 game text's Rogue Letters Menu (TEXT), for a word on the console in that
-typeface with spaces of its own. Needs the extracted disc, fontTools, numpy and
+typeface with spaces of its own; "message" the same for the message font,
+Rogue Letters (the Allies' Power). The insect family's letters keep a
+texel between them (CLEAR): its n, o, b and u are drawn to the console's
+width, wider than Gemini drew them, and the user saw them touch ("o" and
+"i" in Poison, "n" and "o" in Knockback); but for a pair the console
+draws touching (PAIR_CLEAR: the a and c of Knockback), whose room the rest
+of the word takes. Needs the extracted disc, fontTools, numpy and
 skia-pathops.
 """
 import argparse
@@ -56,12 +62,16 @@ Z = 8  # samples a texel, each way: a letter's step is one
 PAD = 6  # texels kept clear round the console's word
 # The room two neighbours keep where their outlines come closest, in texels: a
 # heavy family's letters, squeezed, would run into one shape ("co", "ch").
-CLEAR = {"mainmenu": 0.5}
+CLEAR = {"mainmenu": 0.5, "insect": 1.0}
+# Pairs that keep another room than their family's: the console's insect sheet
+# draws the a and c of Knockback touching, and the room they keep goes to the
+# rest of the word (2026-12-20).
+PAIR_CLEAR = {"insect": {"ac": 0.0}}
 CROWDED = 20.0  # texels of error a texel short of that room costs
 STEPS = [s for d in (4, 3, 2, 1) for s in (-d, d)]
 # A typeface of the game's text whose words' places are kept the same way,
 # its letters drawn elsewhere (letters_NAME.json holds "words" alone).
-TEXT = {"menu": "RogueLettersMenu-Regular.ttf"}
+TEXT = {"menu": "RogueLettersMenu-Regular.ttf", "message": "RogueLetters-Regular.ttf"}
 BASELINES = [d / 4 for d in range(-3, 4)]
 
 
@@ -159,7 +169,7 @@ def place(word, font_path, old=None):
         if clear:
             for n in range(1, len(at)):
                 room = (at[n] + edges[n][0] - at[n - 1] - edges[n - 1][1]).min() / Z
-                cost += CROWDED * max(0.0, clear - room)
+                cost += CROWDED * max(0.0, need[n] - room)
         return cost
 
     # The table's growth is in eighths of a texel times the pen's width; a
@@ -170,6 +180,9 @@ def place(word, font_path, old=None):
     first = np.round(start * Z)
     best = kept = None
     clear = CLEAR.get(word.pens, 0.0)
+    chars = [c for c in word.text if c != " "]
+    pairs = PAIR_CLEAR.get(word.pens, {})
+    need = [clear] + [pairs.get(chars[n - 1] + chars[n], clear) for n in range(1, len(chars))]
     for d in BASELINES:
         images = [grown(drawn(g, ex, ey, slant, PAD + fit["baseline"] + d, rows), *growth) for g in contours]
         edges = [sides(image) for image in images]

@@ -67,6 +67,19 @@ writes in one design drawn with the same letters, each letter drawn once
   and on Windows 27 of them were drawn with the system's Arial Black: one
   font on every system now (the user, 2026-12-13). The other glyphs are TeX
   Gyre Heros Condensed Bold's.
+- insect: Rogue Letters Insect, the Insectron's insect sheet: "Condition:",
+  "Satiety", "Str", "Def", "Knockback", "Confusion", "Cut",
+  "Explosion", "Throw" and "Poison", lighter and rounder than the main
+  menu's (2026-12-20). Its 28 letters were traced from one drawing Gemini 3
+  Pro Image (Nano Banana Pro) made of the ten words together, so that every
+  letter has one stroke (letters from six drawings had six weights; the
+  user, of a family put together a letter at a time: "o nível ... está
+  caindo"); each letter from the copy nearest the console's, the o from
+  Knockback. They were brought to one baseline, x-height and ascender, the
+  feet of the t and the colon too, and the n, o, p, b, u, P and s widened
+  (a narrowed) across to the console's widths, the user's picks by eye. One
+  letter for every word: the console draws Condition:'s C and o rounder,
+  and the user wanted the same font in all ("não é a mesma fonte?").
 
 A family's file, letters_NAME.json, is the source: "letters", each one's
 "width" (its advance) and "contours" (M, L and C commands, a thousandth of an
@@ -115,6 +128,10 @@ FAMILIES = {
                  "RogueLettersMainMenu-Regular",
                  "The letters of the main menu's words of Rogue Galaxy Recompiled, redrawn after the PlayStation 2 "
                  "game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
+    "insect": (column_font.SOURCE.with_name("texgyreheroscn-bold.otf"), "Rogue Letters Insect",
+               "RogueLettersInsect-Regular",
+               "The letters of the Insectron insect sheet's words of Rogue Galaxy Recompiled, redrawn after the "
+               "PlayStation 2 game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
 }
 
 #: Letters a family's words also have with a shorter ascender: how far its top

@@ -205,6 +205,8 @@ class PieceSet:
 # "flat" its console letters of one colour, every row in it (Word.flat),
 # "bevel" its console letters' first core row a bevel, in the row inside's
 # colour (Word.bevel),
+# "darkedge" its dark edge's colour the darker half of the console's edge
+# texels, not their mean (Word.dark_edge),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -273,10 +275,11 @@ WORDS = [
         ("Total", 164, 96, 39, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Rank", 164, 112, 37, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Hunted", 164, 128, 51, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Quarries", 13, 129, 64, 19, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"), ("Hunting Record", 2, 149, 86, 19, "flat type=mainmenu grow=0 set=13.24,15.69,0 pens=mainmenu"), ("Ranking", 15, 169, 60, 19, "flat type=mainmenu grow=0 set=14.95,15.69,0 pens=mainmenu"),
         ("Hunter Points", 162, 184, 94, 19, "flat type=roguemenu set=14.2,19.5,0")]),
-    # Power holds the growth it had with the strokes' letters (3): left free,
-    # the traced letters took a step less (0.22 either way; 2026-12-19).
+    # Power: the traced letters a step thinner than the strokes' were (grow
+    # 2, not 3), each at the console's place (pens=message, place_letters.py),
+    # the user's pick by eye on a sheet of the Allies (2026-12-19).
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
-        ("Power", 0, 0, 47, 16, "type=rogue grow=3"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "flat type=heros"), ("P", 52, 16, 12, 16, "flat type=heros")]),
+        ("Power", 0, 0, 47, 16, "type=rogue grow=2 set=14.86,16.51,0 pens=message"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "flat type=heros"), ("P", 52, 16, 12, 16, "flat type=heros")]),
     # A weapon's Skills when they are all learned (MAX, its letters apart on
     # a blue band) and when mastered.
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
@@ -640,8 +643,9 @@ WORDS = [
     # titles' typeface twice as large, at one size but the first (the edge
     # error 0.18 to 0.23 of a texel), each drawn in a piece as wide as the
     # picture, over a shadow a texel right and two down; Load and Save (0.14
-    # to 0.17) and the insect's sheet, in two pictures alike but for their
-    # palettes (0.14 to 0.21), in the main menu's. The sheet's HP and EXP
+    # to 0.17) in the main menu's; the insect's sheet, in two pictures alike
+    # but for their palettes, in Rogue Letters Insect, one drawing of its ten
+    # words (2026-12-20). The sheet's HP and EXP
     # stay the console's: HP is 0.30 off at its best size, and the game draws
     # EXP from a piece that starts two texels inside its edge, where a word
     # is looked for whole. And the Frog Log's title over a member's weapons,
@@ -655,19 +659,21 @@ WORDS = [
         ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
         ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
-        ("Str", 216, 89, 28, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 216, 109, 30, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+        ("Str", 216, 89, 28, 17, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 216, 109, 30, 17, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect")]),
     ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
-        ("Str", 0, 54, 24, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 50, 54, 30, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
-        ("Knockback", 0, 257, 64, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Confusion", 64, 257, 60, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
-        ("Cut", 128, 257, 24, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Explosion", 190, 257, 60, 19, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
-        ("Throw", 0, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Poison", 64, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+        ("Knockback", 0, 257, 64, 18, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"), ("Confusion", 64, 257, 60, 18, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
+        ("Cut", 128, 257, 24, 17, "flat darkedge type=insect grow=-1 set=14.48,17.72,0 pens=insect"), ("Explosion", 190, 257, 60, 19, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
+        ("Throw", 0, 277, 42, 17, "flat darkedge type=insect grow=-1 set=17.25,16.95,0 pens=insect"), ("Poison", 64, 277, 42, 17, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
+        ("Condition:", 16, 33, 68, 18, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"), ("Satiety", 84, 33, 48, 19, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect")]),
     ("menu\\rc\\insect_box_rc_en.pac", "ins_cap_EN.img", 1, [
-        ("Str", 0, 54, 24, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Def", 50, 54, 30, 16, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
+        ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
-        ("Knockback", 0, 257, 64, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Confusion", 64, 257, 60, 18, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
-        ("Cut", 128, 257, 24, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Explosion", 190, 257, 60, 19, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"),
-        ("Throw", 0, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu"), ("Poison", 64, 277, 42, 17, "flat type=mainmenu grow=0 set=13.9,16,0 pens=mainmenu")]),
+        ("Knockback", 0, 257, 64, 18, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"), ("Confusion", 64, 257, 60, 18, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
+        ("Cut", 128, 257, 24, 17, "flat darkedge type=insect grow=-1 set=14.48,17.72,0 pens=insect"), ("Explosion", 190, 257, 60, 19, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
+        ("Throw", 0, 277, 42, 17, "flat darkedge type=insect grow=-1 set=17.25,16.95,0 pens=insect"), ("Poison", 64, 277, 42, 17, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
+        ("Condition:", 16, 33, 68, 18, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"), ("Satiety", 84, 33, 48, 19, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 0, [
         ("Combine List", 0, 112, 122, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
 ]
@@ -804,6 +810,17 @@ class Word:
     # a sheet of it, the band, and a pale one, typeface_letters.cpp's
     # pieceColours).
     bevel: bool = False
+    # Its dark edge the darker half of the console's edge texels, not their
+    # mean (2026-12-19, the Insectron's insect sheet: the user asked why
+    # Satiety's edge was greyer than Condition:'s). The ten words' console
+    # edges are 9 or 10 at the median, but a few of the letters' light texels
+    # touch the clear background where the rim is missing, and the mean the
+    # renderer took ran 14 to 26 (Satiety 23.5, Condition: 14.4); the darker
+    # half is 7.7 to 8.8 in all ten (typeface_letters.cpp's pieceColours,
+    # darkRim, as a label's edge is taken). Its opacity stays every edge
+    # texel's: the darker half of Cut's on insect01 is the half-clear fringe
+    # alone (0x5D of 0x80; the review, 2026-12-21).
+    dark_edge: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
 
@@ -1286,6 +1303,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                 raise ValueError(f"{entry}#{tim}: {text!r}: flat is for a word on a clear background, not on a label or a card")
             if "bevel" in flags and (backings or {"label", "card", "flat"} & set(flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: bevel is for a word of shaded rows on a clear background")
+            if "darkedge" in flags and (backings or {"label", "card", "shadow"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: darkedge is for an edged word on a clear background")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -1431,7 +1450,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
                             "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags,
-                            bevel="bevel" in flags))
+                            bevel="bevel" in flags, dark_edge="darkedge" in flags))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:
