@@ -73,6 +73,8 @@ extern const unsigned char rg_typeface_rogue_letters_level_regular[];
 extern const size_t rg_typeface_rogue_letters_level_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_main_menu_regular[];
 extern const size_t rg_typeface_rogue_letters_main_menu_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_insect_regular[];
+extern const size_t rg_typeface_rogue_letters_insect_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_warning_regular[];
 extern const size_t rg_typeface_rogue_letters_warning_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_attack_regular[];
@@ -273,6 +275,13 @@ struct PieceWord
     // The core's first row, a bevel of the console's, in the row inside's
     // colour (pieceColours' bevel).
     bool bevel = false;
+    // Its dark edge's colour the darker half of the console's edge texels, as
+    // on a label (pieceColours' darkRim), not their mean (its opacity every
+    // edge texel's, as without a label): the Insectron's insect
+    // sheet words, whose console edges hold a few of the letters' light
+    // texels where the rim is missing, which lifted the mean from 9-10 to
+    // 14-26 (Satiety's grey edge beside Condition:'s).
+    bool darkEdge = false;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -574,6 +583,11 @@ Typeface g_typefaces[] = {
     // their 46 letters redrawn after the console's, which are heavier
     // (tools/typeface/strokes/family_font.py).
     {"RogueLettersMainMenu-Regular.otf", rg_typeface_rogue_letters_main_menu_regular, &rg_typeface_rogue_letters_main_menu_regular_size},
+    // The Insectron insect sheet's words ("Condition:", "Satiety",
+    // "Knockback"...): TeX Gyre Heros Condensed Bold with their 28 letters
+    // traced from one drawing Gemini made of the console's ten words
+    // (tools/typeface/strokes/family_font.py).
+    {"RogueLettersInsect-Regular.otf", rg_typeface_rogue_letters_insect_regular, &rg_typeface_rogue_letters_insect_regular_size},
     // The battle's "WARNING!!" and "ATTACK!": Rogue Letters Main Menu with
     // the word's letters traced from sharp drawings of the console's word
     // (tools/typeface/strokes/battle_font.py).
@@ -3125,9 +3139,11 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bo
 // names in grey. A first or last row of half tones alone (the tops of Ghost
 // Ship's G and S, the tail of Mariglenn's g) takes the row inside sooner
 // there. With `topBevel`, the core's first row left after that takes the row
-// inside's too. False when it has no edge or no core.
+// inside's too. With `darkRim` the edge's colour is that darker half too,
+// its opacity every edge texel's, the rest as without a label. False when it
+// has no edge or no core.
 bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false,
-                  float coreShare = 0.65f, bool onLabel = false, bool topBevel = false)
+                  float coreShare = 0.65f, bool onLabel = false, bool topBevel = false, bool darkRim = false)
 {
     auto at = [&](uint32_t x, uint32_t y) { return rgba + (size_t(y) * width + x) * 4u; };
     auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
@@ -3155,9 +3171,16 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
                          : t[3] >= 0x40u && (x == 0 || y == 0 || x + 1 == width || y + 1 == height ||
                                              at(x - 1, y)[3] < 0x20u || at(x + 1, y)[3] < 0x20u ||
                                              at(x, y - 1)[3] < 0x20u || at(x, y + 1)[3] < 0x20u);
-            if (counted && onLabel)
+            if (counted && (onLabel || darkRim))
             {
                 rim.push_back(t);
+                if (darkRim)
+                {
+                    // Its opacity from every edge texel: the darker half
+                    // can be the half-clear fringe alone (the insect
+                    // sheet's Cut, 0x5D of 0x80).
+                    edgeAlpha = std::max(edgeAlpha, t[3]);
+                }
             }
             else if (counted)
             {
@@ -3755,7 +3778,8 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 std::memcpy(&inBox[size_t(y) * word.width * 4u], &only[(size_t(oy + y) * request.width + ox) * 4u],
                             size_t(word.width) * 4u);
             }
-            coloured = roomy && pieceColours(inBox.data(), word.width, word.height, colours, word.shadowStrength > 0.0f);
+            coloured = roomy && pieceColours(inBox.data(), word.width, word.height, colours, word.shadowStrength > 0.0f,
+                                             0.65f, false, false, word.darkEdge);
             colours.rowsFrom = static_cast<uint16_t>(oy);
             // The rows below the box, the box's last one's.
             for (uint32_t y = word.height; coloured && y < kPieceRows; ++y)
@@ -3766,7 +3790,8 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         else
         {
             coloured = roomy && pieceColours(only.data(), request.width, request.height, colours,
-                                             word.shadowStrength > 0.0f, 0.65f, word.onLabel, word.bevel);
+                                             word.shadowStrength > 0.0f, 0.65f, word.onLabel, word.bevel,
+                                             word.darkEdge);
             if (coloured && word.flat)
             {
                 flatRows(only.data(), only.size() / 4u, colours);

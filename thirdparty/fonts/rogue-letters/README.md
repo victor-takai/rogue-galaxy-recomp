@@ -53,6 +53,12 @@ made for this project after the console's (`tools/typeface/strokes`):
   console's, 52 of them (all but the apostrophe) traced from drawings that
   Gemini made of the console's words, the drawings not kept here
   (`family_font.py`, `letters_mainmenu.json`).
+- `RogueLettersInsect-Regular.otf` (the Insectron's insect sheet:
+  "Condition:", "Satiety", "Str", "Def", "Knockback", "Confusion",
+  "Cut", "Explosion", "Throw" and "Poison"): TeX Gyre Heros Condensed
+  Bold's printable ASCII with 28 letters traced from one drawing that
+  Gemini 3 Pro Image (Nano Banana Pro) made of the console's ten words, the
+  drawing not kept here (`family_font.py`, `letters_insect.json`).
 - `RogueLettersWarning-Regular.otf` (the battle's "WARNING!!"): Rogue
   Letters Main Menu with the word's letters traced from two drawings of the
   console's word, the letters from one by Gemini 3 Pro Image (Nano Banana

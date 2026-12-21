@@ -42,6 +42,7 @@ python -I tools/typeface/make_table.py \
     words_herosreg=thirdparty/fonts/tex-gyre/texgyreheros-regular.otf \
     words_heroslevel=thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf \
     words_mainmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
+    words_insect=thirdparty/fonts/rogue-letters/RogueLettersInsect-Regular.otf \
     battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
     words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
     words_attack=thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf \
@@ -288,7 +289,11 @@ word is added.
   first core row, under a row of stray texels, the colour of the row inside
   it: that row is a bevel (a dark olive over the flat letters, a pale gold
   over the round ones), and its mean laid a grey band over the new letters'
-  tops. A name card (a boss's or an area master's, up to 384x128,
+  tops. A word marked "darkedge" (the Insectron's insect sheet, 2026-12-19)
+  takes its dark edge's colour from the darker half of its edge's texels, as a
+  label's word, and its opacity from all of them: a few of its letters' light
+  texels touch the clear background where the rim is missing, and the mean
+  made Satiety's edge greyer than Condition:'s. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
   over a name, and nothing else: `kNameCards` has its file (and the others
   of the disc with the same picture, as the Mother's three), its texels'
@@ -660,26 +665,37 @@ source and renames it:
   Factory's menu and its materials, the Battle Recorder's titles and the
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", which had five
   fonts between them, and on Windows the system's Arial Black in 27; the
-  Galaxy Map's title and eight planets; the Insectron's "Load", "Save" and
-  the eight words of an insect's sheet; and the 72 words of the name cards,
+  Galaxy Map's title and eight planets; the Insectron's "Load" and "Save";
+  and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini
   made of the console's words, cleaned and levelled; the main menu's from
   the name cards, which have them largest, and the few no card has from the
   menus'.
-  `letters_labels.json`, `letters_battle.json` and `letters_mainmenu.json`
-  are the sources. The glyphs' order is fixed, with an empty slot at its
+  Rogue Letters Insect is the fourth: the ten words of the Insectron's
+  insect sheet ("Condition:", "Satiety", "Str", "Def", "Knockback",
+  "Confusion", "Cut", "Explosion", "Throw", "Poison"), lighter and
+  rounder than the main menu's, which drew eight of them before; its
+  letters were traced from one drawing Gemini 3 Pro Image (Nano Banana Pro)
+  made of the ten words together, so that every letter has one stroke, and
+  a few widened or narrowed across to the console's widths
+  (`family_font.py`'s docstring says which).
+  `letters_labels.json`, `letters_battle.json`, `letters_mainmenu.json` and
+  `letters_insect.json` are the sources. The glyphs' order is fixed, with an empty slot at its
   end for each accent of the European texts, so that drawing them later
   moves no glyph's number in the table.
 - `place_letters.py`: the places of those letters in each word, on the
   console's own (the words of `letters_labels.json` and the others, the rows'
   `pens=`), leant where the row's `set=` leans them; `letters_menu.json` holds
   places alone, for "Team Command" and the shop's "(In Development)" and
-  "(Coming Soon)" in the game text's Rogue Letters Menu. The console spaced
+  "(Coming Soon)" in the game text's Rogue Letters Menu, and `letters_message.json` for the Allies'
+  "Power" in the message font, Rogue Letters. The console spaced
   its words by hand, and the places count for more than the drawing: with
   the font's own spacing the new letters were no nearer the console than
   the old fonts. The main menu's letters, heavy and squeezed, keep half a
-  texel between them (`CLEAR`), or "co" would run into one shape. Run it
+  texel between them (`CLEAR`), or "co" would run into one shape; the
+  insect sheet's a whole texel, but for the a and c of Knockback, which the
+  console draws touching (`PAIR_CLEAR`). Run it
   after a letter changes or a word joins the family, with `--word` for each
   word that changed (the others' places were judged in the game), then
   `remake_words.py labels`.
