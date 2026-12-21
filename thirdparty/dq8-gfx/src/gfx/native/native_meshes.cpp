@@ -21,23 +21,22 @@
 #include "native_mesh.vert.spv.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
+#include <type_traits>
 
 namespace dq8::gfx::native
 {
 namespace
 {
-// A vertex as the mesh shader takes it.
-struct GpuVertex
-{
-    float position[3];
-    float uv[2];
-    float color[4];
-    float fog;
-};
-static_assert(sizeof(GpuVertex) == 40u, "tightly packed");
+// A vertex as the mesh shader takes it: the record's own, copied whole.
+using GpuVertex = Vertex;
+static_assert(offsetof(GpuVertex, position) == 0u && offsetof(GpuVertex, uv) == 12u &&
+                  offsetof(GpuVertex, color) == 20u && offsetof(GpuVertex, fog) == 36u && sizeof(GpuVertex) == 40u,
+              "tightly packed");
+static_assert(std::is_trivially_copyable_v<GpuVertex>);
 
 struct DrawUniforms
 {
@@ -651,12 +650,13 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
         {
             maxAlpha = std::max(maxAlpha, in.color[3]);
             minAlpha = std::min(minAlpha, in.color[3]);
-            std::memcpy(v->position, in.position, sizeof(v->position));
-            std::memcpy(v->uv, in.uv, sizeof(v->uv));
-            std::memcpy(v->color, in.color, sizeof(v->color));
-            v->fog = in.fog;
-            ++v;
         }
+        // The draw's vertices in one copy, read back while still in the
+        // cache; the mapped memory may be write-combined, best written in
+        // long runs.
+        if (!d.vertices.empty())
+            std::memcpy(v, d.vertices.data(), d.vertices.size() * sizeof(GpuVertex));
+        v += d.vertices.size();
         m_maxAlpha.push_back(vertexAlpha(maxAlpha));
         m_minAlpha.push_back(vertexAlpha(minAlpha));
         std::memcpy(ix, d.indices.data(), d.indices.size() * sizeof(uint32_t));

@@ -236,16 +236,18 @@ struct Rect
     int32_t x0 = 0, y0 = 0, x1 = 0, y1 = 0; // in the target's game pixels, x1 and y1 exclusive
 };
 
+// Laid out as the mesh shader takes it (native_meshes.cpp), so a draw's
+// vertices go to the GPU in one copy.
 struct Vertex
 {
     float position[3] = {}; // object space
     float uv[2] = {};
     float color[4] = {};    // 0-255, before any clamp
-    float normal[3] = {};   // when MeshDraw::hasNormals
     // A window-space draw's fog factor, per vertex (255 none, toward
     // fogColor as it falls); a draw with a model has MeshDraw::fog instead.
     float fog = 255.0f;
 };
+static_assert(sizeof(Vertex) == 40u, "tightly packed, the mesh shader's input");
 
 // With hasModel, vertices are in object space, through the model and the
 // camera. Without it, they are the target's pixels (x, y) and the game's
@@ -265,7 +267,7 @@ struct MeshDraw
     Rect scissor;
     std::vector<Vertex> vertices;
     std::vector<uint32_t> indices; // triangles; empty: vertices are a strip
-    bool hasNormals = false;
+    bool hasNormals = false; // the readiness counter R5; no producer has normals yet, nor a vertex room for them
     bool floatDepth = false; // depth written as float (linear or reversed), not the game's integers
     // With material.fog: the fog factor F = clamp(fog[0] + fog[3] * w, at
     // most fog[1], at least fog[2]), w the clip-space w; 255 is no fog,

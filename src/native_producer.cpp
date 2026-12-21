@@ -689,6 +689,122 @@ std::string holesText(const HoleCounts &n, const HoleCounts &r)
     return text;
 }
 
+// A mesh's vertices appended to its draw's: position and uv as they are, the
+// color capped at the program's colorMax and cut to whole numbers, as the GS
+// takes it, and no fog of its own (the default, 255). Each vertex is built
+// whole and appended: a resize would first fill the storage, cold from two
+// frames ago, with the defaults, then this would write it again.
+void appendVertices(std::vector<native::Vertex> &to, const std::vector<GSNativeMesh::Vertex> &corners, __m128 colorMax)
+{
+    static_assert(offsetof(GSNativeMesh::Vertex, x) == 0 && offsetof(GSNativeMesh::Vertex, u) == 12 &&
+                  offsetof(GSNativeMesh::Vertex, v) == 16 && offsetof(GSNativeMesh::Vertex, r) == 20 &&
+                  offsetof(GSNativeMesh::Vertex, a) == 32);
+    static_assert(offsetof(native::Vertex, position) == 0 && offsetof(native::Vertex, uv) == 12 &&
+                  offsetof(native::Vertex, color) == 20 && offsetof(native::Vertex, fog) == 36 &&
+                  sizeof(native::Vertex) == 40);
+    for (const GSNativeMesh::Vertex &in : corners)
+    {
+        native::Vertex out;
+        unsigned char *at = reinterpret_cast<unsigned char *>(&out);
+        const unsigned char *from = reinterpret_cast<const unsigned char *>(&in);
+        _mm_storeu_ps(reinterpret_cast<float *>(at), _mm_loadu_ps(reinterpret_cast<const float *>(from)));
+        std::memcpy(at + 16, from + 16, sizeof(float));
+        const __m128 color = _mm_min_ps(_mm_loadu_ps(reinterpret_cast<const float *>(from + 20)), colorMax);
+        _mm_storeu_ps(reinterpret_cast<float *>(at + 20), _mm_round_ps(color, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
+        to.push_back(out);
+    }
+}
+
+// RG_NATIVE_VERTEX_CHECK=1 and RG_SELFTEST=vertices: the record's vertex and
+// the copy into it as they were before the vertex was written once (a
+// normal, and the storage filled with the defaults first), frozen, to hold
+// appendVertices to.
+struct OldVertex
+{
+    float position[3] = {};
+    float uv[2] = {};
+    float color[4] = {};
+    float normal[3] = {};
+    float fog = 255.0f;
+};
+
+void oldTake(std::vector<OldVertex> &vertices, const std::vector<GSNativeMesh::Vertex> &corners, __m128 colorMax)
+{
+    const size_t first = vertices.size();
+    vertices.resize(first + corners.size());
+    OldVertex *out = vertices.data() + first;
+    for (const GSNativeMesh::Vertex &in : corners)
+    {
+        unsigned char *to = reinterpret_cast<unsigned char *>(out++);
+        const unsigned char *from = reinterpret_cast<const unsigned char *>(&in);
+        _mm_storeu_ps(reinterpret_cast<float *>(to), _mm_loadu_ps(reinterpret_cast<const float *>(from)));
+        std::memcpy(to + 16, from + 16, sizeof(float));
+        const __m128 color = _mm_min_ps(_mm_loadu_ps(reinterpret_cast<const float *>(from + 20)), colorMax);
+        _mm_storeu_ps(reinterpret_cast<float *>(to + 20), _mm_round_ps(color, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
+    }
+}
+
+// The first vertex whose bits differ in what the GPU takes (position, uv,
+// color, fog); past the shorter list's end when none does.
+size_t firstDifference(const std::vector<native::Vertex> &now, const std::vector<OldVertex> &old)
+{
+    const size_t n = std::min(now.size(), old.size());
+    for (size_t k = 0; k < n; ++k)
+    {
+        const native::Vertex &a = now[k];
+        const OldVertex &b = old[k];
+        if (std::memcmp(a.position, b.position, sizeof(a.position)) != 0 ||
+            std::memcmp(a.uv, b.uv, sizeof(a.uv)) != 0 || std::memcmp(a.color, b.color, sizeof(a.color)) != 0 ||
+            std::memcmp(&a.fog, &b.fog, sizeof(a.fog)) != 0)
+            return k;
+    }
+    return n;
+}
+
+bool vertexCheck()
+{
+    static const bool on = [] {
+        const char *v = std::getenv("RG_NATIVE_VERTEX_CHECK");
+        return v && std::strcmp(v, "0") != 0;
+    }();
+    return on;
+}
+
+std::atomic<uint64_t> g_vertexChecked{0}, g_vertexDiffers{0};
+uint64_t g_vertexCheckedReported = 0, g_vertexDiffersReported = 0; // under the state's lock
+
+// RG_NATIVE_VERTEX_CHECK: a mesh draw's vertices against the frozen copy.
+void checkVertices(const std::vector<native::Vertex> &now, const std::vector<GSNativeMesh::Vertex> &mesh,
+                   const std::vector<GSNativeMesh::Vertex> &cut, __m128 colorMax)
+{
+    thread_local std::vector<OldVertex> old;
+    old.clear();
+    oldTake(old, mesh, colorMax);
+    oldTake(old, cut, colorMax);
+    const size_t at = firstDifference(now, old);
+    g_vertexChecked.fetch_add(old.size(), std::memory_order_relaxed);
+    if (at == old.size() && now.size() == old.size())
+        return;
+    if (g_vertexDiffers.fetch_add(1u, std::memory_order_relaxed) < 8u)
+        std::fprintf(stderr, "[vertex-check] a draw's vertices differ from the old copy at %zu of %zu (%zu now)\n",
+                     at, old.size(), now.size());
+}
+
+// The check's part of the stats line, when it is on. Must be 0: draws that
+// differ.
+std::string vertexCheckText()
+{
+    if (!vertexCheck())
+        return {};
+    const uint64_t checked = g_vertexChecked.load(std::memory_order_relaxed);
+    const uint64_t differ = g_vertexDiffers.load(std::memory_order_relaxed);
+    std::string text = " | vertex check: " + std::to_string(checked - g_vertexCheckedReported) +
+                       " vertices, draws that differ " + std::to_string(differ - g_vertexDiffersReported);
+    g_vertexCheckedReported = checked;
+    g_vertexDiffersReported = differ;
+    return text;
+}
+
 std::string statsLine()
 {
     State &s = state();
@@ -776,7 +892,7 @@ std::string statsLine()
                        ", draws from them " + d(wholes.drawn, s.wholesReported.drawn) +
                        " | narrow views new " + d(n.viewsNew, r.viewsNew) + ", draws into them " +
                        d(n.viewWrites, r.viewWrites) + ", reads of them " + d(n.viewReads, r.viewReads) +
-                       holesText(n.holes, r.holes) + reuseText(n, r) +
+                       holesText(n.holes, r.holes) + reuseText(n, r) + vertexCheckText() +
                        " | depth reads (all so far) " +
                        std::to_string(s.depthReads) + ": answered " + std::to_string(s.depthAnswered) +
                        ", no depth target there " + std::to_string(s.depthNoTarget);
@@ -1278,6 +1394,80 @@ bool selfTestTextureReuse()
     if (ok)
         std::printf("[selftest] texture reuse: hashes, slices, edits, gaps, touches, shapes and alternations hold\n");
     return ok;
+}
+
+bool selfTestVertices()
+{
+    // Random lists, a mesh's and what slot E cut, of values the VU1 can hand
+    // over and some it should not (NaN, infinities, signed zeros, tiny and
+    // huge numbers, colors just under and over a whole number), under caps
+    // of each kind, against the frozen copy (oldTake) bit for bit.
+    uint64_t seed = 0x9E3779B97F4A7C15ull;
+    const auto next = [&seed] {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        return seed;
+    };
+    const auto bits = [](uint32_t b) {
+        float f;
+        std::memcpy(&f, &b, sizeof(f));
+        return f;
+    };
+    const float odd[] = {0.0f,       -0.0f,      1.0f,       -1.0f,      127.5f,     128.0f,  254.99998f,
+                         255.0f,     255.00002f, 256.0f,     0.49999997f, 0.5f,       1e-40f, -1e-40f,
+                         3.4e38f,    -3.4e38f,   bits(0x7F800000u), bits(0xFF800000u), bits(0x7FC00000u),
+                         bits(0xFFC00001u), bits(0x7F800001u)};
+    const auto value = [&]() -> float {
+        switch (next() % 4u)
+        {
+        case 0:
+            return odd[next() % std::size(odd)];
+        case 1:
+            return bits(static_cast<uint32_t>(next())); // any bits
+        case 2:
+            return static_cast<float>(static_cast<int64_t>(next() % 600001u) - 100000) / 256.0f;
+        default:
+            return static_cast<float>(next() % 4096u) / 8.0f - 64.0f;
+        }
+    };
+    const auto corners = [&](std::vector<GSNativeMesh::Vertex> &list, uint32_t most) {
+        list.resize(next() % (most + 1u));
+        for (GSNativeMesh::Vertex &v : list)
+            for (float *f : {&v.x, &v.y, &v.z, &v.u, &v.v, &v.r, &v.g, &v.b, &v.a, &v.depth})
+                *f = value();
+    };
+    std::vector<GSNativeMesh::Vertex> mesh, cut;
+    std::vector<native::Vertex> now;
+    std::vector<OldVertex> old;
+    uint64_t vertices = 0u;
+    for (int round = 0; round < 20000; ++round)
+    {
+        corners(mesh, 80u);
+        corners(cut, 12u);
+        float caps[4];
+        for (float &c : caps)
+            c = next() % 3u == 0u ? value() : next() % 2u ? 255.0f : 128.0f;
+        const __m128 colorMax = _mm_loadu_ps(caps);
+        now.clear();
+        now.reserve(mesh.size() + cut.size());
+        appendVertices(now, mesh, colorMax);
+        appendVertices(now, cut, colorMax);
+        old.clear();
+        oldTake(old, mesh, colorMax);
+        oldTake(old, cut, colorMax);
+        const size_t at = firstDifference(now, old);
+        if (now.size() != old.size() || at != old.size())
+        {
+            std::fprintf(stderr, "[selftest] vertices: round %d differs at %zu of %zu (%zu now)\n", round, at,
+                         old.size(), now.size());
+            return false;
+        }
+        vertices += now.size();
+    }
+    std::printf("[selftest] vertices: %llu vertices in 20000 draws match the old copy bit for bit\n",
+                static_cast<unsigned long long>(vertices));
+    return true;
 }
 
 namespace
@@ -2379,33 +2569,15 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
     // The program runs slot E first: what it cut is drawn before the rest.
     draw.indices.insert(draw.indices.begin(), cutIndices.begin(), cutIndices.end());
 
-    // Each vertex its color whole, as the program hands it to the GS; no
-    // normal, no fog of its own (the resize's). Position and uv are the
-    // input's first five floats, its color the next four: a vertex is three
-    // stores.
-    static_assert(offsetof(GSNativeMesh::Vertex, x) == 0 && offsetof(GSNativeMesh::Vertex, u) == 12 &&
-                  offsetof(GSNativeMesh::Vertex, v) == 16 && offsetof(GSNativeMesh::Vertex, r) == 20 &&
-                  offsetof(GSNativeMesh::Vertex, a) == 32);
-    static_assert(offsetof(native::Vertex, position) == 0 && offsetof(native::Vertex, uv) == 12 &&
-                  offsetof(native::Vertex, color) == 20 && sizeof(native::Vertex) == 52);
+    // Each vertex its color whole, as the program hands it to the GS
+    // (appendVertices), in the GPU's layout: the renderer copies the list
+    // as it is.
     const __m128 colorMax = _mm_loadu_ps(h.colorMax);
     draw.vertices.reserve(count + cut.size());
-    const auto take = [&draw, colorMax](const std::vector<GSNativeMesh::Vertex> &corners) {
-        const size_t first = draw.vertices.size();
-        draw.vertices.resize(first + corners.size());
-        native::Vertex *out = draw.vertices.data() + first;
-        for (const GSNativeMesh::Vertex &in : corners)
-        {
-            unsigned char *to = reinterpret_cast<unsigned char *>(out++);
-            const unsigned char *from = reinterpret_cast<const unsigned char *>(&in);
-            _mm_storeu_ps(reinterpret_cast<float *>(to), _mm_loadu_ps(reinterpret_cast<const float *>(from)));
-            std::memcpy(to + 16, from + 16, sizeof(float));
-            const __m128 color = _mm_min_ps(_mm_loadu_ps(reinterpret_cast<const float *>(from + 20)), colorMax);
-            _mm_storeu_ps(reinterpret_cast<float *>(to + 20), _mm_round_ps(color, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
-        }
-    };
-    take(mesh.vertices);
-    take(cut);
+    appendVertices(draw.vertices, mesh.vertices, colorMax);
+    appendVertices(draw.vertices, cut, colorMax);
+    if (vertexCheck())
+        checkVertices(draw.vertices, mesh.vertices, cut, colorMax);
     std::memcpy(draw.fog, h.fog, sizeof(draw.fog));
 
     // The camera and the model, as the game keeps them in VU1 data memory.
@@ -3828,6 +4000,7 @@ void noteContinuedInPacket() {}
 void noteHoles(const HoleCounts &) {}
 void touched(const uint8_t *, size_t) {}
 bool selfTestTextureReuse() { return true; }
+bool selfTestVertices() { return true; }
 bool mesh(const GSNativeMesh &, const GSDrawState *, const uint8_t *, uint32_t) { return false; }
 bool pipelineOn() { return false; }
 uint64_t uploadHash(const uint8_t *, size_t) { return 0u; }
