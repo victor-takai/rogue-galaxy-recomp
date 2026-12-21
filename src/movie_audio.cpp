@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ps2_runtime.h"
+#include "ps2_stubs.h"
 #include "return_hook.h"
 
 namespace rg::movie
@@ -19,7 +20,13 @@ constexpr uint32_t kPcmCallback = 0x001D4CA0u;    // AudioDecPcmCallback
 constexpr uint32_t kSendToIop = 0x001D2E90u;      // AudioDecSendToIop
 constexpr uint32_t kAudioDecCreate = 0x001D3210u; // AudioDecCreate
 constexpr uint32_t kAudioDecReset = 0x001D3070u;  // AudioDecReset
+constexpr uint32_t kAudioDecDelete = 0x001D31D0u; // AudioDecDelete
 constexpr uint32_t kAudioDec = 0x004B32D0u;       // the one AudioDec
+
+// The two blocks of IOP memory AudioDecCreate takes: the audio ring and the
+// 2 KB of zeros AudioDecPause clears the SPU's buffer with.
+constexpr uint32_t kIopRing = 0x44u;
+constexpr uint32_t kIopZeros = 0x58u;
 
 // AudioDec fields (RGDecomp AudioDecBeginPut/EndPut). The stream's first
 // 0x28 bytes, its "SShd"/"SSbd" header, go to a buffer inside the struct;
@@ -218,6 +225,30 @@ void audioDecReset(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_originalReset(rdram, ctx, runtime);
 }
 
+// In place of AudioDecDelete(dec): gives back the decoder's two blocks of IOP
+// memory, as the game does, and clears them. The movie player deletes the
+// decoder after every movie but creates it only for a movie with sound
+// (MoviePlayerShutdown, MovieOpen), so after a silent movie the game would
+// free the last movie's blocks again, which by then may be another's. Before
+// the frees were bound to the runtime (sceSifFreeIopHeap in main.toml's stubs)
+// they did nothing, and the IOP ran out of memory after about 60 movies.
+void audioDecDelete(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t dec = getRegU32(ctx, 4);
+    for (const uint32_t field : {kIopRing, kIopZeros})
+    {
+        const uint32_t block = load(rdram, dec + field);
+        if (block != 0u)
+        {
+            ctx->r[4] = _mm_set_epi64x(0, static_cast<int64_t>(static_cast<int32_t>(block)));
+            ps2_stubs::sceSifFreeIopHeap(rdram, ctx, runtime);
+        }
+        store(rdram, dec + field, 0u);
+    }
+    setReturnS32(ctx, 1);
+    ctx->pc = getRegU32(ctx, 31);
+}
+
 bool replace(PS2Runtime &runtime, uint32_t address, PS2Runtime::RecompiledFunction hook,
              PS2Runtime::RecompiledFunction *original)
 {
@@ -239,6 +270,11 @@ bool replace(PS2Runtime &runtime, uint32_t address, PS2Runtime::RecompiledFuncti
 
 void install(PS2Runtime &runtime)
 {
+    // Whatever RG_MOVIE_AUDIO says: it is about IOP memory, not the queue.
+    if (runtime.lookupFunction(kAudioDecDelete))
+    {
+        replace(runtime, kAudioDecDelete, &audioDecDelete, nullptr);
+    }
     const char *mode = std::getenv("RG_MOVIE_AUDIO");
     if (mode && std::strcmp(mode, "game") == 0)
     {
