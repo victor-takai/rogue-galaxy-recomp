@@ -16,6 +16,10 @@ class PS2Runtime;
 // The callback here takes every packet into a queue and moves what fits into
 // the game's ring, and tops the ring up again each time the read thread has
 // sent some of it to the IOP. RG_MOVIE_AUDIO=game leaves the game's callback.
+//
+// Also, whatever RG_MOVIE_AUDIO says: AudioDecDelete (0x001D31D0) gives back
+// the decoder's IOP memory and clears its pointers to it, so a silent movie,
+// which deletes the decoder without creating it, frees nothing twice.
 namespace rg::movie
 {
 
