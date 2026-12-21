@@ -60,6 +60,47 @@ struct MaterialUniforms
     uint32_t wrap[4];   // u, v: 0 repeat, 1 clamp, 2 region clamp, 3 region repeat
     float alpha[4];     // x: what the source target's alpha is a fraction of, y: what the one written is, z: FBA
 };
+static_assert(sizeof(DrawUniforms) == 48u * 4u && sizeof(MaterialUniforms) == 36u * 4u,
+              "no padding: two calls' uniforms are compared byte for byte");
+
+// One indexed draw call and the state drawMeshes sends with it. Two calls in
+// a row with the same state, the second's indices right after the first's,
+// draw the same triangles in the same order as one call: drawMeshes sends
+// them as one (RG_NATIVE_JOIN_DRAWS).
+struct DrawCall
+{
+    SDL_GPUGraphicsPipeline *pipeline = nullptr;
+    bool blendConstant = false; // sets the blend constants to blendFactor (a FIX blend)
+    float blendFactor = 0.0f;
+    DrawUniforms du{};
+    SDL_GPUTextureSamplerBinding bindings[3]{};
+    SDL_Rect scissor{};
+    MaterialUniforms mu{};
+    uint32_t firstIndex = 0, count = 0;
+};
+
+bool sameState(const DrawCall &a, const DrawCall &b)
+{
+    if (a.pipeline != b.pipeline || a.blendConstant != b.blendConstant ||
+        (a.blendConstant && std::memcmp(&a.blendFactor, &b.blendFactor, sizeof(float)) != 0))
+        return false;
+    for (int i = 0; i < 3; ++i)
+        if (a.bindings[i].texture != b.bindings[i].texture || a.bindings[i].sampler != b.bindings[i].sampler)
+            return false;
+    return a.scissor.x == b.scissor.x && a.scissor.y == b.scissor.y && a.scissor.w == b.scissor.w &&
+           a.scissor.h == b.scissor.h && std::memcmp(&a.du, &b.du, sizeof(a.du)) == 0 &&
+           std::memcmp(&a.mu, &b.mu, sizeof(a.mu)) == 0;
+}
+
+// RG_NATIVE_JOIN_DRAWS=0: every call sent apart, as before.
+bool joinDraws()
+{
+    static const bool on = [] {
+        const char *v = std::getenv("RG_NATIVE_JOIN_DRAWS");
+        return !(v && std::strcmp(v, "0") == 0);
+    }();
+    return on;
+}
 
 // a x b x c in double, rounded once: the clip matrix of a model under a
 // camera, and the reversed-depth row taken from it before rounding.
@@ -595,14 +636,12 @@ SDL_GPUGraphicsPipeline *Renderer::meshPipeline(SDL_GPUDevice *device, uint32_t 
 bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, std::string &error)
 {
     m_firstIndex.clear();
-    m_vertexOffset.clear();
     m_maxAlpha.clear();
     m_minAlpha.clear();
     uint64_t vertices = 0u, indices = 0u;
     for (const MeshDraw &d : m_frameMeshes)
     {
         m_firstIndex.push_back(static_cast<uint32_t>(indices));
-        m_vertexOffset.push_back(static_cast<int32_t>(vertices));
         vertices += d.vertices.size();
         indices += d.indices.size();
     }
@@ -643,6 +682,7 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
     }
     auto *v = reinterpret_cast<GpuVertex *>(mapped);
     auto *ix = reinterpret_cast<uint32_t *>(mapped + vertexBytes);
+    uint32_t base = 0u; // the draw's first vertex in the buffer
     for (const MeshDraw &d : m_frameMeshes)
     {
         float maxAlpha = 0.0f, minAlpha = 255.0f;
@@ -659,8 +699,14 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
         v += d.vertices.size();
         m_maxAlpha.push_back(vertexAlpha(maxAlpha));
         m_minAlpha.push_back(vertexAlpha(minAlpha));
-        std::memcpy(ix, d.indices.data(), d.indices.size() * sizeof(uint32_t));
+        // Indices into the whole buffer, its first vertex added: every draw
+        // is drawn from vertex 0, so draws in a row can be one call
+        // (drawMeshes).
+        const uint32_t *from = d.indices.data();
+        for (size_t i = 0, n = d.indices.size(); i < n; ++i)
+            ix[i] = from[i] + base;
         ix += d.indices.size();
+        base += static_cast<uint32_t>(d.vertices.size());
     }
     SDL_UnmapGPUTransferBuffer(device, m_meshTransfer);
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
@@ -686,6 +732,41 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
     SDL_BindGPUIndexBuffer(pass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
     SDL_GPUGraphicsPipeline *bound = nullptr;
     std::string timed; // the last label
+    // A call is held back until the next one: one with the same state whose
+    // indices come right after its own is drawn by it (sameState). With the
+    // GPU timed, a label goes between calls: each is sent at once.
+    const bool join = joinDraws() && !gpuTimes();
+    DrawCall held;
+    bool holding = false;
+    const auto send = [&](const DrawCall &c) {
+        if (c.blendConstant)
+            SDL_SetGPUBlendConstants(pass, SDL_FColor{c.blendFactor, c.blendFactor, c.blendFactor, c.blendFactor});
+        SDL_PushGPUVertexUniformData(commands, 0, &c.du, sizeof(c.du));
+        SDL_BindGPUFragmentSamplers(pass, 0, c.bindings, 3);
+        SDL_SetGPUScissor(pass, &c.scissor);
+        if (c.pipeline != bound)
+        {
+            SDL_BindGPUGraphicsPipeline(pass, c.pipeline);
+            bound = c.pipeline;
+        }
+        SDL_PushGPUFragmentUniformData(commands, 0, &c.mu, sizeof(c.mu));
+        SDL_DrawGPUIndexedPrimitives(pass, c.count, 1, c.firstIndex, 0, 0);
+        ++m_meshCounts.calls;
+    };
+    const auto queueCall = [&](const DrawCall &c) {
+        if (holding && held.firstIndex + held.count == c.firstIndex && sameState(held, c))
+        {
+            held.count += c.count;
+            ++m_meshCounts.joined;
+            return;
+        }
+        if (holding)
+            send(held);
+        held = c;
+        holding = join;
+        if (!join)
+            send(held);
+    };
     for (size_t n = first; n < last; ++n)
     {
         const MeshDraw &d = m_frameMeshes[n];
@@ -982,25 +1063,27 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         du.target[3] = 0.5f / float(std::max(scale, 1u));
         std::memcpy(du.fog, d.fog, sizeof(du.fog));
 
+        // The state this draw's calls are sent with (send).
+        DrawCall call;
         if (m.blending && (m.srcFactor == BlendFactor::Fixed || m.srcFactor == BlendFactor::InvFixed ||
                            m.dstFactor == BlendFactor::Fixed || m.dstFactor == BlendFactor::InvFixed))
         {
-            const float f = std::min(float(m.blendFactor) / 128.0f, 1.0f);
-            SDL_SetGPUBlendConstants(pass, SDL_FColor{f, f, f, f});
+            call.blendConstant = true;
+            call.blendFactor = std::min(float(m.blendFactor) / 128.0f, 1.0f);
         }
-        SDL_PushGPUVertexUniformData(commands, 0, &du, sizeof(du));
+        call.du = du;
         const uint32_t samplerKey = (linear ? 1u : 0u) | (m.clampU ? 2u : 0u) | (m.clampV ? 4u : 0u);
         SDL_GPUSampler *sampler = meshSampler(device, samplerKey);
-        const SDL_GPUTextureSamplerBinding bindings[3] = {{image, sampler}, {palette, sampler}, {destination, sampler}};
-        SDL_BindGPUFragmentSamplers(pass, 0, bindings, 3);
+        call.bindings[0] = {image, sampler};
+        call.bindings[1] = {palette, sampler};
+        call.bindings[2] = {destination, sampler};
 
         const int32_t sx0 = std::clamp(d.scissor.x0, 0, int32_t(targetW));
         const int32_t sy0 = std::clamp(d.scissor.y0, 0, int32_t(targetH));
         const int32_t sx1 = std::clamp(d.scissor.x1, sx0, int32_t(targetW));
         const int32_t sy1 = std::clamp(d.scissor.y1, sy0, int32_t(targetH));
         const int32_t s = int32_t(std::max(scale, 1u));
-        const SDL_Rect scissor{sx0 * s, sy0 * s, (sx1 - sx0) * s, (sy1 - sy0) * s};
-        SDL_SetGPUScissor(pass, &scissor);
+        call.scissor = SDL_Rect{sx0 * s, sy0 * s, (sx1 - sx0) * s, (sy1 - sy0) * s};
         // `count` of the draw's indices from `from`, blended as `step` says.
         bool drawn = true;
         const auto draw = [&](uint32_t from, uint32_t count, Over step, int half = 0) {
@@ -1052,14 +1135,12 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
                 if (kind != timed)
                     timeLabel(commands, timed = kind);
             }
-            if (pipeline != bound)
-            {
-                SDL_BindGPUGraphicsPipeline(pass, pipeline);
-                bound = pipeline;
-            }
             mu.wrap[2] = static_cast<uint32_t>(step);
-            SDL_PushGPUFragmentUniformData(commands, 0, &mu, sizeof(mu));
-            SDL_DrawGPUIndexedPrimitives(pass, count, 1, m_firstIndex[n] + from, m_vertexOffset[n], 0);
+            call.pipeline = pipeline;
+            call.mu = mu;
+            call.firstIndex = m_firstIndex[n] + from;
+            call.count = count;
+            queueCall(call);
         };
         const uint32_t total = static_cast<uint32_t>(d.indices.size());
         if (twice)
@@ -1084,6 +1165,8 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         m_meshCounts.solid += drawn && passesAll && !split;
         m_meshCounts.opaque += drawn && opaque;
     }
+    if (holding)
+        send(held);
 }
 
 bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, uint32_t scale, std::string &error)
