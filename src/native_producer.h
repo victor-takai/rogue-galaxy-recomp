@@ -59,6 +59,10 @@ bool selfTestTextureReuse();
 // GPU's layout) against the copy before it, frozen; false on a failure
 // (logged).
 bool selfTestVertices();
+// RG_SELFTEST=triangles: the triangles a mesh draw keeps, skips and cuts
+// (judged four at a time) against the copy before it, frozen; false on a
+// failure (logged).
+bool selfTestTriangles();
 
 // A palette as the node uploads it (game thread): 256 entries (a 16x16
 // image, CSM1's order) or 16 (8x2), CT32 or CT16, to the GS block `cbp`.
