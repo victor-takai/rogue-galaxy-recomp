@@ -21,6 +21,10 @@ python -I tools/typeface/make_table.py \
     statussmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     level=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     file=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    insectstatus=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    insectsheet=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    insectbox=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
+    insectcapture=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     money=thirdparty/fonts/rogue-letters/RogueLettersMoney-Regular.otf \
     battle=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     battlesmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
@@ -185,12 +189,19 @@ word is added.
   fuller than its 1x weight.
 - **Picked by eye over the fit**, each with its reason and date in
   `make_table.py`: steps of growth added or taken (`EXTRA_GROW`; a step is
-  about a tenth of a cell pixel a side, so one or two do not show); a font
+  about a tenth of a cell pixel a side, so one or two do not show; and
+  `DIGITS_GROW` and `DIGITS_TALL`, Rogue Letters Digits' growth and
+  height per set, picked beside the console's in the game; and
+  `DIGITS_WIDEN`, how much wider than the letters' gap leaves them its
+  digits are drawn: they stood narrower and farther apart than the
+  console's); a font
   drawn wider than it fits (`EXTRA_WIDE`: Rogue Letters' letters are
   narrower than the console's, which opened gaps inside the words); the
   steps a bold draw adds, where not the game's one (`BOLDER`: the game
   draws its menus' lists bold and the dialogue not, so the message font has
-  a weight for each); a fit held as given (`HELD`: the menu font's); a
+  a weight for each); a fit held as given (`HELD`: the menu font's;
+  `HELD_SETS`: the battle's large digits and Rogue Letters Digits' sets,
+  at the fit their weights were judged with, when a glyph is drawn again); a
   word drawn steps thinner than it fits (`thin=N` in its style: the
   Factory's); a word's dark edge narrower than a cell pixel (`ring=X` in
   its style: the briefing's "Press"); a shadowed word's dark edge fainter
@@ -205,7 +216,11 @@ word is added.
   from its cell of a row of digits in one of the menus' pictures (`clock`,
   the clock and play time; `status` and `statussmall`, the members' levels
   and attributes; `level`, the transporter's levels and the
-  items' counts; `file`, the files' numbers; `money`; in battle `battle`
+  items' counts; `file`, the files' numbers; `insectstatus`, the insects'
+  HP and attributes on the Insectron's Vs. menu and their counts in its
+  save list; `insectsheet`, `insectbox` and `insectcapture`, the same
+  digits on the insect's sheet, in the Insectron's picture, the insect
+  box's and the capture screen's; `money`; in battle `battle`
   and `battlesmall`, the members' HP and AP, `damage`, and `battlebig`, the
   large orange digits of the suggestions' counter and the damage, shaded
   as the console's (`draw()` in `src/typeface_letters.cpp`); after a battle
@@ -627,10 +642,19 @@ the console draws, each by a script that builds the same file from the same
 source and renames it:
 
 - `digits_font.py`: Rogue Letters Digits, from Michroma Regular
-  (`thirdparty/fonts/michroma`): the 1 without its foot, the upright
-  strokes wider (the table draws these digits squeezed across), and the P
-  a small capital (the P after the Battle Recorder's points, the only
-  letter drawn from the digits' rows).
+  (`thirdparty/fonts/michroma`): the upright strokes wider (the table
+  draws these digits squeezed across), and the P a small capital (the P
+  after the Battle Recorder's points, the only letter drawn from the
+  digits' rows). Its ten digits are drawn by `draw_digits.py`, one pen for
+  all along paths set by the save files' digits, the largest the menus
+  draw (2026-12-22; Michroma's 2 was not the console's, and the digits
+  traced from Gemini's drawings came out rectangular or too round); its
+  slash is traced from a drawing Gemini 3 Pro Image (Nano Banana Pro) made
+  of one of the Insectron's. Both are kept in `letters_digits.json` and put
+  in place by `traced_glyphs.apply`. The table draws each set bolder or
+  thinner than it fits, some taller, and all wider (`DIGITS_GROW`,
+  `DIGITS_TALL`, `DIGITS_WIDEN`, above), the clock's P, X and colon,
+  Michroma's, beside them included.
 - `press_font.py`: Rogue Letters Press, from TeX Gyre Heros Condensed Bold:
   the P, r, e and s of the briefing screen's "Press" moved toward the
   console's pixels (`letters_press.json`, made by `adapt_word.py`), the e

@@ -177,8 +177,9 @@ battle panels drawn for it were made for this project after the console's.
   (Creative Commons Zero): the keyboard's and mouse's button icons are
   drawn from its keyboard and mouse font (`thirdparty/fonts/kenney-input`).
 - [Michroma](https://github.com/googlefonts/Michroma-font) by the Michroma
-  Project Authors (SIL Open Font License 1.1): the menus' and the battle's
-  digits, Rogue Letters Digits, are made from it
+  Project Authors (SIL Open Font License 1.1): the font of the menus' and
+  the battle's digits, Rogue Letters Digits, is made from it, its digits
+  drawn after the console's
   (`thirdparty/fonts/michroma`, `thirdparty/fonts/rogue-letters`).
 - [RGDecomp](https://github.com/Dorgengoa/RGDecomp) (CC0), the function maps
   and names for this build (`config/SCUS_974.90/functions_*.csv` derive from

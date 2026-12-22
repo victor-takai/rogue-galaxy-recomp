@@ -84,6 +84,35 @@ NOT_FOR_WORDS = (".TailI",)
 # fits: fuller than the console's in the Settings, its hyphen touching the
 # next letter (the user, 2026-12-01).
 EXTRA_GROW = {"normal": 2, "normal_eur": 2}
+# Rogue Letters Digits' sets, each drawn bolder or thinner than it fits
+# (DIGITS_GROW, steps) and taller (DIGITS_TALL, the em down; across, the
+# renderer draws every digit as wide as the console's less the letters'
+# gap, its strokes kept). The weights picked from the game's screens beside
+# the console's, each set at its own (the user, "por conjunto",
+# 2026-12-21), and again with the digits draw_digits.py draws, whose
+# strokes are thinner than the traced ones' before them: a step under the
+# fuller of two sheets, the files' the fuller ("agora sim", 2026-12-22).
+# For this font alone: another given for these sets gets its fit.
+DIGITS = "RogueLettersDigits-Regular.ttf"
+DIGITS_GROW = {"clock": -1, "level": -2, "status": 0, "statussmall": 0, "battle": -2, "battlesmall": -1,
+               "file": 0, "insectstatus": 0, "result": -2, "resultgold": -2}
+DIGITS_TALL = {"clock": 1.06, "level": 1.03, "status": 1.03, "statussmall": 1.03, "insectstatus": 1.03}
+# How much wider than the letters' gap leaves them these sets' digits are
+# drawn (TypefaceFont::widen, tenths of a console pixel): at that gap they
+# stood apart, narrower than the console's (the members' EXP: 6.75 console
+# pixels and gaps of 2.25, against 8 and 1). The files' and the Insectron's
+# a pixel wider than the console's ink, from an options sheet ("isso aqui
+# ficou bom", the user, 2026-12-22); the others half a pixel wider: at a
+# pixel the Battle Recorder's and the battle's nearly touched.
+DIGITS_WIDEN = {"clock": 10, "level": 10, "status": 10, "statussmall": 10, "battle": 10, "battlesmall": 10,
+                "result": 10, "resultgold": 10, "file": 15, "insectstatus": 15}
+# The insect's sheet (the Insectron's picture, the insect box's, the capture's)
+# draws the Vs. menu panel's digits, cell for cell: the same weight.
+for _same in ("insectsheet", "insectbox", "insectcapture"):
+    DIGITS_GROW[_same] = DIGITS_GROW["insectstatus"]
+    for _table in (DIGITS_TALL, DIGITS_WIDEN):
+        if "insectstatus" in _table:
+            _table[_same] = _table["insectstatus"]
 # The tunings below were picked for Rogue Letters and hold for its file
 # alone: another typeface given for the same game font gets its plain fit.
 # (Rogue Letters Menu is Rogue Letters with the menus' t and l: the same.)
@@ -127,6 +156,20 @@ HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.2515, 17.7637, 17.0
 # the new 2, the em across grew 0.7% and four digits moved an eighth to a
 # quarter of a pixel.
 HELD_SETS = {"battlebig": ("RogueLettersBigDigits-Regular.otf", 38.2481, 31.7830, 24.875, -1, 0.1925)}
+# Rogue Letters Digits' sets, held at the fit the user judged their weights
+# and heights with (DIGITS_GROW, DIGITS_TALL; the em down before DIGITS_TALL,
+# the growth before DIGITS_GROW): fitted again after the 3, 5 and 8 were drawn
+# again (2026-12-22), the members' small digits came out 4.6% taller and a
+# step thinner, and the others' em across moved by up to 2.2%.
+for _set, _held in {
+        "clock": (8.9227, 14.607925, 13.0, 0, 0.0), "status": (9.3686, 15.135049, 13.25, -1, 0.0),
+        "statussmall": (6.4599, 10.429417, 10.0, 1, 0.0), "level": (9.2606, 14.890680, 12.75, 0, 0.0),
+        "file": (11.4592, 20.0, 17.0, 0, 0.0), "insectstatus": (9.3686, 15.0598, 13.25, -1, 0.0),
+        "insectsheet": (9.3686, 15.0598, 13.25, -1, 0.0), "insectbox": (9.3686, 15.0598, 13.25, -1, 0.0),
+        "insectcapture": (9.3686, 15.0598, 13.25, -1, 0.0),
+        "battle": (9.3057, 16.4528, 12.75, 1, 0.1244), "battlesmall": (6.5964, 12.2181, 10.75, 1, 0.1404),
+        "result": (10.1428, 16.4553, 14.75, 1, 0.1479), "resultgold": (9.6136, 15.9208, 15.0, 0, 0.1208)}.items():
+    HELD_SETS[_set] = (DIGITS, *_held)
 
 
 def blurred_error(img, o) -> float:
@@ -187,8 +230,9 @@ def choose_variants(inst, target, p, table, chars, tags):
 def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
     """A font's (or a set of pieces') fit and rows. `placed`: its signs that
     are only placed, without weighing in the fit (a set's added signs).
-    Rogue Letters' own tunings (HELD, EXTRA_WIDE, ROGUE_GROW, BOLDER) are
-    applied here, so its glyphs are placed as they are drawn."""
+    Rogue Letters' own tunings (HELD, EXTRA_WIDE, ROGUE_GROW, BOLDER) and
+    its digits' (DIGITS_GROW, DIGITS_TALL) are applied here, so its glyphs
+    are placed as they are drawn."""
     use_alt = spec.endswith("+alt")
     path = Path(spec[:-4] if use_alt else spec)
     target = target or fit.Target(font, glyphs)
@@ -276,12 +320,16 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
         # console's 2 to 3; the user saw the e stand off the m, 2026-12-01).
         p = fit.Params(p.sigma, p.k * EXTRA_WIDE[font], p.bl, p.grow, p.slant)
     em_y = size * p.sigma / fit.R
+    digits = path.name == DIGITS
     return {"font": font, "spec": spec, "cw": cw, "ch": ch, "file": path.name, "em_x": em_y * p.k,
-            "em_y": em_y, "baseline": p.bl,
-            "grow": p.grow + EXTRA_GROW.get(font, 0) + (ROGUE_GROW.get(font, 0) if rogue else 0),
+            "em_y": em_y * (DIGITS_TALL.get(font, 1.0) if digits else 1.0), "baseline": p.bl,
+            "grow": p.grow + EXTRA_GROW.get(font, 0) + (ROGUE_GROW.get(font, 0) if rogue else 0)
+                    + (DIGITS_GROW.get(font, 0) if digits else 0),
             # The steps a bold draw adds, where not the game's one (BOLDER).
             "bolder": BOLDER.get(font) if rogue else None,
             "over_black": OVER_BLACK.get(font) if rogue else None,
+            # Tenths of a console pixel drawn wider than the gap's width (DIGITS_WIDEN).
+            "widen": DIGITS_WIDEN.get(font) if digits else None,
             # A step of the fit's growth is a pixel of the evenly scaled render:
             # sigma eighths of a cell pixel down, sigma * k across.
             "pen_x": p.sigma * fit_k, "pen_y": p.sigma,
@@ -870,6 +918,13 @@ def main():
                 else ", true" if by_code else "")
         if t.get("over_black") is not None:  # with BOLDER's, always: the field before it is written
             last += f", {t['over_black']}"
+        if t.get("widen"):
+            # The fields before it written, at their defaults where the font has none.
+            if t["bolder"] is None:
+                last = f", {str(by_code).lower()}, 1"
+            if t.get("over_black") is None:
+                last += ", 0"
+            last += f", {t['widen']}"
         lines.append(f"constexpr TypefaceFont k{name}Font{{\"{font}\", {t['cw']}, {t['ch']}, \"{t['file']}\", "
                      f"{t['em_x']:.4f}f, {t['em_y']:.4f}f, {t['baseline']:.4f}f, {t['grow']}, "
                      f"{t['pen_x']:.4f}f, {t['pen_y']:.4f}f, {t['slant']:.4f}f, k{name}Glyphs, "
