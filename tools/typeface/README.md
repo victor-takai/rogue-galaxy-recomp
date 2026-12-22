@@ -293,7 +293,15 @@ word is added.
   shopkeeper, marked "balloon") is told from it by lightness, as on a
   plate, its dark edge lighter, and the balloon is put back as a plate is,
   by the distance from its oval's middle (the rows at least half as wide as
-  the widest, its tail left out). A word over a dark label the game draws
+  the widest, its tail left out). A word on a tag of one colour a row (the
+  insect sheet's Larva and Adult, marked "tag") has as its box the tag
+  inside its frame, and each row is put back in its lightest texel away from
+  the letters. A word that covers a flat shape in part (the shop's "ALL" on
+  a head's outline, marked "shape") is its light texels and those round
+  them, and each is put back in the colour of the texels at both ends of its
+  diagonal when they are alike (the slanted corner under "Not enough free
+  space."), or else as the nearest texel that is not the word's has it: the
+  shape's commonest colour, or clear. A word over a dark label the game draws
   apart (the Galaxy Map's planets, marked "label") takes its edge's colour
   from the darker half of its edge's texels, the others being the letters'
   half tones. A word marked "flat" (every word whose console letters are
@@ -304,11 +312,16 @@ word is added.
   first core row, under a row of stray texels, the colour of the row inside
   it: that row is a bevel (a dark olive over the flat letters, a pale gold
   over the round ones), and its mean laid a grey band over the new letters'
-  tops. A word marked "darkedge" (the Insectron's insect sheet, 2026-12-19)
+  tops; five more words had the same band fainter (WARNING!!, PUSH!!, the
+  battle's Lv, Player Bonus! and MASTERED; 2026-12-22). A
+  word marked "darkedge" (the Insectron's insect sheet, 2026-12-19)
   takes its dark edge's colour from the darker half of its edge's texels, as a
   label's word, and its opacity from all of them: a few of its letters' light
   texels touch the clear background where the rim is missing, and the mean
-  made Satiety's edge greyer than Condition:'s. A name card (a boss's or an area master's, up to 384x128,
+  made Satiety's edge greyer than Condition:'s. A word marked "block" ("Not
+  enough free space.", 2026-12-22) has the console's square edge: a square a
+  cell pixel round each letter, and that block again a cell pixel right and
+  down, its slits under two thirds of a cell pixel filled. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
   over a name, and nothing else: `kNameCards` has its file (and the others
   of the disc with the same picture, as the Mother's three), its texels'

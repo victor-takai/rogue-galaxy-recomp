@@ -214,6 +214,12 @@ class PieceSet:
 # "balloon" printed on a balloon of its own colour (the "SHOP" over the
 # shopkeeper): as "plate", its dark edge lighter (balloon_kind), the balloon
 # put back by the distance from its oval's middle (Word.balloon),
+# "tag" on a tag of one colour a row (the insect sheet's Larva), its window
+# the tag inside its frame: each row put back in its own colour (Word.tag),
+# "shape" on a flat shape it covers in part (the shop's "ALL" on a head's
+# outline): put back in the colour both ends of a texel's diagonal have (the
+# box wide enough to hold them), or else the shape's colour or nothing, as
+# the nearest texel that is not the word's has it (Word.shape),
 # "label" printed, with its dark edge, over a dark label the game draws apart
 # (the Galaxy Map's planets): the edge's colour its darkest texels'
 # (Word.label),
@@ -222,6 +228,8 @@ class PieceSet:
 # colour (Word.bevel),
 # "darkedge" its dark edge's colour the darker half of the console's edge
 # texels, not their mean (Word.dark_edge),
+# "block" its dark edge a square a cell pixel round each letter, and that
+# block again a cell pixel right and down (Word.block),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -248,14 +256,16 @@ WORDS = [
         ("Save", 0, 14, 86, 20, "flat type=mainmenu grow=0 set=16.16,18.51,0 pens=mainmenu"), ("Teleport", 0, 34, 86, 20, "flat type=mainmenu grow=0 set=15.88,16.72,0 pens=mainmenu"), ("Exchange Points", 86, 14, 86, 20, "flat type=mainmenu grow=0 set=11.84,16.72,0 pens=mainmenu"),
         ("Load", 172, 14, 84, 20, "flat type=mainmenu grow=0 set=16.37,18.51,0 pens=mainmenu"), ("Item Storage", 86, 34, 86, 20, "flat type=mainmenu grow=0 set=15.36,16.72,0 pens=mainmenu"), ("Lv", 120, 0, 18, 14, "type=rogue thin=2 place=12.5567,13.7087,10.75,0,0")]),
     # The Settings' values are the message font's letters (type=rogue).
-    # Normal, Mono and Low hold the growth they had with the strokes' letters
-    # (1, 1 and 2): left free, the fit gave the traced letters a step or two
-    # less, which measures worse (Normal 0.43 against 0.34, Mono 0.21
-    # against 0.16, Low 0.20 against 0.19) and reads fainter (2026-12-19).
+    # Normal and Mono hold the growth they had with the strokes' letters (1):
+    # left free, the fit gave the traced letters a step or two less, which
+    # measures worse (Normal 0.43 against 0.34, Mono 0.21 against 0.16) and
+    # reads fainter (2026-12-19). Low is at its neighbours' size, a step
+    # thinner than it was (the user, 2026-12-22, from a sheet; 0.24 against
+    # 0.20 at its own size).
     ("menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
-        ("Settings", 72, 0, 56, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("On", 87, 38, 25, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "shadow edge type=rogue grow=2 shade=0.7"),
+        ("Settings", 72, 0, 56, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("On", 87, 38, 25, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("High", 12, 56, 36, 19, "flat shadow edge type=rogue set=14.5,15.8,0 grow=0 place=14.5,15.8,12.3222,0,-0.375 shade=0.7"), ("Low", 75, 56, 31, 18, "flat shadow edge type=rogue set=14.5,15.8,0 grow=1 shade=0.7"),
         ("Normal", 4, 74, 52, 18, "flat shadow edge type=rogue grow=1 shade=0.7"), ("Reversed", 60, 74, 60, 18, "flat shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
-        ("Mono", 68, 92, 43, 18, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
+        ("Mono", 68, 92, 43, 18, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "flat shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
         ("FILE", 140, 0, 41, 19, "flat type=heroscn"), ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu"), ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
@@ -278,7 +288,7 @@ WORDS = [
         ("M", 1, 107, 13, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"), ("S", 15, 107, 12, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"), ("W", 27, 107, 16, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"),
         ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
         ("Equipment", 152, 0, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Base", 152, 18, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Defense Status", 152, 36, 104, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"),
-        ("Ability List", 152, 53, 80, 18, "type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Equipped", 152, 72, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels")]),
+        ("Ability List", 152, 53, 80, 18, "flat type=labels grow=0 set=12.7,11.5,0 pens=labels"), ("Equipped", 152, 72, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
         ("Suggestion Settings", 0, 60, 128, 17, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
     # The Revelation Flow's title, printed on the wood of its frame.
@@ -313,7 +323,7 @@ WORDS = [
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "flat shadow type=skills grow=0 set=16.2879,16.2879,0"), ("Exp", 217, 0, 34, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0"),
         ("Acquired Items", 0, 64, 112, 23, "flat shadow type=acquired grow=0 set=16.5022,16.5022,0"),
-        ("Player Bonus!", 56, 108, 107, 20, "type=bonus grow=0 set=18.8825,18.8825,0"), ("MASTERED", 160, 22, 70, 20, "i type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i type=heroscn"),
+        ("Player Bonus!", 56, 108, 107, 20, "bevel type=bonus grow=0 set=18.8825,18.8825,0"), ("MASTERED", 160, 22, 70, 20, "i bevel type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i bevel type=heroscn"),
         ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
@@ -425,7 +435,7 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 set=19.1903,19.1903,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=25,25,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
-        ("WARNING!!", 120, 202, 134, 26, "shadow edge type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5")]),
+        ("WARNING!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Miss!", 92, 84, 72, 32, "i shadow edge type=battle grow=-2 set=31.54,36.88,0.25 pens=battle band=1,2,0.30,4.0 ring=1.65"),
         ("CHALLENGE!", 54, 25, 148, 26, "shadow edge bevel type=challenge grow=1 set=25.2,26.85,0 band=1,2,0.30,4.0 ring=1.5"),
@@ -433,7 +443,7 @@ WORDS = [
     ("chn\\common.pac", "common.img", 1, [
         ("Hits!", 0, 0, 47, 22, "i shadow edge type=battle grow=-1 set=21.44,23.59,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5"), ("Damage", 0, 26, 70, 26, "i shadow edge type=battle grow=-1 set=23.87,24.05,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("chn\\common.pac", "common.img", 0, [
-        ("PUSH!!", 24, 34, 58, 20, "i shadow edge type=battle grow=-2 set=21.04,16.8,0.28 pens=battle shade=0.7")]),
+        ("PUSH!!", 24, 34, 58, 20, "i shadow edge bevel type=battle grow=-2 set=21.04,16.8,0.28 pens=battle shade=0.7")]),
     # The defeat's GAME OVER: its own picture, the whole screen, black with the
     # word in the middle (drawn as one sprite, first red, then lilac, then
     # blue: the game tints it); the box is the word's and its glow's, a texel
@@ -511,14 +521,15 @@ WORDS = [
     # Main Menu's 0.27 and 0.32), with the plain I of the Factory's
     # "Incomplete"; and "Hunter's License" in the main menu's, as Buy and
     # Sell (no screen was found to draw it: an item that needs the license
-    # shows its card, "You need a Platinum License." in plain text). Not the
-    # shop's "ALL": it lies on a picture, a head's outline, partly off it,
-    # which no backing here puts back.
+    # shows its card, "You need a Platinum License." in plain text). And the
+    # "ALL" of the item everyone can equip, on a head's outline, partly off it
+    # ("shape", 2026-12-22), in the main menu's too (the edge error 0.16).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
         ("(In Development)", 32, 216, 106, 20, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=11.7,15.4,0 pens=menu"),
         ("(Coming Soon)", 44, 236, 94, 20, "flat shadow edge type=roguemenu grow=1 set=11.7,15.4,0 pens=menu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
-        ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu")]),
+        ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu"),
+        ("ALL", 126, 21, 25, 16, "shape flat type=mainmenu grow=-1 set=15.1,18.83,0 pens=mainmenu")]),
     # The Galaxy Map's planets (2026-12-13), at one size, and its title,
     # which the console has a step thinner: the main menu's typeface on the
     # planets (the edge error 0.22 of a texel), and the title in it too, for
@@ -679,20 +690,26 @@ WORDS = [
         ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
         ("Str", 216, 89, 28, 17, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 216, 109, 30, 17, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("HP", 132, 112, 24, 16, "flat type=heros")]),
+    ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
+        ("Not enough free space.", 18, 92, 188, 21, "shape flat block type=rogue grow=2 set=15.4,19.8,0 pens=message")]),
     ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
         ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Knockback", 0, 257, 64, 18, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"), ("Confusion", 64, 257, 60, 18, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
         ("Cut", 128, 257, 24, 17, "flat darkedge type=insect grow=-1 set=14.48,17.72,0 pens=insect"), ("Explosion", 190, 257, 60, 19, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
         ("Throw", 0, 277, 42, 17, "flat darkedge type=insect grow=-1 set=17.25,16.95,0 pens=insect"), ("Poison", 64, 277, 42, 17, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
-        ("Condition:", 16, 33, 68, 18, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"), ("Satiety", 84, 33, 48, 19, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect")]),
+        ("Condition:", 16, 33, 68, 18, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"), ("Satiety", 84, 33, 48, 19, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect"),
+        ("Adult", 138, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"), ("Larva", 180, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"),
+        ("Thinking...", 22, 99, 78, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"), ("Thinking...", 22, 297, 78, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message")]),
     ("menu\\rc\\insect_box_rc_en.pac", "ins_cap_EN.img", 1, [
         ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Knockback", 0, 257, 64, 18, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"), ("Confusion", 64, 257, 60, 18, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
         ("Cut", 128, 257, 24, 17, "flat darkedge type=insect grow=-1 set=14.48,17.72,0 pens=insect"), ("Explosion", 190, 257, 60, 19, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
         ("Throw", 0, 277, 42, 17, "flat darkedge type=insect grow=-1 set=17.25,16.95,0 pens=insect"), ("Poison", 64, 277, 42, 17, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
-        ("Condition:", 16, 33, 68, 18, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"), ("Satiety", 84, 33, 48, 19, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect")]),
+        ("Condition:", 16, 33, 68, 18, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"), ("Satiety", 84, 33, 48, 19, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect"),
+        ("Adult", 138, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"), ("Larva", 180, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"),
+        ("Now thinking...", 4, 99, 110, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"), ("Now thinking...", 4, 297, 110, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 0, [
         ("Combine List", 0, 112, 122, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
 ]
@@ -827,7 +844,8 @@ class Word:
     # of stray texels over it came first, and the bevel's mean spread a grey
     # band over the new letters' tops (the user: "essa pequena sombra"; from
     # a sheet of it, the band, and a pale one, typeface_letters.cpp's
-    # pieceColours).
+    # pieceColours). Seven words more, their first row 0.62 to 0.80 as light as
+    # the next, picked by the user from a sheet (2026-12-22).
     bevel: bool = False
     # Its dark edge the darker half of the console's edge texels, not their
     # mean (2026-12-19, the Insectron's insect sheet: the user asked why
@@ -840,8 +858,18 @@ class Word:
     # texel's: the darker half of Cut's on insect01 is the half-clear fringe
     # alone (0x5D of 0x80; the review, 2026-12-21).
     dark_edge: bool = False
+    # Its dark edge the console's square block, twice: a cell pixel round each
+    # letter, and again a cell pixel right and down of it. The user,
+    # 2026-12-22, of "Not enough free space.", from sheets of round edges and
+    # shadows: "a sombra não é redonda, ela é quadrada"; of the two square
+    # ones, the one whose corners step as the console's.
+    block: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
+    # On a tag of one colour a row, its box the tag inside its frame, and on a
+    # flat shape the word covers in part (2026-12-22; tag_word, shape_word).
+    tag: bool = False
+    shape: bool = False
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -1178,6 +1206,41 @@ def panel_frame(rgba, w, x0, y0, bw, bh):
     return frame
 
 
+def tag_word(cell):
+    """A word on a tag of one colour a row (the insect sheet's Larva and
+    Adult), `cell` its box's rows, the tag inside its frame: (its light
+    texels, each row's colour). The core is 140 of lightness and over (the
+    tags run from 139 down to 66); a texel of 100 and over beside it (four
+    ways) is its half tone, the tag never touching the core. A row's colour
+    is its lightest texel two or more from any core texel: the word's edge and
+    soft shadow only darken it. typeface_letters.cpp's tagWord is the same."""
+    bh, bw = len(cell), len(cell[0])
+    core = {(x, y) for y in range(bh) for x in range(bw) if lightness(*cell[y][x][:3]) >= 140}
+    light = core | {(x, y) for y in range(bh) for x in range(bw) if lightness(*cell[y][x][:3]) >= 100
+                    and core & {(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)}}
+    rows = []
+    for y in range(bh):
+        free = [cell[y][x] for x in range(bw)
+                if not any((x + dx, y + dy) in core for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
+        rows.append(max(free, key=lambda t: lightness(*t[:3])) if free else None)
+    return light, rows
+
+
+def shape_word(cell):
+    """A word on a flat shape it covers in part (the shop's "ALL" on a head's
+    outline), `cell` its box's rows: (its light texels, the texels that are
+    the word's: those, what touches them (eight ways), and the texels under 20
+    of lightness three or less away, its edge: 10, a shape's own rim 26 and
+    over). Light: 90 and over (the shapes are 37 and 73). typeface_letters.cpp's shapeWord is the same."""
+    bh, bw = len(cell), len(cell[0])
+    light = {(x, y) for y in range(bh) for x in range(bw)
+             if cell[y][x][3] >= 0x40 and lightness(*cell[y][x][:3]) >= 90}
+    near = lambda x, y, r: any((x + dx, y + dy) in light for dx in range(-r, r + 1) for dy in range(-r, r + 1))
+    taken = {(x, y) for y in range(bh) for x in range(bw) if cell[y][x][3]
+             and (near(x, y, 1) or (lightness(*cell[y][x][:3]) < 20 and near(x, y, 3)))}
+    return light, taken
+
+
 #: The name cards' shadow (dx, dy, sigma, strength), one for the 51 of them:
 #: the letters' cover blurred and raised, at most 1, then drawn at the
 #: console's 0.84 of opacity (cardJob in src/typeface_letters.cpp): flat and
@@ -1311,19 +1374,21 @@ def load_words(disc_folder: Path = ROOT / "disc"):
         palette = palette_hash(pal, 16 if len(pal) <= 16 else 256)
         for text, wx, wy, ww, wh, *style in words:
             flags = style[0].split() if style else []
-            backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon"} & set(flags)
-            if len(backings) > 1 and backings & {"frame", "balloon"}:
+            backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon", "tag", "shape"} & set(flags)
+            if len(backings) > 1 and backings & {"frame", "balloon", "tag", "shape"}:
                 raise ValueError(f"{entry}#{tim}: {text!r}: one backing, not {sorted(backings)}")
             if "card" in flags and (backings or "label" in flags or "shadow" not in flags):
                 raise ValueError(f"{entry}#{tim}: {text!r}: card is for a shadowed word on a clear background")
             if "label" in flags and (backings or "shadow" in flags or any(f.startswith(("band=", "ring=")) for f in flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: label is for a plain edged word")
-            if "flat" in flags and (backings or {"label", "card"} & set(flags)):
-                raise ValueError(f"{entry}#{tim}: {text!r}: flat is for a word on a clear background, not on a label or a card")
+            if "flat" in flags and (backings - {"tag", "shape"} or {"label", "card"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: flat is for a word on a clear background, a tag or a shape")
             if "bevel" in flags and (backings or {"label", "card", "flat"} & set(flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: bevel is for a word of shaded rows on a clear background")
             if "darkedge" in flags and (backings or {"label", "card", "shadow"} & set(flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: darkedge is for an edged word on a clear background")
+            if "block" in flags and ({"label", "card", "shadow"} & set(flags) or any(f.startswith(("band=", "ring=")) for f in flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: block is an edged word's whole edge, with no shadow")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -1424,6 +1489,27 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                         elif t[3] and not panel_light(t):
                             cleared[(y0 + y) * w + x0 + x] = edge
                 core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+            elif "tag" in flags or "shape" in flags:
+                # Printed on a tag or a flat shape: all but the word's light
+                # texels takes its edge's colour (the mean of its texels under
+                # 45 of lightness), so the core is read against its own edge;
+                # on a shape, what is not the word's is cleared.
+                cell = [[rgba[(y0 + y) * w + x0 + x] for x in range(bw)] for y in range(bh)]
+                if "tag" in flags:
+                    light, rows = tag_word(cell)
+                    if None in rows or any(t[3] < 0x40 for row in cell for t in row):
+                        raise ValueError(f"{entry}#{tim}: {text!r}: a tag's box is its inside, each row with clean texels")
+                    taken = {(x, y) for y in range(bh) for x in range(bw)}
+                else:
+                    light, taken = shape_word(cell)
+                dark = [cell[y][x] for x, y in taken - light if lightness(*cell[y][x][:3]) < 45 and cell[y][x][3] >= 0x40]
+                edge = tuple(int(sum(t[c] for t in dark) / len(dark) + 0.5) for c in range(3)) + (0x7F,)
+                cleared = list(rgba)
+                for y in range(bh):
+                    for x in range(bw):
+                        if (x, y) not in light:
+                            cleared[(y0 + y) * w + x0 + x] = edge if (x, y) in taken else (0, 0, 0, 0)
+                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
             elif "bar" in flags:
                 # Printed on a band: in the band's rows (opaque at both ends
                 # of the box) all but the word's core takes its edge's colour
@@ -1469,7 +1555,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             float(named.get("shade", 1.0)) if edged else 0.0,
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
                             "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags,
-                            bevel="bevel" in flags, dark_edge="darkedge" in flags))
+                            bevel="bevel" in flags, dark_edge="darkedge" in flags,
+                            tag="tag" in flags, shape="shape" in flags, block="block" in flags))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:

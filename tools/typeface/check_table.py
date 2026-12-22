@@ -202,7 +202,7 @@ def main() -> int:
 
     # (b) no word twice
     # (a row's marks are the booleans at its end: on a label, on a card, flat,
-    # bevel, dark edge; a card's row has the second true)
+    # bevel, dark edge, block; a card's row has the second true)
     def marks(ln):
         tail = ln.split("}")[-2].split(",")
         out = []

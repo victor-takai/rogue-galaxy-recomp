@@ -775,16 +775,13 @@ def word_row(n, w):
     if word.shadow:
         dx, dy, sigma, strength = word.shadow
         shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f"
-    backed = (word.button or word.bar or word.art or word.plate or word.panel or word.screen or word.frame
-              or word.balloon)
+    # On a button, a band, art, a plate, a panel, a screen's fill, a frame's
+    # metal, a balloon, a tag or a shape: its backing (PieceWord), 1 to 10.
+    backing = next((k for k, on in enumerate((word.button, word.bar, word.art, word.plate, word.panel, word.screen,
+                                              word.frame, word.balloon, word.tag, word.shape), 1) if on), 0)
+    backed = backing != 0
     if backed:
-        # On a button, a band, art, a plate, a panel, a screen's fill, a
-        # frame's metal or a balloon: its backing (PieceWord).
-        shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + (", 8" if word.balloon else ", 7" if word.frame
-                                                        else ", 6" if word.screen
-                                                        else ", 5" if word.panel
-                                                        else ", 4" if word.plate else ", 3" if word.art
-                                                        else ", 2" if word.bar else ", 1")
+        shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + f", {backing}"
     if word.edge:
         shadow += ("" if backed else ", 0") + f", {word.edge:.3f}f"
     if word.ring != 1.0:
@@ -800,9 +797,9 @@ def word_row(n, w):
         shadow = ", 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true"
     if word.flat:
         # The fields before it, as PieceWord has them by default (load_words:
-        # neither backed, on a label nor on a card).
+        # on no backing but a tag or a shape, on neither a label nor a card).
         dx, dy, sigma, strength = word.shadow or (0, 0, 0.0, 0.0)
-        shadow = (f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f, 0, {word.edge:.3f}f, {word.ring:.3f}f, "
+        shadow = (f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f, {backing}, {word.edge:.3f}f, {word.ring:.3f}f, "
                   "false, false, true")
     if word.card:
         dx, dy, sigma, strength = word.shadow
@@ -819,6 +816,11 @@ def word_row(n, w):
         # as the word has them.
         shadow = (f", 0, 0, 0.00f, 0.000f, 0, {word.edge:.3f}f, {word.ring:.3f}f, false, false, "
                   f"{str(word.flat).lower()}, {str(word.bevel).lower()}, true")
+    if word.block:
+        # The fields before it, as PieceWord has them by default (load_words:
+        # neither shadowed, on a label nor on a card, its edge a cell pixel).
+        shadow = (f", 0, 0, 0.00f, 0.000f, {backing}, 0.000f, 1.000f, false, false, "
+                  f"{str(word.flat).lower()}, {str(word.bevel).lower()}, {str(word.dark_edge).lower()}, true")
     return (f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
             f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
             f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")
@@ -1024,7 +1026,8 @@ def main():
               "// console word's ink in the box, its shift from the console's ink centre, its fit",
               "// (above) and its glyphs; a shadowed word its shadow's offset (cell pixels across",
               "// and down), blur (sigma, cell pixels) and strength; a word on a button 1 last, on",
-              "// a band 2, on art 3, on a plate 4, on a panel 5, on a screen's fill 6 (0 none); then a shadowed word's dark edge as",
+              "// a band 2, on art 3, on a plate 4, on a panel 5, on a screen's fill 6, on a frame 7,",
+              "// on a balloon 8, on a tag 9, on a flat shape 10 (0 none); then a shadowed word's dark edge as",
               "// well, its strength; then the dark edge's width, of a cell pixel, where not one.",
               "constexpr PieceWord kWords[] = {"]
     for n, w in enumerate(words):
