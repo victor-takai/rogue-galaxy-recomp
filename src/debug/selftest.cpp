@@ -216,6 +216,10 @@ bool runSelfTestIfRequested(int &status)
     {
         ok = rg::nativeproducer::selfTestVertices() && ok;
     }
+    if (std::string(which) == "triangles" || std::string(which) == "all")
+    {
+        ok = rg::nativeproducer::selfTestTriangles() && ok;
+    }
     if (std::string(which) == "vu1simd" || std::string(which) == "all")
     {
         ok = rg::vu1native::selfTestSimd() && ok;
