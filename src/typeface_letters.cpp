@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <climits>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -288,6 +289,10 @@ struct PieceWord
     // texels where the rim is missing, which lifted the mean from 9-10 to
     // 14-26 (Satiety's grey edge beside Condition:'s).
     bool darkEdge = false;
+    // Its dark edge a square a cell pixel round each letter, and that whole
+    // block again a cell pixel right and down of it ("Not enough free
+    // space."), not a round pen's.
+    bool block = false;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -323,9 +328,15 @@ struct NameCard
 // over the shopkeeper, gold on a gold oval, a tail under it), its texels
 // told by their lightness (balloonTexel) and the balloon put back as a
 // plate is, the ellipse its oval's (the rows at least half as wide as the
-// widest), not the piece's.
+// widest), not the piece's. kOnTag: on a tag of one colour a row (the insect
+// sheet's Larva and Adult), the box the tag inside its frame: each row is put
+// back in its own colour (tagWord). kOnShape: on a flat shape it covers in
+// part (the shop's "ALL" on a head's outline): each of the word's texels takes
+// the colour both ends of its diagonal have ("Not enough free space." over a
+// frame's slanted corner), or else the shape's colour, or none, as the nearest
+// texel that is not the word's has it (shapeWord).
 constexpr uint8_t kOnButton = 1u, kOnBar = 2u, kOnArt = 3u, kOnPlate = 4u, kOnPanel = 5u, kOnScreen = 6u,
-                  kOnFrame = 7u, kOnBalloon = 8u;
+                  kOnFrame = 7u, kOnBalloon = 8u, kOnTag = 9u, kOnShape = 10u;
 
 // A texel of a word on a button (buttonWord): the word's grey core, its dark
 // edge, or the button's blue fill. tools/typeface/pieces.py button_kind is
@@ -526,6 +537,132 @@ ButtonTexel backingKind(uint8_t backing, const uint8_t *t)
         return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f < 45.0f ? ButtonTexel::Edge : ButtonTexel::Core;
     }
     return backing == kOnBar ? barTexel(t) : buttonTexel(t);
+}
+
+// The texels of a word's box on a tag or a flat shape: the word's light ones,
+// its others, and what is behind it.
+constexpr uint8_t kBehind = 0u, kWordDark = 1u, kWordLight = 2u;
+
+int lightTenths(const uint8_t *t)
+{
+    return 3 * t[0] + 6 * t[1] + t[2];
+}
+
+// A word on a tag: which texels are the word's light ones (the rest all its
+// dark ones, read against its edge), and each row's colour in `rows`, false
+// when a row has none clean or the box holds a clear texel.
+// tools/typeface/pieces.py tag_word is the same, with the numbers' reasons.
+bool tagWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height, std::vector<uint8_t> &kinds,
+             std::vector<uint32_t> &rows)
+{
+    const auto at = [&](int x, int y) { return &box[(size_t(y) * width + uint32_t(x)) * 4u]; };
+    const auto core = [&](int x, int y) {
+        return x >= 0 && y >= 0 && x < int(width) && y < int(height) && lightTenths(at(x, y)) >= 1400;
+    };
+    kinds.assign(size_t(width) * height, kWordDark);
+    rows.assign(height, 0u);
+    for (int y = 0; y < int(height); ++y)
+    {
+        int best = -1;
+        for (int x = 0; x < int(width); ++x)
+        {
+            const uint8_t *t = at(x, y);
+            if (t[3] < 0x40u)
+            {
+                return false;
+            }
+            const int light = lightTenths(t);
+            if (core(x, y) ||
+                (light >= 1000 && (core(x - 1, y) || core(x + 1, y) || core(x, y - 1) || core(x, y + 1))))
+            {
+                kinds[size_t(y) * width + uint32_t(x)] = kWordLight;
+            }
+            bool near = false;
+            for (int n = 0; n < 9 && !near; ++n)
+            {
+                near = core(x + n % 3 - 1, y + n / 3 - 1);
+            }
+            if (!near && light > best)
+            {
+                best = light;
+                std::memcpy(&rows[uint32_t(y)], t, 4u);
+            }
+        }
+        if (best < 0)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// A word on a flat shape: its light texels, its others (those touching them,
+// and the dark ones three or less away) and what is behind it, the shape's
+// colour in `colour` (the commonest of those texels), false with no shape in
+// the box. tools/typeface/pieces.py shape_word is the same.
+bool shapeWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height, std::vector<uint8_t> &kinds,
+               uint32_t &colour)
+{
+    const auto lit = [&](int x, int y) {
+        if (x < 0 || y < 0 || x >= int(width) || y >= int(height))
+        {
+            return false;
+        }
+        const uint8_t *t = &box[(size_t(y) * width + uint32_t(x)) * 4u];
+        return t[3] >= 0x40u && lightTenths(t) >= 900;
+    };
+    const auto near = [&](int x, int y, int reach) {
+        for (int dy = -reach; dy <= reach; ++dy)
+        {
+            for (int dx = -reach; dx <= reach; ++dx)
+            {
+                if (lit(x + dx, y + dy))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+    kinds.assign(size_t(width) * height, kBehind);
+    std::vector<uint32_t> behind;
+    for (int y = 0; y < int(height); ++y)
+    {
+        for (int x = 0; x < int(width); ++x)
+        {
+            const size_t i = size_t(y) * width + uint32_t(x);
+            const uint8_t *t = &box[i * 4u];
+            if (t[3] == 0u)
+            {
+                continue;
+            }
+            if (lit(x, y))
+            {
+                kinds[i] = kWordLight;
+            }
+            else if (near(x, y, 1) || (lightTenths(t) < 200 && near(x, y, 3)))
+            {
+                kinds[i] = kWordDark;
+            }
+            else
+            {
+                std::memcpy(&behind.emplace_back(), t, 4u);
+            }
+        }
+    }
+    std::sort(behind.begin(), behind.end());
+    size_t best = 0u;
+    for (size_t i = 0u; i < behind.size();)
+    {
+        const size_t end = size_t(std::upper_bound(behind.begin(), behind.end(), behind[i]) - behind.begin());
+        if (end - i > best)
+        {
+            best = end - i;
+            colour = behind[i];
+        }
+        i = end;
+    }
+    return best != 0u;
 }
 
 #include "typeface_table.inc"
@@ -2361,7 +2498,32 @@ Picture draw(const Job &job)
     if (job.piece && (!shadowed || job.word->shadowEdge > 0.0f))
     {
         edge = canvas;
-        ring(edge, width, height, float(r) * (job.word ? job.word->edgeWidth : 1.0f));
+        if (job.word && job.word->block)
+        {
+            spread(edge, width, height, false, r, false);
+            spread(edge, width, height, true, r, false);
+            const std::vector<uint8_t> square = edge;
+            for (int y = r; y < height; ++y)
+            {
+                const uint8_t *from = square.data() + size_t(y - r) * width;
+                uint8_t *to = edge.data() + size_t(y) * width + r;
+                for (int x = 0; x + r < width; ++x)
+                {
+                    to[x] = std::max(to[x], from[x]);
+                }
+            }
+            // The slits left inside a letter or between two, under two
+            // thirds of a cell pixel wide, filled: the console has none.
+            const int slit = r / 3;
+            spread(edge, width, height, false, slit, false);
+            spread(edge, width, height, true, slit, false);
+            spread(edge, width, height, false, slit, true);
+            spread(edge, width, height, true, slit, true);
+        }
+        else
+        {
+            ring(edge, width, height, float(r) * (job.word ? job.word->edgeWidth : 1.0f));
+        }
     }
     else if (job.version == Version::Border)
     {
@@ -2827,6 +2989,10 @@ void drawer()
                     const float a = over[3] / 128.0f, b = under[3] / 128.0f * (1.0f - a), sum = a + b;
                     if (sum <= 0.0f)
                     {
+                        if (job.word->backing == kOnShape || job.word->backing == kOnTag)
+                        {
+                            std::memcpy(over, under, 3u);
+                        }
                         continue;
                     }
                     for (int c = 0; c < 3; ++c)
@@ -3561,7 +3727,8 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
             (request.height > kWordRows && word.backing != kOnArt && word.backing != kOnPlate &&
-             word.backing != kOnScreen && word.backing != kOnFrame && word.backing != kOnBalloon))
+             word.backing != kOnScreen && word.backing != kOnFrame && word.backing != kOnBalloon &&
+             word.backing != kOnShape))
         {
             continue;
         }
@@ -3602,7 +3769,19 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         const bool buttonLike = word.backing == kOnButton || word.backing == kOnPlate || word.backing == kOnBalloon;
         const bool onButton = buttonLike && ox >= 1u && ox + word.width < request.width;
         const bool backed = onButton || word.backing == kOnBar || word.backing == kOnArt || word.backing == kOnPanel ||
-                            word.backing == kOnScreen || word.backing == kOnFrame;
+                            word.backing == kOnScreen || word.backing == kOnFrame || word.backing == kOnTag ||
+                            word.backing == kOnShape;
+        // On a tag or a shape: whose each texel of the box is, and the colours
+        // put back.
+        const bool mapped = word.backing == kOnTag || word.backing == kOnShape;
+        std::vector<uint8_t> kinds;
+        std::vector<uint32_t> tagRows;
+        uint32_t shapeColour = 0u;
+        if (mapped && !(word.backing == kOnTag ? tagWord(box, word.width, word.height, kinds, tagRows)
+                                               : shapeWord(box, word.width, word.height, kinds, shapeColour)))
+        {
+            return dq8::gfx::kRegionNone;
+        }
         // On a panel: the frame's texels in the box and the panel's own
         // (see-through dark: the panel, and the console word's soft shadow on
         // it), left out of the word's colours; its opaque dark texels (alpha
@@ -3635,6 +3814,15 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             }
         }
         const auto kindHere = [&](const uint8_t *t) {
+            if (mapped)
+            {
+                // Its edge the texels under 45 of lightness, the darker of
+                // its shading on what is behind it.
+                const uint8_t kind = kinds[size_t(t - box.data()) / 4u];
+                return kind == kWordLight                          ? ButtonTexel::Core
+                       : kind == kWordDark && lightTenths(t) < 450 ? ButtonTexel::Edge
+                                                                   : ButtonTexel::Fill;
+            }
             if (word.backing == kOnScreen)
             {
                 return std::memcmp(t, &fill, 4u) == 0 ? ButtonTexel::Fill
@@ -3648,6 +3836,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         };
         const auto backingHere = [&](uint32_t x, uint32_t y) {
             const uint8_t *row = &box[size_t(y) * word.width * 4u];
+            if (mapped)
+            {
+                return kinds[size_t(y) * word.width + x] == kBehind;
+            }
             if (word.backing == kOnFrame)
             {
                 return !frameWord(request.full, request.width, request.height, ox + x, oy + y);
@@ -3770,7 +3962,12 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                         size_t(word.width) * 4u);
             for (uint32_t x = 0; x < word.width && backed; ++x)
             {
-                if (backingHere(x, y))
+                if (mapped && count && kinds[size_t(y) * word.width + x] == kWordDark)
+                {
+                    // Read against its own edge, as pieces.py load_words does.
+                    std::memcpy(&only[(size_t(oy + y) * request.width + ox + x) * 4u], edge, 4u);
+                }
+                else if (backingHere(x, y))
                 {
                     uint8_t *t = &only[(size_t(oy + y) * request.width + ox + x) * 4u];
                     if (word.backing == kOnBar && count)
@@ -4343,6 +4540,89 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 }
             }
         }
+        else if (word.backing == kOnTag)
+        {
+            // The kept art's box: each row its colour.
+            for (uint32_t y = 0; y < word.height; ++y)
+            {
+                for (uint32_t x = 0; x < word.width; ++x)
+                {
+                    std::memcpy(&job.console[(size_t(oy + y) * request.width + ox + x) * 4u], &tagRows[y], 4u);
+                }
+            }
+        }
+        else if (word.backing == kOnShape)
+        {
+            // The kept art's box: each of the word's texels as the first ones
+            // not the word's up right and down left of it, when those two are
+            // alike (a corner cut at 45 degrees and its rim, under "Not enough
+            // free space."). Else as the nearest one of the box that is not
+            // the word's, the shape's where that is opaque (its rim's half
+            // tones not spread), clear where it is clear, the shape's when two
+            // are as near.
+            const auto along = [&](int x, int y, int step) -> const uint8_t * {
+                for (; x >= 0 && y >= 0 && x < int(word.width) && y < int(word.height); x += step, y -= step)
+                {
+                    const size_t i = size_t(y) * word.width + uint32_t(x);
+                    if (kinds[i] == kBehind)
+                    {
+                        return &box[i * 4u];
+                    }
+                }
+                return nullptr;
+            };
+            const auto alike = [](const uint8_t *a, const uint8_t *b) {
+                bool same = a && b;
+                for (int c = 0; same && c < 4; ++c)
+                {
+                    same = std::abs(int(a[c]) - int(b[c])) <= 8;
+                }
+                return same;
+            };
+            for (int y = 0; y < int(word.height); ++y)
+            {
+                for (int x = 0; x < int(word.width); ++x)
+                {
+                    if (kinds[size_t(y) * word.width + uint32_t(x)] == kBehind)
+                    {
+                        continue;
+                    }
+                    uint8_t *to = &job.console[(size_t(oy + uint32_t(y)) * request.width + ox + uint32_t(x)) * 4u];
+                    if (const uint8_t *up = along(x, y, 1); alike(up, along(x, y, -1)))
+                    {
+                        std::memcpy(to, up, 4u);
+                        continue;
+                    }
+                    // Looked for in a square that grows until it holds it (the
+                    // box holds one: shapeWord).
+                    int nearest = INT_MAX;
+                    bool onShape = false;
+                    for (int reach = 4; nearest > reach * reach / 4; reach *= 2)
+                    {
+                        for (int by = std::max(0, y - reach); by <= std::min(int(word.height) - 1, y + reach); ++by)
+                        {
+                            for (int bx = std::max(0, x - reach); bx <= std::min(int(word.width) - 1, x + reach); ++bx)
+                            {
+                                const size_t i = size_t(by) * word.width + uint32_t(bx);
+                                const int away = (bx - x) * (bx - x) + (by - y) * (by - y);
+                                if (kinds[i] != kBehind || away > nearest)
+                                {
+                                    continue;
+                                }
+                                const bool opaque = box[i * 4u + 3u] != 0u;
+                                onShape = opaque || (away == nearest && onShape);
+                                nearest = away;
+                            }
+                        }
+                    }
+                    std::memset(to, 0, 4u);
+                    if (onShape)
+                    {
+                        std::memcpy(to, &shapeColour, 4u);
+                    }
+                }
+            }
+        }
         else if (word.backing == kOnBar)
         {
             // The kept art's box: each of the band's rows its colour from one
@@ -4365,6 +4645,49 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     for (int c = 0; c < 4; ++c)
                     {
                         to[c] = static_cast<uint8_t>(float(left[c]) + (float(right[c]) - float(left[c])) * t + 0.5f);
+                    }
+                }
+            }
+        }
+        if (word.backing == kOnTag || word.backing == kOnShape)
+        {
+            // The clear texels touching the shape, or the tag's frame, take
+            // its colour, still clear: black, they drew a thin dark line round
+            // the enlarged art once filtered (2026-12-22).
+            const std::vector<uint8_t> art = job.console;
+            for (int y = 0; y < int(request.height); ++y)
+            {
+                for (int x = 0; x < int(request.width); ++x)
+                {
+                    uint8_t *to = &job.console[(size_t(y) * request.width + uint32_t(x)) * 4u];
+                    // Those beside it, or the diagonal ones when there are none.
+                    uint32_t sum[3] = {}, count = 0u;
+                    bool beside = false;
+                    for (int by = std::max(0, y - 1); to[3] == 0u && by <= std::min(int(request.height) - 1, y + 1); ++by)
+                    {
+                        for (int bx = std::max(0, x - 1); bx <= std::min(int(request.width) - 1, x + 1); ++bx)
+                        {
+                            const uint8_t *from = &art[(size_t(by) * request.width + uint32_t(bx)) * 4u];
+                            const bool side = bx == x || by == y;
+                            if (from[3] == 0u || (beside && !side))
+                            {
+                                continue;
+                            }
+                            if (side && !beside)
+                            {
+                                beside = true;
+                                count = sum[0] = sum[1] = sum[2] = 0u;
+                            }
+                            for (int c = 0; c < 3; ++c)
+                            {
+                                sum[c] += from[c];
+                            }
+                            ++count;
+                        }
+                    }
+                    for (int c = 0; count != 0u && c < 3; ++c)
+                    {
+                        to[c] = static_cast<uint8_t>(sum[c] / count);
                     }
                 }
             }
