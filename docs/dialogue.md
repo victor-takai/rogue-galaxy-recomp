@@ -174,11 +174,8 @@ entries in the archives only hold scripts). The voice token `!` does not touch
 them: a movie carries its own sound.
 
 - **Container.** An `.MVI` is an MPEG program stream (PSS) with a four-byte
-  trailer. It is encrypted by XOR with a keystream that restarts every 16 KiB
-  (4096 words): word `n` of a block is `k0 * 0x02E90EDD^n` (32-bit), and `k0` is
-  recovered from the first word, since a decrypted file starts with the pack
-  header `00 00 01 BA`. No secret key is needed. The game decodes the same
-  stream (`MpegDemuxPss`); see also `docs/STATUS.md`, "Movie audio".
+  trailer, and an XOR layer that the game's own code undoes as it plays them
+  (`MpegDemuxPss`); see also `docs/STATUS.md`, "Movie audio".
 - **Streams.** Video is stream `E0`; sound is private stream 1 (`BD`) with the
   `SShd`/`SSbd` 16-bit PCM blocks.
 - **US against Japan** (89 movies): 52 are byte-identical (no voice, or music

@@ -13,7 +13,8 @@ install.sh to remove what a newer version dropped when it is unpacked over
 an older one (no .git comes along). --ref archives another commit
 than HEAD (a release's tag, to make its archive again). With --worktree it takes the
 working tree's tracked and new files instead of the commit, to try an
-install before committing. Only source: never disc data or a build.
+install before committing. Only source: never disc data or a build, nor the
+submodules' binaries in LEFT_OUT.
 """
 
 from __future__ import annotations
@@ -35,6 +36,9 @@ FOLDER = "RogueGalaxy"
 # Folders that hold game data or builds; .gitignore keeps them out, and this
 # makes sure.
 NEVER = ("disc/", "build/", "mc0/", "mc1/", "textures/", "toolchain/")
+# Submodule folders left out: the Vita's GPU driver modules, binaries with no
+# licence beside them, which only PS2Recomp's Vita package takes.
+LEFT_OUT = ("thirdparty/PS2Recomp/ps2xRuntime/vita/",)
 LARGEST = 20 << 20
 # The archive's files so far, for FILES.
 NAMES: list[str] = []
@@ -89,7 +93,7 @@ def add_archive(zf: zipfile.ZipFile, tar_bytes: bytes, prefix: str) -> int:
     count = 0
     with tarfile.open(fileobj=io.BytesIO(tar_bytes)) as tar:
         for member in tar:
-            if member.isfile():
+            if member.isfile() and not (prefix + member.name).startswith(LEFT_OUT):
                 add(zf, prefix + member.name, tar.extractfile(member).read(), member.mtime)
                 count += 1
     return count
