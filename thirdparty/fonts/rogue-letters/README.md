@@ -28,8 +28,11 @@ made for this project after the console's (`tools/typeface/strokes`):
   (`party_font.py`); SIL Open Font License, the original and its licence in
   `../archivo-black`.
 - `RogueLettersDigits-Regular.ttf` (the menus' and the battle's digits):
-  Michroma Regular's printable ASCII, its 1 without the foot, its P a
-  small capital and its upright strokes wider (`digits_font.py`); SIL Open Font License, the
+  Michroma Regular's printable ASCII, its P a small capital and its
+  upright strokes wider, with the digits drawn after the console's
+  (`draw_digits.py`) and the slash traced from a drawing Gemini made of the
+  console's, the drawing not kept here
+  (`digits_font.py`, `letters_digits.json`); SIL Open Font License, the
   original and its licence in `../michroma`.
 - `RogueLettersFactory-Regular.ttf` (the Factory's title): TeX Gyre Heros
   Bold's letters, moved a little toward the console's.

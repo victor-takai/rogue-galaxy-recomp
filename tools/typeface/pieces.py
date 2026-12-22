@@ -94,6 +94,21 @@ SETS = {
     # The files' numbers (FILE 01 in the load and save menus).
     "file": SetSpec("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, 0, 0, 14, 14, 20,
                     "0123456789"),
+    # The insects' HP and attributes on the Insectron's Vs. menu (View team:
+    # HP 184, Str 26, Def 19), a row of its own in the menu's picture with the
+    # members' digits' drawing (status), a slash after them.
+    "insectstatus": SetSpec("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, 0, 112, 12, 12, 16,
+                            "0123456789", signs="/"),
+    # The same digits on the insect's sheet (its Str and Def values), in the
+    # Insectron's picture, in the insect box's and in the capture screen's, the
+    # same cells as the Vs. menu's row but in palettes of their own
+    # (2026-12-21; the capture's is the box's in English and Italian alone).
+    "insectsheet": SetSpec("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, 0, 18, 12, 12, 16,
+                           "0123456789", signs="/"),
+    "insectbox": SetSpec("menu\\rc\\insect_box_rc_en.pac", "ins_cap_EN.img", 1, 0, 18, 12, 12, 16,
+                         "0123456789", signs="/"),
+    "insectcapture": SetSpec("menu\\rc\\insect_capture_rc_en.pac", "ins_cap_EN.img", 1, 0, 18, 12, 12, 16,
+                             "0123456789", signs="/"),
     # The money, slanted (the items menu).
     "money": SetSpec("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, 0, 106, 14, 14, 22,
                      "0123456789", italic=True),
@@ -648,7 +663,10 @@ WORDS = [
     # words (2026-12-20). The sheet's HP and EXP
     # stay the console's: HP is 0.30 off at its best size, and the game draws
     # EXP from a piece that starts two texels inside its edge, where a word
-    # is looked for whole. And the Frog Log's title over a member's weapons,
+    # is looked for whole. The Vs. menu's panel of an insect (View team) has
+    # an HP of its own, beside its digits (insectstatus), in TeX Gyre Heros
+    # (0.20; picked by eye from an options sheet, 2026-12-21). And the Frog
+    # Log's title over a member's weapons,
     # Combine List.
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
         ("Insectron", 0, 89, 160, 26, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
@@ -659,7 +677,8 @@ WORDS = [
         ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
         ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
-        ("Str", 216, 89, 28, 17, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 216, 109, 30, 17, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect")]),
+        ("Str", 216, 89, 28, 17, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 216, 109, 30, 17, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
+        ("HP", 132, 112, 24, 16, "flat type=heros")]),
     ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
         ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),

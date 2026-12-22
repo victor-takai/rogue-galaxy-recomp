@@ -204,6 +204,12 @@ struct TypefaceFont
     // them, 4% without) the console's glyph has its plain weight
     // (tools/typeface/make_table.py, OVER_BLACK).
     int overBlack = 0;
+    // Tenths of a console pixel its glyphs are drawn wider than the gap
+    // leaves them (g_gapOpening; a typeface not drawn after the console's):
+    // Rogue Letters Digits' sets, whose digits stood narrower and farther
+    // apart than the console's (the user, 2026-12-22;
+    // tools/typeface/make_table.py, DIGITS_WIDEN).
+    int widen = 0;
 };
 // A digit of the menus' pictures, or a letter of the menus' own font
 // (tools/typeface/pieces.py): the game draws a menu's numbers a digit at a
@@ -714,8 +720,14 @@ std::atomic<bool> g_traceTiming{false};
 // digits', the money's, the damage's and the registered sign's), in
 // tenths of a console pixel, before its font's stroke growth (draw): half a
 // pixel, picked by the user from the game's screens against one and one and
-// a half (2026-11-24). RG_TYPEFACE_GAP=N, 0 to 40, for comparing.
+// a half (2026-11-24). A font's TypefaceFont::widen draws its glyphs that
+// much wider. RG_TYPEFACE_GAP=N, 0 to 40, for comparing.
 constexpr int kGapOpening = 5;
+// The slash of a widened font, in tenths of a console pixel: drawn this much
+// wider, and further left, where the digit after it, widened, does not cover
+// its top with its edge.
+constexpr int kSlashWiden = 6;
+constexpr int kSlashLeft = 12;
 std::atomic<int> g_gapOpening{kGapOpening};
 // The "+" (the settings pages' - and + buttons, the texts' bonuses) is drawn
 // with arms that come out equal on the screen, whatever its shape
@@ -2200,7 +2212,13 @@ Picture draw(const Job &job)
         left -= int(std::lround(glyph.shift * float(r)));
         const double inkWidth = inkRight + 1 - inkLeft;
         const double consoleWidth = double(job.ink.right - job.ink.left) * r;
-        const int opening = g_gapOpening.load(std::memory_order_relaxed);
+        const bool slash = font.widen != 0 && glyph.character == '/';
+        if (slash)
+        {
+            left -= int(std::lround(kSlashLeft / 10.0 * r));
+        }
+        const int widen = slash ? kSlashWiden : font.widen;
+        const int opening = g_gapOpening.load(std::memory_order_relaxed) - widen;
         const double wanted = consoleWidth - opening / 10.0 * r;
         const double rawStroke = strokeWidth(bitmap, gw, gh);
         const double stroke = std::min(rawStroke, inkWidth / 2.0);
