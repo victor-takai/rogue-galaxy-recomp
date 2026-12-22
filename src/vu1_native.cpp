@@ -1,18 +1,29 @@
 #include "vu1_native.h"
 
+#include <atomic>
 #include <cfenv>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <utility>
 #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
 #include <xmmintrin.h>
+#endif
+// The strips' decoding four lanes at a time (readChunk, widenBounds,
+// fillDepth); without SSE 4.1, the scalar copies they replaced do the work.
+#if defined(__SSE4_1__)
+#include <smmintrin.h>
+#define RG_VU1_SIMD 1
+#else
+#define RG_VU1_SIMD 0
 #endif
 
 #include "native_renderer.h"
@@ -356,6 +367,139 @@ float fromBits(uint32_t bits)
     return value;
 }
 
+#if RG_VU1_SIMD
+// Four lanes of the VU's arithmetic: each packed operation rounds as the
+// scalar one it replaces (the same MXCSR: toward zero, DAZ, FTZ), so a lane
+// done in the same order gives the same bits. The fourth lane of a position
+// or a normal is left over and never read.
+__m128 quadV(const VuData &vu, uint32_t q)
+{
+    return _mm_loadu_ps(reinterpret_cast<const float *>(vu.bytes(q)));
+}
+
+// itof15 of a quad's four words: the int made a float (CVTDQ2PS, rounded as
+// CVTSI2SS), then / 32768, a power of two: the product by 1 / 32768 is exact.
+__m128 itof15V(const VuData &vu, uint32_t q)
+{
+    const __m128i words = _mm_loadu_si128(reinterpret_cast<const __m128i *>(vu.bytes(q)));
+    return _mm_mul_ps(_mm_cvtepi32_ps(words), _mm_set1_ps(1.0f / 32768.0f));
+}
+
+template <int Lane>
+__m128 splat(__m128 v)
+{
+    return _mm_shuffle_ps(v, v, _MM_SHUFFLE(Lane, Lane, Lane, Lane));
+}
+
+// x < y in each lane, false where either is a NaN: MINPS gives x only where
+// x < y (y where equal or a NaN), and only then differs from y. (CMPLTPS
+// would say it at once, but it is a signaling compare, and this file's strict
+// arithmetic, FENV_ACCESS, turns it into four scalar compares and branches;
+// MINPS and the quiet compares, CMPEQPS and CMPORDPS, stay as they are.)
+__m128 lessThan(__m128 x, __m128 y)
+{
+    return _mm_andnot_ps(_mm_cmpeq_ps(_mm_min_ps(x, y), y), _mm_cmpord_ps(x, y));
+}
+
+// std::fmin and std::fmax a lane each, as the C library gives them in the
+// VU's MXCSR (the scalar code, strict, calls the library's fminf and fmaxf).
+// RG_SELFTEST=vu1simd checks both against it, NaNs, signed zeros and
+// denormals included.
+#if defined(_UCRT)
+// The UCRT's, read off it (30 million ordered pairs and every NaN pairing,
+// none apart): the operand that is not a NaN (y when both are), else x where
+// x < y, or where x == y (a denormal compares as a zero) and x is negative,
+// else y; fmax the same with x > y and x not negative. Always an operand as
+// it came: never MINPS's result, which gives a denormal as a zero.
+__m128 libMin(__m128 x, __m128 y)
+{
+    const __m128 takeX = _mm_or_ps(_mm_or_ps(lessThan(x, y), _mm_and_ps(_mm_cmpeq_ps(x, y), x)),
+                                   _mm_andnot_ps(_mm_cmpunord_ps(x, x), _mm_cmpunord_ps(y, y)));
+    return _mm_blendv_ps(y, x, takeX);
+}
+
+__m128 libMax(__m128 x, __m128 y)
+{
+    const __m128 takeX = _mm_or_ps(_mm_or_ps(lessThan(y, x), _mm_andnot_ps(x, _mm_cmpeq_ps(x, y))),
+                                   _mm_andnot_ps(_mm_cmpunord_ps(x, x), _mm_cmpunord_ps(y, y)));
+    return _mm_blendv_ps(y, x, takeX);
+}
+#elif defined(__GLIBC__) && defined(__x86_64__)
+// glibc's on x86-64 (sysdeps/x86_64/fpu/s_fminf.S, s_fmaxf.S): MINSS or MAXSS
+// of x and y as they come when neither is a NaN, so MINPS and MAXPS give the
+// same bits, equal zeros and denormals included; a NaN is asked of the library.
+template <bool Min>
+[[gnu::noinline, gnu::cold]] __m128 libPickNaN(__m128 x, __m128 y)
+{
+    float a[4], b[4];
+    _mm_storeu_ps(a, x);
+    _mm_storeu_ps(b, y);
+    for (int i = 0; i < 4; ++i)
+        a[i] = Min ? std::fmin(a[i], b[i]) : std::fmax(a[i], b[i]);
+    return _mm_loadu_ps(a);
+}
+
+__m128 libMin(__m128 x, __m128 y)
+{
+    if (_mm_movemask_ps(_mm_cmpunord_ps(x, y)) != 0) [[unlikely]]
+        return libPickNaN<true>(x, y);
+    return _mm_min_ps(x, y);
+}
+
+__m128 libMax(__m128 x, __m128 y)
+{
+    if (_mm_movemask_ps(_mm_cmpunord_ps(x, y)) != 0) [[unlikely]]
+        return libPickNaN<false>(x, y);
+    return _mm_max_ps(x, y);
+}
+#else
+// Another library's: where x and y are apart, or the same bits, and neither
+// is a NaN or a denormal, any fmin gives the smaller as it came (fmax the
+// larger); a lane with zeros of two signs, a denormal or a NaN, where
+// libraries differ, is asked of the library itself.
+__m128 libPick(__m128 x, __m128 y, bool min)
+{
+    const __m128 lt = lessThan(x, y), gt = lessThan(y, x);
+    const __m128i xi = _mm_castps_si128(x), yi = _mm_castps_si128(y);
+    const __m128 same = _mm_and_ps(_mm_castsi128_ps(_mm_cmpeq_epi32(xi, yi)), _mm_cmpord_ps(x, x));
+    const auto denormal = [](__m128i v) {
+        const __m128i size = _mm_and_si128(v, _mm_set1_epi32(0x7FFFFFFF));
+        return _mm_castsi128_ps(_mm_and_si128(_mm_cmpgt_epi32(size, _mm_setzero_si128()),
+                                              _mm_cmplt_epi32(size, _mm_set1_epi32(0x00800000))));
+    };
+    const __m128 plain = _mm_andnot_ps(_mm_or_ps(denormal(xi), denormal(yi)), _mm_or_ps(_mm_or_ps(lt, gt), same));
+    if (_mm_movemask_ps(plain) == 15)
+        return _mm_blendv_ps(y, x, min ? lt : gt);
+    float a[4], b[4];
+    _mm_storeu_ps(a, x);
+    _mm_storeu_ps(b, y);
+    for (int i = 0; i < 4; ++i)
+        a[i] = min ? std::fmin(a[i], b[i]) : std::fmax(a[i], b[i]);
+    return _mm_loadu_ps(a);
+}
+
+__m128 libMin(__m128 x, __m128 y)
+{
+    return libPick(x, y, true);
+}
+
+__m128 libMax(__m128 x, __m128 y)
+{
+    return libPick(x, y, false);
+}
+#endif
+
+float libMin(float x, float y)
+{
+    return _mm_cvtss_f32(libMin(_mm_set_ss(x), _mm_set_ss(y)));
+}
+
+float libMax(float x, float y)
+{
+    return _mm_cvtss_f32(libMax(_mm_set_ss(x), _mm_set_ss(y)));
+}
+#endif
+
 // How many bones the skinning B's entry sums (A enters B at 0x960 plus
 // TOP+1.w pairs when quad 76.z is set): 1, 2 or 4 (entries 4 and 6 branch
 // to the same code), or 0 for another entry.
@@ -489,6 +633,45 @@ void decodeNormal(const VuData &vu, uint32_t top, uint32_t k, uint32_t bones, fl
     }
 }
 
+#if RG_VU1_SIMD
+// skin() (rows 4) and skinNormal() (rows 3) in four lanes: each bone's
+// scaled point, each row's product with the matrix row, summed in ACC in
+// the same order.
+__m128 skinV(const VuData &vu, uint32_t weights, uint32_t bones, __m128 point, uint32_t rows)
+{
+    const float scale = fromBits(0x3b808081u);
+    __m128 acc = _mm_setzero_ps();
+    for (uint32_t b = 0; b < bones; ++b)
+    {
+        const __m128 w = _mm_set1_ps(static_cast<float>(vu.word(weights + 1u, b)) * scale);
+        const __m128 scaled = _mm_mul_ps(point, w);
+        const __m128 by[4] = {splat<0>(scaled), splat<1>(scaled), splat<2>(scaled), w};
+        const uint32_t matrix = 900u + ((vu.half(weights, b) * 2u) & 0xFFFFu);
+        for (uint32_t row = 0; row < rows; ++row)
+        {
+            const __m128 product = _mm_mul_ps(quadV(vu, matrix + row), by[row]);
+            acc = b == 0u && row == 0u ? product : _mm_add_ps(acc, product);
+        }
+    }
+    return acc;
+}
+
+// decodePosition() and decodeNormal(), x, y and z in the first three lanes.
+__m128 decodePositionV(const VuData &vu, uint32_t top, uint32_t k, uint32_t bones, bool raw)
+{
+    const uint32_t positions = top + 2u;
+    const __m128 position = raw ? quadV(vu, positions + k) : _mm_mul_ps(itof15V(vu, positions + k), quadV(vu, 77));
+    return bones != 0u ? skinV(vu, positions + vu.half(top + 1u, 2) + k * 2u, bones, position, 4u) : position;
+}
+
+__m128 decodeNormalV(const VuData &vu, uint32_t top, uint32_t k, uint32_t bones, bool raw)
+{
+    const uint32_t normals = top + 2u + vu.half(top, 3);
+    const __m128 normal = raw ? quadV(vu, normals + k) : _mm_mul_ps(itof15V(vu, normals + k), quadV(vu, 78));
+    return bones != 0u ? skinV(vu, top + 2u + vu.half(top + 1u, 2) + k * 2u, bones, normal, 3u) : normal;
+}
+#endif
+
 // The lit C (91f542d0): four directional lights, their directions the lanes
 // of quads 100-102, their colors quads 33-36, an ambient 37, all times the
 // material (quad 82, its w by 81.w). Each light's term is clamped at 0; the
@@ -533,6 +716,25 @@ struct Lights
         }
         return {out[0], out[1], out[2], ambient.w};
     }
+
+#if RG_VU1_SIMD
+    // shade() in four lanes: the four lights' terms are the lanes of one
+    // sum, then each color is a lane of the other; ambient.w in the last.
+    __m128 shadeV(__m128 n) const
+    {
+        const __m128 sum = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_loadu_ps(&direction[0].x), splat<0>(n)),
+                                                 _mm_mul_ps(_mm_loadu_ps(&direction[1].x), splat<1>(n))),
+                                      _mm_mul_ps(_mm_loadu_ps(&direction[2].x), splat<2>(n)));
+        const __m128 d = libMax(sum, _mm_setzero_ps());
+        const __m128 base = _mm_loadu_ps(&ambient.x);
+        __m128 out = _mm_mul_ps(base, _mm_set1_ps(1.0f));
+        out = _mm_add_ps(out, _mm_mul_ps(_mm_loadu_ps(&color[0].x), splat<0>(d)));
+        out = _mm_add_ps(out, _mm_mul_ps(_mm_loadu_ps(&color[1].x), splat<1>(d)));
+        out = _mm_add_ps(out, _mm_mul_ps(_mm_loadu_ps(&color[2].x), splat<2>(d)));
+        out = _mm_add_ps(out, _mm_mul_ps(_mm_loadu_ps(&color[3].x), splat<3>(d)));
+        return _mm_blend_ps(out, base, 8);
+    }
+#endif
 };
 
 // The sphere map F (150031ee): the normal through the view's rotation
@@ -800,7 +1002,9 @@ struct Chunk
     GSNativeMesh mesh;
 };
 
-void readChunk(const Program &program, const VuData &vu, uint32_t top, Chunk &chunk)
+// readChunk's start: the chunk's FOGCOL packet, its header and the vertex
+// colors' base; the vertices follow (readVertices, or readVerticesScalar).
+void readHeader(const Program &program, const VuData &vu, uint32_t top, Chunk &chunk, Vec4 &colorBase)
 {
     // FOGCOL (quad 41) behind the tag in quad 19, NLOOP 1 and EOP.
     uint32_t fogTag[4];
@@ -815,9 +1019,6 @@ void readChunk(const Program &program, const VuData &vu, uint32_t top, Chunk &ch
     // The chunk: its header at TOP, its sections after it.
     const uint32_t prim = vu.half(top, 0);
     const uint32_t count = vu.half(top, 1);
-    const uint32_t positions = top + 2u;
-    const uint32_t uvs = positions + vu.half(top + 1u, 0);
-    const uint32_t colors = positions + vu.half(top + 1u, 1);
     const uint32_t primWords[4] = {prim, 0u, 0u, 0u};
     const uint32_t prmodeWords[4] = {vu.half(87, 0), 0u, 27u, 0u};
     uint32_t tag[4];
@@ -870,19 +1071,31 @@ void readChunk(const Program &program, const VuData &vu, uint32_t top, Chunk &ch
         }
     }
 
-    const Vec4 uvScale = vu.quad(79);
     Vec4 material = vu.quad(82);
     material.w *= vu.quad(81).w;
     const Vec4 light = vu.quad(42);
     const Vec4 ambient = vu.quad(83);
-    Vec4 colorBase{material.x * light.x + ambient.x * 128.0f, material.y * light.y + ambient.y * 128.0f,
-                   material.z * light.z + ambient.z * 128.0f, material.w * light.w};
+    colorBase = {material.x * light.x + ambient.x * 128.0f, material.y * light.y + ambient.y * 128.0f,
+                 material.z * light.z + ambient.z * 128.0f, material.w * light.w};
     // Either C with 87.y & 0x200: quad 82 times 43, no ambient.
     if ((program.color == Color::PerVertex || program.color == Color::Material) && (vu.half(87, 1) & 0x200u))
     {
         const Vec4 other = vu.quad(43);
         colorBase = {material.x * other.x, material.y * other.y, material.z * other.z, material.w * other.w};
     }
+}
+
+// The strip's vertices as readChunk made them before readVertices (below),
+// kept as they were: RG_VU1_SIMD_CHECK and RG_SELFTEST=vu1simd compare that
+// with this, and a build without SSE 4.1 uses this.
+void readVerticesScalar(const Program &program, const VuData &vu, uint32_t top, const Vec4 &colorBase,
+                        std::vector<GSNativeMesh::Vertex> &vertices)
+{
+    const uint32_t count = vu.half(top, 1);
+    const uint32_t positions = top + 2u;
+    const uint32_t uvs = positions + vu.half(top + 1u, 0);
+    const uint32_t colors = positions + vu.half(top + 1u, 1);
+    const Vec4 uvScale = vu.quad(79);
     const bool perVertex = program.color == Color::PerVertex;
     const uint32_t bones = program.decode == Decode::Skinned ? bonesOf(program, vu, top) : 0u;
     const bool lit = program.color == Color::Lit || program.color == Color::LitVertex || program.color == Color::LitPoint ||
@@ -897,10 +1110,10 @@ void readChunk(const Program &program, const VuData &vu, uint32_t top, Chunk &ch
     const Ramp ramp(vu);
     const Beam beam(vu);
     const Swell swell(vu);
-    chunk.mesh.vertices.resize(count);
+    vertices.resize(count);
     for (uint32_t k = 0; k < count; ++k)
     {
-        GSNativeMesh::Vertex &v = chunk.mesh.vertices[k];
+        GSNativeMesh::Vertex &v = vertices[k];
         float position[3];
         decodePosition(vu, top, k, bones, position, program.rawFloats);
         if (program.uv == Uv::Wave)
@@ -989,6 +1202,203 @@ void readChunk(const Program &program, const VuData &vu, uint32_t top, Chunk &ch
             }
         }
     }
+}
+
+#if RG_VU1_SIMD
+// readVerticesScalar four lanes at a time where the time goes (positions,
+// normals, UVs, colors, the lights), the rarer pieces by the same scalar
+// helpers, each made only for a program that uses it (making one only
+// reads VU memory). The same operations in the same order: the same bits.
+void readVertices(const Program &program, const VuData &vu, uint32_t top, const Vec4 &colorBase,
+                  std::vector<GSNativeMesh::Vertex> &vertices)
+{
+    // A vertex is written as runs of floats: x to u, then u and v, then r to a.
+    static_assert(sizeof(GSNativeMesh::Vertex) == 10u * sizeof(float) &&
+                      offsetof(GSNativeMesh::Vertex, u) == 3u * sizeof(float) &&
+                      offsetof(GSNativeMesh::Vertex, r) == 5u * sizeof(float),
+                  "GSNativeMesh::Vertex is ten floats, x y z u v r g b a depth");
+    const uint32_t count = vu.half(top, 1);
+    const uint32_t positions = top + 2u;
+    const uint32_t uvs = positions + vu.half(top + 1u, 0);
+    const uint32_t colors = positions + vu.half(top + 1u, 1);
+    const __m128 uvScale = quadV(vu, 79);
+    const __m128 base = _mm_loadu_ps(&colorBase.x);
+    const __m128 times256 = _mm_set1_ps(256.0f);
+    const bool perVertex = program.color == Color::PerVertex;
+    const uint32_t bones = program.decode == Decode::Skinned ? bonesOf(program, vu, top) : 0u;
+    const uint32_t normalBones = program.skinNormals ? bones : 0u;
+    const bool lit = program.color == Color::Lit || program.color == Color::LitVertex || program.color == Color::LitPoint ||
+                     program.color == Color::LitPointVertex;
+    const bool pointLit = program.color == Color::LitPoint || program.color == Color::LitPointVertex;
+    const bool normals = lit || program.uv == Uv::SphereMap || program.uv == Uv::Reflect || program.uv == Uv::Ramp ||
+                         program.uv == Uv::Swell;
+    std::optional<Lights> lights;
+    std::optional<PointLights> points;
+    std::optional<SphereMap> sphere;
+    std::optional<Wave> wave;
+    std::optional<Reflection> reflection;
+    std::optional<Ramp> ramp;
+    std::optional<Beam> beam;
+    std::optional<Swell> swell;
+    if (lit)
+        lights.emplace(vu);
+    if (pointLit)
+        points.emplace(vu);
+    if (program.uv == Uv::SphereMap)
+        sphere.emplace(vu);
+    if (program.uv == Uv::Wave)
+        wave.emplace(vu);
+    if (program.uv == Uv::Reflect)
+        reflection.emplace(vu);
+    if (program.uv == Uv::Ramp)
+        ramp.emplace(vu);
+    if (program.uv == Uv::Beam)
+        beam.emplace(vu);
+    if (program.uv == Uv::Swell)
+        swell.emplace(vu);
+    vertices.resize(count);
+    for (uint32_t k = 0; k < count; ++k)
+    {
+        float *const v = reinterpret_cast<float *>(&vertices[k]);
+        __m128 position = decodePositionV(vu, top, k, bones, program.rawFloats);
+        // The position as floats, for the scalar helpers.
+        float p[4];
+        _mm_storeu_ps(p, position);
+        if (wave || swell)
+        {
+            if (wave)
+                wave->xy(p[0], p[1]);
+            if (swell)
+            {
+                float n[4];
+                _mm_storeu_ps(n, decodeNormalV(vu, top, k, normalBones, program.rawFloats));
+                swell->push(p, n);
+            }
+            position = _mm_loadu_ps(p);
+        }
+        // x, y, z, and u written over just after.
+        _mm_storeu_ps(v, position);
+        const __m128 uv = program.rawFloats ? quadV(vu, uvs + k) : _mm_mul_ps(itof15V(vu, uvs + k), uvScale);
+        _mm_storel_pi(reinterpret_cast<__m64 *>(v + 3), uv);
+        float &u = v[3], &vv = v[4];
+        __m128 color = perVertex ? _mm_mul_ps(_mm_mul_ps(base, itof15V(vu, colors + k)), times256) : base;
+        if (program.rawColor)
+            color = quadV(vu, colors + k);
+        if (beam)
+            beam->uv(p, u, vv);
+        if (program.white)
+            color = _mm_blend_ps(_mm_set1_ps(128.0f), color, 8);
+        if (normals)
+        {
+            const __m128 normalV = decodeNormalV(vu, top, k, normalBones, program.rawFloats);
+            float normal[4];
+            _mm_storeu_ps(normal, normalV);
+            if (lit)
+            {
+                const __m128 c = lights->shadeV(normalV);
+                color = c;
+                if (pointLit)
+                {
+                    float rgba[4];
+                    _mm_storeu_ps(rgba, c);
+                    points->add(p, normal, rgba);
+                    color = _mm_loadu_ps(rgba);
+                }
+                if (program.color == Color::LitPointVertex)
+                {
+                    // UNVERIFIED (no recording holds it): readVerticesScalar's
+                    // lines as they are.
+                    float rgba[4];
+                    _mm_storeu_ps(rgba, color);
+                    const float sign = (vu.half(87, 1) & 0x100u) ? -1.0f : 1.0f;
+                    float out[3];
+                    for (uint32_t i = 0; i < 3u; ++i)
+                    {
+                        const float cv = itof15(vu.word(colors + k, i)) * 256.0f;
+                        out[i] = std::fmax((rgba[i] * cv) * sign, (rgba[i] + cv * 128.0f) * -sign);
+                    }
+                    color = _mm_setr_ps(out[0], out[1], out[2], rgba[3] * (itof15(vu.word(colors + k, 3)) * 256.0f));
+                }
+                if (program.color == Color::LitVertex)
+                {
+                    color = _mm_mul_ps(c, _mm_mul_ps(itof15V(vu, colors + k), times256));
+                }
+            }
+            if (sphere)
+                sphere->uv(normal, u, vv);
+            if (reflection)
+                reflection->uv(p, normal, u, vv);
+            if (ramp)
+                ramp->uv(normal, u, vv);
+        }
+        _mm_storeu_ps(v + 5, color);
+    }
+}
+#endif
+
+// RG_VU1_SIMD_CHECK: the four-lane copies (readVertices, widenBoundsV,
+// fillDepthV) checked against the scalar ones they replaced, on every chunk;
+// counted in the [vu1native] line ("simd check").
+bool simdCheck()
+{
+    static const bool on = [] {
+        const char *v = std::getenv("RG_VU1_SIMD_CHECK");
+        return v && std::strcmp(v, "0") != 0;
+    }();
+    return on;
+}
+
+std::atomic<uint64_t> g_simdChecked{0}, g_simdDiffers{0}, g_simdOtherNaN{0};
+
+#if RG_VU1_SIMD
+// Bit for bit, or a NaN where the other has a NaN (which NaN an operation
+// returns when both operands are NaNs follows the order the compiler gives
+// them, free in either copy).
+bool sameFloats(const float *a, const float *b, size_t n)
+{
+    for (size_t i = 0; i < n; ++i)
+    {
+        if (std::memcmp(a + i, b + i, sizeof(float)) != 0 && !(std::isnan(a[i]) && std::isnan(b[i])))
+            return false;
+    }
+    return true;
+}
+
+// One check: the scalar copy's floats (old) against the four-lane copy's;
+// counted as the same, the same but for which NaN, or differing.
+void noteSimdCheck(const char *what, const char *name, const float *old, const float *now, size_t n, bool sizesMatch = true)
+{
+    g_simdChecked.fetch_add(1u, std::memory_order_relaxed);
+    if (sizesMatch && (n == 0u || std::memcmp(old, now, n * sizeof(float)) == 0))
+        return;
+    if (sizesMatch && sameFloats(old, now, n))
+    {
+        g_simdOtherNaN.fetch_add(1u, std::memory_order_relaxed);
+        return;
+    }
+    if (g_simdDiffers.fetch_add(1u, std::memory_order_relaxed) < 8u)
+        std::fprintf(stderr, "[vu1native] simd check: %s of %s differs from the scalar copy\n", what, name);
+}
+#endif
+
+void readChunk(const Program &program, const VuData &vu, uint32_t top, Chunk &chunk)
+{
+    Vec4 colorBase;
+    readHeader(program, vu, top, chunk, colorBase);
+#if RG_VU1_SIMD
+    readVertices(program, vu, top, colorBase, chunk.mesh.vertices);
+    if (simdCheck())
+    {
+        thread_local std::vector<GSNativeMesh::Vertex> old;
+        old.clear();
+        readVerticesScalar(program, vu, top, colorBase, old);
+        noteSimdCheck("readChunk", program.name, reinterpret_cast<const float *>(old.data()),
+                      reinterpret_cast<const float *>(chunk.mesh.vertices.data()), old.size() * 10u,
+                      old.size() == chunk.mesh.vertices.size());
+    }
+#else
+    readVerticesScalar(program, vu, top, colorBase, chunk.mesh.vertices);
+#endif
 }
 
 // The outline C. With TOP.x 19 the chunk's points come in fours: an edge
@@ -1967,7 +2377,7 @@ void boundsAfter(const Program &program, const uint8_t *data, uint32_t top, Vec4
 // boundsAfter's widening from a mesh already decoded from the same memory:
 // only the lanes it reads (gsNativeMeshPoint's px, py, pz and pf), by the
 // same operations in the same order, so the same bits.
-void widenBounds(const GSNativeMesh &mesh, Vec4 &least, Vec4 &most)
+void widenBoundsScalar(const GSNativeMesh &mesh, Vec4 &least, Vec4 &most)
 {
     const GSNativeMesh::Header &h = mesh.header;
     const auto &m = h.matrix;
@@ -1991,12 +2401,112 @@ void widenBounds(const GSNativeMesh &mesh, Vec4 &least, Vec4 &most)
 
 // The Z exactly as the program has it, in each vertex's depth (the GPU
 // rounds to nearest). In the caller's rounding.
-void fillDepth(GSNativeMesh &mesh)
+void fillDepthScalar(GSNativeMesh &mesh)
 {
     for (GSNativeMesh::Vertex &v : mesh.vertices)
     {
         v.depth = gsNativeMeshDepth(mesh.header, v);
     }
+}
+
+#if RG_VU1_SIMD
+// The vertex through the matrix's rows, x * row 0 + y * row 1 + z * row 2 +
+// row 3 in that order: gsNativeMeshPoint's clip, its four lanes at once.
+__m128 clipOf(const GSNativeMesh::Vertex &v, const __m128 rows[4])
+{
+    return _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(v.x), rows[0]), _mm_mul_ps(_mm_set1_ps(v.y), rows[1])),
+                                 _mm_mul_ps(_mm_set1_ps(v.z), rows[2])),
+                      rows[3]);
+}
+
+void loadRows(const GSNativeMesh::Header &h, __m128 rows[4])
+{
+    for (int i = 0; i < 4; ++i)
+        rows[i] = _mm_loadu_ps(h.matrix[i]);
+}
+
+// widenBoundsScalar with the clip in four lanes and the bounds' fmin and
+// fmax as libMin and libMax: the same bits.
+void widenBoundsV(const GSNativeMesh &mesh, Vec4 &least, Vec4 &most)
+{
+    const GSNativeMesh::Header &h = mesh.header;
+    __m128 rows[4];
+    loadRows(h, rows);
+    __m128 lo = _mm_loadu_ps(&least.x), hi = _mm_loadu_ps(&most.x);
+    for (const GSNativeMesh::Vertex &v : mesh.vertices)
+    {
+        const __m128 clip = clipOf(v, rows);
+        const float w = _mm_cvtss_f32(splat<3>(clip));
+        const float q = gsNativeReciprocal(w);
+        const __m128 projected = _mm_mul_ps(clip, _mm_set1_ps(q));
+        const float z = _mm_cvtss_f32(splat<2>(projected));
+        const float depth = libMin(z * h.depthScale, h.depthMax);
+        const float fog = libMax(libMin(h.fog[0] + h.fog[3] * w, h.fog[1]), h.fog[2]);
+        const __m128 lanes = _mm_insert_ps(_mm_insert_ps(projected, _mm_set_ss(depth), 0x20), _mm_set_ss(fog), 0x30);
+        lo = libMin(lo, lanes);
+        hi = libMax(hi, lanes);
+    }
+    _mm_storeu_ps(&least.x, lo);
+    _mm_storeu_ps(&most.x, hi);
+}
+
+// fillDepthScalar (gsNativeMeshDepth) with the clip's z and w from four
+// lanes and its fmin as libMin: the same bits.
+void fillDepthV(GSNativeMesh &mesh)
+{
+    const GSNativeMesh::Header &h = mesh.header;
+    __m128 rows[4];
+    loadRows(h, rows);
+    for (GSNativeMesh::Vertex &v : mesh.vertices)
+    {
+        const __m128 clip = clipOf(v, rows);
+        const float z = _mm_cvtss_f32(splat<2>(clip));
+        const float w = _mm_cvtss_f32(splat<3>(clip));
+        const float pz = libMin(z * gsNativeReciprocal(w) * h.depthScale, h.depthMax);
+        v.depth = static_cast<float>((static_cast<uint32_t>(gsNativeFtoi(pz, 16.0f)) >> 4) & 0xFFFFFFu);
+    }
+}
+#endif
+
+void widenBounds(const GSNativeMesh &mesh, Vec4 &least, Vec4 &most)
+{
+#if RG_VU1_SIMD
+    if (simdCheck())
+    {
+        Vec4 oldLeast = least, oldMost = most;
+        widenBoundsScalar(mesh, oldLeast, oldMost);
+        widenBoundsV(mesh, least, most);
+        const Vec4 old[2] = {oldLeast, oldMost}, now[2] = {least, most};
+        noteSimdCheck("widenBounds", "a strip", &old[0].x, &now[0].x, 8u);
+        return;
+    }
+    widenBoundsV(mesh, least, most);
+#else
+    widenBoundsScalar(mesh, least, most);
+#endif
+}
+
+void fillDepth(GSNativeMesh &mesh)
+{
+#if RG_VU1_SIMD
+    if (simdCheck())
+    {
+        thread_local std::vector<float> old, now;
+        old.clear();
+        now.clear();
+        fillDepthScalar(mesh);
+        for (const GSNativeMesh::Vertex &v : mesh.vertices)
+            old.push_back(v.depth);
+        fillDepthV(mesh);
+        for (const GSNativeMesh::Vertex &v : mesh.vertices)
+            now.push_back(v.depth);
+        noteSimdCheck("fillDepth", "a strip", old.data(), now.data(), old.size());
+        return;
+    }
+    fillDepthV(mesh);
+#else
+    fillDepthScalar(mesh);
+#endif
 }
 
 } // namespace
@@ -2359,7 +2869,189 @@ void Monitor::tick()
             std::fprintf(stderr, " [%s]=%llu", kind.c_str(), static_cast<unsigned long long>(count));
         }
     }
+    if (simdCheck())
+    {
+        // Since the start; "differ" must stay 0.
+        std::fprintf(stderr, "; simd check: %llu checked, differ %llu, another NaN %llu",
+                     static_cast<unsigned long long>(g_simdChecked.load(std::memory_order_relaxed)),
+                     static_cast<unsigned long long>(g_simdDiffers.load(std::memory_order_relaxed)),
+                     static_cast<unsigned long long>(g_simdOtherNaN.load(std::memory_order_relaxed)));
+    }
     std::fprintf(stderr, "\n");
+}
+
+bool selfTestSimd()
+{
+#if !RG_VU1_SIMD
+    std::printf("[selftest] vu1simd: no SSE 4.1 in this build, the scalar copies do the work\n");
+    return true;
+#else
+    const VuRounding rounding;
+    uint64_t seed = 0x2545F4914F6CDD1Dull;
+    const auto next = [&seed] {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        return seed;
+    };
+    const auto bitsOf = [](float f) {
+        uint32_t b;
+        std::memcpy(&b, &f, sizeof(b));
+        return b;
+    };
+    // Signed zeros, denormals, the smallest normals, infinities, quiet and
+    // signaling NaNs of both signs and other payloads, and plain numbers.
+    const uint32_t odd[] = {0x00000000u, 0x80000000u, 0x3F800000u, 0xBF800000u, 0x3F000000u, 0x43000000u,
+                            0x43800000u, 0x437F0000u, 0x00000001u, 0x80000001u, 0x007FFFFFu, 0x807FFFFFu,
+                            0x00800000u, 0x80800000u, 0x7F7FFFFFu, 0xFF7FFFFFu, 0x7F800000u, 0xFF800000u,
+                            0x7FC00000u, 0xFFC00000u, 0x7FC12345u, 0x7F800001u, 0xFF800123u, 0x3B808081u};
+    bool ok = true;
+
+    // libMin and libMax against the library's fmin and fmax (the old code's).
+    uint64_t pairs = 0u, pairsDiffer = 0u;
+    const auto pair = [&](uint32_t xb, uint32_t yb) {
+        const float x = fromBits(xb), y = fromBits(yb);
+        const float a = libMin(x, y), b = std::fmin(x, y), c = libMax(x, y), d = std::fmax(x, y);
+        ++pairs;
+        if (bitsOf(a) != bitsOf(b) || bitsOf(c) != bitsOf(d))
+        {
+            if (pairsDiffer++ < 8u)
+                std::printf("[selftest] vu1simd: fmin/fmax of %08x, %08x: %08x/%08x, the library %08x/%08x\n", xb, yb,
+                            bitsOf(a), bitsOf(c), bitsOf(b), bitsOf(d));
+        }
+    };
+    for (uint32_t x : odd)
+        for (uint32_t y : odd)
+            pair(x, y);
+    for (int i = 0; i < 2000000; ++i)
+    {
+        const uint32_t x = static_cast<uint32_t>(next());
+        const uint32_t pick = static_cast<uint32_t>(next() % 4u);
+        // Any bits, a special value, the same number of the other sign, or itself.
+        const uint32_t y = pick == 0u   ? static_cast<uint32_t>(next())
+                           : pick == 1u ? odd[next() % std::size(odd)]
+                           : pick == 2u ? x ^ 0x80000000u
+                                        : x;
+        pair(x, y);
+        pair(y, x);
+    }
+    if (pairsDiffer != 0u)
+        ok = false;
+    std::printf("[selftest] vu1simd: libMin/libMax against std::fmin/std::fmax: %llu pairs, %llu differ\n",
+                static_cast<unsigned long long>(pairs), static_cast<unsigned long long>(pairsDiffer));
+
+    // Chunks: random VU memory under random program shapes, the four-lane
+    // copies against the scalar ones.
+    std::vector<uint8_t> memory(1024u * 16u);
+    const auto word = [&]() -> uint32_t {
+        switch (next() % 6u)
+        {
+        case 0:
+            return odd[next() % std::size(odd)];
+        case 1:
+            return static_cast<uint32_t>(next()); // any bits
+        case 2:
+            return static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(next()))); // an int16, as B reads them
+        case 3:
+            return bitsOf(static_cast<float>(static_cast<int64_t>(next() % 2000001u) - 1000000) / 1024.0f);
+        case 4:
+            return bitsOf(static_cast<float>(static_cast<int64_t>(next() % 2001u) - 1000) / 1000.0f);
+        default:
+            return static_cast<uint32_t>(next() % 256u); // offsets, weights, bone indices
+        }
+    };
+    const auto setHalf = [&](uint32_t q, uint32_t lane, uint32_t value) {
+        uint8_t *at = memory.data() + (q & 1023u) * 16u + lane * 4u;
+        uint32_t w;
+        std::memcpy(&w, at, 4u);
+        w = (w & 0xFFFF0000u) | (value & 0xFFFFu);
+        std::memcpy(at, &w, 4u);
+    };
+    const auto sameVertices = [&](const std::vector<GSNativeMesh::Vertex> &a,
+                                  const std::vector<GSNativeMesh::Vertex> &b) {
+        return a.size() == b.size() &&
+               sameFloats(reinterpret_cast<const float *>(a.data()), reinterpret_cast<const float *>(b.data()),
+                          a.size() * 10u);
+    };
+    uint64_t chunks = 0u, vertices = 0u, nanOnly = 0u, differ = 0u;
+    std::vector<GSNativeMesh::Vertex> now, old;
+    for (int round = 0; round < 40000; ++round)
+    {
+        for (size_t at = 0; at < memory.size(); at += 4u)
+        {
+            const uint32_t w = word();
+            std::memcpy(memory.data() + at, &w, 4u);
+        }
+        const VuData vu(memory.data());
+        const uint32_t top = static_cast<uint32_t>(next() % 1024u);
+        setHalf(top, 1, static_cast<uint32_t>(next() % 49u)); // the vertex count
+        if (next() % 2u)
+        {
+            setHalf(76, 2, next() % 4u == 0u ? 0u : 1u + static_cast<uint32_t>(next() % 100u));
+            const uint32_t entries[] = {0u, 2u, 4u, 6u, static_cast<uint32_t>(next())};
+            setHalf(top + 1u, 3, entries[next() % std::size(entries)]);
+        }
+        Program program{};
+        program.name = "selftest";
+        program.kind = next() % 4u == 0u ? Kind::Projector : Kind::Strip;
+        program.cull = static_cast<Cull>(next() % 3u);
+        program.color = static_cast<Color>(next() % 6u);
+        program.uv = static_cast<Uv>(next() % 7u);
+        program.decode = next() % 2u ? Decode::Skinned : Decode::Plain;
+        program.maxBones = static_cast<uint8_t>(next() % 5u);
+        program.depthBounds = next() % 2u;
+        program.white = next() % 4u == 0u;
+        program.rawFloats = next() % 4u == 0u;
+        program.skinNormals = next() % 2u;
+        program.rawColor = next() % 4u == 0u;
+        Chunk chunk;
+        Vec4 colorBase;
+        readHeader(program, vu, top, chunk, colorBase);
+        now.clear();
+        old.clear();
+        readVertices(program, vu, top, colorBase, now);
+        readVerticesScalar(program, vu, top, colorBase, old);
+        bool same = sameVertices(now, old);
+        bool exact = same && std::memcmp(now.data(), old.data(), now.size() * sizeof(GSNativeMesh::Vertex)) == 0;
+        if (same)
+        {
+            // The bounds and the depths on that mesh.
+            chunk.mesh.vertices = now;
+            Vec4 least = vu.quad(98), most = vu.quad(99);
+            Vec4 oldLeast = least, oldMost = most;
+            widenBoundsV(chunk.mesh, least, most);
+            widenBoundsScalar(chunk.mesh, oldLeast, oldMost);
+            same = sameFloats(&least.x, &oldLeast.x, 4u) && sameFloats(&most.x, &oldMost.x, 4u);
+            exact = exact && std::memcmp(&least, &oldLeast, sizeof(least)) == 0 &&
+                    std::memcmp(&most, &oldMost, sizeof(most)) == 0;
+            GSNativeMesh other = chunk.mesh;
+            fillDepthV(chunk.mesh);
+            fillDepthScalar(other);
+            same = same && sameVertices(chunk.mesh.vertices, other.vertices);
+            exact = exact && std::memcmp(chunk.mesh.vertices.data(), other.vertices.data(),
+                                         other.vertices.size() * sizeof(GSNativeMesh::Vertex)) == 0;
+        }
+        ++chunks;
+        vertices += old.size();
+        if (!same)
+        {
+            if (differ++ < 8u)
+                std::printf("[selftest] vu1simd: round %d differs (color %d, uv %d, decode %d, raw %d, top %u, %zu vertices)\n",
+                            round, static_cast<int>(program.color), static_cast<int>(program.uv),
+                            static_cast<int>(program.decode), static_cast<int>(program.rawFloats), top, old.size());
+        }
+        else if (!exact)
+        {
+            ++nanOnly;
+        }
+    }
+    if (differ != 0u)
+        ok = false;
+    std::printf("[selftest] vu1simd: %llu chunks, %llu vertices: %llu differ, %llu only in which NaN\n",
+                static_cast<unsigned long long>(chunks), static_cast<unsigned long long>(vertices),
+                static_cast<unsigned long long>(differ), static_cast<unsigned long long>(nanOnly));
+    return ok;
+#endif
 }
 
 } // namespace rg::vu1native

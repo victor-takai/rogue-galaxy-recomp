@@ -36,6 +36,8 @@
   no longer spins while it waits for work.
 - With "Native renderer" on, the game does 2 to 9% less work per frame on the
   Steam Deck, with the same picture.
+- With "Native renderer" on, the game does about 3% less work per frame in the
+  field, with the same picture.
 - Above 1x, the button icons in the game's text and in its menus (the
   battle's suggestions and Burning Strike, the pause screens) are drawn
   sharp instead of enlarged as blocks: the PlayStation's and the Xbox's in
