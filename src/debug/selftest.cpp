@@ -15,6 +15,7 @@
 #include "native_wholes.h"
 #endif
 #include "runtime/gs/ps2_gs_memory.h"
+#include "vu1_native.h"
 
 namespace rg::debug
 {
@@ -214,6 +215,10 @@ bool runSelfTestIfRequested(int &status)
     if (std::string(which) == "vertices" || std::string(which) == "all")
     {
         ok = rg::nativeproducer::selfTestVertices() && ok;
+    }
+    if (std::string(which) == "vu1simd" || std::string(which) == "all")
+    {
+        ok = rg::vu1native::selfTestSimd() && ok;
     }
     status = ok ? 0 : 1;
     return true;

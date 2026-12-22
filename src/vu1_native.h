@@ -179,6 +179,12 @@ void buildMesh(const Program &program, const uint8_t *data, uint32_t top,
                std::vector<std::vector<uint8_t>> &packets, GSNativeMesh &mesh, bool depth = true);
 void setDepth(GSNativeMesh &mesh);
 
+// RG_SELFTEST=vu1simd: the strips' decoding, bounds and depths done four
+// lanes at a time (with SSE 4.1) against the scalar copies they replaced, on
+// random VU memory under random program shapes, and the four-lane fmin and
+// fmax against the C library's. True when every one matches.
+bool selfTestSimd();
+
 // RG_VU1_NATIVE, in the game (src/vif1_thread.cpp), for the chunks done
 // natively: `check` runs the VU1 as before and compares its packets with the
 // native ones; `1` runs the VU1 (its state stays as it was) and sends the
