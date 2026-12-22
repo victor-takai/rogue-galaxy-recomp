@@ -512,10 +512,8 @@ the Story text with the executor spinning (`RG_PROFILE` with
 
 **Movie audio.** The opening movie's sound turned, part way through, into
 full-scale noise or a garbled version of itself. Movie files (.MVI) are
-program streams with every 2048-byte sector XORed by one keystream (seed
-times 0x02E90EDD per word, the seed from a key string the game decodes),
-which a sector's pack header gives away, so the disc's PCM could be
-compared with what the game sent to the IOP (`RG_DUMP` on
+program streams under an XOR layer the game undoes, so the disc's PCM
+could be compared with what the game sent to the IOP (`RG_DUMP` on
 SifDmaSendSync, 0x1D2C20) and with the output (`PS2X_AUDIO_DUMP`). The
 game's PCM callback (0x1D4CA0) copies each packet, after its four-byte
 sub-stream header, into a 48 KB ring that the read thread drains to

@@ -132,9 +132,14 @@ ones:
 
 ## Legal
 
-You must own the game. No game data, BIOS or disc-derived files are part of
-this repository: `disc/` and disc images are gitignored and must never be
-committed.
+Rogue Galaxy is a trademark of Sony Interactive Entertainment. This project
+is not affiliated with, endorsed by or sponsored by Sony or Level-5; the
+game and its names belong to their owners.
+
+You must own the game. This repository holds none of its files and
+no BIOS: `disc/` and disc images are gitignored and must never be committed.
+The screenshots show the game running, and the letters, button icons and
+battle panels drawn for it were made for this project after the console's.
 
 ## Credits
 
