@@ -55,6 +55,10 @@ void touched(const uint8_t *at, size_t bytes);
 // RG_SELFTEST=texreuse: step B1's cache against full hashes; false on a
 // failure (logged).
 bool selfTestTextureReuse();
+// RG_SELFTEST=vertices: a mesh draw's vertex copy (written once, in the
+// GPU's layout) against the copy before it, frozen; false on a failure
+// (logged).
+bool selfTestVertices();
 
 // A palette as the node uploads it (game thread): 256 entries (a 16x16
 // image, CSM1's order) or 16 (8x2), CT32 or CT16, to the GS block `cbp`.

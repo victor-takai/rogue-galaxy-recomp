@@ -236,6 +236,7 @@ private:
         uint64_t overOne = 0, overOneClamped = 0; // blends weighted past 0x80: exact, and clamped
         uint64_t solid = 0, opaque = 0; // drawn with no discard; blends by an alpha of 0x80 all over, not made
         uint64_t alphaMixed = 0; // alphas that should have been stored, or read by a blend, whole (m_wholeAlpha)
+        uint64_t calls = 0, joined = 0; // draw calls sent, and those drawn by the call before (RG_NATIVE_JOIN_DRAWS)
     };
     struct GpuTarget
     {
@@ -308,8 +309,7 @@ private:
     uint32_t m_vertexCapacity = 0, m_indexCapacity = 0;
     SDL_GPUTransferBuffer *m_meshTransfer = nullptr;
     uint32_t m_transferCapacity = 0;
-    std::vector<uint32_t> m_firstIndex; // per frame mesh, into the index buffer
-    std::vector<int32_t> m_vertexOffset;
+    std::vector<uint32_t> m_firstIndex; // per frame mesh, into the index buffer (indices into the whole vertex buffer)
     std::vector<uint8_t> m_maxAlpha, m_minAlpha; // per frame mesh: its vertices' largest and smallest alpha
     MeshCounts m_meshCounts, m_meshReported;
     // Step 7b's depth reads in flight (one copy at a time).

@@ -1147,8 +1147,9 @@ std::string Renderer::statsLine()
             d(now.materialKnown, was.materialKnown) + ", R5 normals " + d(now.normals, was.normals);
     const MeshCounts &mc = m_meshCounts, &mr = m_meshReported;
     line += " | meshes drawn " + d(mc.drawn, mr.drawn) + " (offscreen " + d(mc.offscreen, mr.offscreen) + ") over " +
-            d(mc.frames, mr.frames) + " frames in " + d(mc.passes, mr.passes) +
-            " passes; not drawn: target not declared " + d(mc.noTarget, mr.noTarget) + ", a depth buffer as color " +
+            d(mc.frames, mr.frames) + " frames in " + d(mc.passes, mr.passes) + " passes, " +
+            d(mc.calls, mr.calls) + " draw calls (" + d(mc.joined, mr.joined) + " more joined into them)" +
+            "; not drawn: target not declared " + d(mc.noTarget, mr.noTarget) + ", a depth buffer as color " +
             d(mc.depthAsColor, mr.depthAsColor) + ", no camera " + d(mc.noCamera, mr.noCamera) +
             ", texture not held " + d(mc.noTexture, mr.noTexture) + ", no pipeline " +
             d(mc.noPipeline, mr.noPipeline) + ", source target never drawn " +

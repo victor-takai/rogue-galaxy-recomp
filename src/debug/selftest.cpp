@@ -211,6 +211,10 @@ bool runSelfTestIfRequested(int &status)
     {
         ok = rg::nativeproducer::selfTestTextureReuse() && ok;
     }
+    if (std::string(which) == "vertices" || std::string(which) == "all")
+    {
+        ok = rg::nativeproducer::selfTestVertices() && ok;
+    }
     status = ok ? 0 : 1;
     return true;
 }
