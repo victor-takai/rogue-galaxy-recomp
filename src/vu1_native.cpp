@@ -2751,6 +2751,48 @@ void buildMesh(const Program &program, const uint8_t *data, uint32_t top,
     mesh.vertices.swap(chunk.mesh.vertices);
 }
 
+bool keepable(const Program &program)
+{
+    return program.kind == Kind::Strip && hasMesh(program) && !program.depthBounds && program.decode == Decode::Plain &&
+           program.uv == Uv::Plain && (program.color == Color::PerVertex || program.color == Color::Material) &&
+           !program.rawFloats && !program.rawColor;
+}
+
+void keptStart(const Program &program, uint8_t *data, uint32_t top, const uint8_t first[16],
+               std::vector<std::vector<uint8_t>> &packets, GSNativeMesh::Header &header, KeptKey &key)
+{
+    const VuRounding rounding;
+    std::memcpy(data + top * 16u, first, 16u);
+    const VuData vu(data);
+    thread_local Chunk chunk;
+    chunk.fog.clear();
+    chunk.mesh.header = GSNativeMesh::Header{};
+    Vec4 colorBase;
+    readHeader(program, vu, top, chunk, colorBase);
+    packets.resize(2u);
+    packets[0].swap(chunk.fog);
+    std::vector<uint8_t> &state = packets[1];
+    state.clear();
+    state.reserve(48u);
+    uint32_t tag[4];
+    std::memcpy(tag, chunk.header[0], sizeof(tag));
+    tag[0] |= 0x8000u;
+    putQuad(state, tag);
+    putQuad(state, chunk.header[1]);
+    putQuad(state, chunk.header[2]);
+    header = chunk.mesh.header;
+    key = KeptKey{};
+    key.program = reinterpret_cast<uintptr_t>(&program);
+    std::memcpy(key.position, vu.bytes(77), 16u);
+    std::memcpy(key.uv, vu.bytes(79), 16u);
+    std::memcpy(key.color, &colorBase, 16u);
+    std::memcpy(key.most, header.colorMax, 16u);
+    // What declineChunk looks at past the piece's own header.
+    key.flags[0] = vu.half(76, 2);
+    key.flags[1] = vu.half(87, 1) & 0x100u;
+    std::memcpy(&key.flags[2], vu.bytes(88), 8u);
+}
+
 Mode modeFromEnvironment()
 {
     const char *value = std::getenv("RG_VU1_NATIVE");

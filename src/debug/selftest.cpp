@@ -16,6 +16,7 @@
 #include "native_wholes.h"
 #endif
 #include "runtime/gs/ps2_gs_memory.h"
+#include "static_pieces.h"
 #include "vu1_native.h"
 
 namespace rg::debug
@@ -224,6 +225,10 @@ bool runSelfTestIfRequested(int &status)
     if (std::string(which) == "registers" || std::string(which) == "all")
     {
         ok = rg::native2d::selfTestRegisters() && ok;
+    }
+    if (std::string(which) == "pieces" || std::string(which) == "all")
+    {
+        ok = rg::pieces::selfTest() && ok;
     }
     if (std::string(which) == "vu1simd" || std::string(which) == "all")
     {

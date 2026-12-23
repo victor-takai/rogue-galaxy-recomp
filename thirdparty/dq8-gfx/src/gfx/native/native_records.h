@@ -249,6 +249,21 @@ struct Vertex
 };
 static_assert(sizeof(Vertex) == 40u, "tightly packed, the mesh shader's input");
 
+// Vertices the producer draws again and again (a piece of a model built at
+// load): the renderer keeps them on the GPU, by `id`, from the first draw.
+struct KeptVertices
+{
+    uint64_t id = 0;
+    std::vector<Vertex> vertices;
+    // Its pieces in order, each with the range of its vertices' alpha.
+    struct Piece
+    {
+        uint32_t first = 0;
+        float minAlpha = 255.0f, maxAlpha = 0.0f;
+    };
+    std::vector<Piece> pieces;
+};
+
 // With hasModel, vertices are in object space, through the model and the
 // camera. Without it, they are the target's pixels (x, y) and the game's
 // window depth (z), which the camera, when there is one, maps to the
@@ -267,6 +282,9 @@ struct MeshDraw
     Rect scissor;
     std::vector<Vertex> vertices;
     std::vector<uint32_t> indices; // triangles; empty: vertices are a strip
+    std::shared_ptr<const KeptVertices> kept; // when set, what the indices name; `vertices` is empty
+    float keptMinAlpha = 255.0f, keptMaxAlpha = 0.0f; // of the kept vertices it draws
+    const std::vector<Vertex> &vertexList() const { return kept ? kept->vertices : vertices; }
     bool hasNormals = false; // the readiness counter R5; no producer has normals yet, nor a vertex room for them
     bool floatDepth = false; // depth written as float (linear or reversed), not the game's integers
     // With material.fog: the fog factor F = clamp(fog[0] + fog[3] * w, at

@@ -307,6 +307,13 @@ private:
     SDL_GPUBuffer *m_vertexBuffer = nullptr;
     SDL_GPUBuffer *m_indexBuffer = nullptr;
     uint32_t m_vertexCapacity = 0, m_indexCapacity = 0;
+    // The kept vertices (KeptVertices): filled from the start on, by id, and
+    // started over when full.
+    SDL_GPUBuffer *m_keptBuffer = nullptr;
+    uint32_t m_keptCapacity = 0, m_keptUsed = 0; // in vertices
+    std::unordered_map<uint64_t, uint32_t> m_keptAt;
+    std::vector<uint32_t> m_keptBase; // per frame mesh: its first kept vertex
+    std::vector<const KeptVertices *> m_keptNew; // this frame's, to upload
     SDL_GPUTransferBuffer *m_meshTransfer = nullptr;
     uint32_t m_transferCapacity = 0;
     std::vector<uint32_t> m_firstIndex; // per frame mesh, into the index buffer (indices into the whole vertex buffer)
