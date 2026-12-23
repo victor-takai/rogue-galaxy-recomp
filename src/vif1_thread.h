@@ -58,4 +58,9 @@ bool busy();
 // next list leaves those pixels out (the VIF1 thread withholds them unread).
 void noteLevel(uint32_t phys, uint32_t bytes);
 
+// Whether the pieces of models built at load are kept decoded
+// (src/static_pieces.h): under the native pipeline, where every mesh goes to
+// the producer and none to the GS. Fixed at the first call.
+bool keepingPieces();
+
 } // namespace rg::vif1

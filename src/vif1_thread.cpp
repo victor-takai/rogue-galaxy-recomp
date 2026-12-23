@@ -31,6 +31,7 @@
 #include "native_producer.h"
 #include "ps2_runtime.h"
 #include "ps2_syscalls.h"
+#include "static_pieces.h"
 #include "runtime/ee_scheduler.h"
 
 namespace rg::vif1
@@ -229,11 +230,13 @@ public:
             m_size = other.m_size;
             m_capacity = other.m_capacity;
             holes = std::move(other.holes);
+            runs = std::move(other.runs);
             // A moved-from buffer holds nothing (the pool and the thread's
             // current list are moved from and used again).
             other.m_size = 0u;
             other.m_capacity = 0u;
             other.holes.clear();
+            other.runs.clear();
         }
         return *this;
     }
@@ -244,6 +247,7 @@ public:
     {
         m_size = 0u;
         holes.clear();
+        runs.clear();
         if (bytes > m_capacity)
         {
             m_bytes.reset();
@@ -258,6 +262,7 @@ public:
     {
         m_size = 0u;
         holes.clear();
+        runs.clear();
     }
     uint8_t *data() { return m_bytes.get(); }
     const uint8_t *data() const { return m_bytes.get(); }
@@ -265,6 +270,14 @@ public:
     bool empty() const { return m_size == 0u; }
 
     std::vector<Hole> holes; // in list order
+    // Pieces built at load (src/static_pieces.h), not in the bytes: each
+    // goes before the byte at `offset`.
+    struct Run
+    {
+        uint32_t offset;
+        std::shared_ptr<rg::pieces::Kept> run;
+    };
+    std::vector<Run> runs;
 
 private:
     std::unique_ptr<uint8_t[]> m_bytes;
@@ -334,6 +347,17 @@ thread_local bool t_notesSorted = true;
 // A span of a chain that is a hole (gatherChain): its byte count's top bit
 // (a span is at most 1 MiB).
 constexpr uint32_t kHoleSpan = 0x80000000u;
+// A span whose bytes are the index of a run of pieces kept decoded
+// (src/static_pieces.h).
+constexpr uint32_t kRunSpan = 0x40000000u;
+
+// Whether a VIFcode is whole in itself: no data after it, which a tag's
+// second one would take from the payload.
+bool withoutData(uint32_t code)
+{
+    const uint32_t op = (code >> 24) & 0x7Fu;
+    return op < 0x20u;
+}
 
 // `bytes` of guest memory at `address`, or null past the end of RAM or
 // scratchpad.
@@ -503,6 +527,11 @@ void gatherChain(PS2Memory &memory, uint32_t tadr, bool tte, bool tie, ListBytes
     // kHoleSpan. send() runs on the game thread alone.
     thread_local std::vector<std::pair<uint32_t, uint32_t>> spans;
     spans.clear();
+    thread_local std::vector<std::shared_ptr<rg::pieces::Kept>> runs;
+    runs.clear();
+    const bool pieces = tte && keepingPieces();
+    if (pieces)
+        rg::pieces::startList(memory);
     size_t total = 0u;
     const bool holes = tte && !t_notes.empty() && holesOn();
     walkChain(memory, tadr, tie, [&](uint32_t tagAddress, uint32_t data, uint32_t qwc, uint32_t id) {
@@ -515,6 +544,20 @@ void gatherChain(PS2Memory &memory, uint32_t tadr, bool tte, bool tie, ListBytes
         if (qwc != 0u)
         {
             uint32_t bytes = qwc * 16u;
+            if (pieces && id == 3u)
+            {
+                uint32_t codes[2];
+                const uint8_t *tag = guestBytes(memory, tagAddress + 8u, 8u);
+                auto run = tag ? rg::pieces::find(memory, data, bytes) : nullptr;
+                if (run)
+                    std::memcpy(codes, tag, sizeof(codes));
+                if (run && withoutData(codes[0]) && withoutData(codes[1]))
+                {
+                    spans.emplace_back(data, kRunSpan | static_cast<uint32_t>(runs.size()));
+                    runs.push_back(std::move(run));
+                    return true;
+                }
+            }
             // A REF of a level's pixels is a kilobyte or more (the builder's
             // first piece of a level not on its alignment is 32-144 bytes).
             if (holes && id == 3u && qwc >= 64u && holeSpan(memory, spans, data, qwc))
@@ -534,6 +577,11 @@ void gatherChain(PS2Memory &memory, uint32_t tadr, bool tte, bool tie, ListBytes
         uint8_t *const base = out.prepare(total);
         for (const auto &[address, span] : spans)
         {
+            if ((span & (kHoleSpan | kRunSpan)) == kRunSpan)
+            {
+                out.runs.push_back({static_cast<uint32_t>(at), std::move(runs[span & ~kRunSpan])});
+                continue;
+            }
             const uint32_t bytes = span & ~kHoleSpan;
             if (origins)
             {
@@ -828,6 +876,8 @@ void deliverPacket(GS &gs, const uint8_t *data, uint32_t size);
 // data memory a program's mesh was built from, for the native pipeline's
 // mesh draw (rg::nativeproducer::mesh); null for others.
 void deliverMesh(GS &gs, const GSNativeMesh &mesh, const uint8_t *vu1Data = nullptr);
+void deliverKept(const GSNativeMesh::Header &header, const rg::pieces::Variant &variant, size_t first, size_t count,
+                 const uint8_t *vu1Data);
 // Whether deliverMesh gives a VU1 program's mesh to the native pipeline's
 // producer, whose draw never reads the vertices' depth: runVu1 then builds
 // the mesh without it, and deliverMesh fills it in for one that goes on to
@@ -1061,8 +1111,251 @@ public:
     // guest thread the scheduler is running, which from this thread can be
     // mid-change or already freed; these use the list's enables and keep the
     // stop bits for the game thread (takeVpuStat).
+    // A list, with the pieces built at load where its bytes leave them out.
+    void runList(PS2Memory &memory)
+    {
+        const ListBytes &list = m_current.data;
+        uint32_t at = 0u;
+        for (const ListBytes::Run &run : list.runs)
+        {
+            if (run.offset > at)
+                memory.processVIF1Data(list.data() + at, run.offset - at);
+            at = run.offset;
+            if (!drawKept(memory, *run.run))
+                memory.processVIF1Data(run.run->bytes.data(), static_cast<uint32_t>(run.run->bytes.size()));
+            if (m_against)
+                endCheck(memory);
+        }
+        if (list.size() > at)
+            memory.processVIF1Data(list.data() + at, static_cast<uint32_t>(list.size()) - at);
+        ++m_keptCounts.lists;
+        static const bool told = std::getenv("RG_PIECES") != nullptr && keepingPieces();
+        if (told && m_keptCounts.lists % 600u == 0u)
+            tellKept();
+    }
+
+    void tellKept()
+    {
+        const KeptCounts &c = m_keptCounts;
+        const auto n = [](uint64_t v) { return static_cast<unsigned long long>(v); };
+        const rg::pieces::Counts r = rg::pieces::counts();
+        std::fprintf(stderr,
+                     "[pieces] 600 lists: %llu runs drawn kept (%llu vertices, %llu draws), %llu decoded to keep, %llu "
+                     "by another program, %llu refused, %llu first seen; checked %llu pieces, differ %llu; held %llu "
+                     "runs, %.1f MB; not read as pieces %llu, changed since built %llu\n",
+                     n(c.drawn), n(c.vertices), n(c.draws), n(c.recorded), n(c.otherProgram), n(c.refused),
+                     n(c.firstSeen), n(c.checked), n(c.differ), n(r.runs), double(r.bytes) / 1048576.0, n(r.refused),
+                     n(r.changed));
+        const uint64_t lists = c.lists, differ = c.differ;
+        m_keptCounts = KeptCounts{};
+        m_keptCounts.lists = lists;
+        m_keptCounts.differ = differ; // over the whole run
+    }
+
+    // The run drawn from what is kept of it, or false: its bytes are then
+    // run as before (and kept, the second time its constants are asked for).
+    bool drawKept(PS2Memory &memory, rg::pieces::Kept &run)
+    {
+        uint8_t *const vu1 = memory.getVU1Data();
+        const uint32_t top = memory.vif1_regs.tops & 0x3FFu;
+        const auto &vif = memory.vif1_regs;
+        // Its pieces would run the program of the last MSCAL, from VU1 data
+        // memory they fill whole from TOP on (an STMOD would add to them),
+        // above the constants, in the two buffers in turn.
+        const uint32_t base = vif.base & 0x3FFu, offset = vif.ofst & 0x3FFu;
+        const bool second = (vif.stat & (1u << 7)) != 0u; // DBF
+        const bool buffers = base >= 112u && base + offset + run.quads <= PS2_VU1_DATA_SIZE / 16u &&
+                             top == (second ? base + offset : base) && run.quads <= offset;
+        if (!m_nativeProgram || memory.getVU1CodeGeneration() != m_nativeGeneration ||
+            !rg::vu1native::keepable(*m_nativeProgram) || (vif.mode & 3u) != 0u || !buffers ||
+            (m_nativeProgram->color == rg::vu1native::Color::PerVertex && !run.colors))
+        {
+            ++m_keptCounts.otherProgram;
+            return false;
+        }
+        const auto headerOf = [&run](size_t piece) { return run.bytes.data() + run.pieces[piece].header; };
+        rg::vu1native::KeptKey key;
+        rg::vu1native::keptStart(*m_nativeProgram, vu1, top, headerOf(0u), m_nativePackets, m_keptHeader, key);
+        rg::pieces::Variant *variant = nullptr;
+        for (const auto &v : run.variants)
+            if (std::memcmp(&v->key, &key, sizeof(key)) == 0)
+                variant = v.get();
+        if (!variant)
+        {
+            // A color that fades asks for another set every frame: only what
+            // is asked for again is kept.
+            const bool again = std::any_of(std::begin(run.asked), std::end(run.asked), [&key](const auto &asked) {
+                return std::memcmp(&asked, &key, sizeof(key)) == 0;
+            });
+            if (again)
+            {
+                keep(memory, run, key);
+                return true;
+            }
+            run.asked[run.nextAsked++ % std::size(run.asked)] = key;
+            ++m_keptCounts.firstSeen;
+            return false;
+        }
+        variant->lastUse = m_keptCounts.lists;
+        if (variant->refused)
+        {
+            ++m_keptCounts.refused;
+            return false;
+        }
+        if (rg::pieces::keeping() == rg::pieces::Keep::Check)
+        {
+            startCheck(memory, run, *variant);
+            return false;
+        }
+        for (size_t first = 0u; first < run.pieces.size();)
+        {
+            const size_t count = together(run, *variant, first);
+            if (first != 0u)
+                rg::vu1native::keptStart(*m_nativeProgram, vu1, top, headerOf(first), m_nativePackets, m_keptHeader, key);
+            for (const auto &packet : m_nativePackets)
+                deliverPacket(m_runtime.gs(), packet.data(), static_cast<uint32_t>(packet.size()));
+            deliverKept(m_keptHeader, *variant, first, count, vu1);
+            for (const size_t end = first + count; first < end; ++first)
+                m_keptCounts.vertices += variant->pieces[first].size();
+            ++m_keptCounts.draws;
+        }
+        ++m_keptCounts.drawn;
+        // What the pieces leave behind: VU1 data memory, TOP, its two buffers.
+        runCodes(memory, run);
+        return true;
+    }
+
+    // How many pieces in a row from `first` go as one draw: with its PRIM,
+    // and its range of alpha.
+    static size_t together(const rg::pieces::Kept &run, const rg::pieces::Variant &variant, size_t first)
+    {
+        const uint8_t *const bytes = run.bytes.data();
+        const size_t most = rg::nativeproducer::keptTogether(*variant.kept, first);
+        size_t count = 1u;
+        while (count < most && std::memcmp(bytes + run.pieces[first].header,
+                                           bytes + run.pieces[first + count].header, 4u) == 0)
+            ++count;
+        return count;
+    }
+
+    void runCodes(PS2Memory &memory, const rg::pieces::Kept &run)
+    {
+        m_skipRuns = true;
+        memory.processVIF1Data(run.codes.data(), static_cast<uint32_t>(run.codes.size()));
+        m_skipRuns = false;
+    }
+
+    // The run's bytes run as before, their vertices kept as they are made.
+    void keep(PS2Memory &memory, rg::pieces::Kept &run, const rg::vu1native::KeptKey &key)
+    {
+        constexpr size_t kMost = 8u; // sets a run
+        auto made = std::make_unique<rg::pieces::Variant>();
+        made->key = key;
+        made->lastUse = m_keptCounts.lists;
+        m_record = made.get();
+        memory.processVIF1Data(run.bytes.data(), static_cast<uint32_t>(run.bytes.size()));
+        m_record = nullptr;
+        made->refused = made->pieces.size() != run.pieces.size();
+        if (made->refused)
+            made->pieces.clear();
+        else
+            made->kept = rg::nativeproducer::keepVertices(made->pieces, key.most);
+        ++m_keptCounts.recorded;
+        if (run.variants.size() < kMost)
+        {
+            run.variants.push_back(std::move(made));
+            return;
+        }
+        *std::min_element(run.variants.begin(), run.variants.end(),
+                          [](const auto &a, const auto &b) { return a->lastUse < b->lastUse; }) = std::move(made);
+    }
+
+    // RG_PIECES=check: the run is drawn as before, and what is kept of it
+    // compared with that, piece by piece (seeKept), and the VU1 data memory
+    // and the VIF after it with what its codes alone leave.
+    void startCheck(PS2Memory &memory, const rg::pieces::Kept &run, const rg::pieces::Variant &variant)
+    {
+        m_against = &variant;
+        m_againstRun = &run;
+        m_againstPiece = 0u;
+        const uint8_t *const vu1 = memory.getVU1Data();
+        for (size_t first = 0u; first < run.pieces.size();)
+        {
+            const size_t count = together(run, variant, first);
+            rg::vu1native::KeptKey key;
+            rg::vu1native::keptStart(*m_nativeProgram, memory.getVU1Data(), memory.vif1_regs.tops & 0x3FFu,
+                                     run.bytes.data() + run.pieces[first].header, m_nativePackets, m_keptHeader, key);
+            if (!rg::nativeproducer::checkKept(m_keptHeader, variant.pieces, first, count, variant.kept, vu1))
+                differs("its triangles or alpha", first);
+            first += count;
+        }
+        uint8_t *const data = memory.getVU1Data();
+        const auto before = memory.vif1_regs;
+        m_checkData.assign(data, data + PS2_VU1_DATA_SIZE);
+        runCodes(memory, run);
+        m_afterCodes = {memory.vif1_regs.tops, memory.vif1_regs.top, memory.vif1_regs.itop, memory.vif1_regs.stat,
+                        memory.vif1_regs.cycle};
+        m_afterData.assign(data, data + PS2_VU1_DATA_SIZE);
+        memory.vif1_regs = before;
+        std::memcpy(data, m_checkData.data(), PS2_VU1_DATA_SIZE);
+    }
+
+    void endCheck(PS2Memory &memory)
+    {
+        const std::array<uint32_t, 5> now{memory.vif1_regs.tops, memory.vif1_regs.top, memory.vif1_regs.itop,
+                                          memory.vif1_regs.stat, memory.vif1_regs.cycle};
+        if (m_againstPiece != m_againstRun->pieces.size())
+            differs("its count of pieces", m_againstPiece);
+        if (now != m_afterCodes)
+            differs("the VIF after it", m_againstPiece);
+        if (std::memcmp(m_afterData.data(), memory.getVU1Data(), PS2_VU1_DATA_SIZE) != 0)
+            differs("the VU1 memory after it", m_againstPiece);
+        m_against = nullptr;
+        m_againstRun = nullptr;
+    }
+
+    void differs(const char *what, size_t piece)
+    {
+        if (m_keptCounts.differ++ < 8u)
+            std::fprintf(stderr, "[pieces] DIFFERS: %s, piece %zu of the run at %08x (%s)\n", what, piece,
+                         m_againstRun ? m_againstRun->phys : 0u, m_nativeProgram ? m_nativeProgram->name : "?");
+    }
+
+    // A piece run natively, for the run being kept or checked.
+    void seeKept(const rg::vu1native::Program &program, const uint8_t *vu1, uint32_t top)
+    {
+        if (m_record)
+            m_record->pieces.push_back(m_nativeMesh.vertices);
+        if (!m_against)
+            return;
+        const size_t piece = m_againstPiece++;
+        ++m_keptCounts.checked;
+        const auto &kept = m_against->pieces;
+        if (piece >= kept.size() || kept[piece].size() != m_nativeMesh.vertices.size())
+            return differs("its size", piece);
+        if (std::memcmp(kept[piece].data(), m_nativeMesh.vertices.data(),
+                        kept[piece].size() * sizeof(GSNativeMesh::Vertex)) != 0)
+            return differs("its vertices", piece);
+        // The header and the state packets, made without the piece.
+        thread_local std::vector<uint8_t> data;
+        thread_local std::vector<std::vector<uint8_t>> packets;
+        data.assign(vu1, vu1 + PS2_VU1_DATA_SIZE);
+        GSNativeMesh::Header header;
+        rg::vu1native::KeptKey key;
+        rg::vu1native::keptStart(program, data.data(), top,
+                                 m_againstRun->bytes.data() + m_againstRun->pieces[piece].header, packets, header, key);
+        if (packets != m_nativePackets)
+            differs("its state", piece);
+        else if (std::memcmp(&header, &m_nativeMesh.header, sizeof(header)) != 0)
+            differs("its header", piece);
+        else if (std::memcmp(&key, &m_against->key, sizeof(key)) != 0)
+            differs("its constants", piece);
+    }
+
     void runVu1(bool resume, uint32_t startPC, uint32_t top, uint32_t itop)
     {
+        if (m_skipRuns)
+            return;
         PS2Memory &memory = m_runtime.memory();
         VU1Interpreter &vu1 = m_runtime.vu1();
         vu1.state().dBitEnabled = m_current.dBit;
@@ -1239,6 +1532,8 @@ public:
                         rg::vu1native::buildChunk(*native, memory.getVU1Data(), top, m_nativePackets);
                     }
                     m_nativeMonitor.native(*native);
+                    if (gpu && (m_record || m_against))
+                        seeKept(*native, memory.getVU1Data(), top);
                 }
             }
             m_nativeMonitor.tick();
@@ -1425,13 +1720,18 @@ private:
                 t_listSize = m_current.data.size();
                 t_listOrigins = &m_current.origins;
                 startHoles(m_current.data);
-                if (!m_current.data.empty())
+                if (!m_current.data.empty() || !m_current.data.runs.empty())
                 {
-                    memory.processVIF1Data(m_current.data.data(), static_cast<uint32_t>(m_current.data.size()));
+                    runList(memory);
                 }
             }
             catch (const std::exception &error)
             {
+                // What a run of pieces was in the middle of.
+                m_record = nullptr;
+                m_against = nullptr;
+                m_againstRun = nullptr;
+                m_skipRuns = false;
                 std::fprintf(stderr, "[vif1] list failed: %s\n", error.what());
                 threw = true;
             }
@@ -1516,6 +1816,20 @@ private:
     rg::vu1native::Monitor m_nativeMonitor{nativeMode()};
     std::vector<std::vector<uint8_t>> m_nativePackets;
     GSNativeMesh m_nativeMesh;
+    // The pieces kept decoded (drawKept).
+    GSNativeMesh::Header m_keptHeader;
+    rg::pieces::Variant *m_record = nullptr;
+    const rg::pieces::Variant *m_against = nullptr;
+    const rg::pieces::Kept *m_againstRun = nullptr;
+    size_t m_againstPiece = 0u;
+    std::array<uint32_t, 5> m_afterCodes{};
+    std::vector<uint8_t> m_afterData;
+    bool m_skipRuns = false;
+    struct KeptCounts
+    {
+        uint64_t lists = 0, drawn = 0, vertices = 0, draws = 0, recorded = 0, otherProgram = 0, refused = 0,
+                 firstSeen = 0, checked = 0, differ = 0;
+    } m_keptCounts;
     std::vector<std::vector<uint8_t>> m_vu1Packets;
     std::vector<uint8_t> m_checkData;
     VU1State m_checkState{};
@@ -2716,6 +3030,29 @@ void deliverMesh(GS &gs, const GSNativeMesh &mesh, const uint8_t *vu1Data)
     }
     meshToGs(gs, mesh);
 }
+
+// Pieces kept decoded, as deliverMesh each. Only where nothing goes to
+// the GS (keepingPieces): one the producer cannot draw is dropped, as there.
+void deliverKept(const GSNativeMesh::Header &header, const rg::pieces::Variant &variant, size_t first, size_t count,
+                 const uint8_t *vu1Data)
+{
+    if (nativeEffects() && t_onVif1Thread)
+        flushEffect();
+    if (composites() && t_onVif1Thread)
+    {
+        t_batch.gs = &g_runtime->gs();
+        if (t_batch.state == CompositeBatch::State::Head)
+        {
+            if (!t_batch.decided)
+                decideHead();
+        }
+        else
+            compositeOther("a mesh");
+    }
+    const GSDrawState state = rg::drawstate::current();
+    rg::nativeproducer::keptMesh(header, variant.pieces, first, count, variant.kept, &state, vu1Data);
+}
+
 // The thread that runs guest code, as the first hooked DMA call sees it.
 std::thread::id g_gameThread;
 PS2Runtime::RecompiledFunction g_dmaSend = nullptr;
@@ -2890,6 +3227,20 @@ bool hook(PS2Runtime &runtime, uint32_t address, PS2Runtime::RecompiledFunction 
 }
 
 } // namespace
+
+bool keepingPieces()
+{
+    // Not under the checks that see each piece decoded and drawn apart, nor
+    // where a run is recorded or its programs are told apart.
+    static const bool on = [] {
+        for (const char *check : {"RG_NATIVE_VERTEX_CHECK", "RG_VU1_SIMD_CHECK"})
+            if (const char *value = std::getenv(check); value && std::strcmp(value, "0") != 0)
+                return false;
+        return rg::pieces::keeping() != rg::pieces::Keep::Off && absorbing() && meshesToProducer() &&
+               nativeMode() == rg::vu1native::Mode::Gpu && g_gpuClips && !g_capture && !g_tagPrograms;
+    }();
+    return on;
+}
 
 void noteLevel(uint32_t phys, uint32_t bytes)
 {

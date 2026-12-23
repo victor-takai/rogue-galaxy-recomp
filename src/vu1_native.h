@@ -179,6 +179,21 @@ void buildMesh(const Program &program, const uint8_t *data, uint32_t top,
                std::vector<std::vector<uint8_t>> &packets, GSNativeMesh &mesh, bool depth = true);
 void setDepth(GSNativeMesh &mesh);
 
+// Pieces kept decoded (src/static_pieces.h). `keepable`: the program's
+// vertices come from the piece and the few constants of a KeptKey alone.
+// keptStart: the header and the state packets buildMesh would make of a
+// piece with the header quad `first`, and the key of what its vertices would
+// be made with; it writes the quad at `top`, as the UNPACK would have.
+struct KeptKey
+{
+    uint64_t program;
+    float position[4], uv[4], color[4], most[4];
+    uint32_t flags[4];
+};
+bool keepable(const Program &program);
+void keptStart(const Program &program, uint8_t *data, uint32_t top, const uint8_t first[16],
+               std::vector<std::vector<uint8_t>> &packets, GSNativeMesh::Header &header, KeptKey &key);
+
 // RG_SELFTEST=vu1simd: the strips' decoding, bounds and depths done four
 // lanes at a time (with SSE 4.1) against the scalar copies they replaced, on
 // random VU memory under random program shapes, and the four-lane fmin and

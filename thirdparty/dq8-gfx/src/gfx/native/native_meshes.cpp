@@ -69,6 +69,7 @@ static_assert(sizeof(DrawUniforms) == 48u * 4u && sizeof(MaterialUniforms) == 36
 // them as one (RG_NATIVE_JOIN_DRAWS).
 struct DrawCall
 {
+    SDL_GPUBuffer *vertexBuffer = nullptr;
     SDL_GPUGraphicsPipeline *pipeline = nullptr;
     bool blendConstant = false; // sets the blend constants to blendFactor (a FIX blend)
     float blendFactor = 0.0f;
@@ -81,7 +82,7 @@ struct DrawCall
 
 bool sameState(const DrawCall &a, const DrawCall &b)
 {
-    if (a.pipeline != b.pipeline || a.blendConstant != b.blendConstant ||
+    if (a.vertexBuffer != b.vertexBuffer || a.pipeline != b.pipeline || a.blendConstant != b.blendConstant ||
         (a.blendConstant && std::memcmp(&a.blendFactor, &b.blendFactor, sizeof(float)) != 0))
         return false;
     for (int i = 0; i < 3; ++i)
@@ -190,10 +191,10 @@ const std::vector<OverRun> &overRuns(const MeshDraw &d, bool all, const Passes &
     runs.clear();
     boxes.clear();
     uint32_t sameBox = 0u;
+    const std::vector<Vertex> &list = d.vertexList();
     for (uint32_t k = 0; k + 3u <= d.indices.size(); k += 3u)
     {
-        const Vertex &a = d.vertices[d.indices[k]], &b = d.vertices[d.indices[k + 1u]],
-                     &c = d.vertices[d.indices[k + 2u]];
+        const Vertex &a = list[d.indices[k]], &b = list[d.indices[k + 1u]], &c = list[d.indices[k + 2u]];
         const bool over = all || passes(vertexAlpha(std::max({a.color[3], b.color[3], c.color[3]})));
         const Box box{std::min({a.position[0], b.position[0], c.position[0]}),
                       std::min({a.position[1], b.position[1], c.position[1]}),
@@ -233,10 +234,10 @@ const std::vector<OverRun> &overRuns(const MeshDraw &d, bool all, const Passes &
 bool texelForPixel(const MeshDraw &d)
 {
     const auto near = [](float value, float wanted) { return std::abs(value - wanted) < 0.05f; };
+    const std::vector<Vertex> &list = d.vertexList();
     for (size_t k = 0; k + 3u <= d.indices.size(); k += 3u)
     {
-        const Vertex &a = d.vertices[d.indices[k]], &b = d.vertices[d.indices[k + 1u]],
-                     &c = d.vertices[d.indices[k + 2u]];
+        const Vertex &a = list[d.indices[k]], &b = list[d.indices[k + 1u]], &c = list[d.indices[k + 2u]];
         const float x1 = b.position[0] - a.position[0], y1 = b.position[1] - a.position[1];
         const float x2 = c.position[0] - a.position[0], y2 = c.position[1] - a.position[1];
         const float det = x1 * y2 - x2 * y1;
@@ -389,6 +390,10 @@ bool growBuffer(SDL_GPUDevice *device, SDL_GPUBuffer *&buffer, uint32_t &capacit
         error = std::string("SDL_CreateGPUBuffer(native meshes): ") + SDL_GetError();
     return buffer != nullptr;
 }
+
+// The kept vertices' buffer when first made (10 MiB): a street in view
+// is some 80,000.
+constexpr uint32_t kKeptVertices = 262144u;
 
 // DQ8_GFX_NO_DUAL_SOURCE=1: as on a device without dual-source blending.
 bool noDualSource()
@@ -647,18 +652,76 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
     }
     if (indices == 0u)
         return true;
+    // Where the kept vertices are, or go: those not on the GPU yet after the
+    // last ones; all of this frame's from the start again when they do not
+    // fit, in a larger buffer when the frame's alone do not.
+    uint32_t keptFirst = 0u;
+    bool keptOver = false;
+    for (;;)
+    {
+        m_keptBase.clear();
+        m_keptNew.clear();
+        keptFirst = m_keptUsed;
+        uint64_t used = m_keptUsed;
+        for (const MeshDraw &d : m_frameMeshes)
+        {
+            uint32_t at = 0u;
+            if (d.kept)
+            {
+                const auto [it, added] = m_keptAt.try_emplace(d.kept->id, static_cast<uint32_t>(used));
+                if (added)
+                {
+                    used += d.kept->vertices.size();
+                    m_keptNew.push_back(d.kept.get());
+                }
+                at = it->second;
+            }
+            m_keptBase.push_back(at);
+        }
+        if (used <= m_keptCapacity)
+        {
+            m_keptUsed = static_cast<uint32_t>(used);
+            break;
+        }
+        const bool alone = keptFirst == 0u;
+        m_keptAt.clear();
+        m_keptUsed = 0u;
+        keptOver = true;
+        if (alone)
+        {
+            const uint64_t needed = std::max<uint64_t>(used, kKeptVertices) * sizeof(GpuVertex);
+            if (needed > (1ull << 30))
+            {
+                error = "native meshes: a frame over 1 GiB of kept vertices";
+                return false;
+            }
+            uint32_t bytes = m_keptCapacity * uint32_t(sizeof(GpuVertex));
+            m_keptCapacity = 0u;
+            if (!growBuffer(device, m_keptBuffer, bytes, static_cast<uint32_t>(needed), SDL_GPU_BUFFERUSAGE_VERTEX,
+                            error))
+                return false;
+            m_keptCapacity = bytes / uint32_t(sizeof(GpuVertex));
+        }
+    }
+    // What is not uploaded after all is not on the GPU.
+    const auto forgetKept = [&] {
+        m_keptAt.clear();
+        m_keptUsed = 0u;
+        return false;
+    };
+    const uint64_t keptBytes = uint64_t(m_keptUsed - keptFirst) * sizeof(GpuVertex);
     const uint64_t vertexBytes = vertices * sizeof(GpuVertex), indexBytes = indices * sizeof(uint32_t);
-    if (vertexBytes + indexBytes > (1ull << 31))
+    if (vertexBytes + indexBytes + keptBytes > (1ull << 31))
     {
         error = "native meshes: a frame over 2 GiB of vertices";
-        return false;
+        return forgetKept();
     }
-    if (!growBuffer(device, m_vertexBuffer, m_vertexCapacity, static_cast<uint32_t>(vertexBytes),
+    if (!growBuffer(device, m_vertexBuffer, m_vertexCapacity, static_cast<uint32_t>(std::max<uint64_t>(vertexBytes, 1u)),
                     SDL_GPU_BUFFERUSAGE_VERTEX, error) ||
         !growBuffer(device, m_indexBuffer, m_indexCapacity, static_cast<uint32_t>(indexBytes),
                     SDL_GPU_BUFFERUSAGE_INDEX, error))
-        return false;
-    const uint32_t total = static_cast<uint32_t>(vertexBytes + indexBytes);
+        return forgetKept();
+    const uint32_t total = static_cast<uint32_t>(vertexBytes + indexBytes + keptBytes);
     if (!m_meshTransfer || m_transferCapacity < total)
     {
         if (m_meshTransfer)
@@ -671,21 +734,22 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
         if (!m_meshTransfer)
         {
             error = std::string("SDL_CreateGPUTransferBuffer(native meshes): ") + SDL_GetError();
-            return false;
+            return forgetKept();
         }
     }
     auto *mapped = static_cast<uint8_t *>(SDL_MapGPUTransferBuffer(device, m_meshTransfer, true));
     if (!mapped)
     {
         error = std::string("SDL_MapGPUTransferBuffer(native meshes): ") + SDL_GetError();
-        return false;
+        return forgetKept();
     }
     auto *v = reinterpret_cast<GpuVertex *>(mapped);
     auto *ix = reinterpret_cast<uint32_t *>(mapped + vertexBytes);
     uint32_t base = 0u; // the draw's first vertex in the buffer
+    size_t mesh = 0u;
     for (const MeshDraw &d : m_frameMeshes)
     {
-        float maxAlpha = 0.0f, minAlpha = 255.0f;
+        float maxAlpha = d.kept ? d.keptMaxAlpha : 0.0f, minAlpha = d.kept ? d.keptMinAlpha : 255.0f;
         for (const Vertex &in : d.vertices)
         {
             maxAlpha = std::max(maxAlpha, in.color[3]);
@@ -703,19 +767,36 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
         // is drawn from vertex 0, so draws in a row can be one call
         // (drawMeshes).
         const uint32_t *from = d.indices.data();
+        const uint32_t first = d.kept ? m_keptBase[mesh] : base;
+        ++mesh;
         for (size_t i = 0, n = d.indices.size(); i < n; ++i)
-            ix[i] = from[i] + base;
+            ix[i] = from[i] + first;
         ix += d.indices.size();
         base += static_cast<uint32_t>(d.vertices.size());
+    }
+    uint8_t *k = mapped + vertexBytes + indexBytes;
+    for (const KeptVertices *kept : m_keptNew)
+    {
+        std::memcpy(k, kept->vertices.data(), kept->vertices.size() * sizeof(GpuVertex));
+        k += kept->vertices.size() * sizeof(GpuVertex);
     }
     SDL_UnmapGPUTransferBuffer(device, m_meshTransfer);
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     SDL_GPUTransferBufferLocation source{m_meshTransfer, 0u};
     SDL_GPUBufferRegion destination{m_vertexBuffer, 0u, static_cast<uint32_t>(vertexBytes)};
-    SDL_UploadToGPUBuffer(copy, &source, &destination, true);
+    if (vertexBytes != 0u)
+        SDL_UploadToGPUBuffer(copy, &source, &destination, true);
     source.offset = static_cast<uint32_t>(vertexBytes);
     destination = {m_indexBuffer, 0u, static_cast<uint32_t>(indexBytes)};
     SDL_UploadToGPUBuffer(copy, &source, &destination, true);
+    if (keptBytes != 0u)
+    {
+        // Past what earlier frames read, in the same buffer; started over,
+        // another one behind it, which those frames do not read.
+        source.offset = static_cast<uint32_t>(vertexBytes + indexBytes);
+        destination = {m_keptBuffer, keptFirst * uint32_t(sizeof(GpuVertex)), static_cast<uint32_t>(keptBytes)};
+        SDL_UploadToGPUBuffer(copy, &source, &destination, keptOver);
+    }
     SDL_EndGPUCopyPass(copy);
     return true;
 }
@@ -726,8 +807,7 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
 {
     if (!m_vertexBuffer || !m_indexBuffer)
         return;
-    const SDL_GPUBufferBinding vertexBinding{m_vertexBuffer, 0u};
-    SDL_BindGPUVertexBuffers(pass, 0, &vertexBinding, 1);
+    SDL_GPUBuffer *vertexBuffer = nullptr; // the one bound
     const SDL_GPUBufferBinding indexBinding{m_indexBuffer, 0u};
     SDL_BindGPUIndexBuffer(pass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
     SDL_GPUGraphicsPipeline *bound = nullptr;
@@ -739,6 +819,11 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
     DrawCall held;
     bool holding = false;
     const auto send = [&](const DrawCall &c) {
+        if (c.vertexBuffer != vertexBuffer)
+        {
+            const SDL_GPUBufferBinding vertexBinding{vertexBuffer = c.vertexBuffer, 0u};
+            SDL_BindGPUVertexBuffers(pass, 0, &vertexBinding, 1);
+        }
         if (c.blendConstant)
             SDL_SetGPUBlendConstants(pass, SDL_FColor{c.blendFactor, c.blendFactor, c.blendFactor, c.blendFactor});
         SDL_PushGPUVertexUniformData(commands, 0, &c.du, sizeof(c.du));
@@ -1065,6 +1150,7 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
 
         // The state this draw's calls are sent with (send).
         DrawCall call;
+        call.vertexBuffer = d.kept ? m_keptBuffer : m_vertexBuffer;
         if (m.blending && (m.srcFactor == BlendFactor::Fixed || m.srcFactor == BlendFactor::InvFixed ||
                            m.dstFactor == BlendFactor::Fixed || m.dstFactor == BlendFactor::InvFixed))
         {
@@ -1222,7 +1308,7 @@ bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, 
                 clipAndDepth(d.model, seen->second.view, seen->second.projection, clip, row, 1.0, 0.0);
                 vp = seen->second.viewport;
             }
-            for (const Vertex &v : d.vertices)
+            for (const Vertex &v : d.vertexList())
             {
                 float at[3] = {v.position[0], v.position[1], v.position[2]};
                 if (vp)
@@ -1241,7 +1327,7 @@ bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, 
                 z1 = std::max(z1, at[2]);
             }
             const Material &m = d.material;
-            const float *c = d.vertices.empty() ? nullptr : d.vertices[0].color;
+            const float *c = d.vertexList().empty() ? nullptr : d.vertexList()[0].color;
             std::fprintf(stderr,
                          "[frame-dump] %4zu target %u depth %u %s src %s%u fn %d tcc %d blend %d/%d/%d fix %u write %x%s "
                          "atest %d/%u ztest %d zw %d tris %zu box %.0f,%.0f-%.0f,%.0f rgba %.0f,%.0f,%.0f,%.0f z %.0f..%.0f fog %.0f cam %u%s\n",
@@ -1250,7 +1336,7 @@ bool Renderer::drawFrame(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, 
                          m.blending ? int(m.srcFactor) : -1, int(m.dstFactor), int(m.blendOp), m.blendFactor, m.colorWrite, m.alphaTopBit ? " fba" : "", int(m.alphaTest), m.alphaRef, int(m.depthTest),
                          int(m.depthWrite), d.indices.size() / 3, x0, y0, x1, y1, c ? c[0] : 0.f, c ? c[1] : 0.f,
                          c ? c[2] : 0.f, c ? c[3] : 0.f, z0, z1,
-                         d.vertices.empty() ? 0.f : d.vertices[0].fog, d.camera, m.known ? "" : " (unknown)");
+                         d.vertexList().empty() ? 0.f : d.vertexList()[0].fog, d.camera, m.known ? "" : " (unknown)");
         }
     }
     std::vector<Id> depthsCleared;
@@ -1404,6 +1490,11 @@ void Renderer::releaseMeshes(SDL_GPUDevice *device)
         SDL_ReleaseGPUBuffer(device, m_vertexBuffer);
     if (m_indexBuffer)
         SDL_ReleaseGPUBuffer(device, m_indexBuffer);
+    if (m_keptBuffer)
+        SDL_ReleaseGPUBuffer(device, m_keptBuffer);
+    m_keptBuffer = nullptr;
+    m_keptCapacity = m_keptUsed = 0u;
+    m_keptAt.clear();
     if (m_meshTransfer)
         SDL_ReleaseGPUTransferBuffer(device, m_meshTransfer);
     m_meshVertex = nullptr;

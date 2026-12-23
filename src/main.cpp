@@ -35,6 +35,7 @@
 #include "loading_screen.h"
 #include "art_fixes.h"
 #include "battle_rates.h"
+#include "static_pieces.h"
 #include "button_glyphs.h"
 #include "camera_view.h"
 #include "mouse_camera.h"
@@ -208,6 +209,7 @@ int run(int argc, char **argv)
     rg::mousecamera::install();
     rg::drawdistance::install(runtime);
     rg::battlerates::install(runtime);
+    rg::pieces::install(runtime);
     rg::dcbalance::install(runtime);
     rg::shopprices::install(runtime);
     rg::instanttext::install(runtime);

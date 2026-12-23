@@ -2,10 +2,12 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
-struct GSNativeMesh;
+#include "runtime/gs/gs_types.h"
+
 struct GSDrawState;
 struct GSNativeEffect;
 
@@ -16,6 +18,11 @@ struct GSNativeEffect;
 // (this file does: the layouts the game uploads in); the renderer may not.
 //
 // Every function is a no-op unless the native pipeline is on.
+namespace dq8::gfx::native
+{
+struct KeptVertices;
+}
+
 namespace rg::nativeproducer
 {
 // Whether the native pipeline is on (for the game's other switches that
@@ -87,6 +94,22 @@ uint32_t targetAt(uint32_t base);
 // made). `source` names what drew it, for profiles. True when the record
 // was made: the mesh is then not sent to the GS (step 4c).
 bool mesh(const GSNativeMesh &mesh, const GSDrawState *state, const uint8_t *vu1Data, uint32_t source);
+
+// The pieces of a model decoded once (src/static_pieces.h), and their
+// vertices as the renderer takes them, all in a row. keptTogether: how many
+// of them from `first` on have one range of alpha, by which the renderer
+// chooses how a draw is blended. keptMesh draws `count` of those as `mesh`
+// would each: one draw, or one a piece where a draw may read what the last
+// one left. checkKept compares its draw with what `mesh` makes.
+std::shared_ptr<const dq8::gfx::native::KeptVertices>
+keepVertices(const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces, const float colorMax[4]);
+size_t keptTogether(const dq8::gfx::native::KeptVertices &kept, size_t first);
+bool keptMesh(const GSNativeMesh::Header &header, const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces,
+              size_t first, size_t count, const std::shared_ptr<const dq8::gfx::native::KeptVertices> &kept,
+              const GSDrawState *state, const uint8_t *vu1Data);
+bool checkKept(const GSNativeMesh::Header &header, const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces,
+               size_t first, size_t count, const std::shared_ptr<const dq8::gfx::native::KeptVertices> &kept,
+               const uint8_t *vu1Data);
 
 // Step 5a's survey (counts only): an effect on its way to be drawn (by
 // command; a sprite effect's ops by what they draw into and from).

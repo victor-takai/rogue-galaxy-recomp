@@ -70,6 +70,7 @@ add_executable(roguegalaxy
     graphics.cpp
     art_fixes.cpp
     battle_rates.cpp
+    static_pieces.cpp
     button_art.cpp
     button_drawings.cpp
     button_glyphs.cpp
