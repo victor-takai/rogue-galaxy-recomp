@@ -167,7 +167,9 @@ class PieceSet:
 # list words),
 # "band=DX,DY,BLUR,STRENGTH" a dark edge and a shadow held as given, the
 # word fitted as an edged one (LEVEL UP !: a hard black band two texels
-# under each letter, which the shadow's fit, a soft one, does not reach),
+# under each letter, which the shadow's fit, a soft one, does not reach);
+# with "shadow edge", the core read as a shadowed word's and only the shadow
+# held (the menus' column titles, one shadow for the eight),
 # "grow=N" its strokes' growth held at N eighths of a texel a side (the fit
 # alone drew Acquired Items bolder than Exp and Skills beside it), "button"
 # printed on a button's fill (the framed Player): the word told from the
@@ -201,8 +203,10 @@ class PieceSet:
 # "type=labels" the menus' list and column titles and the battle's SKIP:, one
 # lettering on the console, small: one font for them all (Rogue Letters
 # Labels, strokes/family_font.py), at one size (the SKIP: taller), each
-# letter on the console's place (strokes/place_letters.py); the menus' with
-# no shadow a step bolder. The user, 2026-12-12, from a sheet of the 25
+# letter on the console's place (strokes/place_letters.py); the menus' eight
+# column titles were a step bolder and had no shadow until 2026-12-22 (the
+# user, from a sheet: a step thinner, with the console's soft shadow). The
+# user, 2026-12-12, from a sheet of the 25
 # beside the console's and the five fonts they had: the edge error a letter
 # 0.43 texels before, 0.33 now; Item List and Ability List, chosen apart
 # before, now as their neighbours,
@@ -287,8 +291,8 @@ WORDS = [
         # freest fit's: beside the console's on the same screen it stood shorter (the user, 2026-12-07).
         ("M", 1, 107, 13, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"), ("S", 15, 107, 12, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"), ("W", 27, 107, 16, 17, "flat type=tabs grow=0 set=16.6667,16.6667,0"),
         ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
-        ("Equipment", 152, 0, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Base", 152, 18, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Defense Status", 152, 36, 104, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"),
-        ("Ability List", 152, 53, 80, 18, "flat type=labels grow=0 set=12.7,11.5,0 pens=labels"), ("Equipped", 152, 72, 92, 18, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels")]),
+        ("Equipment", 152, 0, 92, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"), ("Base", 152, 18, 92, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"), ("Defense Status", 152, 36, 104, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"),
+        ("Ability List", 152, 53, 80, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"), ("Equipped", 152, 72, 92, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
         ("Suggestion Settings", 0, 60, 128, 17, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
     # The Revelation Flow's title, printed on the wood of its frame.
@@ -469,8 +473,8 @@ WORDS = [
         ("Buy", 0, 0, 30, 21, "flat type=mainmenu grow=0 set=17.05,19.6,0 pens=mainmenu"), ("Sell", 0, 23, 30, 20, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
         ("(Buy)", 159, 156, 48, 24, "flat shadow edge type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"), ("(Sell)", 208, 156, 47, 24, "flat shadow edge l=l.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"),
-        ("Sell", 70, 180, 28, 16, "flat type=heroscn"), ("Item List", 98, 180, 62, 16, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"),
-        ("Stock", 174, 180, 42, 15, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels"), ("Price", 216, 180, 38, 15, "flat type=labels grow=1 set=12.7,11.5,0 pens=labels")]),
+        ("Sell", 70, 180, 28, 16, "flat type=heroscn"), ("Item List", 98, 180, 62, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"),
+        ("Stock", 174, 180, 42, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"), ("Price", 216, 180, 38, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00")]),
     # The battle's "Down..." over a fallen member's portrait, slanted, red:
     # its letters traced from Gemini's drawing of the console's, at their
     # places in the drawing (2026-12-10: the fit's error 0.18; Rogue Letters
