@@ -57,6 +57,14 @@ struct GifState
 // of the bytes. IMAGE data is counted, not decoded.
 GifDecodeStats decodeGifPacket(const uint8_t *data, uint32_t size, GifState &state, std::vector<GifEvent> &out);
 
+// The register writes of a DIRECT's bytes (every GIF packet in them, whole
+// quadwords) as decodeGifPacket gives them, each an A+D quadword of `pairs`.
+// False when they hold anything else (a vertex, REGLIST or IMAGE data, a tag
+// cut short) or more than `most` writes: `state` and `pairs` are then
+// whatever they came to.
+bool registerWrites(const uint8_t *data, uint32_t size, GifState &state, uint8_t *pairs, uint32_t most,
+                    uint32_t &count);
+
 // The GIF packets in a DIRECT's bytes, each up to its EOP: `visit` gets
 // the offset and size of each. The GS reads on past an EOP, and a tag whose
 // data runs past the DIRECT's end is cut there (GS::processGIFPacket drops

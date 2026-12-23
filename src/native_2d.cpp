@@ -1,6 +1,9 @@
 #include "native_2d.h"
 
+#include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <utility>
@@ -55,6 +58,88 @@ struct Carried
     uint16_t prmode = 0u;
 };
 thread_local Carried t_carried;
+
+bool sameEvent(const rg::gif::GifEvent &a, const rg::gif::GifEvent &b)
+{
+    return a.kind == b.kind && a.reg == b.reg && a.value == b.value && a.drawing == b.drawing && a.fog == b.fog &&
+           a.prim == b.prim && a.x == b.x && a.y == b.y && a.z == b.z && a.f == b.f &&
+           std::memcmp(a.rgba, b.rgba, sizeof(a.rgba)) == 0 && std::memcmp(&a.q, &b.q, sizeof(a.q)) == 0 &&
+           std::memcmp(&a.s, &b.s, sizeof(a.s)) == 0 && std::memcmp(&a.t, &b.t, sizeof(a.t)) == 0 && a.u == b.u &&
+           a.v == b.v;
+}
+
+bool sameCarried(const Carried &a, const Carried &b)
+{
+    const rg::gif::GifState &x = a.state, &y = b.state;
+    return x.prim == y.prim && std::memcmp(x.rgba, y.rgba, sizeof(x.rgba)) == 0 &&
+           std::memcmp(&x.q, &y.q, sizeof(x.q)) == 0 && std::memcmp(&x.s, &y.s, sizeof(x.s)) == 0 &&
+           std::memcmp(&x.t, &y.t, sizeof(x.t)) == 0 && x.u == y.u && x.v == y.v && x.f == y.f &&
+           a.queuePrim == b.queuePrim && a.attributesFromPrim == b.attributesFromPrim && a.prmode == b.prmode &&
+           std::equal(a.queue.begin(), a.queue.end(), b.queue.begin(), b.queue.end(), sameEvent);
+}
+
+// registersOnly, without its check.
+bool takeRegisters(const uint8_t *data, uint32_t size, uint8_t *pairs, uint32_t &count)
+{
+    Carried &carried = t_carried;
+    rg::gif::GifState state = carried.state;
+    if (!rg::gif::registerWrites(data, size, state, pairs, kMostWrites, count))
+        return false;
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        const uint8_t reg = pairs[i * 16u + 8u];
+        if ((reg >= 0x50u && reg <= 0x53u) || (reg >= 0x60u && reg <= 0x62u))
+            return false;
+    }
+    carried.state = state;
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        const uint8_t reg = pairs[i * 16u + 8u];
+        if (reg != 0x00u && reg != 0x1Au && reg != 0x1Bu)
+            continue;
+        uint64_t value;
+        std::memcpy(&value, pairs + i * 16u, sizeof(value));
+        if (reg == 0x1Au)
+            carried.attributesFromPrim = (value & 1u) != 0u;
+        else if (reg == 0x1Bu)
+            carried.prmode = static_cast<uint16_t>(value & 0x7F8u);
+        else
+        {
+            carried.queue.clear();
+            carried.queuePrim = 0xFFFFu;
+        }
+    }
+    return true;
+}
+
+// Whether build, from `before`, gives the writes registersOnly gave and
+// leaves the converter as it did. The converter is left as registersOnly
+// left it.
+bool asBuild(const Carried &before, const uint8_t *data, uint32_t size, const uint8_t *pairs, uint32_t count)
+{
+    const Carried after = t_carried;
+    t_carried = before;
+    thread_local std::vector<Piece> pieces;
+    const Span one{data, size};
+    std::string why;
+    bool vertices = true;
+    bool same = build(&one, 1u, pieces, why, &vertices) && !vertices && sameCarried(t_carried, after) &&
+                pieces.size() == (count != 0u ? 1u : 0u);
+    if (same && count != 0u)
+        same = !pieces[0].view && pieces[0].packet.size() == 16u + size_t(count) * 16u &&
+               std::memcmp(pieces[0].packet.data() + 16u, pairs, size_t(count) * 16u) == 0;
+    t_carried = after;
+    return same;
+}
+
+bool registerCheck()
+{
+    static const bool on = [] {
+        const char *value = std::getenv("RG_NATIVE_2D_CHECK");
+        return value && std::strcmp(value, "0") != 0;
+    }();
+    return on;
+}
 } // namespace
 
 std::vector<uint8_t> registerPacket(const std::vector<std::pair<uint8_t, uint64_t>> &writes)
@@ -69,6 +154,131 @@ bool enabled()
         return rg::nativeproducer::pipelineOn() && !(value && std::strcmp(value, "0") == 0);
     }();
     return on;
+}
+
+bool registersOnly(const uint8_t *data, uint32_t size, uint8_t *pairs, uint32_t &count)
+{
+    if (!registerCheck())
+        return takeRegisters(data, size, pairs, count);
+    const Carried before = t_carried;
+    if (!takeRegisters(data, size, pairs, count))
+    {
+        if (!sameCarried(before, t_carried))
+            std::fprintf(stderr, "[native2d] register check: differ, a refused packet changed the converter\n");
+        return false;
+    }
+    static std::atomic<uint64_t> checked{0u}, differ{0u};
+    if (!asBuild(before, data, size, pairs, count) && differ.fetch_add(1u) < 8u)
+        std::fprintf(stderr, "[native2d] register check: differ, a packet of %u bytes, %u writes\n", size, count);
+    const uint64_t n = ++checked;
+    if (n % 1000000u == 0u)
+        std::fprintf(stderr, "[native2d] register check: %llu packets, differ %llu\n",
+                     static_cast<unsigned long long>(n), static_cast<unsigned long long>(differ.load()));
+    return true;
+}
+
+bool selfTestRegisters()
+{
+    // Random packets, of one to three tags of any kind, any registers and
+    // values, cut short now and then, through one converter in a row, so a
+    // strip can be under way: what registersOnly takes against build, and
+    // what it refuses left to build, as sendPacket does.
+    uint64_t seed = 0x9E3779B97F4A7C15ull;
+    const auto next = [&seed] {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        return seed;
+    };
+    static constexpr uint8_t kRegisters[] = {0x00u, 0x01u, 0x02u, 0x03u, 0x06u, 0x07u, 0x08u, 0x0Au, 0x14u,
+                                             0x16u, 0x18u, 0x1Au, 0x1Bu, 0x3Bu, 0x3Du, 0x3Fu, 0x40u, 0x42u,
+                                             0x46u, 0x47u, 0x4Cu, 0x4Eu, 0x7Fu, 0xFFu};
+    static constexpr uint8_t kSeldom[] = {0x04u, 0x05u, 0x0Cu, 0x0Du, 0x50u, 0x51u, 0x52u, 0x53u, 0x60u, 0x61u, 0x62u};
+    const Carried kept = t_carried;
+    t_carried = Carried{};
+    std::vector<uint8_t> packet;
+    std::vector<Piece> pieces;
+    uint64_t taken = 0u, writes = 0u, refused = 0u, underWay = 0u, several = 0u;
+    bool ok = true;
+    for (int round = 0; round < 1000000 && ok; ++round)
+    {
+        packet.clear();
+        const auto quad = [&packet](uint64_t lo, uint64_t hi) {
+            const uint64_t q[2] = {lo, hi};
+            const auto *bytes = reinterpret_cast<const uint8_t *>(q);
+            packet.insert(packet.end(), bytes, bytes + sizeof(q));
+        };
+        const bool drawing = next() % 8u == 0u;
+        const uint32_t tags = 1u + static_cast<uint32_t>(next() % 3u);
+        for (uint32_t t = 0; t < tags; ++t)
+        {
+            const uint32_t nloop = static_cast<uint32_t>(next() % 64u == 0u ? next() % 40u : next() % 5u);
+            const uint32_t nreg = next() % 4u != 0u ? 1u : static_cast<uint32_t>(next() % 16u);
+            const uint32_t flg = next() % 32u == 0u ? static_cast<uint32_t>(next() % 4u) : 0u;
+            uint64_t regs = 0u;
+            for (uint32_t r = 0; r < 16u; ++r)
+            {
+                uint64_t d = next() % 4u != 0u ? 0xEu : next() % 16u;
+                if (!drawing && (d == 4u || d == 5u || d == 0xCu || d == 0xDu))
+                    d = 0xFu;
+                regs |= d << (4u * r);
+            }
+            const uint64_t eop = next() % 2u, pre = next() % 4u == 0u, prim = next() % 7u | (next() & 0x7F8u);
+            quad(uint64_t(nloop) | eop << 15 | pre << 46 | prim << 47 | uint64_t(flg) << 58 | uint64_t(nreg) << 60,
+                 regs);
+            for (uint32_t i = 0; i < nloop * (nreg == 0u ? 16u : nreg); ++i)
+            {
+                const uint64_t reg = next() % (drawing ? 4u : 256u) == 0u ? kSeldom[next() % std::size(kSeldom)]
+                                                                         : kRegisters[next() % std::size(kRegisters)];
+                // The type 7 would stop build half way.
+                const uint64_t value = reg == 0u ? next() % 7u | (next() & ~7ull) : next();
+                quad(value, reg | (next() & ~0xFFull));
+            }
+        }
+        if (next() % 32u == 0u && packet.size() > 16u) // cut short
+            packet.resize(16u + next() % (packet.size() / 16u) * 16u);
+        const uint32_t size = static_cast<uint32_t>(packet.size());
+        const Carried before = t_carried;
+        alignas(16) uint8_t pairs[kMostWrites * 16u];
+        uint32_t count = 0u;
+        if (takeRegisters(packet.data(), size, pairs, count))
+        {
+            ok = asBuild(before, packet.data(), size, pairs, count);
+            // The registers sendRaw must see (transfers, SIGNAL, FINISH, LABEL).
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                const uint8_t reg = pairs[i * 16u + 8u];
+                ok = ok && !(reg >= 0x50u && reg <= 0x53u) && !(reg >= 0x60u && reg <= 0x62u);
+            }
+            ++taken;
+            writes += count;
+            underWay += !before.queue.empty();
+            several += tags > 1u;
+        }
+        else
+        {
+            ok = sameCarried(before, t_carried);
+            const Span one{packet.data(), size};
+            std::string why;
+            build(&one, 1u, pieces, why);
+            ++refused;
+        }
+        if (!ok)
+            std::fprintf(stderr, "[selftest] registers: round %d differs (%u bytes, %u tags, %u writes)\n", round,
+                         size, tags, count);
+    }
+    t_carried = kept;
+    if (ok && (taken == 0u || refused == 0u || underWay == 0u || several == 0u))
+    {
+        std::fprintf(stderr, "[selftest] registers: a kind of packet never came up\n");
+        ok = false;
+    }
+    if (ok)
+        std::printf("[selftest] registers: %llu packets of %llu writes as build gives them (%llu with a strip under "
+                    "way), %llu left to build\n",
+                    static_cast<unsigned long long>(taken), static_cast<unsigned long long>(writes),
+                    static_cast<unsigned long long>(underWay), static_cast<unsigned long long>(refused));
+    return ok;
 }
 
 void observe(const uint8_t *data, uint32_t size)

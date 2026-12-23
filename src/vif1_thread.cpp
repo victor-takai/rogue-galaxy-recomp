@@ -2105,6 +2105,19 @@ void sendPacket(GS &gs, const uint8_t *data, uint32_t size)
 {
     if (native2D() && data && size >= 16u)
     {
+        // Most packets only write a few registers: straight into the
+        // draw-state mirror, as absorbRegisters does with build's piece of
+        // them, by the same conditions.
+        if (absorbing() && (size & 15u) == 0u && t_upload.imageBytes == 0u && t_upload.transferBytes == 0u)
+        {
+            alignas(16) uint8_t pairs[rg::native2d::kMostWrites * 16u];
+            uint32_t count = 0u;
+            if (rg::native2d::registersOnly(data, size, pairs, count))
+            {
+                rg::drawstate::observeWrites(pairs, count);
+                return;
+            }
+        }
         thread_local std::vector<rg::native2d::Piece> pieces;
         const rg::native2d::Span one{data, size};
         std::string why;

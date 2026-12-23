@@ -58,6 +58,19 @@ struct Span
 bool build(const Span *packets, size_t count, std::vector<Piece> &out, std::string &why,
            bool *vertices = nullptr);
 
+// A packet's bytes (whole quadwords) that only write registers, none of them
+// a transfer's (BITBLTBUF to TRXDIR) nor SIGNAL, FINISH or LABEL: the writes
+// in order, each an A+D quadword of `pairs` (kMostWrites), and the converter
+// left as build would leave it. What build does with them, without its lists
+// of events and pieces; every VU1 mesh chunk sends two. False, with nothing
+// changed, for any other packet.
+constexpr uint32_t kMostWrites = 32u;
+bool registersOnly(const uint8_t *data, uint32_t size, uint8_t *pairs, uint32_t &count);
+
+// RG_SELFTEST=registers: registersOnly against build on random packets;
+// false on a failure (logged).
+bool selfTestRegisters();
+
 // Register writes as one A+D packet (PACKED, NLOOP of them, EOP).
 std::vector<uint8_t> registerPacket(const std::vector<std::pair<uint8_t, uint64_t>> &writes);
 

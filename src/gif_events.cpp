@@ -30,7 +30,10 @@ float asFloat(uint32_t bits)
     return value;
 }
 
-void vertex(GifState &state, std::vector<GifEvent> &out, bool drawing, bool fog, uint16_t x, uint16_t y, uint32_t z,
+// `Out` takes the events by push_back: a list of them, or only the register
+// writes (RegisterSink).
+template <typename Out>
+void vertex(GifState &state, Out &out, bool drawing, bool fog, uint16_t x, uint16_t y, uint32_t z,
             uint8_t f)
 {
     if (fog)
@@ -57,7 +60,8 @@ void vertex(GifState &state, std::vector<GifEvent> &out, bool drawing, bool fog,
 
 // A register write in its 64-bit form (REGLIST, A+D, and PACKED descriptors
 // without a packed format of their own).
-void writeRegister(uint8_t reg, uint64_t value, GifState &state, std::vector<GifEvent> &out)
+template <typename Out>
+void writeRegister(uint8_t reg, uint64_t value, GifState &state, Out &out)
 {
     switch (reg)
     {
@@ -101,7 +105,8 @@ void writeRegister(uint8_t reg, uint64_t value, GifState &state, std::vector<Gif
     out.push_back(event);
 }
 
-void writePacked(uint8_t descriptor, const uint8_t *qword, GifState &state, std::vector<GifEvent> &out)
+template <typename Out>
+void writePacked(uint8_t descriptor, const uint8_t *qword, GifState &state, Out &out)
 {
     uint32_t w[4];
     uint64_t lo;
@@ -152,7 +157,60 @@ void writePacked(uint8_t descriptor, const uint8_t *qword, GifState &state, std:
     }
 }
 
+// Register writes as A+D quadwords, and whether anything else came.
+struct RegisterSink
+{
+    uint8_t *pairs;
+    uint32_t most;
+    uint32_t count = 0u;
+    bool other = false;
+
+    void push_back(const GifEvent &event)
+    {
+        if (event.kind != GifEvent::Kind::Register || count == most)
+        {
+            other = true;
+            return;
+        }
+        const uint64_t pair[2] = {event.value, event.reg};
+        std::memcpy(pairs + size_t(count++) * 16u, pair, sizeof(pair));
+    }
+};
+
 } // namespace
+
+bool registerWrites(const uint8_t *data, uint32_t size, GifState &state, uint8_t *pairs, uint32_t most,
+                    uint32_t &count)
+{
+    RegisterSink sink{pairs, most};
+    for (uint32_t at = 0u; at + 16u <= size;)
+    {
+        uint64_t tag, regs;
+        std::memcpy(&tag, data + at, sizeof(tag));
+        std::memcpy(&regs, data + at + 8u, sizeof(regs));
+        at += 16u;
+        if (((tag >> 58) & 3u) != 0u) // REGLIST or IMAGE
+            return false;
+        const uint32_t nloop = static_cast<uint32_t>(tag & 0x7FFFu);
+        uint32_t nreg = static_cast<uint32_t>(tag >> 60);
+        nreg = nreg == 0u ? 16u : nreg;
+        if (uint64_t(nloop) * nreg * 16u > size - at)
+            return false;
+        if ((tag >> 46) & 1u) // PRE
+            writeRegister(kPrim, (tag >> 47) & 0x7FFu, state, sink);
+        for (uint32_t loop = 0; loop < nloop; ++loop)
+            for (uint32_t r = 0; r < nreg; ++r, at += 16u)
+            {
+                writePacked(static_cast<uint8_t>((regs >> (4u * r)) & 0xFu), data + at, state, sink);
+                if (sink.other)
+                    return false;
+            }
+        if (sink.other)
+            return false;
+    }
+    count = sink.count;
+    return true;
+}
 
 GifDecodeStats decodeGifPacket(const uint8_t *data, uint32_t size, GifState &state, std::vector<GifEvent> &out)
 {
