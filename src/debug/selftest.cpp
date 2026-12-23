@@ -10,6 +10,7 @@
 #if defined(RG_HAS_SDLGPU)
 #include "gfx/gs/gs_vram.h"
 #endif
+#include "native_2d.h"
 #include "native_producer.h"
 #if defined(RG_HAS_SDLGPU)
 #include "native_wholes.h"
@@ -219,6 +220,10 @@ bool runSelfTestIfRequested(int &status)
     if (std::string(which) == "triangles" || std::string(which) == "all")
     {
         ok = rg::nativeproducer::selfTestTriangles() && ok;
+    }
+    if (std::string(which) == "registers" || std::string(which) == "all")
+    {
+        ok = rg::native2d::selfTestRegisters() && ok;
     }
     if (std::string(which) == "vu1simd" || std::string(which) == "all")
     {
