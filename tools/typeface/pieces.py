@@ -389,7 +389,7 @@ WORDS = [
     # A Blueprint not yet met: grey letters on a slate box, as a button's
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
-        ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=roguemenu set=14.5,18.7,0")]),
+        ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=rogue set=14.7,18.7,0")]),
     # A material kind not found yet, after the kinds' names and as they are.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("? ? ?", 262, 213, 46, 21, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),

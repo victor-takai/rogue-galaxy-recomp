@@ -3,7 +3,9 @@ take the place of the pen strokes' in the message font.
 
 `letters_rogue.json` holds each traced character's glyph as the font holds
 it (TrueType contours in font units, each point with its on-curve bit), its
-advance, and the name of a glyph of its own when it gets one. The tracing
+advance, and the name of a glyph of its own when it gets one; under
+"alternates", the glyphs a word asks for by name (I.Bar, the plain I of the
+Factory's "Incomplete": pieces.py's "I=I.Bar"). The tracing
 itself reads the drawings, which hold the console's letters, so it is not in
 the repository (tools/typeface/README.md, "Rogue Letters from Gemini's
 drawings"); it writes a trial font, and this file takes the traced glyphs
@@ -18,13 +20,18 @@ build_font.py puts them into the message font (apply), after the strokes'.
 import argparse
 import array
 import json
+import sys
 from pathlib import Path
 
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import ttProgram
 from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphCoordinates
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from alternates import alternates_of  # noqa: E402
+
 TABLE = HERE / "letters_rogue.json"
 SOURCE = ("traced from drawings Gemini (Google's image model) made of the console's message font, a sheet of words "
           "at a time, in the console glyphs' cells")
@@ -55,6 +62,17 @@ def make_glyph(contours, glyf):
     return g
 
 
+def add_alternate(tt, name, char, feature, glyph, width):
+    """A glyph of its own at the end of the glyph order, `feature`'s alternate
+    of the character's (alternates.py reads it). One for a font: the feature
+    code replaces the font's GSUB, so a second would drop the first's."""
+    if "GSUB" in tt:
+        raise SystemExit(f"{name}: the font has features already")
+    tt["glyf"][name] = glyph
+    tt["hmtx"][name] = (width, glyph.xMin)
+    addOpenTypeFeaturesFromString(tt, f"feature {feature} {{ sub {tt.getBestCmap()[ord(char)]} by {name}; }} {feature};")
+
+
 def apply(tt, table=TABLE):
     """The traced characters into a built message font: each one's glyph
     replaced, or a glyph of its own added at the end of the glyph order (so
@@ -78,6 +96,9 @@ def apply(tt, table=TABLE):
         g = make_glyph(letter["contours"], glyf)
         glyf[name] = g
         hmtx[name] = (letter["width"], g.xMin)
+    for name, alt in data.get("alternates", {}).items():
+        g = make_glyph(alt["contours"], glyf)
+        add_alternate(tt, name, alt["char"], alt["feature"], g, alt["width"])
     return len(data["letters"])
 
 
@@ -96,8 +117,13 @@ def dump(font, chars, base, table=TABLE):
         letters[ch] = row
     rows = ",\n".join(f"  {json.dumps(c, ensure_ascii=False)}: {json.dumps(r, separators=(',', ':'))}"
                       for c, r in sorted(letters.items(), key=lambda kv: ord(kv[0])))
+    alternates = {name: {"char": next(chr(c) for c, n in sorted(cmap.items()) if n == base), "feature": tag,
+                         "width": tt["hmtx"][name][0], "contours": glyph_points(glyf[name], glyf)}
+                  for base, alts in alternates_of(tt).items() for name, tag in alts.items()}
+    alts = ",\n".join(f"  {json.dumps(n)}: {json.dumps(a, separators=(',', ':'))}" for n, a in alternates.items())
+    alts = f',\n "alternates": {{\n{alts}\n }}' if alts else ""
     head = json.dumps({"source": SOURCE, "units": tt["head"].unitsPerEm}, ensure_ascii=False)[:-1]
-    Path(table).write_text(f'{head},\n "letters": {{\n{rows}\n }}\n}}\n', encoding="utf-8", newline="\n")
+    Path(table).write_text(f'{head},\n "letters": {{\n{rows}\n }}{alts}\n}}\n', encoding="utf-8", newline="\n")
     return len(letters)
 
 

@@ -520,12 +520,10 @@ font holds it (TrueType points in font units), its advance (the strokes'
 glyph's), and the name of a glyph of its own when it gets one;
 `build_font.py` puts them in place of the strokes' glyphs
 (`traced_glyphs.apply`), and `--strokes-only` leaves them out. The
-characters not in the file keep their strokes: for now the digits, `'`,
-`"`, the comma, the period, `@`, the braces, `–`, `¡`, `ª`, `º`, and
-the European page's own letters (those with marks, `ß`, `Œ`) but `â`,
-`é`, `í`, `ò`, `õ` and `œ`. Until those are traced, a European word can
-hold a letter of the strokes' beside traced ones (the font has no
-composites: `è` is the strokes' whole).
+characters not in the file keep their strokes: `@`, the braces, `–`,
+`¡`, `ª` and `º`. Under `"alternates"` it holds a glyph a word asks for by
+name: `I.Bar`, the plain I of the Factory's "Incomplete" (feature `cv01`,
+`I=I.Bar` in `pieces.WORDS`), whose letters are otherwise this font's.
 
 - **The drawings.** A sheet of words the console writes, set from the
   console's glyphs at the game's advances, white on black, hard pixels,
@@ -561,12 +559,10 @@ composites: `è` is the strokes' whole).
   glyph serves them all, so they are weighed together) and looked at
   large over the console's; a character worse by more than 0.03 stays the
   strokes' unless the difference is only the drawing's style (rounded
-  ends, the quotes' wedges). The European small letters of one
-  drawing failed (a steep grave accent, a tall circumflex, a cedilla cut
-  at the cell's foot) and kept their strokes; so did the `@` (a narrower
+  ends, the quotes' wedges). The `@` (a narrower
   ring), the braces and the en dash (shorter), the `¡` (its stem farther
   from its dot) and the ordinals (better on one European page, worse on
-  the other). The other signs worse by more than 0.03 differ by style,
+  the other) kept their strokes. The other signs worse by more than 0.03 differ by style,
   rounded ends and bars a little heavier, and were kept: the worst are the
   hyphen (0.08 to 0.20 in the US dialogue) and the underscore (0.05 to
   0.17); the middle dot is worse in the US dialogue (0.05 to 0.24) and
@@ -577,6 +573,28 @@ composites: `è` is the strokes' whole).
   0.27) where they follow the same design. The European fit moved with
   the traced letters, and the strokes' glyphs it places moved with it, by
   a quarter of a pixel at most (`Ù`, `Ú`, `Û` 0.11 to 0.17).
+- **The digits and the accented letters** (2026-12-24), by Antigravity's
+  Gemini too. The digits, `'`, `"`, the comma and the period are one sheet,
+  the 9 and the 7 from a second, larger one. The accented letters came right
+  only with each beside its plain letter on the sheet, the stroke's thickness
+  given in pixels and the marks' sizes in the console's; the small ones only
+  with that plain letter this font's own, already sharp, for the drawing to
+  copy its body (from the console's alone, the `ñ` came with square feet and
+  the `ç` with ends cut straight, unlike the `n` and the `c`). `ç` and `Ç`
+  are a last sheet, their cedilla asked for as short as the console's. The
+  other capitals come from sheets of the console's alone. Sized after the
+  tracing, the shapes as drawn: each digit's top on the console's (the
+  capitals' line; the 4, the 5 and the 7 a little under it), the period as
+  wide as the colon's dots, and the small accented letters as wide as their
+  plain letters. The accented capitals but the `Ç` keep the drawing's width:
+  at the plain letter's the `À` measured worse (0.28 to 0.39). The digits, the
+  period and most small accented letters measure further from the console's
+  European message page than the strokes did (the ë 0.12 to 0.23, the 3 0.09 to
+  0.13), as the plain letters do; the O, the U, the ß and the Œ measure nearer
+  (the Œ 0.23 to 0.11). Picked by eye, large, beside the console's.
+- **The fit held.** The four text fonts keep the fit their letters were
+  judged with (`make_table.HELD`): fitted again after new digits, the
+  European message font came out 2.5% wider and a step thinner.
 
 After a change to the file, build the font (`build_font.py`) and the whole
 table again.
@@ -807,8 +825,9 @@ source and renames it:
 
 `bar_i.py` gives the menu font (`build_font.py --font menu`) a plain I
 beside its own, `I.Bar` under the feature `cv01`, for a word whose I the
-console drew without serifs (the Factory's "Incomplete", the shop's "(In
-Development)": `I=I.Bar` in `pieces.WORDS`). `tilde.py` gives it a "~": the
+console drew without serifs (the shop's "(In Development)": `I=I.Bar` in
+`pieces.WORDS`; the Factory's "Incomplete" takes the message font's own,
+traced from a drawing). `tilde.py` gives it a "~": the
 console's menu font has one and its message font, which the strokes were
 fitted to, has none, so it is a wave of one pen drawn to the menu font's
 cell. It holds its own copy of the menu font's em and baseline
