@@ -28,6 +28,9 @@
 // - Screen fades, to and from black and the battle's dissolve, move by a
 //   fixed amount a frame (ScreenFadeBlockStep, from the Step Fade task): at
 //   60 fps they took half the time. Each frame moves its share of that.
+// - The cursor over a target turns and pulses, and the frame that closes on
+//   a locked enemy zooms and sweeps, by fixed amounts a frame
+//   (TargetMngStep): at 60 fps, twice as fast. They take the frame's share.
 //
 // Addresses, and why each is what it is: docs/sixty-fps-logic.md.
 namespace rg::steps

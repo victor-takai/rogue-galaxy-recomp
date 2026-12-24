@@ -555,7 +555,8 @@ unsigned parseStepFixes(const char *value)
                                  {"texture", StepFix::Texture},
                                  {"camera", StepFix::Camera},
                                  {"factory", StepFix::Factory},
-                                 {"fade", StepFix::Fade}};
+                                 {"fade", StepFix::Fade},
+                                 {"target", StepFix::Target}};
     unsigned fixes = 0u;
     const char *p = value;
     while (*p)
@@ -574,7 +575,7 @@ unsigned parseStepFixes(const char *value)
         if (!known && length > 0u)
         {
             std::fprintf(stderr,
-                         "[rg] RG_STEP_FIXES: unknown name \"%.*s\" (clock, movie, npc, judge, gravity, event, menu, ai, texture, camera, factory, fade)\n",
+                         "[rg] RG_STEP_FIXES: unknown name \"%.*s\" (clock, movie, npc, judge, gravity, event, menu, ai, texture, camera, factory, fade, target)\n",
                          static_cast<int>(length), p);
         }
         p = end ? end + 1 : p + length;
@@ -770,7 +771,7 @@ void install(PS2Runtime &runtime)
             std::fprintf(stderr, "[rg] 60 fps: frames are charged whole, busy ones may take two vblanks\n");
             g_budget = false;
         }
-        std::printf("[rg] 60 fps: the flip waits one vblank and the scene takes %s; step fixes:%s%s%s%s%s%s%s%s%s%s%s%s%s\n",
+        std::printf("[rg] 60 fps: the flip waits one vblank and the scene takes %s; step fixes:%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n",
                     g_adaptive ? "steps sized by the frame time, half at full rate" : "half steps",
                     g_stepFixes == 0u ? " none" : "", stepFix(StepFix::Clock) ? " clock" : "",
                     stepFix(StepFix::Movie) ? " movie" : "", stepFix(StepFix::Npc) ? " npc" : "",
@@ -778,7 +779,7 @@ void install(PS2Runtime &runtime)
                     stepFix(StepFix::Event) ? " event" : "", stepFix(StepFix::Menu) ? " menu" : "",
                     stepFix(StepFix::Ai) ? " ai" : "", stepFix(StepFix::Texture) ? " texture" : "",
                     stepFix(StepFix::Camera) ? " camera" : "", stepFix(StepFix::Factory) ? " factory" : "",
-                    stepFix(StepFix::Fade) ? " fade" : "");
+                    stepFix(StepFix::Fade) ? " fade" : "", stepFix(StepFix::Target) ? " target" : "");
     }
 }
 
