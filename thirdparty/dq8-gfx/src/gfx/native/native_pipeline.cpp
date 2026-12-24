@@ -23,6 +23,7 @@ namespace dq8::gfx::native
 namespace
 {
 std::atomic<bool (*)()> g_outer{nullptr};
+std::atomic<bool> g_movedAsked{false};
 std::atomic<uint32_t> g_renderScale{1u};
 std::atomic<uint32_t> g_sampledFormats{0u};
 
@@ -414,9 +415,26 @@ bool readDepth(const DepthBlock &block, std::vector<float> &out)
     return true;
 }
 
+std::atomic<bool> g_movedReady{false}; // set by the renderer (native_meshes.cpp)
+
 void setOuterSwitch(bool (*outer)())
 {
     g_outer.store(outer, std::memory_order_release);
+}
+
+void askMoved()
+{
+    g_movedAsked.store(true, std::memory_order_release);
+}
+
+bool movedAsked()
+{
+    return g_movedAsked.load(std::memory_order_acquire);
+}
+
+bool movedReady()
+{
+    return g_movedReady.load(std::memory_order_acquire);
 }
 
 bool enabled()

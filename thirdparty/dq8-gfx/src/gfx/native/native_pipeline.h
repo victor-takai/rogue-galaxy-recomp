@@ -32,6 +32,14 @@ namespace dq8::gfx::native
 void setOuterSwitch(bool (*outer)());
 bool enabled();
 
+// Vertices moved by the GPU (MeshDraw::palette, sphere): asked for before the
+// renderer has its device, and ready once it has made what they take, a
+// pipeline of each kind included. Never ready on a GPU that refuses one: the
+// producer moves them itself. Any thread.
+void askMoved();
+bool movedAsked();
+bool movedReady();
+
 // Any thread. Dropped when the pipeline is off.
 void push(Record &&record);
 // A mesh draw, moved straight into the queue. Under the same lock the
@@ -287,6 +295,9 @@ private:
     bool m_frameReady = false;
     bool m_dumpTargets = false; // the triggered dump: write the targets out
     SDL_GPUShader *m_meshVertex = nullptr;
+    bool makeMoved(SDL_GPUDevice *device);
+    bool m_moved = false; // movedReady, this renderer's
+    SDL_GPUShader *m_movedVertex[4] = {}; // by bones (1) and sphere (2); [0] unused
     // By what a draw needs: [the blend's factor in a second output][no
     // discard][reads a texture, nothing, a target].
     SDL_GPUShader *m_meshFragments[2][2][3]{};
@@ -312,6 +323,11 @@ private:
     SDL_GPUBuffer *m_keptBuffer = nullptr;
     uint32_t m_keptCapacity = 0, m_keptUsed = 0; // in vertices
     std::unordered_map<uint64_t, uint32_t> m_keptAt;
+    SDL_GPUBuffer *m_keptBones = nullptr; // beside m_keptBuffer, vertex by vertex
+    uint32_t m_keptBonesCapacity = 0;     // in bytes
+    SDL_GPUBuffer *m_paletteBuffer = nullptr;
+    uint32_t m_paletteCapacity = 0;
+    std::vector<uint32_t> m_paletteAt; // per frame mesh: its palette's first row
     std::vector<uint32_t> m_keptBase; // per frame mesh: its first kept vertex
     std::vector<const KeptVertices *> m_keptNew; // this frame's, to upload
     SDL_GPUTransferBuffer *m_meshTransfer = nullptr;

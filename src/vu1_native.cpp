@@ -2758,6 +2758,163 @@ bool keepable(const Program &program)
            !program.rawFloats && !program.rawColor;
 }
 
+bool onGpu(const Program &program)
+{
+    if (program.kind != Kind::Strip || !hasMesh(program) || program.rawFloats || program.rawColor || program.white)
+        return false;
+    if (program.decode == Decode::Skinned && program.cull != Cull::None)
+        return false;
+    if (program.uv == Uv::SphereMap)
+        return program.color == Color::Material && program.skinNormals;
+    return program.uv == Uv::Plain &&
+           (program.color == Color::Material || (program.color == Color::PerVertex && program.decode == Decode::Plain));
+}
+
+bool shines(const Program &program) { return program.uv == Uv::SphereMap; }
+
+bool boned(const Program &program) { return program.kind == Kind::Strip && program.decode == Decode::Skinned; }
+
+void shineRows(const uint8_t *data, float rows[2][4])
+{
+    const VuRounding rounding;
+    const SphereMap sphere{VuData(data)};
+    for (int lane = 0; lane < 2; ++lane)
+        for (int i = 0; i < 4; ++i)
+            rows[lane][i] = i < 3 ? sphere.rows[i][lane] : 0.0f;
+}
+
+bool readBones(const Program &program, const uint8_t *data, uint32_t top, std::vector<GSNativeMesh::Vertex> &vertices,
+               std::vector<dq8::gfx::native::VertexBones> &bones)
+{
+    const VuRounding rounding;
+    const VuData vu(data);
+    const uint32_t entry = vu.half(76, 2) != 0u ? vu.half(top + 1u, 3) : 0u;
+    const uint32_t count = entry == 0u ? 1u : entry == 2u ? 2u : 4u;
+    bones.assign(vertices.size(), {});
+    if (shines(program))
+        for (uint32_t k = 0; k < vertices.size(); ++k)
+            decodeNormal(vu, top, k, 0u, bones[k].normal);
+    if (program.decode != Decode::Skinned)
+        return true;
+    for (uint32_t k = 0; k < vertices.size(); ++k)
+    {
+        float position[3];
+        decodePosition(vu, top, k, 0u, position);
+        vertices[k].x = position[0], vertices[k].y = position[1], vertices[k].z = position[2];
+        const uint32_t weights = top + 2u + vu.half(top + 1u, 2) + k * 2u;
+        int32_t sum = 0;
+        for (uint32_t b = 0; b < count; ++b)
+        {
+            const int32_t weight = vu.word(weights + 1u, b);
+            // Below quad 900 too: the index is signed.
+            const uint32_t at = (900u - kBonesFrom + vu.half(weights, b) * 2u) & 0xFFFFu;
+            if (weight < 0 || (weight != 0 && at > 252u))
+                return false;
+            sum += weight;
+            bones[k].at[b] = static_cast<uint8_t>(weight ? at : 0u);
+            bones[k].weight[b] = static_cast<float>(weight) * fromBits(0x3b808081u);
+        }
+        if (sum < 253 || sum > 257) // not a mean of its bones: outside their boxes
+            return false;
+    }
+    return true;
+}
+
+bool boxCorners(const std::vector<BoneBox> &boxes, const uint8_t *data, std::vector<GSNativeMesh::Vertex> &corners)
+{
+    const VuData vu(data);
+    corners.resize(boxes.size() * 8u);
+    GSNativeMesh::Vertex *to = corners.data();
+    for (const BoneBox &box : boxes)
+    {
+        if (box.at == kNoBone)
+        {
+            for (int i = 0; i < 8; ++i, ++to)
+            {
+                to->x = i & 1 ? box.most[0] : box.least[0];
+                to->y = i & 2 ? box.most[1] : box.least[1];
+                to->z = i & 4 ? box.most[2] : box.least[2];
+            }
+            continue;
+        }
+        const Vec4 rows[4] = {vu.quad(kBonesFrom + box.at), vu.quad(kBonesFrom + 1u + box.at),
+                              vu.quad(kBonesFrom + 2u + box.at), vu.quad(kBonesFrom + 3u + box.at)};
+        const __m128 x = _mm_loadu_ps(&rows[0].x), y = _mm_loadu_ps(&rows[1].x), z = _mm_loadu_ps(&rows[2].x),
+                     w = _mm_loadu_ps(&rows[3].x);
+        for (int i = 0; i < 8; ++i, ++to)
+        {
+            float at[4];
+            _mm_storeu_ps(at, _mm_add_ps(_mm_add_ps(_mm_mul_ps(x, _mm_set1_ps(i & 1 ? box.most[0] : box.least[0])),
+                                                    _mm_mul_ps(y, _mm_set1_ps(i & 2 ? box.most[1] : box.least[1]))),
+                                         _mm_add_ps(_mm_mul_ps(z, _mm_set1_ps(i & 4 ? box.most[2] : box.least[2])), w)));
+            to->x = at[0], to->y = at[1], to->z = at[2];
+        }
+    }
+    return !boxes.empty();
+}
+
+bool widenByCorners(const Program &program, const GSNativeMesh::Header &header,
+                    const std::vector<GSNativeMesh::Vertex> &corners, uint8_t *data)
+{
+    const VuRounding rounding;
+    const auto &m = header.matrix;
+    for (const GSNativeMesh::Vertex &v : corners)
+        if (!(v.x * m[0][3] + v.y * m[1][3] + v.z * m[2][3] + m[3][3] > 1e-3f))
+            return false;
+    if (!program.depthBounds || !program.bounds)
+        return true;
+    thread_local GSNativeMesh box;
+    box.header = header;
+    box.vertices = corners;
+    Vec4 least = VuData(data).quad(98), most = VuData(data).quad(99);
+    widenBounds(box, least, most);
+    std::memcpy(data + 98u * 16u, &least, sizeof(least));
+    std::memcpy(data + 99u * 16u, &most, sizeof(most));
+    return true;
+}
+
+MovedApart movedApart(const uint8_t *data, const std::vector<GSNativeMesh::Vertex> &kept,
+                      const std::vector<dq8::gfx::native::VertexBones> &bones, bool bySkin, const float (*rows)[4],
+                      const std::vector<GSNativeMesh::Vertex> &made)
+{
+    const VuData vu(data);
+    MovedApart apart;
+    for (size_t k = 0; k < kept.size(); ++k)
+    {
+        const float from[4] = {kept[k].x, kept[k].y, kept[k].z, 1.0f};
+        float p[3] = {from[0], from[1], from[2]}, n[3] = {bones[k].normal[0], bones[k].normal[1], bones[k].normal[2]};
+        if (bySkin)
+        {
+            const float normal[4] = {n[0], n[1], n[2], 0.0f};
+            for (int i = 0; i < 3; ++i)
+                p[i] = n[i] = 0.0f;
+            for (int b = 0; b < 4; ++b)
+                for (uint32_t row = 0; bones[k].weight[b] != 0.0f && row < 4u; ++row)
+                {
+                    const Vec4 m = vu.quad(kBonesFrom + bones[k].at[b] + row);
+                    const float lanes[3] = {m.x, m.y, m.z};
+                    for (int i = 0; i < 3; ++i)
+                    {
+                        p[i] += lanes[i] * from[row] * bones[k].weight[b];
+                        n[i] += lanes[i] * normal[row] * bones[k].weight[b];
+                    }
+                }
+        }
+        const float at[3] = {made[k].x, made[k].y, made[k].z};
+        const float size = std::max({1.0f, std::fabs(at[0]), std::fabs(at[1]), std::fabs(at[2])});
+        for (int i = 0; i < 3; ++i)
+            apart.position = std::max(apart.position, std::fabs(p[i] - at[i]) / size);
+        const float to[2] = {made[k].u, made[k].v};
+        for (int i = 0; i < 2; ++i)
+        {
+            const float uv = rows ? (rows[i][0] * n[0] + rows[i][1] * n[1] + rows[i][2] * n[2] + 1.0f) * 0.5f
+                                  : i == 0 ? kept[k].u : kept[k].v;
+            apart.uv = std::max(apart.uv, std::fabs(uv - to[i]));
+        }
+    }
+    return apart;
+}
+
 void keptStart(const Program &program, uint8_t *data, uint32_t top, const uint8_t first[16],
                std::vector<std::vector<uint8_t>> &packets, GSNativeMesh::Header &header, KeptKey &key)
 {
@@ -2785,6 +2942,8 @@ void keptStart(const Program &program, uint8_t *data, uint32_t top, const uint8_
     key.program = reinterpret_cast<uintptr_t>(&program);
     std::memcpy(key.position, vu.bytes(77), 16u);
     std::memcpy(key.uv, vu.bytes(79), 16u);
+    if (shines(program))
+        std::memcpy(key.normal, vu.bytes(78), 16u);
     std::memcpy(key.color, &colorBase, 16u);
     std::memcpy(key.most, header.colorMax, 16u);
     // What declineChunk looks at past the piece's own header.

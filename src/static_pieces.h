@@ -24,6 +24,9 @@ namespace rg::pieces
 
 enum class Keep : uint8_t { Off, On, Check };
 Keep keeping();
+// The pieces with bones, with a shine, or that keep their bounds are kept too,
+// moved by the GPU (native_mesh.vert); RG_GPU_BONES=0 leaves them out.
+bool gpuBones();
 
 // A run's vertices, for one set of the constants they are decoded with.
 struct Variant
@@ -31,6 +34,8 @@ struct Variant
     rg::vu1native::KeptKey key{};
     std::vector<std::vector<GSNativeMesh::Vertex>> pieces;
     std::shared_ptr<const dq8::gfx::native::KeptVertices> kept;
+    std::vector<std::vector<dq8::gfx::native::VertexBones>> bones; // with bones the GPU moves
+    std::vector<rg::vu1native::BoneBox> boxes;
     bool refused = false; // some piece is not drawn natively
     uint64_t lastUse = 0;
 };
@@ -50,6 +55,13 @@ struct Kept
     std::vector<uint8_t> codes;
     uint32_t quads = 0;         // the most VU1 memory a piece fills, from TOP
     bool colors = false;        // every piece brings a color a vertex
+    bool bones = false;         // every piece has its bones and weights (read only with gpuBones)
+    bool normals = false;       // and its normals
+    // Which side moves its bones, by lists (m_keptCounts.lists): the last one
+    // the CPU and the GPU moved it in, the first the GPU may again, and for
+    // how many the CPU keeps it after a list both had a part in.
+    uint64_t cpuIn = ~0ull, gpuIn = ~0ull, gpuFrom = 0;
+    uint32_t hold = 64;
     // The game's thread's: the list its bytes were last compared in.
     uint64_t comparedIn = 0;
     // The VIF1 thread's.

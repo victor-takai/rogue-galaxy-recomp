@@ -177,23 +177,35 @@ Keep keeping()
     return keep;
 }
 
+bool gpuBones()
+{
+    static const bool on = [] {
+        const char *v = std::getenv("RG_GPU_BONES");
+        return !v || std::strcmp(v, "0") != 0;
+    }();
+    return on;
+}
+
 bool read(Kept &run)
 {
     run.pieces.clear();
     run.codes.clear();
     run.quads = 0u;
-    run.colors = true;
+    run.colors = run.bones = run.normals = true;
     const uint8_t *data = run.bytes.data();
     const uint32_t size = static_cast<uint32_t>(run.bytes.size());
     struct Code
     {
         uint32_t from, to;           // its bytes
         uint32_t quad, quads, lanes; // what an UNPACK writes, from TOP
+        uint32_t step;               // a quadword every so many
+        uint32_t needs;              // the lanes to be written over before it can go: all of an S format's
         size_t piece;
         bool kept;
     };
     std::vector<Code> codes;
-    bool open = false, cycle = false; // a header without its MSCNT yet; STCYCL seen
+    bool open = false; // a header without its MSCNT yet
+    uint32_t step = 0u; // STCYCL's: a quadword after another, or every second one (the bones' weights)
     std::bitset<kVu1Quads> written;   // of the open piece, from TOP
     const auto whole = [&](uint32_t first, uint32_t count) {
         if (first > kVu1Quads || count > kVu1Quads - first)
@@ -212,12 +224,12 @@ bool read(Kept &run)
         at += 4u;
         if (op == 0x00u) // NOP
             continue;
-        if (op == 0x01u) // STCYCL, one quadword after another
+        if (op == 0x01u) // STCYCL
         {
-            if ((code & 0xFFFFu) != 0x0101u)
+            step = code & 0xFFu;
+            if ((code & 0xFF00u) != 0x0100u || step == 0u || step > (gpuBones() ? 2u : 1u))
                 return false;
-            cycle = true;
-            codes.push_back({at - 4u, at, 0u, 0u, 0u, 0u, true});
+            codes.push_back({at - 4u, at, 0u, 0u, 0u, 0u, 0u, 0u, true});
             continue;
         }
         if (op == 0x17u) // MSCNT: the piece is whole
@@ -232,22 +244,25 @@ bool read(Kept &run)
             if (count == 0u || !whole(2u, count) || !whole(2u + uvs, count))
                 return false;
             run.colors = run.colors && whole(2u + colors, count);
-            codes.push_back({at - 4u, at, 0u, 0u, 0u, 0u, true});
+            run.normals = run.normals && whole(2u + (word(header + 12u) & 0xFFFFu), count);
+            run.bones = run.bones && whole(2u + (word(header + 24u) & 0xFFFFu), 2u * count);
+            codes.push_back({at - 4u, at, 0u, 0u, 0u, 0u, 0u, 0u, true});
             continue;
         }
         // UNPACK: no mask, no interrupt, not the 5-bit colors.
-        if ((op & 0xF0u) != 0x60u || (op & 3u) == 3u || !cycle)
+        if ((op & 0xF0u) != 0x60u || (op & 3u) == 3u || step == 0u)
             return false;
         const uint32_t count = ((code >> 16) & 0xFFu) == 0u ? 256u : (code >> 16) & 0xFFu;
         const uint32_t bytes = (count * (((op >> 2) & 3u) + 1u) * (4u >> (op & 3u)) + 3u) & ~3u;
         if (bytes > size - at)
             return false;
         const uint32_t to = code & 0x3FFu;
-        if ((code & 0x8000u) == 0u || to + count > kVu1Quads) // from TOP on only
+        const uint32_t end = to + (count - 1u) * step + 1u;
+        if ((code & 0x8000u) == 0u || end > kVu1Quads) // from TOP on only
             return false;
         if ((code & 0xFF00FFFFu) == kHeader)
         {
-            if (open || count != 2u)
+            if (open || count != 2u || step != 1u)
                 return false;
             open = true;
             written.reset();
@@ -255,10 +270,12 @@ bool read(Kept &run)
         }
         else if (!open || to < 2u)
             return false;
-        for (uint32_t quad = to; quad < to + count; ++quad)
+        for (uint32_t quad = to; quad < end; quad += step)
             written.set(quad);
-        run.quads = std::max(run.quads, to + count);
-        codes.push_back({at - 4u, at + bytes, to, count, ((op >> 2) & 3u) + 1u, run.pieces.size() - 1u, false});
+        run.quads = std::max(run.quads, end);
+        const uint32_t lanes = ((op >> 2) & 3u) + 1u;
+        codes.push_back({at - 4u, at + bytes, to, count, lanes, step, lanes == 1u ? 4u : lanes,
+                         run.pieces.size() - 1u, false});
         at += bytes;
     }
     if (open || run.pieces.empty())
@@ -271,12 +288,11 @@ bool read(Kept &run)
     for (auto code = codes.rbegin(); code != codes.rend(); ++code)
     {
         auto &lanes = after[code->piece & 1u];
-        for (uint32_t quad = code->quad; quad < code->quad + code->quads; ++quad)
-            if (lanes[quad] < code->lanes)
-            {
-                code->kept = true;
-                lanes[quad] = static_cast<uint8_t>(code->lanes);
-            }
+        for (uint32_t i = 0u, quad = code->quad; i < code->quads; ++i, quad += code->step)
+        {
+            code->kept = code->kept || lanes[quad] < code->needs;
+            lanes[quad] = std::max(lanes[quad], static_cast<uint8_t>(code->lanes));
+        }
     }
     for (const Code &code : codes)
         if (code.kept)

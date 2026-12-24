@@ -19,8 +19,12 @@
 #include "native_mesh.frag.dual.solid.reads0.spv.h"
 #include "native_mesh.frag.dual.solid.reads3.spv.h"
 #include "native_mesh.vert.spv.h"
+#include "native_mesh.vert.bones.spv.h"
+#include "native_mesh.vert.sphere.spv.h"
+#include "native_mesh.vert.bones.sphere.spv.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstring>
 #include <cstdio>
@@ -29,6 +33,7 @@
 
 namespace dq8::gfx::native
 {
+extern std::atomic<bool> g_movedReady; // native_pipeline.cpp
 namespace
 {
 // A vertex as the mesh shader takes it: the record's own, copied whole.
@@ -46,6 +51,9 @@ struct DrawUniforms
     float fog[4];
     float depthRow[4];   // reversed depth (w - z) / 2 straight from the position
     float depthLimit[4]; // x: the program's depthMax as this depth (times w); y: 1 when it applies
+    float bones[4];      // x: the first row of the draw's palette (the bones' shader alone reads it)
+    float color[4];      // of every vertex moved by the GPU
+    float sphere[2][4];  // u and v from the normal
 };
 
 struct MaterialUniforms
@@ -60,7 +68,7 @@ struct MaterialUniforms
     uint32_t wrap[4];   // u, v: 0 repeat, 1 clamp, 2 region clamp, 3 region repeat
     float alpha[4];     // x: what the source target's alpha is a fraction of, y: what the one written is, z: FBA
 };
-static_assert(sizeof(DrawUniforms) == 48u * 4u && sizeof(MaterialUniforms) == 36u * 4u,
+static_assert(sizeof(DrawUniforms) == 64u * 4u && sizeof(MaterialUniforms) == 36u * 4u,
               "no padding: two calls' uniforms are compared byte for byte");
 
 // One indexed draw call and the state drawMeshes sends with it. Two calls in
@@ -71,6 +79,7 @@ struct DrawCall
 {
     SDL_GPUBuffer *vertexBuffer = nullptr;
     SDL_GPUGraphicsPipeline *pipeline = nullptr;
+    bool bones = false, sphere = false;
     bool blendConstant = false; // sets the blend constants to blendFactor (a FIX blend)
     float blendFactor = 0.0f;
     DrawUniforms du{};
@@ -485,7 +494,47 @@ bool Renderer::ensureMeshes(SDL_GPUDevice *device, std::string &error)
         if (!m_dualSource)
             std::fprintf(stderr, "[native-pipeline] no dual-source blending: targets cut alpha at 0x80\n");
     }
+    m_moved = movedAsked() && makeMoved(device);
+    g_movedReady.store(m_moved, std::memory_order_release);
     m_meshFailed = false;
+    return true;
+}
+
+bool Renderer::makeMoved(SDL_GPUDevice *device)
+{
+    static const struct
+    {
+        const void *code;
+        size_t size;
+    } kVertex[4] = {{nullptr, 0u},
+                    {kNativeMeshBONESVertSpirv, sizeof(kNativeMeshBONESVertSpirv)},
+                    {kNativeMeshSPHEREVertSpirv, sizeof(kNativeMeshSPHEREVertSpirv)},
+                    {kNativeMeshBONESSPHEREVertSpirv, sizeof(kNativeMeshBONESSPHEREVertSpirv)}};
+    Material scenery, blended;
+    scenery.depthTest = Compare::GreaterEqual;
+    scenery.depthWrite = true;
+    blended.depthTest = Compare::GreaterEqual;
+    blended.blending = true;
+    blended.srcFactor = BlendFactor::SrcAlpha;
+    blended.dstFactor = BlendFactor::InvSrcAlpha;
+    for (uint32_t which = 1u; which < 4u; ++which)
+    {
+        SDL_GPUShaderCreateInfo info{};
+        info.code = static_cast<const uint8_t *>(kVertex[which].code);
+        info.code_size = kVertex[which].size;
+        info.entrypoint = "main";
+        info.format = SDL_GPU_SHADERFORMAT_SPIRV;
+        info.stage = SDL_GPU_SHADERSTAGE_VERTEX;
+        info.num_uniform_buffers = 1u;
+        info.num_storage_buffers = which & 1u;
+        if (!(m_movedVertex[which] = SDL_CreateGPUShader(device, &info)) ||
+            !meshPipeline(device, pipelineKey(scenery, true, false) | which << 24) ||
+            !meshPipeline(device, pipelineKey(blended, true, m_dualSource) | which << 24))
+        {
+            std::fprintf(stderr, "[native-pipeline] vertices are moved on the CPU: %s\n", SDL_GetError());
+            return false;
+        }
+    }
     return true;
 }
 
@@ -602,23 +651,35 @@ SDL_GPUGraphicsPipeline *Renderer::meshPipeline(SDL_GPUDevice *device, uint32_t 
     b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
     b.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
 
-    SDL_GPUVertexBufferDescription buffer{};
-    buffer.slot = 0u;
-    buffer.pitch = sizeof(GpuVertex);
-    buffer.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
-    SDL_GPUVertexAttribute attributes[4]{};
+    const uint32_t moved = (key >> 24) & 3u; // by bones (1), uvs from the normal (2)
+    SDL_GPUVertexBufferDescription buffers[2]{};
+    buffers[0].slot = 0u;
+    buffers[0].pitch = sizeof(GpuVertex);
+    buffers[0].input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
+    buffers[1] = buffers[0];
+    buffers[1].slot = 1u;
+    buffers[1].pitch = sizeof(VertexBones);
+    SDL_GPUVertexAttribute attributes[7]{};
+    uint32_t used = 4u;
+    if (moved & 1u)
+    {
+        attributes[used++] = {4u, 1u, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4, offsetof(VertexBones, at)};
+        attributes[used++] = {5u, 1u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(VertexBones, weight)};
+    }
+    if (moved & 2u)
+        attributes[used++] = {6u, 1u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(VertexBones, normal)};
     attributes[0] = {0u, 0u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(GpuVertex, position)};
     attributes[1] = {1u, 0u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GpuVertex, uv)};
     attributes[2] = {2u, 0u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GpuVertex, color)};
     attributes[3] = {3u, 0u, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT, offsetof(GpuVertex, fog)};
 
     SDL_GPUGraphicsPipelineCreateInfo info{};
-    info.vertex_shader = m_meshVertex;
+    info.vertex_shader = moved ? m_movedVertex[moved] : m_meshVertex;
     info.fragment_shader = m_meshFragments[dualSource][(key >> 20) & 1u][(key >> 21) & 3u];
-    info.vertex_input_state.vertex_buffer_descriptions = &buffer;
-    info.vertex_input_state.num_vertex_buffers = 1u;
+    info.vertex_input_state.vertex_buffer_descriptions = buffers;
+    info.vertex_input_state.num_vertex_buffers = moved ? 2u : 1u;
     info.vertex_input_state.vertex_attributes = attributes;
-    info.vertex_input_state.num_vertex_attributes = 4u;
+    info.vertex_input_state.num_vertex_attributes = used;
     info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     info.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE; // the producer's indices are already culled
@@ -701,6 +762,12 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
                             error))
                 return false;
             m_keptCapacity = bytes / uint32_t(sizeof(GpuVertex));
+            if (m_moved && !growBuffer(device, m_keptBones, m_keptBonesCapacity, m_keptCapacity * uint32_t(sizeof(VertexBones)),
+                            SDL_GPU_BUFFERUSAGE_VERTEX, error))
+            {
+                m_keptCapacity = 0u;
+                return false;
+            }
         }
     }
     // What is not uploaded after all is not on the GPU.
@@ -710,8 +777,23 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
         return false;
     };
     const uint64_t keptBytes = uint64_t(m_keptUsed - keptFirst) * sizeof(GpuVertex);
+    const uint64_t bonesBytes = m_moved ? uint64_t(m_keptUsed - keptFirst) * sizeof(VertexBones) : 0u;
+    // The palettes, one for the draws in a row that share it.
+    m_paletteAt.clear();
+    thread_local std::vector<const BonePalette *> palettes;
+    palettes.clear();
+    for (const MeshDraw &d : m_frameMeshes)
+    {
+        if (d.palette && (palettes.empty() || palettes.back() != d.palette.get()))
+            palettes.push_back(d.palette.get());
+        m_paletteAt.push_back(d.palette ? uint32_t(palettes.size() - 1u) * uint32_t(std::size(d.palette->rows)) : 0u);
+    }
+    const uint64_t paletteBytes = palettes.size() * sizeof(BonePalette);
+    if (paletteBytes != 0u && !growBuffer(device, m_paletteBuffer, m_paletteCapacity, uint32_t(paletteBytes),
+                                          SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, error))
+        return forgetKept();
     const uint64_t vertexBytes = vertices * sizeof(GpuVertex), indexBytes = indices * sizeof(uint32_t);
-    if (vertexBytes + indexBytes + keptBytes > (1ull << 31))
+    if (vertexBytes + indexBytes + keptBytes + bonesBytes + paletteBytes > (1ull << 31))
     {
         error = "native meshes: a frame over 2 GiB of vertices";
         return forgetKept();
@@ -721,7 +803,7 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
         !growBuffer(device, m_indexBuffer, m_indexCapacity, static_cast<uint32_t>(indexBytes),
                     SDL_GPU_BUFFERUSAGE_INDEX, error))
         return forgetKept();
-    const uint32_t total = static_cast<uint32_t>(vertexBytes + indexBytes + keptBytes);
+    const uint32_t total = static_cast<uint32_t>(vertexBytes + indexBytes + keptBytes + bonesBytes + paletteBytes);
     if (!m_meshTransfer || m_transferCapacity < total)
     {
         if (m_meshTransfer)
@@ -780,6 +862,22 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
         std::memcpy(k, kept->vertices.data(), kept->vertices.size() * sizeof(GpuVertex));
         k += kept->vertices.size() * sizeof(GpuVertex);
     }
+    for (const KeptVertices *kept : m_keptNew)
+    {
+        if (!m_moved)
+            break;
+        const size_t bytes = kept->vertices.size() * sizeof(VertexBones);
+        if (kept->bones.size() == kept->vertices.size())
+            std::memcpy(k, kept->bones.data(), bytes);
+        else
+            std::memset(k, 0, bytes);
+        k += bytes;
+    }
+    for (const BonePalette *palette : palettes)
+    {
+        std::memcpy(k, palette, sizeof(BonePalette));
+        k += sizeof(BonePalette);
+    }
     SDL_UnmapGPUTransferBuffer(device, m_meshTransfer);
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     SDL_GPUTransferBufferLocation source{m_meshTransfer, 0u};
@@ -797,6 +895,18 @@ bool Renderer::uploadMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *command
         destination = {m_keptBuffer, keptFirst * uint32_t(sizeof(GpuVertex)), static_cast<uint32_t>(keptBytes)};
         SDL_UploadToGPUBuffer(copy, &source, &destination, keptOver);
     }
+    if (bonesBytes != 0u)
+    {
+        source.offset = static_cast<uint32_t>(vertexBytes + indexBytes + keptBytes);
+        destination = {m_keptBones, keptFirst * uint32_t(sizeof(VertexBones)), static_cast<uint32_t>(bonesBytes)};
+        SDL_UploadToGPUBuffer(copy, &source, &destination, keptOver);
+    }
+    if (paletteBytes != 0u)
+    {
+        source.offset = static_cast<uint32_t>(vertexBytes + indexBytes + keptBytes + bonesBytes);
+        destination = {m_paletteBuffer, 0u, static_cast<uint32_t>(paletteBytes)};
+        SDL_UploadToGPUBuffer(copy, &source, &destination, true);
+    }
     SDL_EndGPUCopyPass(copy);
     return true;
 }
@@ -810,6 +920,7 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
     SDL_GPUBuffer *vertexBuffer = nullptr; // the one bound
     const SDL_GPUBufferBinding indexBinding{m_indexBuffer, 0u};
     SDL_BindGPUIndexBuffer(pass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    bool bonesBound = false, paletteBound = false;
     SDL_GPUGraphicsPipeline *bound = nullptr;
     std::string timed; // the last label
     // A call is held back until the next one: one with the same state whose
@@ -823,6 +934,17 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         {
             const SDL_GPUBufferBinding vertexBinding{vertexBuffer = c.vertexBuffer, 0u};
             SDL_BindGPUVertexBuffers(pass, 0, &vertexBinding, 1);
+        }
+        if (c.bones && !paletteBound)
+        {
+            SDL_BindGPUVertexStorageBuffers(pass, 0, &m_paletteBuffer, 1);
+            paletteBound = true;
+        }
+        if ((c.bones || c.sphere) && !bonesBound)
+        {
+            const SDL_GPUBufferBinding bonesBinding{m_keptBones, 0u};
+            SDL_BindGPUVertexBuffers(pass, 1, &bonesBinding, 1);
+            bonesBound = true;
         }
         if (c.blendConstant)
             SDL_SetGPUBlendConstants(pass, SDL_FColor{c.blendFactor, c.blendFactor, c.blendFactor, c.blendFactor});
@@ -1147,10 +1269,18 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
         // Half a host pixel, to where the GS samples (native_mesh.frag).
         du.target[3] = 0.5f / float(std::max(scale, 1u));
         std::memcpy(du.fog, d.fog, sizeof(du.fog));
+        if (d.palette || d.sphere)
+        {
+            du.bones[0] = float(m_paletteAt[n]);
+            std::memcpy(du.color, d.color, sizeof(du.color));
+            std::memcpy(du.sphere, d.sphereRows, sizeof(du.sphere));
+        }
 
         // The state this draw's calls are sent with (send).
         DrawCall call;
         call.vertexBuffer = d.kept ? m_keptBuffer : m_vertexBuffer;
+        call.bones = d.palette != nullptr;
+        call.sphere = d.sphere;
         if (m.blending && (m.srcFactor == BlendFactor::Fixed || m.srcFactor == BlendFactor::InvFixed ||
                            m.dstFactor == BlendFactor::Fixed || m.dstFactor == BlendFactor::InvFixed))
         {
@@ -1203,7 +1333,8 @@ void Renderer::drawMeshes(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands,
             const bool solid = passesAll && (step == Over::None || step == Over::Weighted || step == Over::Added);
             const uint32_t reads = mu.mode[0] == 0u ? 1u : mu.mode[0] == 3u ? 2u : 0u;
             SDL_GPUGraphicsPipeline *pipeline =
-                meshPipeline(device, pipelineKey(made, depthAttached, dual, solid, reads));
+                meshPipeline(device, pipelineKey(made, depthAttached, dual, solid, reads) |
+                                         (d.palette ? 1u << 24 : 0u) | (d.sphere ? 2u << 24 : 0u));
             if (!pipeline)
             {
                 drawn = false;
@@ -1492,6 +1623,21 @@ void Renderer::releaseMeshes(SDL_GPUDevice *device)
         SDL_ReleaseGPUBuffer(device, m_indexBuffer);
     if (m_keptBuffer)
         SDL_ReleaseGPUBuffer(device, m_keptBuffer);
+    for (SDL_GPUBuffer **buffer : {&m_keptBones, &m_paletteBuffer})
+    {
+        if (*buffer)
+            SDL_ReleaseGPUBuffer(device, *buffer);
+        *buffer = nullptr;
+    }
+    m_keptBonesCapacity = m_paletteCapacity = 0u;
+    m_moved = false;
+    g_movedReady.store(false, std::memory_order_release);
+    for (SDL_GPUShader *&shader : m_movedVertex)
+    {
+        if (shader)
+            SDL_ReleaseGPUShader(device, shader);
+        shader = nullptr;
+    }
     m_keptBuffer = nullptr;
     m_keptCapacity = m_keptUsed = 0u;
     m_keptAt.clear();

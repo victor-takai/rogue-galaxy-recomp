@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "gfx/native/native_records.h"
 #include "runtime/gs/gs_types.h"
 
 struct GSDrawState;
@@ -102,11 +103,24 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *state, const uint8_t *vu1
 // would each: one draw, or one a piece where a draw may read what the last
 // one left. checkKept compares its draw with what `mesh` makes.
 std::shared_ptr<const dq8::gfx::native::KeptVertices>
-keepVertices(const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces, const float colorMax[4]);
+keepVertices(const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces, const float colorMax[4],
+             const std::vector<std::vector<dq8::gfx::native::VertexBones>> &bones = {});
+// Whether no point is past a plane of slot E.
+bool insideClip(const uint8_t *vu1Data, const std::vector<GSNativeMesh::Vertex> &points);
+// What the GPU does to a kept run's vertices (RG_GPU_BONES): MeshDraw's palette, sphere, sphereRows and color.
+struct KeptMove
+{
+    std::shared_ptr<const dq8::gfx::native::BonePalette> palette;
+    bool sphere = false;
+    float rows[2][4] = {};
+    float color[4] = {};
+    bool any() const { return sphere || palette; }
+};
 size_t keptTogether(const dq8::gfx::native::KeptVertices &kept, size_t first);
 bool keptMesh(const GSNativeMesh::Header &header, const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces,
               size_t first, size_t count, const std::shared_ptr<const dq8::gfx::native::KeptVertices> &kept,
-              const GSDrawState *state, const uint8_t *vu1Data);
+              const GSDrawState *state, const uint8_t *vu1Data,
+              const KeptMove &move = {});
 bool checkKept(const GSNativeMesh::Header &header, const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces,
                size_t first, size_t count, const std::shared_ptr<const dq8::gfx::native::KeptVertices> &kept,
                const uint8_t *vu1Data);
