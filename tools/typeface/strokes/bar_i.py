@@ -1,6 +1,6 @@
 """The menu font's plain I: an alternate of its capital I without the two
-serifs, for the words the console's artists drew so (the Factory's
-"Incomplete": the game's own fonts have the serifs, its pictures' words not
+serifs, for the words the console's artists drew so (the shop's "(In
+Development)": the game's own fonts have the serifs, its pictures' words not
 always). The glyph I.Bar, the I's stem alone from its foot to its top, and a
 cv01 feature that names it, so the table's words can ask for it
 (pieces.py's "I=I.Bar").

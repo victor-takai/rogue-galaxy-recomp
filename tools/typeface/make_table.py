@@ -147,7 +147,14 @@ EXTRA_WIDE = {"normal": 1.08, "system": 1.18, "normal_eur": 1.08, "system_eur": 
 # US fit with the ratios of the two sets' free fits (across 12.857/12.791,
 # down 17.764/19.184); with the US one as it was, they stood taller than
 # the console's (0.28 against 0.21, 2026-12-06).
-HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.2515, 17.7637, 17.0, 2)}
+# The message and system fonts, both sets, keep the fit their letters were
+# judged with (2026-12-23): fitted again after the digits, the quotes, the
+# comma and the period were redrawn, the European message font came out 2.5%
+# wider and a step thinner, every letter with it. The em across is before
+# EXTRA_WIDE, the growth before EXTRA_GROW and ROGUE_GROW.
+HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.2515, 17.7637, 17.0, 2),
+        "normal": (18.246481, 21.5760, 17.75, 0), "system": (13.136356, 19.3462, 16.0, 1),
+        "normal_eur": (17.968981, 19.8736, 17.625, 0), "system_eur": (13.140678, 17.9742, 16.0, 1)}
 # A set of pieces held at the fit of the typeface its font was made from,
 # with the lean (cell pixels across per pixel up): (the font's file, em
 # across, em down, baseline, growth, lean). The battle's large digits are
