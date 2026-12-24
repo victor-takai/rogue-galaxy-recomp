@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "gfx/native/native_records.h"
 #include "runtime/gs/gs_types.h"
 
 // VU1 programs done natively: what a program would kick for a mesh chunk,
@@ -187,10 +188,42 @@ void setDepth(GSNativeMesh &mesh);
 struct KeptKey
 {
     uint64_t program;
-    float position[4], uv[4], color[4], most[4];
+    float position[4], uv[4], color[4], most[4], normal[4];
     uint32_t flags[4];
 };
 bool keepable(const Program &program);
+// The pieces the GPU has a part in too (RG_GPU_BONES). onGpu: a strip it moves by its bones, gives its
+// shine's uvs, or draws as it is with the bounds from its box.
+bool onGpu(const Program &program);
+bool shines(const Program &program); // its uvs from its normals
+bool boned(const Program &program);  // a strip with bones
+void shineRows(const uint8_t *data, float rows[2][4]);
+constexpr uint32_t kBonesFrom = 768u; // the first quad of the memory the bones are in, to its end
+// The piece's positions before its bones, and those, one a vertex; false when they cannot be the GPU's.
+// Its normals too, for a shine.
+bool readBones(const Program &program, const uint8_t *data, uint32_t top, std::vector<GSNativeMesh::Vertex> &vertices,
+               std::vector<dq8::gfx::native::VertexBones> &bones);
+// Where one bone's vertices are, before it.
+constexpr uint8_t kNoBone = 255u;
+struct BoneBox
+{
+    uint8_t at = 0; // kNoBone: they have none
+    float least[3], most[3];
+};
+// The boxes' corners in object space; the bounds (quads 98 and 99) widened by them. False, and nothing
+// written, when one is not in front of the eye.
+bool boxCorners(const std::vector<BoneBox> &boxes, const uint8_t *data, std::vector<GSNativeMesh::Vertex> &corners);
+bool widenByCorners(const Program &program, const GSNativeMesh::Header &header,
+                    const std::vector<GSNativeMesh::Vertex> &corners, uint8_t *data);
+// RG_PIECES=check: the vertices as the shader (native_mesh.vert) makes them of a kept piece, for comparison with the
+// program's own; how far apart they are at most, relative for the position.
+struct MovedApart
+{
+    float position = 0.0f, uv = 0.0f;
+};
+MovedApart movedApart(const uint8_t *data, const std::vector<GSNativeMesh::Vertex> &kept,
+                      const std::vector<dq8::gfx::native::VertexBones> &bones, bool bySkin, const float (*rows)[4],
+                      const std::vector<GSNativeMesh::Vertex> &made);
 void keptStart(const Program &program, uint8_t *data, uint32_t top, const uint8_t first[16],
                std::vector<std::vector<uint8_t>> &packets, GSNativeMesh::Header &header, KeptKey &key);
 

@@ -40,6 +40,9 @@
   field, with the same picture.
 - With "Native renderer" on, Zerard takes about 7% less work per frame on the
   Steam Deck and about 3% less on a PC, with the same picture.
+- With "Native renderer" on, the graphics card moves the characters: the
+  processor does 2 to 7% less work per frame on the Steam Deck and 4 to 6%
+  less on a PC, with almost the same picture.
 - Above 1x, the button icons in the game's text and in its menus (the
   battle's suggestions and Burning Strike, the pause screens) are drawn
   sharp instead of enlarged as blocks: the PlayStation's and the Xbox's in

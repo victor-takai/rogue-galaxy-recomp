@@ -72,6 +72,14 @@ foreach(shader IN ITEMS
         SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/gfx/native/shaders/${file}"
         STAGE ${stage} SYMBOL ${symbol})
 endforeach()
+# The mesh's vertex shader for vertices the GPU moves by their bones, or whose
+# uvs it makes from their normals.
+foreach(moved IN ITEMS "BONES" "SPHERE" "BONES;SPHERE")
+    string(REPLACE ";" "" name "${moved}")
+    dq8_add_shader(dq8_gfx_native
+        SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/gfx/native/shaders/native_mesh.vert"
+        STAGE vert SYMBOL kNativeMesh${name}VertSpirv ${moved})
+endforeach()
 # The mesh's pixel shader, by what a draw needs: "Dual" gives the blend its
 # source-alpha factor as a second output, so the target keeps the exact
 # alpha; "Solid" has no discard, for a draw that loses no pixel; "Reads0" and

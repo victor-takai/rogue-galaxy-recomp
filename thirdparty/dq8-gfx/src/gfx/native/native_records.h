@@ -249,12 +249,29 @@ struct Vertex
 };
 static_assert(sizeof(Vertex) == 40u, "tightly packed, the mesh shader's input");
 
+// The bones a kept vertex moves with: where each one's rows start in the
+// draw's palette, and its weight; and its normal, for a shine.
+struct VertexBones
+{
+    uint8_t at[4] = {};
+    float weight[4] = {};
+    float normal[3] = {};
+};
+static_assert(sizeof(VertexBones) == 32u, "tightly packed, the skinned mesh shader's input");
+
+// An object's bones: rows of row-vector matrices (x, y, z; w unused).
+struct BonePalette
+{
+    float rows[256][4];
+};
+
 // Vertices the producer draws again and again (a piece of a model built at
 // load): the renderer keeps them on the GPU, by `id`, from the first draw.
 struct KeptVertices
 {
     uint64_t id = 0;
     std::vector<Vertex> vertices;
+    std::vector<VertexBones> bones; // one a vertex, or none: without bones or normals
     // Its pieces in order, each with the range of its vertices' alpha.
     struct Piece
     {
@@ -283,6 +300,13 @@ struct MeshDraw
     std::vector<Vertex> vertices;
     std::vector<uint32_t> indices; // triangles; empty: vertices are a strip
     std::shared_ptr<const KeptVertices> kept; // when set, what the indices name; `vertices` is empty
+    // Kept vertices the GPU moves by their bones (palette), or gives uvs from
+    // their normals (sphere: u and v, (row . normal + 1) / 2); either way
+    // the color is this one, not theirs.
+    std::shared_ptr<const BonePalette> palette;
+    bool sphere = false;
+    float sphereRows[2][4] = {};
+    float color[4] = {};
     float keptMinAlpha = 255.0f, keptMaxAlpha = 0.0f; // of the kept vertices it draws
     const std::vector<Vertex> &vertexList() const { return kept ? kept->vertices : vertices; }
     bool hasNormals = false; // the readiness counter R5; no producer has normals yet, nor a vertex room for them

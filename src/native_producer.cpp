@@ -3190,7 +3190,8 @@ bool mesh(const GSNativeMesh &mesh, const GSDrawState *drawState, const uint8_t 
 }
 
 std::shared_ptr<const native::KeptVertices> keepVertices(const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces,
-                                                         const float colorMax[4])
+                                                         const float colorMax[4],
+                                                         const std::vector<std::vector<native::VertexBones>> &bones)
 {
     static std::atomic<uint64_t> next{1u};
     auto kept = std::make_shared<native::KeptVertices>();
@@ -3206,7 +3207,16 @@ std::shared_ptr<const native::KeptVertices> keepVertices(const std::vector<std::
             own.minAlpha = std::min(own.minAlpha, kept->vertices[v].color[3]);
         }
     }
+    for (const auto &piece : bones)
+        kept->bones.insert(kept->bones.end(), piece.begin(), piece.end());
     return kept;
+}
+
+bool insideClip(const uint8_t *vu1Data, const std::vector<GSNativeMesh::Vertex> &points)
+{
+    thread_local std::vector<uint8_t> codes;
+    codes.resize(points.size() + 3u);
+    return meshClipCodes(ClipSpace(vu1Data), points.data(), static_cast<uint32_t>(points.size()), codes.data()) == 0u;
 }
 
 size_t keptTogether(const native::KeptVertices &kept, size_t first)
@@ -3330,14 +3340,17 @@ bool keptAsEach(const GSNativeMesh::Header &h, bool clips, const std::vector<std
 
 bool keptMesh(const GSNativeMesh::Header &header, const std::vector<std::vector<GSNativeMesh::Vertex>> &pieces,
               size_t first, size_t count, const std::shared_ptr<const native::KeptVertices> &kept,
-              const GSDrawState *drawState, const uint8_t *vu1Data)
+              const GSDrawState *drawState, const uint8_t *vu1Data,
+              const KeptMove &move)
 {
     if (!native::enabled() || !vu1Data || !drawState)
         return false;
     GSNativeMesh::Header h = header;
-    const bool clips = h.clips != 0u && !guardClipped();
+    bool clips = h.clips != 0u && !guardClipped();
     if (clips)
         h.guardBand = 0u;
+    if (move.any())
+        clips = false; // its caller saw it inside
     const size_t together = count > 1u && readsTarget(*drawState) ? 1u : count;
     bool made = true;
     for (const size_t end = first + count; first < end; first += together)
@@ -3349,8 +3362,14 @@ bool keptMesh(const GSNativeMesh::Header &header, const std::vector<std::vector<
         native::takeStorage(draw.vertices, draw.indices, 0u, vertices * 3u);
         draw.depthScale = header.depthScale;
         draw.depthMax = header.depthMax;
+        draw.palette = move.palette;
+        draw.sphere = move.sphere;
+        std::memcpy(draw.sphereRows, move.rows, sizeof(draw.sphereRows));
+        std::memcpy(draw.color, move.color, sizeof(draw.color));
         uint64_t skipped = 0u, clipped = 0u;
         keptTriangles(draw, h, clips, pieces, first, together, kept, vu1Data, skipped, clipped);
+        if (move.any())
+            draw.keptMinAlpha = draw.keptMaxAlpha = move.color[3];
         made = finishMesh(draw, h, drawState, vu1Data, skipped, clipped) && made;
     }
     return made;
@@ -4677,9 +4696,10 @@ bool selfTestTextureReuse() { return true; }
 bool selfTestVertices() { return true; }
 bool selfTestTriangles() { return true; }
 bool mesh(const GSNativeMesh &, const GSDrawState *, const uint8_t *, uint32_t) { return false; }
-std::shared_ptr<const dq8::gfx::native::KeptVertices> keepVertices(const std::vector<std::vector<GSNativeMesh::Vertex>> &, const float[4]) { return {}; }
+std::shared_ptr<const dq8::gfx::native::KeptVertices> keepVertices(const std::vector<std::vector<GSNativeMesh::Vertex>> &, const float[4], const std::vector<std::vector<dq8::gfx::native::VertexBones>> &) { return {}; }
+bool insideClip(const uint8_t *, const std::vector<GSNativeMesh::Vertex> &) { return false; }
 size_t keptTogether(const dq8::gfx::native::KeptVertices &, size_t) { return 1u; }
-bool keptMesh(const GSNativeMesh::Header &, const std::vector<std::vector<GSNativeMesh::Vertex>> &, size_t, size_t, const std::shared_ptr<const dq8::gfx::native::KeptVertices> &, const GSDrawState *, const uint8_t *) { return false; }
+bool keptMesh(const GSNativeMesh::Header &, const std::vector<std::vector<GSNativeMesh::Vertex>> &, size_t, size_t, const std::shared_ptr<const dq8::gfx::native::KeptVertices> &, const GSDrawState *, const uint8_t *, const KeptMove &) { return false; }
 bool checkKept(const GSNativeMesh::Header &, const std::vector<std::vector<GSNativeMesh::Vertex>> &, size_t, size_t, const std::shared_ptr<const dq8::gfx::native::KeptVertices> &, const uint8_t *) { return true; }
 bool pipelineOn() { return false; }
 uint64_t uploadHash(const uint8_t *, size_t) { return 0u; }

@@ -80,6 +80,8 @@ game built them. Every reference is an id (`native_records.h`):
   once for each set of constants, and drawn from vertices that stay on the
   GPU (`MeshDraw::kept`). Which triangles are drawn is still judged each
   frame on the CPU. `RG_PIECES` in DEVELOPMENT.md turns it off or checks it.
+  The characters' pieces too: the vertex shader moves them by their bones and
+  makes a shine's texture coordinates (`RG_GPU_BONES=0` leaves that to the CPU).
 - **Present**: the flip pushes a `Present` of the scene target.
 - **Effects as sprite draws** (step 5, `src/native_effects.h`): hooks note
   which packet memory each effect function wrote (glare, plane shadow,
