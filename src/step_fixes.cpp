@@ -260,6 +260,31 @@ constexpr uint32_t kFadeOverlay = 0x30u;
 constexpr uint32_t kFadeZoom = 0x3Cu;
 constexpr uint32_t kFadeZoomGrowth = 0x0047D894u;
 constexpr float kFadeBlack = 128.0f;
+// The target cursor and the lock-on frame. TaskStepTargetMng (0x3135A0, from
+// the task table) jumps to TargetMngStep (0x31F330), which each call turns
+// the cursor over the target by 0x47DC44 (3 degrees), moves its pulse's angle
+// by 0x47DB10 (a tenth of a turn) and takes 0x47DC54 (0.05) off the pulse's
+// height, which a new target sets back to 1. Nothing else it calls reads
+// those three, so they hold the frame's share for the call, as the NPCs' walk
+// factor does; a jump again, so the hook goes on the task.
+// TargetSlotAnimUpdate (0x320A40, by jal from there) steps the frame drawn
+// around a locked enemy: shown (state 2), its zoom (+0x38) goes from 1 to -1
+// by 0.2 a call; then (state 3) its corners sweep (+0x40) from 0 to 1 by 0.1
+// a call, over and over; hidden (state 1), the zoom grows to 0.5. The zoom
+// takes the frame's share. The sweep does not: TargetSlotDraw (0x320B00)
+// draws it in tenths, one a frame on the console, with the places it was
+// drawn at in the last three frames (+0x60, the newest first) as its trail.
+// It runs on the logic frames, and a frame in between puts the trail back a
+// place before the draw, which moves it on: the trail is then the last three
+// logic frames', as long as the console's.
+constexpr uint32_t kTaskStepTargetMng = 0x003135A0u;
+constexpr uint32_t kTargetSlotAnimUpdate = 0x00320A40u;
+constexpr uint32_t kTargetSlotDraw = 0x00320B00u;
+constexpr uint32_t kTargetSteps[] = {0x0047DC44u, 0x0047DB10u, 0x0047DC54u};
+constexpr uint32_t kSlotState = 0x34u;
+constexpr uint32_t kSlotZoom = 0x38u;
+constexpr uint32_t kSlotTrail = 0x60u;
+constexpr uint32_t kSlotZoomStep = 0x0047D5D0u;
 
 PS2Runtime::RecompiledFunction g_taskStepNpc = nullptr;
 PS2Runtime::RecompiledFunction g_angleStepToward = nullptr;
@@ -274,6 +299,9 @@ PS2Runtime::RecompiledFunction g_aiUpdate = nullptr;
 PS2Runtime::RecompiledFunction g_texAnimSeqUpdate = nullptr;
 PS2Runtime::RecompiledFunction g_doorCursorFadePulseUpdate = nullptr;
 PS2Runtime::RecompiledFunction g_sceneScreenFadeStep = nullptr;
+PS2Runtime::RecompiledFunction g_taskStepTargetMng = nullptr;
+PS2Runtime::RecompiledFunction g_targetSlotAnimUpdate = nullptr;
+PS2Runtime::RecompiledFunction g_targetSlotDraw = nullptr;
 bool g_trace = false;
 
 struct Counts
@@ -290,6 +318,7 @@ struct Counts
     uint32_t texSteps = 0u;
     uint32_t stillLayers = 0u;
     uint32_t fades = 0u;
+    uint32_t targets = 0u;
 };
 Counts g_counts;
 
@@ -967,6 +996,96 @@ void doorCursorFadePulseUpdate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *ru
     ctx->pc = getRegU32(ctx, 31);
 }
 
+// --- The target cursor and the lock-on frame --------------------------------
+
+// What the game has in kTargetSteps, while a call has the frame's share there
+// (one at a time, on the game's thread).
+float g_targetSteps[std::size(kTargetSteps)] = {};
+
+void restoreTargetSteps(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t)
+{
+    for (size_t i = 0; i < std::size(kTargetSteps); ++i)
+    {
+        writeGuest(rdram, kTargetSteps[i], g_targetSteps[i]);
+    }
+}
+
+void taskStepTargetMng(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    // The frame's share, not the scene's step: on the console a slowed scene
+    // does not slow these.
+    const float share = rg::timing::sceneScale(rdram, ctx);
+    if (rg::timing::logicFrame(rdram, ctx) == rg::timing::LogicFrame::AsIs || share == 1.0f)
+    {
+        g_taskStepTargetMng(rdram, ctx, runtime);
+        return;
+    }
+    for (size_t i = 0; i < std::size(kTargetSteps); ++i)
+    {
+        readGuest(rdram, kTargetSteps[i], g_targetSteps[i]);
+        writeGuest(rdram, kTargetSteps[i], g_targetSteps[i] * share);
+    }
+    ++g_counts.targets;
+    rg::hooks::callThen(g_taskStepTargetMng, rdram, ctx, runtime, &restoreTargetSteps, 0u);
+}
+
+void targetSlotAnimUpdate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const rg::timing::LogicFrame frame = rg::timing::logicFrame(rdram, ctx);
+    const uint32_t slot = getRegU32(ctx, 4);
+    int32_t state = 0;
+    float zoom = 0.0f, step = 0.0f;
+    if (frame == rg::timing::LogicFrame::AsIs || !readGuest(rdram, slot + kSlotState, state) ||
+        !readGuest(rdram, slot + kSlotZoom, zoom) || !readGuest(rdram, kSlotZoomStep, step) ||
+        (state == 3 && frame == rg::timing::LogicFrame::WholeStep))
+    {
+        g_targetSlotAnimUpdate(rdram, ctx, runtime);
+        return;
+    }
+    step *= rg::timing::sceneScale(rdram, ctx);
+    if (state == 2)
+    {
+        if (zoom > -1.0f)
+        {
+            writeGuest(rdram, slot + kSlotZoom, zoom - step);
+        }
+        else
+        {
+            writeGuest(rdram, slot + kSlotState, int32_t{3});
+            writeGuest(rdram, slot + kSlotZoom, 0.0f);
+        }
+    }
+    else if (state == 1)
+    {
+        if (zoom < 0.5f)
+        {
+            writeGuest(rdram, slot + kSlotZoom, zoom + step);
+        }
+        else
+        {
+            writeGuest(rdram, slot + kSlotState, int32_t{0});
+        }
+    }
+    // Nothing returned; the host stands in for `jr ra`.
+    ctx->pc = getRegU32(ctx, 31);
+}
+
+void targetSlotDraw(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t slot = getRegU32(ctx, 4);
+    int32_t trail[4] = {};
+    if (rg::timing::logicFrame(rdram, ctx) == rg::timing::LogicFrame::Skip &&
+        readGuest(rdram, slot + kSlotTrail, trail))
+    {
+        const int32_t back[4] = {trail[1], trail[2], trail[3], trail[3]};
+        for (uint32_t i = 0u; i < 4u; ++i)
+        {
+            writeGuest(rdram, slot + kSlotTrail + 4u * i, back[i]);
+        }
+    }
+    g_targetSlotDraw(rdram, ctx, runtime);
+}
+
 PS2Runtime::RecompiledFunction g_menuOriginals[std::size(kMenuTaskSteps)] = {};
 
 template <size_t Index>
@@ -994,10 +1113,11 @@ void trace()
         return;
     }
     std::printf("[steps] NPC updates %u, turns %u, judge steps %u, gravity %u (held %u), launches %u, terminal "
-                "clamps %u, air moves %u, AI moves shared %u, texture steps %u, still layers %u, fade steps %u\n",
+                "clamps %u, air moves %u, AI moves shared %u, texture steps %u, still layers %u, fade steps %u, "
+                "target steps %u\n",
                 g_counts.npc, g_counts.turns, g_counts.judge, g_counts.gravity, g_counts.held, g_counts.launches,
                 g_counts.clamps, g_counts.air, g_counts.aiShared, g_counts.texSteps, g_counts.stillLayers,
-                g_counts.fades);
+                g_counts.fades, g_counts.targets);
     g_counts = Counts{};
 }
 
@@ -1050,6 +1170,12 @@ void install(PS2Runtime &runtime)
     if (stepFix(StepFix::Fade))
     {
         complete &= hookFunction(runtime, kSceneScreenFadeStep, &sceneScreenFadeStep, g_sceneScreenFadeStep);
+    }
+    if (stepFix(StepFix::Target))
+    {
+        complete &= hookFunction(runtime, kTaskStepTargetMng, &taskStepTargetMng, g_taskStepTargetMng);
+        complete &= hookFunction(runtime, kTargetSlotAnimUpdate, &targetSlotAnimUpdate, g_targetSlotAnimUpdate);
+        complete &= hookFunction(runtime, kTargetSlotDraw, &targetSlotDraw, g_targetSlotDraw);
     }
     if (!complete)
     {

@@ -184,6 +184,8 @@ in a launcher such as QuiverLauncher, run `Install.bat` once.
 - With 60 frames per second on, the Factory runs at the console's 30 fps
   instead of twice as fast, and fades to and from black, as on a load, no
   longer take half the time.
+- With 60 frames per second on, the cursor over a target and the frame that
+  closes on a locked enemy no longer move twice as fast.
 - The game no longer freezes after a while, as it did on the Steam Deck's
   title screen.
 - In Battles and rewards, every option except Weapon growth moves in

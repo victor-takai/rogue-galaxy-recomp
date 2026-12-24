@@ -83,6 +83,7 @@ enum class StepFix : unsigned
     Camera = 1u << 9,   // "camera": the camera's turn by the stick, and the free camera, at the console's rate (camera_view.cpp)
     Factory = 1u << 10, // "factory": the Factory at the console's 30 frames a second
     Fade = 1u << 11,    // "fade": the screen's fades to and from black at the console's rate
+    Target = 1u << 12,  // "target": the target cursor and the lock-on frame at the console's rate
 };
 bool stepFix(StepFix which);
 // Any of them.
