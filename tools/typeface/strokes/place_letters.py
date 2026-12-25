@@ -63,9 +63,8 @@ PAD = 6  # texels kept clear round the console's word
 # The room two neighbours keep where their outlines come closest, in texels: a
 # heavy family's letters, squeezed, would run into one shape ("co", "ch"). The
 # members' names keep more: with the dark edge round them they read as stuck
-# together at 0.9 and still close at 1.5 (the user, 2026-12-24). Hooded Man,
-# nine letters, keeps 1.5: at 2 the space between its two words was gone.
-CLEAR = {"mainmenu": 0.5, "insect": 1.0, "party": 2.0, "hooded": 1.5}
+# together at 0.9, and at 2 as too far apart (the user, 2026-12-25).
+CLEAR = {"mainmenu": 0.5, "insect": 1.0, "party": 1.5, "hooded": 1.5}
 # Pairs that keep another room than their family's: the console's insect sheet
 # draws the a and c of Knockback touching, and the room they keep goes to the
 # rest of the word (2026-12-20).

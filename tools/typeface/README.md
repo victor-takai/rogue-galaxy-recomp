@@ -756,7 +756,7 @@ source and renames it:
   the font's own spacing the new letters were no nearer the console than
   the old fonts. The main menu's letters, heavy and squeezed, keep half a
   texel between them (`CLEAR`), or "co" would run into one shape; the
-  members' names keep two (Hooded Man one and a half), their letters drawn
+  members' names keep one and a half, their letters drawn
   narrower for it (`set=`); the insect sheet's a whole texel, but for the a and c of Knockback, which the
   console draws touching (`PAIR_CLEAR`). Run it
   after a letter changes or a word joins the family, with `--word` for each

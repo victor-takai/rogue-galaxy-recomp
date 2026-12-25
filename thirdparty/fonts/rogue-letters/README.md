@@ -60,7 +60,7 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersParty-Regular.otf` (the members' names in the menus, but
   Hooded Man): TeX Gyre Heros Condensed Bold's printable ASCII with 21
   letters (6 capitals and 15 small ones, drawn as small capitals) traced
-  from eight drawings Gemini made of the console's names, the drawings not
+  from nine drawings Gemini made of the console's names, the drawings not
   kept here (`family_font.py`, `letters_party.json`).
 - `RogueLettersHooded-Regular.otf` (the menus' "Hooded Man", narrower on the
   console than the other names): the same, with its seven letters traced

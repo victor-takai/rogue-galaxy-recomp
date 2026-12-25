@@ -281,10 +281,10 @@ WORDS = [
         # stretches across.
         ("Player", 19, 70, 58, 12, "button band=1,1,0.30,4.0 type=heros")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
-        ("Jaster", 0, 0, 64, 18, "type=party grow=0 set=17.664,19.2,0 pens=party"), ("Lilika", 76, 0, 56, 18, "flat type=party grow=0 set=17.664,19.2,0 pens=party"),
-        ("Deego", 0, 18, 60, 18, "flat type=party grow=0 set=17.664,19.2,0 pens=party"), ("Jupis", 76, 18, 53, 18, "flat type=party grow=0 set=17.664,19.2,0 pens=party"), ("Simon", 0, 36, 58, 18, "flat type=party grow=0 set=17.664,19.2,0 pens=party"), ("Zegram", 76, 36, 73, 18, "flat type=party grow=0 set=17.664,19.2,0 pens=party"),
-        ("Kisala", 0, 54, 60, 18, "flat type=party grow=0 set=17.664,19.2,0 pens=party"), ("Hooded Man", 76, 53, 75, 19, "flat type=hooded grow=0 set=18.432,19.2,0 pens=hooded"),
-        ("Steve", 0, 72, 57, 18, "flat type=party grow=0 set=17.664,19.2,0 pens=party"), ("Hooded Man", 76, 71, 76, 19, "flat type=hooded grow=0 set=18.432,19.2,0 pens=hooded"),
+        ("Jaster", 0, 0, 64, 18, "type=party grow=0 set=18.432,19.2,0 pens=party"), ("Lilika", 76, 0, 56, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Deego", 0, 18, 60, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"), ("Jupis", 76, 18, 53, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"), ("Simon", 0, 36, 58, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"), ("Zegram", 76, 36, 73, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Kisala", 0, 54, 60, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"), ("Hooded Man", 76, 53, 75, 19, "flat type=hooded grow=0 set=18.432,19.2,0 pens=hooded"),
+        ("Steve", 0, 72, 57, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"), ("Hooded Man", 76, 71, 76, 19, "flat type=hooded grow=0 set=18.432,19.2,0 pens=hooded"),
         ("'s Weapons", 0, 90, 81, 18, "flat type=weapons grow=0 set=16.9444,16.9444,0 pens=weapons"),
         # The weapon lists' tabs (M - W, S - W: main and sub weapon), a letter a piece: Rogue Letters Tabs, the three
         # traced from one drawing of the console's (strokes/battle_font.py). The dash's size held (place=) below the

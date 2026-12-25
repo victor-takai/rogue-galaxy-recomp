@@ -83,16 +83,17 @@ writes in one design drawn with the same letters, each letter drawn once
 - party: Rogue Letters Party, the members' names in the menus ("Jaster",
   "Lilika", "Deego", "Jupis", "Simon", "Zegram", "Kisala", "Steve"): capitals
   and small capitals, the small ones the font's lower-case letters, leaning
-  as drawn. Its 21 letters were traced from eight drawings Gemini made of the
+  as drawn. Its 21 letters were traced from nine drawings Gemini made of the
   names (2026-12-24; before, Archivo Black's adjusted by code), the same
   letter in every name. The user's picks, from sheets of them beside the
   console's: the O, G and S round ("o O ficou meio quadrado no topo"), the A
   and the R with wide openings, and one M, from a drawing of the A and M of
   Zegram alone, its V no deeper than the console's, which keeps the second
-  diagonal as heavy ("a segunda perna diagonal ficou mais fina"). The small S
-  is the capital's drawing at the small ones' height. The rows draw
-  the letters narrower than Gemini drew them (set=: 8 percent, Hooded Man's
-  4), for the room between them (place_letters.CLEAR).
+  diagonal as heavy ("a segunda perna diagonal ficou mais fina"). The two S are
+  from a later drawing (2026-12-25), each after its own pixels: a long, flat
+  foot on the baseline, as the console's, its ends' outer corners round. The
+  rows draw the letters 4 percent narrower than Gemini drew them (set=), for
+  the room between them (place_letters.CLEAR).
 - hooded: Rogue Letters Hooded, "Hooded Man", which the console writes
   narrower than the other names. Its O and D are from one of Gemini's
   drawings of it, where they are round, the straight letters from another,
