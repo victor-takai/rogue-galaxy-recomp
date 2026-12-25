@@ -163,10 +163,6 @@ battle panels drawn for it were made for this project after the console's.
   the game's letters from, are made from it, under the same licence
   (`thirdparty/fonts/rogue-letters`; `thirdparty/fonts/andika` is what the
   tools build them from, and is not inside the executable).
-- [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack) by
-  Omnibus-Type (SIL Open Font License 1.1): the members' names in the
-  menus, Rogue Letters Party, are made from it
-  (`thirdparty/fonts/archivo-black`, `thirdparty/fonts/rogue-letters`).
 - [TeX Gyre Heros and Termes](https://www.gust.org.pl/projects/e-foundry/tex-gyre)
   by B. Jackowski and J. M. Nowacki (GUST Font License), a free Helvetica
   and a free Times: words of the menus' pictures are drawn from Heros, and

@@ -61,13 +61,18 @@ SPACE = 0.28  # em, a space's width where the font has none
 Z = 8  # samples a texel, each way: a letter's step is one
 PAD = 6  # texels kept clear round the console's word
 # The room two neighbours keep where their outlines come closest, in texels: a
-# heavy family's letters, squeezed, would run into one shape ("co", "ch").
-CLEAR = {"mainmenu": 0.5, "insect": 1.0}
+# heavy family's letters, squeezed, would run into one shape ("co", "ch"). The
+# members' names keep more: with the dark edge round them they read as stuck
+# together at 0.9, and at 2 as too far apart (the user, 2026-12-25).
+CLEAR = {"mainmenu": 0.5, "insect": 1.0, "party": 1.5, "hooded": 1.5}
 # Pairs that keep another room than their family's: the console's insect sheet
 # draws the a and c of Knockback touching, and the room they keep goes to the
 # rest of the word (2026-12-20).
 PAIR_CLEAR = {"insect": {"ac": 0.0}}
 CROWDED = 20.0  # texels of error a texel short of that room costs
+# ... and in a family whose room counts for more than the console's place: the
+# end of the J's bar ran into the U of Jupis at 20.
+CROWDED_BY = {"party": 100.0, "hooded": 100.0}
 STEPS = [s for d in (4, 3, 2, 1) for s in (-d, d)]
 # A typeface of the game's text whose words' places are kept the same way,
 # its letters drawn elsewhere (letters_NAME.json holds "words" alone).
@@ -169,7 +174,7 @@ def place(word, font_path, old=None):
         if clear:
             for n in range(1, len(at)):
                 room = (at[n] + edges[n][0] - at[n - 1] - edges[n - 1][1]).min() / Z
-                cost += CROWDED * max(0.0, need[n] - room)
+                cost += crowded * max(0.0, need[n] - room)
         return cost
 
     # The table's growth is in eighths of a texel times the pen's width; a
@@ -180,6 +185,7 @@ def place(word, font_path, old=None):
     first = np.round(start * Z)
     best = kept = None
     clear = CLEAR.get(word.pens, 0.0)
+    crowded = CROWDED_BY.get(word.pens, CROWDED)
     chars = [c for c in word.text if c != " "]
     pairs = PAIR_CLEAR.get(word.pens, {})
     need = [clear] + [pairs.get(chars[n - 1] + chars[n], clear) for n in range(1, len(chars))]

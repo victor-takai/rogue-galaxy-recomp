@@ -22,12 +22,6 @@ made for this project after the console's (`tools/typeface/strokes`):
   beside its own (`I.Bar`, the feature `cv01`; `bar_i.py`) and a tilde
   (`tilde.py`); SIL Open Font
   License, `OFL.txt`.
-- `RogueLettersParty-Regular.ttf` (the members' names in the menus): Archivo
-  Black's capitals with lighter level strokes and heavier upright ones, its
-  small capitals the same letters smaller, three letters from Andika and
-  two drawn after the console's (the small m also its capital M)
-  (`party_font.py`); SIL Open Font License, the original and its licence in
-  `../archivo-black`.
 - `RogueLettersDigits-Regular.ttf` (the menus' and the battle's digits):
   Michroma Regular's printable ASCII, its P a small capital and its
   upright strokes wider, with the digits drawn after the console's
@@ -63,6 +57,14 @@ made for this project after the console's (`tools/typeface/strokes`):
   Bold's printable ASCII with 28 letters traced from one drawing that
   Gemini 3 Pro Image (Nano Banana Pro) made of the console's ten words, the
   drawing not kept here (`family_font.py`, `letters_insect.json`).
+- `RogueLettersParty-Regular.otf` (the members' names in the menus, but
+  Hooded Man): TeX Gyre Heros Condensed Bold's printable ASCII with 21
+  letters (6 capitals and 15 small ones, drawn as small capitals) traced
+  from nine drawings Gemini made of the console's names, the drawings not
+  kept here (`family_font.py`, `letters_party.json`).
+- `RogueLettersHooded-Regular.otf` (the menus' "Hooded Man", narrower on the
+  console than the other names): the same, with its seven letters traced
+  from two drawings of the name (`family_font.py`, `letters_hooded.json`).
 - `RogueLettersWarning-Regular.otf` (the battle's "WARNING!!"): Rogue
   Letters Main Menu with the word's letters traced from two drawings of the
   console's word, the letters from one by Gemini 3 Pro Image (Nano Banana

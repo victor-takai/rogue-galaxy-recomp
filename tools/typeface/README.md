@@ -39,7 +39,8 @@ python -I tools/typeface/make_table.py \
     words_story=thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf \
     words_press=thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf \
     words_rogue=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
-    words_party=thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf \
+    words_party=thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.otf \
+    words_hooded=thirdparty/fonts/rogue-letters/RogueLettersHooded-Regular.otf \
     words_roguemenu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
     words_heros=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
     words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
@@ -666,7 +667,7 @@ A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
 letters.
 
-### Fonts made from another's letters: Digits, Press, Column, Party, the battle's
+### Fonts made from another's letters: Digits, Press, Column, the families, the battle's
 
 These small fonts are another typeface with some glyphs changed to what
 the console draws, each by a script that builds the same file from the same
@@ -735,8 +736,14 @@ source and renames it:
   made of the ten words together, so that every letter has one stroke, and
   a few widened or narrowed across to the console's widths
   (`family_font.py`'s docstring says which).
-  `letters_labels.json`, `letters_battle.json`, `letters_mainmenu.json` and
-  `letters_insect.json` are the sources. The glyphs' order is fixed, with an empty slot at its
+  Rogue Letters Party and Rogue Letters Hooded are the last two: the
+  members' names in the menus, capitals and small capitals already leaning
+  as the console's (their rows' `set=` leans them no more). "Hooded Man" has
+  a font of its own, its letters narrower on the console. The small capitals
+  are the fonts' lower-case letters.
+  `letters_labels.json`, `letters_battle.json`, `letters_mainmenu.json`,
+  `letters_insect.json`, `letters_party.json` and `letters_hooded.json` are
+  the sources. The glyphs' order is fixed, with an empty slot at its
   end for each accent of the European texts, so that drawing them later
   moves no glyph's number in the table.
 - `place_letters.py`: the places of those letters in each word, on the
@@ -749,17 +756,12 @@ source and renames it:
   the font's own spacing the new letters were no nearer the console than
   the old fonts. The main menu's letters, heavy and squeezed, keep half a
   texel between them (`CLEAR`), or "co" would run into one shape; the
-  insect sheet's a whole texel, but for the a and c of Knockback, which the
+  members' names keep one and a half, their letters drawn
+  narrower for it (`set=`); the insect sheet's a whole texel, but for the a and c of Knockback, which the
   console draws touching (`PAIR_CLEAR`). Run it
   after a letter changes or a word joins the family, with `--word` for each
   word that changed (the others' places were judged in the game), then
   `remake_words.py labels`.
-- `party_font.py`: Rogue Letters Party, the members' names in the menus,
-  from Archivo Black (`thirdparty/fonts/archivo-black`): its capitals with
-  lighter level strokes and heavier upright ones, the small capitals the
-  same letters smaller, the J under a bar, three letters from Andika and
-  two drawn after the console's (the small m also its capital M). The
-  table slants it and holds its size (`set=` in `pieces.WORDS`).
 - `battle_font.py`: Rogue Letters Warning and Attack, the battle's
   "WARNING!!" and "ATTACK!", from Rogue Letters Main Menu, each word's
   letters traced from two drawings (`letters_warning.json`,
