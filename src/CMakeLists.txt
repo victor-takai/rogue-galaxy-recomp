@@ -146,9 +146,8 @@ add_executable(roguegalaxy
 # thirdparty/fonts/rogue-letters/OFL.txt (the message font's, the menus',
 # the names' and the title screen's, made from Andika, which itself is no
 # longer inside: thirdparty/fonts/andika is what the tools build them from;
-# the digits', made from
-# Michroma; the members' names', made from Archivo Black); the
-# Factory title's, "LEVEL UP !" and the Battle Recorder's (its titles' and
+# the digits', made from Michroma); the members' names', made from TeX Gyre
+# Heros Condensed; the Factory title's, "LEVEL UP !" and the Battle Recorder's (its titles' and
 # its list words') and "Press", made from TeX Gyre Heros, and "Story", made
 # from TeX Gyre Termes: GUST Font License,
 # thirdparty/fonts/rogue-letters/GUST-FONT-LICENSE.txt; TeX Gyre Heros itself
@@ -159,8 +158,10 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp" rg_typeface_rogue_letters_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_menu_regular.cpp" rg_typeface_rogue_letters_menu_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.ttf"
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_party_regular.cpp" rg_typeface_rogue_letters_party_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersHooded-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_hooded_regular.cpp" rg_typeface_rogue_letters_hooded_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp" rg_typeface_rogue_letters_names_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf"
@@ -243,6 +244,7 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_menu_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_party_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_hooded_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_title_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_factory_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_bold.cpp"

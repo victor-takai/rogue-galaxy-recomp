@@ -53,6 +53,8 @@ extern const size_t rg_typeface_rogue_letters_menu_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_names_regular[];
 extern const unsigned char rg_typeface_rogue_letters_party_regular[];
 extern const size_t rg_typeface_rogue_letters_party_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_hooded_regular[];
+extern const size_t rg_typeface_rogue_letters_hooded_regular_size;
 extern const size_t rg_typeface_rogue_letters_names_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_title_regular[];
 extern const size_t rg_typeface_rogue_letters_title_regular_size;
@@ -714,9 +716,12 @@ Typeface g_typefaces[] = {
     {"RogueLettersDigits-Regular.ttf", rg_typeface_rogue_letters_digits_regular, &rg_typeface_rogue_letters_digits_regular_size},
     {"RogueLettersStory-Regular.otf", rg_typeface_rogue_letters_story_regular, &rg_typeface_rogue_letters_story_regular_size},
     {"RogueLettersPress-Regular.otf", rg_typeface_rogue_letters_press_regular, &rg_typeface_rogue_letters_press_regular_size},
-    // The members' names in the menus: Archivo Black's capitals changed to the
-    // console's, with letters of Andika (tools/typeface/strokes/party_font.py).
-    {"RogueLettersParty-Regular.ttf", rg_typeface_rogue_letters_party_regular, &rg_typeface_rogue_letters_party_regular_size},
+    // The members' names in the menus, and "Hooded Man", narrower on the
+    // console, in a font of its own: TeX Gyre Heros Condensed Bold with the
+    // names' letters traced from drawings Gemini made of the console's
+    // (tools/typeface/strokes/family_font.py).
+    {"RogueLettersParty-Regular.otf", rg_typeface_rogue_letters_party_regular, &rg_typeface_rogue_letters_party_regular_size},
+    {"RogueLettersHooded-Regular.otf", rg_typeface_rogue_letters_hooded_regular, &rg_typeface_rogue_letters_hooded_regular_size},
     // The battle's end "LEVEL UP !": TeX Gyre Heros Regular's, the word's
     // letters traced from a drawing of the console's
     // (tools/typeface/strokes/battle_font.py).
