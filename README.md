@@ -1,7 +1,5 @@
 # Rogue Galaxy Recompiled
 
-<p align="center"><img src="docs/images/juraika.jpg" alt="Jaster and Kisala in Juraika, at 8x in widescreen"></p>
-
 **Rogue Galaxy** (Level-5 / SCE, PlayStation 2) as a native game for Windows
 and Linux: a static recompilation of the USA release (SCUS-97490), built on
 [PS2Recomp](https://github.com/ran-j/PS2Recomp)
@@ -18,16 +16,6 @@ image; nothing of the game is distributed.
   enemy behavior and party AI, as options
 - Text in French, German, Spanish or Italian (experimental)
 - [Texture packs](docs/TEXTURE_PACKS.md), PCSX2's included
-
-<p align="center"><img src="docs/images/press-before-after.jpg" width="70%" alt="The Story screen's Press X: the PS2 above, 8x with Typeface letters and Button icons below"></p>
-
-<p align="center">
-  <img src="docs/images/juraika-lilika.jpg" width="49%" alt="Lilika on the temple stairs in Juraika">
-  <img src="docs/images/galaxy-corporation.jpg" width="49%" alt="The Galaxy Corporation's entrance in Zerard">
-  <img src="docs/images/zerard.jpg" width="49%" alt="Zerard's West Side">
-  <img src="docs/images/salgin-battle.jpg" width="49%" alt="A battle in Salgin">
-</p>
-<p align="center"><sub>At 8x, with Widescreen and Typeface letters (F8) on: both are off by default.</sub></p>
 
 ## What to expect
 
@@ -113,8 +101,6 @@ Interface. Most game options are also on the game's own Settings screen
 
 With a controller: ✕ opens a page, ○ goes back, △ reaches the top bar,
 L1 and R1 turn the pages.
-
-<p align="center"><img src="docs/images/menu-game.jpg" width="70%" alt="The F1 menu's Game page"></p>
 
 ## More
 
