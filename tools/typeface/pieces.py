@@ -295,12 +295,15 @@ WORDS = [
         ("Ability List", 152, 53, 80, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"), ("Equipped", 152, 72, 92, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
         ("Suggestion Settings", 0, 60, 128, 17, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
-    # The letter icons of the text's special characters (gaiji2.img, the buttons' picture; 2026-12-25). The framed S (a
-    # sub weapon), on its frame's flat dark inside ("shape"); its fellows M and "?" wait for a drawing. Without a frame,
+    # The letter icons of the text's special characters (gaiji2.img, the buttons' picture; 2026-12-25). The framed M (a
+    # main weapon), S (a sub weapon) and "?", on their frames' flat dark inside ("shape"). Without a frame,
     # what the game puts after an item's name (EX) and a weapon's (+ S X Z and the Greek two), each drawn alone from its
-    # 14x16 cell: Rogue Letters Icons, Suffix and Ex, traced from one drawing of the console's (strokes/battle_font.py).
+    # 14x16 cell: Rogue Letters Icons, Suffix and Ex, traced from drawings of the console's (strokes/battle_font.py).
+    # The "?" a quarter of a texel lower than its fit (place=): there its outline ran over the frame's top line.
     ("meswin\\fontset_main_en.pak", "gaiji2.img", 0, [
+        ("M", 69, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=19.4444,19.4444,0"),
         ("S", 91, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=19.4444,19.4444,0"),
+        ("?", 26, 128, 14, 18, "shape flat darkedge type=icons grow=0 set=22.2222,22.2222,0 place=22.2222,22.2222,17,0,0"),
         ("EX", 0, 148, 14, 16, "flat darkedge type=ex grow=0 set=16.6667,16.6667,0"),
         ("+", 14, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"), ("S", 28, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
         ("X", 42, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"), ("Z", 56, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
