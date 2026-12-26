@@ -523,9 +523,8 @@ the drawings were traced, the way the menus' words' letters were (#140).
 font holds it (TrueType points in font units), its advance (the strokes'
 glyph's), and the name of a glyph of its own when it gets one;
 `build_font.py` puts them in place of the strokes' glyphs
-(`traced_glyphs.apply`), and `--strokes-only` leaves them out. The
-characters not in the file keep their strokes: `@`, the braces, `–`,
-`¡`, `ª` and `º`. Under `"alternates"` it holds a glyph a word asks for by
+(`traced_glyphs.apply`), and `--strokes-only` leaves them out. The one
+character not in the file, `º`, keeps its strokes. Under `"alternates"` it holds a glyph a word asks for by
 name: `I.Bar`, the plain I of the Factory's "Incomplete" (feature `cv01`,
 `I=I.Bar` in `pieces.WORDS`), whose letters are otherwise this font's.
 
@@ -563,10 +562,9 @@ name: `I.Bar`, the plain I of the Factory's "Incomplete" (feature `cv01`,
   glyph serves them all, so they are weighed together) and looked at
   large over the console's; a character worse by more than 0.03 stays the
   strokes' unless the difference is only the drawing's style (rounded
-  ends, the quotes' wedges). The `@` (a narrower
-  ring), the braces and the en dash (shorter), the `¡` (its stem farther
-  from its dot) and the ordinals (better on one European page, worse on
-  the other) kept their strokes. The other signs worse by more than 0.03 differ by style,
+  ends, the quotes' wedges). The `@`, the braces, the en dash, the `¡` and
+  the ordinals of these drawings failed it and kept their strokes until
+  others were made (below). The other signs worse by more than 0.03 differ by style,
   rounded ends and bars a little heavier, and were kept: the worst are the
   hyphen (0.08 to 0.20 in the US dialogue) and the underscore (0.05 to
   0.17); the middle dot is worse in the US dialogue (0.05 to 0.24) and
@@ -596,6 +594,19 @@ name: `I.Bar`, the plain I of the Factory's "Incomplete" (feature `cv01`,
   European message page than the strokes did (the ë 0.12 to 0.23, the 3 0.09 to
   0.13), as the plain letters do; the O, the U, the ß and the Œ measure nearer
   (the Œ 0.23 to 0.11). Picked by eye, large, beside the console's.
+- **The last signs** (2026-12-25): `@`, the braces, `–`, `¡` and `ª`, from
+  two sheets by Gemini 3 Pro Image, each sign beside characters of this font
+  already finished; a second request closed the `@`'s ring at the lower right.
+  The drawings came up to a third too heavy, so each sign is brought to the
+  width, the height and the place of the console's, its shape as drawn; the
+  `¡` keeps the drawing's width, as heavy as this font's `!`. The gap between
+  its dot and its stem is the console's, smoothed (1.5 pixels), a little wider
+  than the strokes' was. `ª`, `º` and `–` are placed by rules of their own
+  (`make_table.py`'s `LIFTED` and `PLACED_WIDE`), and with them the new `ª`
+  and `–` pass the gate in every text font. The `@`, the braces and the `¡`
+  measure further from the console's than the strokes by more than 0.03 in one
+  or two of the four, 0.06 at most (the `}` 0.15 to 0.21): picked by eye, large, for the
+  strokes' cut ends and the joint of the `@`. The `º` keeps its strokes.
 - **The fit held.** The four text fonts keep the fit their letters were
   judged with (`make_table.HELD`): fitted again after new digits, the
   European message font came out 2.5% wider and a step thinner.
@@ -641,6 +652,32 @@ build/venv/Scripts/python -I tools/typeface/strokes/review_page.py --font name
 build/venv/Scripts/python -I tools/typeface/strokes/build_font.py --font name
 build/venv/Scripts/python -I tools/typeface/make_table.py name=... (the command above)
 ```
+
+Since 2026-12-26 none of its characters is the strokes' any more: all 157
+are traced from Gemini's drawings, as the message font's are (above), and
+`build_font.py --font name` puts them in from `strokes/letters_names.json`
+(`--strokes-only` leaves them out: the font a new tracing starts from;
+`traced_glyphs.py --font name` writes the file).
+
+- **The drawings**: four sheets of words from the English page (the
+  capitals, the small letters, the digits, the signs), then the European
+  page's marks and signs on sheets where every plain letter was this font's
+  own, already finished, so only the marks were left to draw. The first
+  sheets of `à á â ä`, `è é ê ë` and `ì í î ï` (and the capitals') came with
+  steeper accents, cut level, than those of `ò ó ô ö`; asked again with the
+  finished `ò ó ô ö` at the start of each line, they came the same.
+- **The tracing** finds the outline between the drawing's pixels and keeps
+  its corners sharp and its straight runs straight; the shapes are the
+  drawing's. A letter with a flat foot or top is brought to its line, and
+  the `Ç`, which the console draws lower than its C to make room for the
+  cedilla, is brought to the console's height whole, a quarter pixel under
+  its place there, where it measures nearest.
+- **Against the console's**, in the table's own fit, the European page is
+  nearer than the strokes were (a mean error of 0.170 to 0.147) and the
+  English page farther (0.079 to 0.103: the strokes were fitted to those
+  very pixels; the farthest are the colon, 0.05 to 0.23, the `※`, 0.07 to
+  0.23, and the `r`, 0.08 to 0.21). Picked by eye, large and in the game, for the square dots, the
+  straight stems and the cut ends.
 
 ### The title's letters: Rogue Letters Title
 
