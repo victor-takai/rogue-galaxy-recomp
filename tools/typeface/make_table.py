@@ -123,8 +123,9 @@ for _same in ("insectsheet", "insectbox", "insectcapture"):
             _table[_same] = _table["insectstatus"]
 # The tunings below were picked for Rogue Letters and hold for its file
 # alone: another typeface given for the same game font gets its plain fit.
-# (Rogue Letters Menu is Rogue Letters with the menus' t and l: the same.)
-ROGUE = ("RogueLetters-Regular.ttf", "RogueLettersMenu-Regular.ttf")
+# (Rogue Letters Menu is Rogue Letters with the menus' t and l: the same;
+# Rogue Letters Names is here for its fit alone, HELD.)
+ROGUE = ("RogueLetters-Regular.ttf", "RogueLettersMenu-Regular.ttf", "RogueLettersNames-Regular.ttf")
 # (The European fonts, Rogue Letters with its accents, take their US font's tunings.)
 ROGUE_GROW = {"system": -2, "system_eur": -2}
 # The steps a bold draw adds (the game draws its menus' lists past 0x80
@@ -160,9 +161,13 @@ EXTRA_WIDE = {"normal": 1.08, "system": 1.18, "normal_eur": 1.08, "system_eur": 
 # comma and the period were redrawn, the European message font came out 2.5%
 # wider and a step thinner, every letter with it. The em across is before
 # EXTRA_WIDE, the growth before EXTRA_GROW and ROGUE_GROW.
+# The names' fonts, both sets, keep the fit of Gemini's drawings (2026-12-26):
+# fitted again after the e alone was drawn again, every letter came out
+# another size.
 HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.2515, 17.7637, 17.0, 2),
         "normal": (18.246481, 21.5760, 17.75, 0), "system": (13.136356, 19.3462, 16.0, 1),
-        "normal_eur": (17.968981, 19.8736, 17.625, 0), "system_eur": (13.140678, 17.9742, 16.0, 1)}
+        "normal_eur": (17.968981, 19.8736, 17.625, 0), "system_eur": (13.140678, 17.9742, 16.0, 1),
+        "name": (15.420966, 16.752402, 13.375, 0), "name_eur": (14.838405, 16.724071, 17.0, 1)}
 # A set of pieces held at the fit of the typeface its font was made from,
 # with the lean (cell pixels across per pixel up): (the font's file, em
 # across, em down, baseline, growth, lean). The battle's large digits are
