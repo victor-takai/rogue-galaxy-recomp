@@ -71,6 +71,8 @@ CURLY = {"'": [0x2019], '"': [0x201D], "`": [0x2018]}
 # pixels) but not in the system messages, so the two would differ
 # (2026-12-19); the US pages' own quotes are still to be traced.
 EUROPEAN_ONLY = ("uni2019", "uni201D")
+# The menus' own fonts: whole fonts, though read from pictures as the digits' sets are.
+MENU_FONTS = ("menu", "menu_eur")
 # The console's times sign is a large x: the typeface's x, raised, is a
 # candidate for it (Andika's times sign is half the console's height).
 STAND_INS = {"×": [ord("x")]}
@@ -123,7 +125,7 @@ for _same in ("insectsheet", "insectbox", "insectcapture"):
             _table[_same] = _table["insectstatus"]
 # The tunings below were picked for Rogue Letters and hold for its file
 # alone: another typeface given for the same game font gets its plain fit.
-# (Rogue Letters Menu is Rogue Letters with the menus' t and l: the same;
+# (Rogue Letters Menu is Rogue Letters, wider strokes and four letters of its own;
 # Rogue Letters Names is here for its fit alone, HELD.)
 ROGUE = ("RogueLetters-Regular.ttf", "RogueLettersMenu-Regular.ttf", "RogueLettersNames-Regular.ttf")
 # (The European fonts, Rogue Letters with its accents, take their US font's tunings.)
@@ -148,14 +150,13 @@ OVER_BLACK = {"normal": -2, "normal_eur": -2}
 # font, about 20% in the system font).
 EXTRA_WIDE = {"normal": 1.08, "system": 1.18, "normal_eur": 1.08, "system_eur": 1.18}
 # A font's fit held: the em across and down, the baseline and the growth as
-# given, its glyphs placed with them. Rogue Letters' menu font keeps the fit
-# the user saw and took in the command menu (2026-12-01); fitted again after
-# its m, u and r were redrawn, it came out smaller and a step heavier,
-# farther from the console's.
-# The European set's letters are lower, as the European pages' are: the
-# US fit with the ratios of the two sets' free fits (across 12.857/12.791,
-# down 17.764/19.184); with the US one as it was, they stood taller than
-# the console's (0.28 against 0.21, 2026-12-06).
+# given, its glyphs placed with them. Rogue Letters' menu font is the message
+# font's letters narrowed (strokes/menu_letters.py): the em, the growth and
+# those letters' extra width searched together over the console's cells, and
+# taken by the user in the game (2026-12-26). The European set's letters are
+# lower, as the European pages' are: the same width by the ratio of the two
+# sets' free fits (12.857/12.791), the height searched (0.192 a glyph,
+# against 0.204 for the strokes' letters).
 # The message and system fonts, both sets, keep the fit their letters were
 # judged with (2026-12-23): fitted again after the digits, the quotes, the
 # comma and the period were redrawn, the European message font came out 2.5%
@@ -164,7 +165,7 @@ EXTRA_WIDE = {"normal": 1.08, "system": 1.18, "normal_eur": 1.08, "system_eur": 
 # The names' fonts, both sets, keep the fit of Gemini's drawings (2026-12-26):
 # fitted again after the e alone was drawn again, every letter came out
 # another size.
-HELD = {"menu": (13.1838, 19.1843, 17.0, 2), "menu_eur": (13.2515, 17.7637, 17.0, 2),
+HELD = {"menu": (12.6, 19.25, 17.0, 1), "menu_eur": (12.664, 18.2, 17.0, 1),
         "normal": (18.246481, 21.5760, 17.75, 0), "system": (13.136356, 19.3462, 16.0, 1),
         "normal_eur": (17.968981, 19.8736, 17.625, 0), "system_eur": (13.140678, 17.9742, 16.0, 1),
         "name": (15.420966, 16.752402, 13.375, 0), "name_eur": (14.838405, 16.724071, 17.0, 1)}
@@ -316,12 +317,15 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
         lifts = [0.0] if c.isalnum() and not (ours and c in LIFTED) else LIFTS
         k = p.k * EXTRA_WIDE.get(font, 1.0) if ours and c in PLACED_WIDE else p.k
         gap = 0.0
-        if not c.isalnum() and target.quant is fit.SMOOTH:
+        if not c.isalnum() and target.quant is fit.SMOOTH and font not in MENU_FONTS:
             # A sign among a picture's digits (the clock's colon) sits centred
             # on the console's: its dots, a pixel each and farther apart than
             # the typeface's, match nowhere, and the least error would push
             # the sign out of the cell. A colon's dots are moved apart to the
             # console's height (the gap the game's code opens between them).
+            # (Not the menus' fonts, pictures too: their signs are drawn after
+            # the console's, so the least error places them; by whole rows the
+            # "?" sat a pixel low and the colon opened, 2026-12-26.)
             drawn = fit.cell_image(g, p, cw, ch, oc, target.quant).point(lambda v: 255 if v >= 64 else 0).getbbox()
             if drawn:
                 lifts = [round(((o.ink[1] + o.ink[3]) - (drawn[1] + drawn[3] - 1)) / 2 * 4) / 4]
