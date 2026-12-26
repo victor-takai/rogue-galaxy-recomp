@@ -53,6 +53,14 @@ SHIFTS = [s / 8 for s in range(-6, 7)]
 # A sign's vertical place, in cell pixels below the baseline: the typeface's
 # colon, asterisk or underscore sit elsewhere than the console's.
 LIFTS = [d / 4 for d in range(-28, 29)]
+# Of the message font (Rogue Letters) alone, two exceptions in placing (2026-12-25):
+# the ordinals, letters to Python, stand off the baseline as signs do, so they are
+# lifted as signs are; and the en dash is placed at the width it is drawn at
+# (EXTRA_WIDE), since at the fit's its error is level from side to side and the
+# least of it stood 3/8 of a console pixel off in the smaller European font.
+MESSAGE_FONT = "RogueLetters-Regular.ttf"
+LIFTED = "\u00aa\u00ba"
+PLACED_WIDE = "\u2013"
 # The console's apostrophe and quotes are curly: the typeface's curly ones
 # are candidates too.
 CURLY = {"'": [0x2019], '"': [0x201D], "`": [0x2018]}
@@ -299,7 +307,9 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
             continue
         oc = (o.ink[0] + o.ink[2] + 1) / 2
         best = None
-        lifts = [0.0] if c.isalnum() else LIFTS
+        ours = path.name == MESSAGE_FONT
+        lifts = [0.0] if c.isalnum() and not (ours and c in LIFTED) else LIFTS
+        k = p.k * EXTRA_WIDE.get(font, 1.0) if ours and c in PLACED_WIDE else p.k
         gap = 0.0
         if not c.isalnum() and target.quant is fit.SMOOTH:
             # A sign among a picture's digits (the clock's colon) sits centred
@@ -313,7 +323,7 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
                 if c in ":;":
                     gap = max(0.0, round(((o.ink[3] - o.ink[1] + 1) - (drawn[3] - drawn[1])) * 4) / 4)
         for lift in lifts:
-            q = fit.Params(p.sigma, p.k, p.bl + lift, p.grow, p.slant)
+            q = fit.Params(p.sigma, k, p.bl + lift, p.grow, p.slant)
             for s in SHIFTS:
                 e = blurred_error(fit.cell_image(g, q, cw, ch, oc + s, target.quant), o)
                 if best is None or e < best[0]:
