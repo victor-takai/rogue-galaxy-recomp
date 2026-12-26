@@ -1,7 +1,8 @@
 """Rogue Letters' characters traced from Gemini's drawings: the glyphs that
-take the place of the pen strokes' in the message font.
+take the place of the pen strokes' in the message font (`letters_rogue.json`)
+and in the names' (`letters_names.json`).
 
-`letters_rogue.json` holds each traced character's glyph as the font holds
+Each table holds each traced character's glyph as the font holds
 it (TrueType contours in font units, each point with its on-curve bit), its
 advance, and the name of a glyph of its own when it gets one; under
 "alternates", the glyphs a word asks for by name (I.Bar, the plain I of the
@@ -15,7 +16,8 @@ out of it:
     python -I tools/typeface/strokes/traced_glyphs.py --from TRIAL.ttf --chars "abc..." \
         --base build/typeface/strokes/only/RogueLetters-Regular.ttf
 
-build_font.py puts them into the message font (apply), after the strokes'.
+(both with --font name for the names' font, RogueLettersNames-Regular.ttf.)
+build_font.py puts them into the font (apply), after the strokes'.
 """
 import argparse
 import array
@@ -33,8 +35,10 @@ sys.path.insert(0, str(HERE.parent))
 from alternates import alternates_of  # noqa: E402
 
 TABLE = HERE / "letters_rogue.json"
-SOURCE = ("traced from drawings Gemini (Google's image model) made of the console's message font, a sheet of words "
+TABLES = {"normal": TABLE, "name": HERE / "letters_names.json"}
+SOURCE = ("traced from drawings Gemini (Google's image model) made of the console's {} font, a sheet of words "
           "at a time, in the console glyphs' cells")
+SOURCES = {"normal": SOURCE.format("message"), "name": SOURCE.format("names")}
 
 
 def glyph_points(g, glyf):
@@ -74,7 +78,7 @@ def add_alternate(tt, name, char, feature, glyph, width):
 
 
 def apply(tt, table=TABLE):
-    """The traced characters into a built message font: each one's glyph
+    """The traced characters into a built font of the strokes: each one's glyph
     replaced, or a glyph of its own added at the end of the glyph order (so
     no other glyph's index moves) for a character that shares its glyph with
     another the console draws differently (' and the European ’)."""
@@ -102,8 +106,8 @@ def apply(tt, table=TABLE):
     return len(data["letters"])
 
 
-def dump(font, chars, base, table=TABLE):
-    """The table from a trial font: the characters' glyphs as it holds them;
+def dump(font, chars, base, which="normal"):
+    """The font's table (TABLES) from a trial font: the characters' glyphs as it holds them;
     a character whose glyph is not the base font's for it gets that glyph's
     name (a glyph of its own)."""
     tt, bt = TTFont(str(font)), TTFont(str(base))
@@ -122,19 +126,20 @@ def dump(font, chars, base, table=TABLE):
                   for base, alts in alternates_of(tt).items() for name, tag in alts.items()}
     alts = ",\n".join(f"  {json.dumps(n)}: {json.dumps(a, separators=(',', ':'))}" for n, a in alternates.items())
     alts = f',\n "alternates": {{\n{alts}\n }}' if alts else ""
-    head = json.dumps({"source": SOURCE, "units": tt["head"].unitsPerEm}, ensure_ascii=False)[:-1]
-    Path(table).write_text(f'{head},\n "letters": {{\n{rows}\n }}{alts}\n}}\n', encoding="utf-8", newline="\n")
+    head = json.dumps({"source": SOURCES[which], "units": tt["head"].unitsPerEm}, ensure_ascii=False)[:-1]
+    TABLES[which].write_text(f'{head},\n "letters": {{\n{rows}\n }}{alts}\n}}\n', encoding="utf-8", newline="\n")
     return len(letters)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--font", dest="which", default="normal", choices=sorted(TABLES), help="as build_font.py's")
     ap.add_argument("--from", dest="font", type=Path, required=True, help="the tracing's trial font")
     ap.add_argument("--chars", required=True, help="its traced characters")
     ap.add_argument("--base", type=Path, required=True,
                     help="the strokes' font the trial was made from (build_font.py --strokes-only's)")
     a = ap.parse_args()
-    print(TABLE, dump(a.font, a.chars, a.base), "characters")
+    print(TABLES[a.which], dump(a.font, a.chars, a.base, a.which), "characters")
 
 
 if __name__ == "__main__":

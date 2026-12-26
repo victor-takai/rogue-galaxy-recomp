@@ -4,8 +4,9 @@ game font's characters, no hinting nor Andika's layout tables, named anew
 font's is Rogue Letters; --font name makes the names' (Rogue Letters
 Names), --font title the title screen's capitals' (profiles.py).
 
-The message font's characters traced from Gemini's drawings
-(letters_rogue.json, traced_glyphs.py) take the strokes' place in it;
+The message and names fonts' characters traced from Gemini's drawings
+(letters_rogue.json, letters_names.json; traced_glyphs.py) take the strokes'
+place in them;
 --strokes-only leaves them out.
 
 --font factory makes the Factory title's, Rogue Letters Factory, from its
@@ -134,7 +135,7 @@ def main():
                     help="stroke_fit.py's output (Fitted-Regular.ttf, fit_report.json; default: the font's)")
     ap.add_argument("--dest", type=Path, default=ROOT / "thirdparty/fonts/rogue-letters")
     ap.add_argument("--strokes-only", action="store_true",
-                    help="the message font without the characters traced from Gemini's drawings (letters_rogue.json): "
+                    help="the message or names font without the characters traced from Gemini's drawings (traced_glyphs.py): "
                          "the font a new tracing starts from")
     args = ap.parse_args()
     prof = PROFILES[args.font]
@@ -190,12 +191,13 @@ def main():
     sub = subset.Subsetter(opts)
     sub.populate(unicodes=unicodes)
     sub.subset(tt)
-    if args.font == "normal" and not args.strokes_only:
+    if args.font in traced_glyphs.TABLES and not args.strokes_only:
         # The characters traced from Gemini's drawings (traced_glyphs.py): the
         # strokes' glyphs replaced where they are, a glyph of a character's own
         # added at the end, so no glyph's index moves (the table names glyphs
         # by index).
-        print("traced from Gemini's drawings:", traced_glyphs.apply(tt), "characters")
+        print("traced from Gemini's drawings:", traced_glyphs.apply(tt, traced_glyphs.TABLES[args.font]),
+              "characters")
 
     andika_copyright = "Copyright (c) 2004-2022 SIL International (http://www.sil.org/)"
     names = {

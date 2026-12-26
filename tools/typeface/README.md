@@ -650,6 +650,32 @@ build/venv/Scripts/python -I tools/typeface/strokes/build_font.py --font name
 build/venv/Scripts/python -I tools/typeface/make_table.py name=... (the command above)
 ```
 
+Since 2026-12-26 none of its characters is the strokes' any more: all 157
+are traced from Gemini's drawings, as the message font's are (above), and
+`build_font.py --font name` puts them in from `strokes/letters_names.json`
+(`--strokes-only` leaves them out: the font a new tracing starts from;
+`traced_glyphs.py --font name` writes the file).
+
+- **The drawings**: four sheets of words from the English page (the
+  capitals, the small letters, the digits, the signs), then the European
+  page's marks and signs on sheets where every plain letter was this font's
+  own, already finished, so only the marks were left to draw. The first
+  sheets of `à á â ä`, `è é ê ë` and `ì í î ï` (and the capitals') came with
+  steeper accents, cut level, than those of `ò ó ô ö`; asked again with the
+  finished `ò ó ô ö` at the start of each line, they came the same.
+- **The tracing** finds the outline between the drawing's pixels and keeps
+  its corners sharp and its straight runs straight; the shapes are the
+  drawing's. A letter with a flat foot or top is brought to its line, and
+  the `Ç`, which the console draws lower than its C to make room for the
+  cedilla, is brought to the console's height whole, a quarter pixel under
+  its place there, where it measures nearest.
+- **Against the console's**, in the table's own fit, the European page is
+  nearer than the strokes were (a mean error of 0.170 to 0.147) and the
+  English page farther (0.079 to 0.103: the strokes were fitted to those
+  very pixels; the farthest are the colon, 0.05 to 0.23, the `※`, 0.07 to
+  0.23, and the `r`, 0.08 to 0.21). Picked by eye, large and in the game, for the square dots, the
+  straight stems and the cut ends.
+
 ### The title's letters: Rogue Letters Title
 
 The title screen's choices (NEW GAME, CONTINUE, OPTIONS, INSECTRON) are

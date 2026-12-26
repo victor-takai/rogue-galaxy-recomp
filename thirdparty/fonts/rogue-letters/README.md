@@ -13,8 +13,11 @@ made for this project after the console's (`tools/typeface/strokes`):
   where the bars of A, B, D, F, H, P and R meet the stem, which the drawing
   had smoothed away, were added to it before tracing, along its own edges;
   SIL Open Font License, `OFL.txt`.
-- `RogueLettersNames-Regular.ttf` (the names) and
-  `RogueLettersTitle-Regular.ttf` (the title screen's choices): pen strokes,
+- `RogueLettersNames-Regular.ttf` (the names): every character traced from
+  drawings Gemini made of the console's glyphs, a sheet of words at a time,
+  in a copy of Andika, the drawings not kept here (`traced_glyphs.py`,
+  `letters_names.json`); SIL Open Font License, `OFL.txt`.
+- `RogueLettersTitle-Regular.ttf` (the title screen's choices): pen strokes,
   in a copy of Andika; SIL Open Font License, `OFL.txt`.
 - `RogueLettersMenu-Regular.ttf` (the menus' own font and the words drawn
   in the menus' pictures):
