@@ -44,13 +44,14 @@ PROFILES = {
     # and l: the t's foot short and level where the message font's hooks up,
     # the l straight on a small foot where the message font's has a tail (the
     # user, 2026-12-01, from the pause screen: "o t, o l"). The message
-    # font's table with those two drawn so.
+    # font's table with those two drawn so; menu_letters.py then puts the
+    # message font's traced letters in the strokes' place.
     "menu": Profile("skeletons", "strokes_menu.json", "andika_fit.json", "menu", "Rogue Letters Menu",
                     "RogueLettersMenu-Regular",
                     # 2026-12-01 12:00:00
                     3878971200, "after the menus' font of the PlayStation 2 game",
-                    "The letters of Rogue Galaxy Recompiled's menu font: Rogue Letters with the t and the l "
-                    "of the menus"),
+                    "The letters of Rogue Galaxy Recompiled's menu font: Rogue Letters with wider strokes "
+                    "and the t, l, m and w of the menus"),
     "name": Profile("skeletons_name", "strokes_name.json", "andika_fit_name.json", "name", "Rogue Letters Names",
                     "RogueLettersNames-Regular",
                     # 2026-11-26 12:00:00

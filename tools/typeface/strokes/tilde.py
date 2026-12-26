@@ -22,12 +22,11 @@ NAME = "asciitilde"
 # the left end to the crest, down to the trough, up to the right end.
 NODES = [(3.2, 10.8), (4.2, 8.6), (6.9, 11.45), (8.5, 9.0)]
 # The pen in cell pixels: under the 1.4 the cell shows, since the table adds
-# to the menu font's strokes (two steps, half a pixel: its hyphen is 1.4
-# pixels in the font and 2 in the console).
-PEN = 1.1
+# to the menu font's strokes (a step, a quarter of a pixel).
+PEN = 1.35
 # The menu font in its cell, as the table draws it: pixels an em across and
 # down and the baseline's row (kMenuFont in src/typeface_table.inc).
-EM_X, EM_Y, BASELINE = 13.1838, 19.1843, 17.0
+EM_X, EM_Y, BASELINE = 12.6, 19.25, 17.0
 STEPS = 8  # points a span of the wave
 
 

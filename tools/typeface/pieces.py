@@ -316,7 +316,7 @@ WORDS = [
         ("Monster", 164, 48, 57, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Target", 164, 64, 48, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("List", 164, 80, 29, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Total", 164, 96, 39, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Rank", 164, 112, 37, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Hunted", 164, 128, 51, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Quarries", 13, 129, 64, 19, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"), ("Hunting Record", 2, 149, 86, 19, "flat type=mainmenu grow=0 set=13.24,15.69,0 pens=mainmenu"), ("Ranking", 15, 169, 60, 19, "flat type=mainmenu grow=0 set=14.95,15.69,0 pens=mainmenu"),
-        ("Hunter Points", 162, 184, 94, 19, "flat type=roguemenu set=14.2,19.5,0")]),
+        ("Hunter Points", 162, 184, 94, 19, "flat type=rogue grow=1 set=13.5,19.5,0")]),
     # Power: the traced letters a step thinner than the strokes' were (grow
     # 2, not 3), each at the console's place (pens=message, place_letters.py),
     # the user's pick by eye on a sheet of the Allies (2026-12-19).
@@ -352,8 +352,8 @@ WORDS = [
     # piece holds both, a texel apart): the colon is the word's, listed
     # before the word alone.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
-        (":Continue", 122, 76, 66, 17, "type=roguemenu set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
-        ("Continue", 127, 76, 61, 17, "type=roguemenu set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
+        (":Continue", 122, 76, 66, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
+        ("Continue", 127, 76, 61, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
         ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "flat type=labels set=12.5,15.2,0 pens=labels"),
         # The battle's "Suggestions" balloon: on its panel, a texel of it
         # round the word (the frame's curl, kept, then stands apart from the S).
@@ -364,7 +364,7 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("button", 144, 142, 42, 16, "flat type=mainmenu grow=0 set=14.23,14.99,0 pens=mainmenu"), ("START", 144, 158, 38, 17, "flat type=mainmenu grow=0 set=13.38,15.9,0 pens=mainmenu"),
         # A scene's pause screen: ":Skip", set as ":Continue" is.
-        (":Skip", 196, 20, 37, 18, "flat type=roguemenu set=12.0,17.7,0"),
+        (":Skip", 196, 20, 37, 18, "flat type=roguemenu grow=1 set=12.0,17.7,0"),
         # The battle's "SKIP: L3 button", beside the analog stick's drawing.
         ("L3", 0, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
@@ -531,7 +531,7 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         ("CAMERA:", 80, 297, 77, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("HIGH", 157, 297, 40, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"),
         ("LOW", 198, 297, 41, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("AUTO Lock-On", 80, 280, 110, 17, "band=1,1,0.30,4.0 type=labels grow=0 set=13.8,15.9,0 pens=labels"),
-        ("Team Command", 11, 258, 84, 16, "panel type=roguemenu grow=1 set=10.9,18.9,0 pens=menu")]),
+        ("Team Command", 11, 258, 84, 16, "panel type=rogue grow=1 set=10.9,18.9,0 pens=menu")]),
     # The shop's words still in the console's pixels (2026-12-12): "(In
     # Development)" and "(Coming Soon)", at one size, in the game text's
     # letters (each letter free, the edge error 0.19 and 0.31, Rogue Letters

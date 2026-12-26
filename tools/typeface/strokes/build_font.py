@@ -6,8 +6,8 @@ Names), --font title the title screen's capitals' (profiles.py).
 
 The message and names fonts' characters traced from Gemini's drawings
 (letters_rogue.json, letters_names.json; traced_glyphs.py) take the strokes'
-place in them;
---strokes-only leaves them out.
+place in them; the menus' takes the message font as built, its strokes wider
+(menu_letters.py), so build it after that one; --strokes-only leaves them out.
 
 --font factory makes the Factory title's, Rogue Letters Factory, from its
 typeface's letters as adapt_font.py moved them (letters_factory.json): TeX
@@ -35,6 +35,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 from bar_i import add_bar_i  # noqa: E402
 from tilde import add_tilde  # noqa: E402
+import menu_letters  # noqa: E402
 import traced_glyphs  # noqa: E402
 from profiles import PROFILES  # noqa: E402
 from word_letters import SOURCES, spacing  # noqa: E402
@@ -135,7 +136,7 @@ def main():
                     help="stroke_fit.py's output (Fitted-Regular.ttf, fit_report.json; default: the font's)")
     ap.add_argument("--dest", type=Path, default=ROOT / "thirdparty/fonts/rogue-letters")
     ap.add_argument("--strokes-only", action="store_true",
-                    help="the message or names font without the characters traced from Gemini's drawings (traced_glyphs.py): "
+                    help="the message, names or menu font without the characters traced from Gemini's drawings (traced_glyphs.py): "
                          "the font a new tracing starts from")
     args = ap.parse_args()
     prof = PROFILES[args.font]
@@ -191,7 +192,9 @@ def main():
     sub = subset.Subsetter(opts)
     sub.populate(unicodes=unicodes)
     sub.subset(tt)
-    if args.font in traced_glyphs.TABLES and not args.strokes_only:
+    if args.font == "menu" and not args.strokes_only:
+        print("the message font's letters, wider, and the menus' own:", *menu_letters.apply(tt))
+    elif args.font in traced_glyphs.TABLES and not args.strokes_only:
         # The characters traced from Gemini's drawings (traced_glyphs.py): the
         # strokes' glyphs replaced where they are, a glyph of a character's own
         # added at the end, so no glyph's index moves (the table names glyphs

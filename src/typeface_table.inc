@@ -786,241 +786,241 @@ constexpr TypefaceFont kNameEurFont{"name_eur", 16, 22, "RogueLettersNames-Regul
 
 // menu: RogueLettersMenu-Regular.ttf (82 glyphs)
 constexpr TypefaceGlyph kMenuGlyphs[] = {
-    {'!', 1, -0.125f, 0.00f}, // exclam, 0.21
-    {'"', 2, 0.000f, 0.00f}, // quotedbl, 0.27
-    {'%', 5, -0.375f, 0.00f}, // percent, 0.12
-    {'\'', 125, -0.375f, -0.50f}, // quoteright, 0.30
-    {'(', 7, -0.250f, 0.00f}, // parenleft, 0.13
-    {')', 8, -0.375f, 0.00f}, // parenright, 0.13
-    {'*', 9, 0.000f, 0.00f}, // asterisk, 0.13
-    {'+', 10, -0.125f, 1.00f}, // plus, 0.18
-    {',', 11, -0.375f, 0.50f}, // comma, 0.28
+    {'!', 1, 0.000f, 0.25f}, // exclam, 0.14
+    {'"', 2, -0.375f, -0.50f}, // quotedbl, 0.43
+    {'%', 5, -0.375f, 0.00f}, // percent, 0.15
+    {'\'', 125, -0.250f, -0.50f}, // quoteright, 0.24
+    {'(', 7, -0.375f, 0.25f}, // parenleft, 0.10
+    {')', 8, -0.375f, 0.00f}, // parenright, 0.14
+    {'*', 9, 0.000f, 0.00f}, // asterisk, 0.12
+    {'+', 10, 0.000f, 1.00f}, // plus, 0.18
+    {',', 11, -0.250f, 0.00f}, // comma, 0.28
     {'-', 12, 0.000f, 1.00f}, // hyphen, 0.11
-    {'.', 13, 0.000f, 0.00f}, // period, 0.18
-    {'/', 14, 0.000f, 0.00f}, // slash, 0.15
-    {'0', 15, 0.000f, 0.00f}, // zero, 0.11
-    {'1', 153, 0.125f, 0.00f}, // one.NoBase, 0.10
-    {'2', 16, -0.250f, 0.00f}, // two, 0.12
-    {'3', 17, -0.125f, 0.00f}, // three, 0.16
-    {'4', 18, -0.250f, 0.00f}, // four, 0.18
-    {'5', 19, -0.125f, 0.00f}, // five, 0.14
-    {'6', 154, -0.125f, 0.00f}, // six.Diag, 0.14
-    {'7', 20, 0.000f, 0.00f}, // seven, 0.13
-    {'8', 21, -0.125f, 0.00f}, // eight, 0.10
-    {'9', 155, -0.125f, 0.00f}, // nine.Diag, 0.15
-    {':', 22, 0.125f, 0.00f}, // colon, 0.21
-    {';', 23, -0.250f, 0.00f}, // semicolon, 0.27
-    {'<', 24, -0.250f, 0.00f}, // less, 0.12
-    {'=', 25, 0.000f, 0.00f}, // equal, 0.21
-    {'>', 26, 0.000f, 0.00f}, // greater, 0.12
-    {'?', 27, 0.000f, -0.50f}, // question, 0.24
-    {'A', 29, 0.125f, 0.00f}, // A, 0.18
-    {'B', 30, 0.250f, 0.00f}, // B, 0.26
-    {'C', 31, 0.375f, 0.00f}, // C, 0.15
-    {'D', 32, 0.125f, 0.00f}, // D, 0.19
-    {'E', 33, 0.375f, 0.00f}, // E, 0.20
-    {'F', 34, 0.125f, 0.00f}, // F, 0.18
-    {'G', 35, 0.125f, 0.00f}, // G, 0.24
-    {'H', 36, -0.125f, 0.00f}, // H, 0.21
-    {'I', 37, 0.000f, 0.00f}, // I, 0.12
-    {'J', 38, -0.125f, 0.00f}, // J, 0.16
-    {'K', 39, 0.750f, 0.00f}, // K, 0.24
-    {'L', 40, 0.000f, 0.00f}, // L, 0.18
-    {'M', 41, 0.250f, 0.00f}, // M, 0.17
-    {'N', 42, -0.125f, 0.00f}, // N, 0.18
-    {'O', 43, -0.125f, 0.00f}, // O, 0.30
-    {'P', 44, 0.250f, 0.00f}, // P, 0.31
-    {'Q', 151, -0.375f, 0.00f}, // Q.DiagTail, 0.25
-    {'R', 45, 0.000f, 0.00f}, // R, 0.16
-    {'S', 46, 0.250f, 0.00f}, // S, 0.21
-    {'T', 47, 0.000f, 0.00f}, // T, 0.17
-    {'U', 48, 0.000f, 0.00f}, // U, 0.26
-    {'V', 49, 0.000f, 0.00f}, // V, 0.19
-    {'W', 50, -0.250f, 0.00f}, // W, 0.20
-    {'X', 51, -0.250f, 0.00f}, // X, 0.20
+    {'.', 13, 0.000f, -0.25f}, // period, 0.13
+    {'/', 14, -0.125f, -0.25f}, // slash, 0.15
+    {'0', 15, 0.000f, 0.00f}, // zero, 0.12
+    {'1', 153, 0.000f, 0.00f}, // one.NoBase, 0.12
+    {'2', 16, -0.125f, 0.00f}, // two, 0.12
+    {'3', 17, -0.125f, 0.00f}, // three, 0.17
+    {'4', 18, 0.000f, 0.00f}, // four, 0.12
+    {'5', 19, 0.000f, 0.00f}, // five, 0.15
+    {'6', 154, -0.125f, 0.00f}, // six.Diag, 0.13
+    {'7', 20, -0.250f, 0.00f}, // seven, 0.11
+    {'8', 21, -0.125f, 0.00f}, // eight, 0.13
+    {'9', 155, 0.000f, 0.00f}, // nine.Diag, 0.15
+    {':', 22, 0.000f, 0.00f}, // colon, 0.19
+    {';', 23, -0.250f, 0.00f}, // semicolon, 0.25
+    {'<', 24, 0.000f, 0.25f}, // less, 0.11
+    {'=', 25, 0.000f, 0.25f}, // equal, 0.22
+    {'>', 26, -0.250f, 0.00f}, // greater, 0.12
+    {'?', 27, -0.125f, 0.00f}, // question, 0.15
+    {'A', 29, 0.000f, 0.00f}, // A, 0.17
+    {'B', 30, 0.250f, 0.00f}, // B, 0.27
+    {'C', 31, 0.250f, 0.00f}, // C, 0.11
+    {'D', 32, -0.125f, 0.00f}, // D, 0.16
+    {'E', 33, 0.375f, 0.00f}, // E, 0.19
+    {'F', 34, 0.250f, 0.00f}, // F, 0.12
+    {'G', 35, 0.125f, 0.00f}, // G, 0.23
+    {'H', 36, -0.250f, 0.00f}, // H, 0.19
+    {'I', 37, 0.000f, 0.00f}, // I, 0.06
+    {'J', 38, 0.000f, 0.00f}, // J, 0.15
+    {'K', 39, 0.625f, 0.00f}, // K, 0.17
+    {'L', 40, 0.125f, 0.00f}, // L, 0.10
+    {'M', 41, 0.250f, 0.00f}, // M, 0.13
+    {'N', 42, -0.250f, 0.00f}, // N, 0.18
+    {'O', 43, -0.250f, 0.00f}, // O, 0.24
+    {'P', 44, 0.125f, 0.00f}, // P, 0.28
+    {'Q', 151, -0.250f, 0.00f}, // Q.DiagTail, 0.20
+    {'R', 45, -0.125f, 0.00f}, // R, 0.16
+    {'S', 46, 0.250f, 0.00f}, // S, 0.22
+    {'T', 47, 0.000f, 0.00f}, // T, 0.07
+    {'U', 48, -0.125f, 0.00f}, // U, 0.22
+    {'V', 49, -0.125f, 0.00f}, // V, 0.16
+    {'W', 50, -0.250f, 0.00f}, // W, 0.12
+    {'X', 51, -0.125f, 0.00f}, // X, 0.13
     {'Y', 52, -0.125f, 0.00f}, // Y, 0.13
-    {'Z', 53, 0.000f, 0.00f}, // Z, 0.20
-    {'_', 56, 0.500f, 1.00f}, // underscore, 0.41
-    {'a', 57, -0.250f, 0.00f}, // a.SngStory, 0.11
-    {'b', 58, 0.000f, 0.00f}, // b, 0.10
-    {'c', 59, 0.125f, 0.00f}, // c, 0.17
-    {'d', 60, -0.125f, 0.00f}, // d, 0.10
-    {'e', 61, 0.125f, 0.00f}, // e, 0.16
-    {'f', 62, 0.625f, 0.00f}, // f, 0.16
-    {'g', 63, -0.125f, 0.00f}, // g.SngBowl, 0.12
-    {'h', 64, 0.000f, 0.00f}, // h, 0.19
-    {'i', 65, 0.000f, 0.00f}, // i, 0.18
-    {'j', 66, 0.250f, 0.00f}, // j, 0.28
-    {'k', 67, 0.125f, 0.00f}, // k, 0.18
-    {'l', 150, 0.125f, 0.00f}, // l.TailL, 0.14
-    {'m', 68, -0.125f, 0.00f}, // m, 0.25
-    {'n', 69, 0.000f, 0.00f}, // n, 0.18
-    {'o', 70, 0.125f, 0.00f}, // o, 0.15
-    {'p', 71, 0.125f, 0.00f}, // p, 0.10
-    {'q', 72, -0.125f, 0.00f}, // q, 0.13
-    {'r', 73, -0.125f, 0.00f}, // r, 0.16
-    {'s', 74, -0.500f, 0.00f}, // s, 0.12
-    {'t', 75, 0.125f, 0.00f}, // t, 0.19
-    {'u', 76, 0.000f, 0.00f}, // u, 0.22
-    {'v', 77, -0.125f, 0.00f}, // v, 0.13
-    {'w', 78, 0.250f, 0.00f}, // w, 0.21
-    {'x', 79, -0.125f, 0.00f}, // x, 0.14
+    {'Z', 53, -0.125f, 0.00f}, // Z, 0.18
+    {'_', 56, 0.000f, 0.75f}, // underscore, 0.25
+    {'a', 57, -0.375f, 0.00f}, // a.SngStory, 0.15
+    {'b', 58, 0.000f, 0.00f}, // b, 0.12
+    {'c', 59, 0.000f, 0.00f}, // c, 0.15
+    {'d', 60, -0.250f, 0.00f}, // d, 0.14
+    {'e', 61, 0.125f, 0.00f}, // e, 0.11
+    {'f', 62, 0.375f, 0.00f}, // f, 0.16
+    {'g', 63, -0.125f, 0.00f}, // g.SngBowl, 0.10
+    {'h', 64, 0.000f, 0.00f}, // h, 0.10
+    {'i', 65, 0.000f, 0.00f}, // i, 0.17
+    {'j', 66, 0.375f, 0.00f}, // j, 0.26
+    {'k', 67, 0.000f, 0.00f}, // k, 0.14
+    {'l', 150, 0.000f, 0.00f}, // l.TailL, 0.08
+    {'m', 68, 0.000f, 0.00f}, // m, 0.07
+    {'n', 69, 0.000f, 0.00f}, // n, 0.12
+    {'o', 70, 0.000f, 0.00f}, // o, 0.17
+    {'p', 71, 0.125f, 0.00f}, // p, 0.13
+    {'q', 72, -0.125f, 0.00f}, // q, 0.11
+    {'r', 73, 0.000f, 0.00f}, // r, 0.13
+    {'s', 74, -0.375f, 0.00f}, // s, 0.14
+    {'t', 75, 0.000f, 0.00f}, // t, 0.08
+    {'u', 76, 0.125f, 0.00f}, // u, 0.17
+    {'v', 77, -0.125f, 0.00f}, // v, 0.10
+    {'w', 78, 0.000f, 0.00f}, // w, 0.10
+    {'x', 79, 0.000f, 0.00f}, // x, 0.14
     {'y', 152, -0.250f, 0.00f}, // y.NoTailY, 0.12
-    {'z', 80, -0.250f, 0.00f}, // z, 0.11
-    {'~', 157, 0.250f, 0.00f}, // asciitilde, 0.19
+    {'z', 80, -0.125f, 0.00f}, // z, 0.12
+    {'~', 157, 0.250f, 0.00f}, // asciitilde, 0.17
 };
-constexpr TypefaceFont kMenuFont{"menu", 14, 22, "RogueLettersMenu-Regular.ttf", 13.1838f, 19.1843f, 17.0000f, 2, 0.6718f, 0.9775f, 0.0000f, kMenuGlyphs, std::size(kMenuGlyphs)};
+constexpr TypefaceFont kMenuFont{"menu", 14, 22, "RogueLettersMenu-Regular.ttf", 12.6000f, 19.2500f, 17.0000f, 1, 0.6420f, 0.9809f, 0.0000f, kMenuGlyphs, std::size(kMenuGlyphs)};
 
 // menu_eur: RogueLettersMenu-Regular.ttf (146 glyphs)
 constexpr TypefaceGlyph kMenuEurGlyphs[] = {
-    {'!', 1, 0.125f, 0.00f}, // exclam, 0.22
-    {'"', 2, -0.125f, -1.00f}, // quotedbl, 0.24
-    {'%', 5, -0.375f, 0.00f}, // percent, 0.15
-    {'&', 6, -0.250f, 0.00f}, // ampersand, 0.19
-    {'\'', 125, -0.375f, -1.00f}, // quoteright, 0.23
-    {'(', 7, -0.375f, -0.50f}, // parenleft, 0.21
-    {')', 8, -0.375f, -0.50f}, // parenright, 0.21
-    {'*', 9, 0.125f, 0.00f}, // asterisk, 0.14
-    {'+', 10, 0.125f, 0.50f}, // plus, 0.20
-    {',', 11, -0.375f, 0.50f}, // comma, 0.28
-    {'-', 12, 0.000f, 0.50f}, // hyphen, 0.14
-    {'.', 13, 0.000f, 0.00f}, // period, 0.15
-    {'/', 14, -0.125f, 0.00f}, // slash, 0.16
-    {'0', 15, 0.000f, 0.00f}, // zero, 0.13
-    {'1', 153, 0.125f, 0.00f}, // one.NoBase, 0.15
-    {'2', 16, -0.250f, 0.00f}, // two, 0.14
+    {'!', 1, 0.000f, 0.25f}, // exclam, 0.15
+    {'"', 2, 0.000f, -1.25f}, // quotedbl, 0.42
+    {'%', 5, -0.375f, 0.00f}, // percent, 0.14
+    {'&', 6, -0.500f, 0.25f}, // ampersand, 0.22
+    {'\'', 125, -0.250f, -1.00f}, // quoteright, 0.25
+    {'(', 7, -0.375f, -0.25f}, // parenleft, 0.17
+    {')', 8, -0.250f, -0.25f}, // parenright, 0.19
+    {'*', 9, 0.000f, 0.00f}, // asterisk, 0.07
+    {'+', 10, 0.000f, 0.50f}, // plus, 0.19
+    {',', 11, -0.250f, 0.00f}, // comma, 0.29
+    {'-', 12, 0.000f, 0.75f}, // hyphen, 0.16
+    {'.', 13, 0.000f, -0.25f}, // period, 0.10
+    {'/', 14, 0.000f, -0.50f}, // slash, 0.17
+    {'0', 15, 0.000f, 0.00f}, // zero, 0.11
+    {'1', 153, 0.000f, 0.00f}, // one.NoBase, 0.18
+    {'2', 16, -0.125f, 0.00f}, // two, 0.13
     {'3', 17, -0.125f, 0.00f}, // three, 0.15
-    {'4', 18, -0.375f, 0.00f}, // four, 0.17
-    {'5', 19, -0.125f, 0.00f}, // five, 0.14
-    {'6', 154, -0.125f, 0.00f}, // six.Diag, 0.13
-    {'7', 20, 0.000f, 0.00f}, // seven, 0.13
+    {'4', 18, 0.000f, 0.00f}, // four, 0.13
+    {'5', 19, 0.000f, 0.00f}, // five, 0.15
+    {'6', 154, 0.000f, 0.00f}, // six.Diag, 0.13
+    {'7', 20, -0.125f, 0.00f}, // seven, 0.16
     {'8', 21, -0.125f, 0.00f}, // eight, 0.12
-    {'9', 155, -0.250f, 0.00f}, // nine.Diag, 0.17
-    {':', 22, -0.250f, -0.50f}, // colon, 0.25
-    {';', 23, -0.250f, 0.00f}, // semicolon, 0.23
-    {'<', 24, -0.250f, 0.00f}, // less, 0.30
-    {'=', 25, -0.125f, 0.00f}, // equal, 0.31
-    {'>', 26, 0.000f, 0.00f}, // greater, 0.31
-    {'?', 27, -0.250f, 0.50f}, // question, 0.25
-    {'A', 29, -0.625f, 0.00f}, // A, 0.18
-    {'B', 30, -0.250f, 0.00f}, // B, 0.20
-    {'C', 31, -0.125f, 0.00f}, // C, 0.13
-    {'D', 32, -0.125f, 0.00f}, // D, 0.16
+    {'9', 155, -0.125f, 0.00f}, // nine.Diag, 0.17
+    {':', 22, -0.375f, -0.25f}, // colon, 0.20
+    {';', 23, -0.250f, 0.00f}, // semicolon, 0.21
+    {'<', 24, 0.000f, -0.25f}, // less, 0.18
+    {'=', 25, 0.000f, -0.25f}, // equal, 0.16
+    {'>', 26, -0.125f, -0.25f}, // greater, 0.13
+    {'?', 27, -0.125f, 0.25f}, // question, 0.11
+    {'A', 29, -0.500f, 0.00f}, // A, 0.18
+    {'B', 30, -0.250f, 0.00f}, // B, 0.26
+    {'C', 31, -0.125f, 0.00f}, // C, 0.11
+    {'D', 32, -0.125f, 0.00f}, // D, 0.21
     {'E', 33, 0.000f, 0.00f}, // E, 0.14
-    {'F', 34, -0.125f, 0.00f}, // F, 0.14
-    {'G', 35, 0.000f, 0.00f}, // G, 0.25
-    {'H', 36, -0.250f, 0.00f}, // H, 0.17
-    {'I', 37, 0.000f, 0.00f}, // I, 0.13
-    {'J', 38, 0.000f, 0.00f}, // J, 0.24
-    {'K', 39, 0.750f, 0.00f}, // K, 0.22
-    {'L', 40, 0.000f, 0.00f}, // L, 0.18
-    {'M', 41, -0.250f, 0.00f}, // M, 0.17
-    {'N', 42, -0.125f, 0.00f}, // N, 0.18
-    {'O', 43, -0.250f, 0.00f}, // O, 0.28
-    {'P', 44, -0.125f, 0.00f}, // P, 0.32
-    {'Q', 151, -0.250f, 0.00f}, // Q.DiagTail, 0.26
-    {'R', 45, 0.000f, 0.00f}, // R, 0.15
-    {'S', 46, 0.250f, 0.00f}, // S, 0.23
-    {'T', 47, -0.250f, 0.00f}, // T, 0.20
-    {'U', 48, -0.125f, 0.00f}, // U, 0.24
-    {'V', 49, 0.000f, 0.00f}, // V, 0.25
-    {'W', 50, -0.125f, 0.00f}, // W, 0.24
-    {'X', 51, -0.250f, 0.00f}, // X, 0.22
-    {'Y', 52, -0.125f, 0.00f}, // Y, 0.16
-    {'Z', 53, 0.000f, 0.00f}, // Z, 0.19
-    {'_', 56, -0.625f, 1.00f}, // underscore, 0.28
-    {'a', 57, -0.375f, 0.00f}, // a.SngStory, 0.12
+    {'F', 34, -0.250f, 0.00f}, // F, 0.13
+    {'G', 35, -0.125f, 0.00f}, // G, 0.22
+    {'H', 36, -0.250f, 0.00f}, // H, 0.18
+    {'I', 37, 0.000f, 0.00f}, // I, 0.07
+    {'J', 38, 0.000f, 0.00f}, // J, 0.22
+    {'K', 39, 0.625f, 0.00f}, // K, 0.19
+    {'L', 40, 0.125f, 0.00f}, // L, 0.12
+    {'M', 41, -0.250f, 0.00f}, // M, 0.13
+    {'N', 42, -0.375f, 0.00f}, // N, 0.20
+    {'O', 43, -0.250f, 0.00f}, // O, 0.23
+    {'P', 44, -0.375f, 0.00f}, // P, 0.29
+    {'Q', 151, -0.125f, 0.00f}, // Q.DiagTail, 0.18
+    {'R', 45, -0.250f, 0.00f}, // R, 0.15
+    {'S', 46, 0.125f, 0.00f}, // S, 0.20
+    {'T', 47, -0.125f, 0.00f}, // T, 0.07
+    {'U', 48, -0.250f, 0.00f}, // U, 0.20
+    {'V', 49, -0.125f, 0.00f}, // V, 0.17
+    {'W', 50, -0.250f, 0.00f}, // W, 0.14
+    {'X', 51, -0.125f, 0.00f}, // X, 0.14
+    {'Y', 52, -0.125f, 0.00f}, // Y, 0.13
+    {'Z', 53, -0.125f, 0.00f}, // Z, 0.22
+    {'_', 56, 0.000f, 0.75f}, // underscore, 0.25
+    {'a', 57, -0.375f, 0.00f}, // a.SngStory, 0.11
     {'b', 58, 0.000f, 0.00f}, // b, 0.13
-    {'c', 59, 0.125f, 0.00f}, // c, 0.11
-    {'d', 60, -0.125f, 0.00f}, // d, 0.12
-    {'e', 61, 0.125f, 0.00f}, // e, 0.14
-    {'f', 62, 0.625f, 0.00f}, // f, 0.13
-    {'g', 63, 0.000f, 0.00f}, // g.SngBowl, 0.18
-    {'h', 64, 0.000f, 0.00f}, // h, 0.18
-    {'i', 65, 0.000f, 0.00f}, // i, 0.10
-    {'j', 66, -0.250f, 0.00f}, // j, 0.28
-    {'k', 67, 0.125f, 0.00f}, // k, 0.17
-    {'l', 150, 0.125f, 0.00f}, // l.TailL, 0.15
-    {'m', 68, 0.000f, 0.00f}, // m, 0.25
-    {'n', 69, 0.000f, 0.00f}, // n, 0.21
-    {'o', 70, -0.375f, 0.00f}, // o, 0.12
-    {'p', 71, 0.000f, 0.00f}, // p, 0.13
-    {'q', 72, -0.125f, 0.00f}, // q, 0.15
-    {'r', 73, -0.250f, 0.00f}, // r, 0.17
-    {'s', 74, -0.500f, 0.00f}, // s, 0.15
-    {'t', 75, 0.125f, 0.00f}, // t, 0.29
-    {'u', 76, 0.000f, 0.00f}, // u, 0.20
-    {'v', 77, 0.000f, 0.00f}, // v, 0.14
-    {'w', 78, -0.375f, 0.00f}, // w, 0.18
-    {'x', 79, -0.125f, 0.00f}, // x, 0.11
-    {'y', 152, -0.250f, 0.00f}, // y.NoTailY, 0.15
-    {'z', 80, -0.250f, 0.00f}, // z, 0.12
-    {'~', 157, 0.250f, 0.50f}, // asciitilde, 0.14
-    {0, 114, -0.125f, 0.00f, 0.00f, 91}, // exclamdown, 0.21
-    {0, 111, 0.000f, 0.00f, 0.00f, 145}, // ordfeminine, 0.31
-    {0, 115, 0.000f, -0.50f, 0.00f, 93}, // guillemotleft, 0.25
-    {0, 108, -0.125f, -0.50f, 0.00f, 95}, // degree, 0.28
-    {0, 112, 0.000f, 0.00f, 0.00f, 146}, // ordmasculine, 0.31
+    {'c', 59, 0.000f, 0.00f}, // c, 0.13
+    {'d', 60, -0.375f, 0.00f}, // d, 0.15
+    {'e', 61, 0.125f, 0.00f}, // e, 0.12
+    {'f', 62, 0.375f, 0.00f}, // f, 0.16
+    {'g', 63, 0.000f, 0.00f}, // g.SngBowl, 0.15
+    {'h', 64, 0.000f, 0.00f}, // h, 0.13
+    {'i', 65, 0.000f, 0.00f}, // i, 0.06
+    {'j', 66, -0.125f, 0.00f}, // j, 0.22
+    {'k', 67, -0.125f, 0.00f}, // k, 0.14
+    {'l', 150, 0.000f, 0.00f}, // l.TailL, 0.07
+    {'m', 68, 0.000f, 0.00f}, // m, 0.15
+    {'n', 69, 0.000f, 0.00f}, // n, 0.15
+    {'o', 70, -0.375f, 0.00f}, // o, 0.13
+    {'p', 71, 0.000f, 0.00f}, // p, 0.10
+    {'q', 72, 0.000f, 0.00f}, // q, 0.12
+    {'r', 73, 0.000f, 0.00f}, // r, 0.11
+    {'s', 74, -0.375f, 0.00f}, // s, 0.13
+    {'t', 75, 0.000f, 0.00f}, // t, 0.18
+    {'u', 76, 0.125f, 0.00f}, // u, 0.13
+    {'v', 77, -0.125f, 0.00f}, // v, 0.11
+    {'w', 78, -0.500f, 0.00f}, // w, 0.15
+    {'x', 79, 0.000f, 0.00f}, // x, 0.11
+    {'y', 152, -0.375f, 0.00f}, // y.NoTailY, 0.13
+    {'z', 80, -0.125f, 0.00f}, // z, 0.14
+    {'~', 157, 0.250f, 0.75f}, // asciitilde, 0.13
+    {0, 114, -0.125f, 0.00f, 0.00f, 91}, // exclamdown, 0.13
+    {0, 111, 0.125f, 0.00f, 0.00f, 145}, // ordfeminine, 0.30
+    {0, 115, 0.000f, 0.00f, 0.00f, 93}, // guillemotleft, 0.12
+    {0, 108, 0.000f, 0.00f, 0.00f, 95}, // degree, 0.24
+    {0, 112, -0.125f, 0.00f, 0.00f, 146}, // ordmasculine, 0.21
     {0, 116, -0.250f, 0.00f, 0.00f, 94}, // guillemotright, 0.12
-    {0, 113, 0.000f, 0.00f, 0.00f, 92}, // questiondown, 0.15
-    {0, 117, -0.250f, 0.00f, 0.00f, 98}, // Agrave, 0.25
-    {0, 130, -0.500f, 0.00f, 0.00f, 99}, // Aacute, 0.23
-    {0, 128, -0.250f, 0.00f, 0.00f, 100}, // Acircumflex, 0.20
-    {0, 83, 0.125f, 0.00f, 0.00f, 101}, // Adieresis, 0.23
-    {0, 84, -0.125f, 0.00f, 0.00f, 102}, // Ccedilla, 0.16
-    {0, 132, -0.125f, 0.00f, 0.00f, 103}, // Egrave, 0.17
-    {0, 85, -0.125f, 0.00f, 0.00f, 104}, // Eacute, 0.22
-    {0, 129, -0.125f, 0.00f, 0.00f, 105}, // Ecircumflex, 0.16
-    {0, 131, -0.125f, 0.00f, 0.00f, 106}, // Edieresis, 0.21
-    {0, 136, -0.500f, 0.00f, 0.00f, 107}, // Igrave, 0.20
+    {0, 113, -0.125f, 0.00f, 0.00f, 92}, // questiondown, 0.16
+    {0, 117, -0.125f, 0.00f, 0.00f, 98}, // Agrave, 0.23
+    {0, 130, -0.500f, 0.00f, 0.00f, 99}, // Aacute, 0.24
+    {0, 128, -0.125f, 0.00f, 0.00f, 100}, // Acircumflex, 0.17
+    {0, 83, 0.125f, 0.00f, 0.00f, 101}, // Adieresis, 0.25
+    {0, 84, -0.250f, 0.00f, 0.00f, 102}, // Ccedilla, 0.16
+    {0, 132, 0.000f, 0.00f, 0.00f, 103}, // Egrave, 0.24
+    {0, 85, -0.125f, 0.00f, 0.00f, 104}, // Eacute, 0.27
+    {0, 129, 0.000f, 0.00f, 0.00f, 105}, // Ecircumflex, 0.20
+    {0, 131, -0.125f, 0.00f, 0.00f, 106}, // Edieresis, 0.24
+    {0, 136, -0.500f, 0.00f, 0.00f, 107}, // Igrave, 0.21
     {0, 133, -0.250f, 0.00f, 0.00f, 108}, // Iacute, 0.21
-    {0, 134, -0.250f, 0.00f, 0.00f, 109}, // Icircumflex, 0.16
-    {0, 135, -0.250f, 0.00f, 0.00f, 110}, // Idieresis, 0.19
-    {0, 86, -0.125f, 0.00f, 0.00f, 111}, // Ntilde, 0.22
-    {0, 139, 0.000f, 0.00f, 0.00f, 112}, // Ograve, 0.30
-    {0, 137, -0.125f, 0.00f, 0.00f, 113}, // Oacute, 0.28
-    {0, 138, 0.000f, 0.00f, 0.00f, 114}, // Ocircumflex, 0.29
-    {0, 118, -0.250f, 0.00f, 0.00f, 138}, // Otilde, 0.32
-    {0, 87, 0.000f, 0.00f, 0.00f, 115}, // Odieresis, 0.30
-    {0, 142, -0.125f, 0.00f, 0.00f, 116}, // Ugrave, 0.25
-    {0, 140, -0.375f, 0.00f, 0.00f, 117}, // Uacute, 0.30
-    {0, 141, -0.125f, 0.00f, 0.00f, 118}, // Ucircumflex, 0.22
-    {0, 88, -0.125f, 0.00f, 0.00f, 119}, // Udieresis, 0.25
-    {0, 109, 0.000f, 0.00f, 0.00f, 144}, // germandbls, 0.12
-    {0, 144, -0.250f, 0.00f, 0.00f, 120}, // agrave.SngStory, 0.18
-    {0, 143, -0.375f, 0.00f, 0.00f, 121}, // aacute.SngStory, 0.17
-    {0, 145, -0.250f, 0.00f, 0.00f, 122}, // acircumflex.SngStory, 0.18
-    {0, 146, -0.250f, 0.00f, 0.00f, 123}, // adieresis.SngStory, 0.20
-    {0, 89, -0.375f, 0.00f, 0.00f, 124}, // ccedilla, 0.17
-    {0, 91, 0.125f, 0.00f, 0.00f, 125}, // egrave, 0.23
-    {0, 90, 0.125f, 0.00f, 0.00f, 126}, // eacute, 0.17
-    {0, 92, 0.125f, 0.00f, 0.00f, 127}, // ecircumflex, 0.23
-    {0, 93, 0.125f, 0.00f, 0.00f, 128}, // edieresis, 0.24
-    {0, 95, -0.250f, 0.00f, 0.00f, 129}, // igrave, 0.12
-    {0, 94, 0.375f, 0.00f, 0.00f, 130}, // iacute, 0.16
-    {0, 96, 0.000f, 0.00f, 0.00f, 131}, // icircumflex, 0.13
-    {0, 97, 0.125f, 0.00f, 0.00f, 132}, // idieresis, 0.16
-    {0, 98, 0.000f, 0.00f, 0.00f, 133}, // ntilde, 0.28
-    {0, 100, -0.375f, 0.00f, 0.00f, 134}, // ograve, 0.18
-    {0, 99, -0.375f, 0.00f, 0.00f, 135}, // oacute, 0.21
-    {0, 101, -0.375f, 0.00f, 0.00f, 136}, // ocircumflex, 0.19
-    {0, 103, -0.375f, 0.00f, 0.00f, 139}, // otilde, 0.20
-    {0, 102, -0.375f, 0.00f, 0.00f, 137}, // odieresis, 0.20
-    {0, 105, 0.000f, 0.00f, 0.00f, 140}, // ugrave, 0.22
-    {0, 104, 0.000f, 0.00f, 0.00f, 141}, // uacute, 0.30
-    {0, 106, 0.000f, 0.00f, 0.00f, 142}, // ucircumflex, 0.21
-    {0, 107, 0.000f, 0.00f, 0.00f, 143}, // udieresis, 0.25
-    {0, 119, -0.375f, 0.00f, 0.00f, 96}, // OE, 0.15
-    {0, 120, -0.250f, 0.00f, 0.00f, 97}, // oe, 0.13
-    {0, 121, 0.000f, 1.00f, 0.00f, 89}, // endash, 0.25
-    {0, 122, -0.375f, 0.00f, 0.00f, 90}, // emdash, 0.34
-    {0, 124, 0.250f, 1.50f, 0.00f, 85}, // quoteleft, 0.43
-    {0, 125, 0.250f, -1.00f, 0.00f, 84}, // quoteright, 0.62
-    {0, 123, -0.125f, 0.00f, 0.00f, 86}, // quotedblleft, 0.30
-    {0, 2, -0.125f, 0.00f, 0.00f, 87}, // quotedbl, 0.24
-    {0, 127, -0.125f, 1.00f, 0.00f, 88}, // quotedblbase, 0.33
+    {0, 134, -0.250f, 0.00f, 0.00f, 109}, // Icircumflex, 0.20
+    {0, 135, -0.375f, 0.00f, 0.00f, 110}, // Idieresis, 0.20
+    {0, 86, -0.250f, 0.00f, 0.00f, 111}, // Ntilde, 0.22
+    {0, 139, 0.000f, 0.00f, 0.00f, 112}, // Ograve, 0.25
+    {0, 137, -0.125f, 0.00f, 0.00f, 113}, // Oacute, 0.25
+    {0, 138, -0.125f, 0.00f, 0.00f, 114}, // Ocircumflex, 0.26
+    {0, 118, -0.250f, 0.00f, 0.00f, 138}, // Otilde, 0.27
+    {0, 87, 0.000f, 0.00f, 0.00f, 115}, // Odieresis, 0.25
+    {0, 142, -0.250f, 0.00f, 0.00f, 116}, // Ugrave, 0.20
+    {0, 140, -0.250f, 0.00f, 0.00f, 117}, // Uacute, 0.25
+    {0, 141, -0.250f, 0.00f, 0.00f, 118}, // Ucircumflex, 0.22
+    {0, 88, -0.250f, 0.00f, 0.00f, 119}, // Udieresis, 0.20
+    {0, 109, -0.250f, 0.00f, 0.00f, 144}, // germandbls, 0.14
+    {0, 144, -0.250f, 0.00f, 0.00f, 120}, // agrave.SngStory, 0.13
+    {0, 143, -0.375f, 0.00f, 0.00f, 121}, // aacute.SngStory, 0.12
+    {0, 145, -0.250f, 0.00f, 0.00f, 122}, // acircumflex.SngStory, 0.19
+    {0, 146, -0.375f, 0.00f, 0.00f, 123}, // adieresis.SngStory, 0.13
+    {0, 89, -0.375f, 0.00f, 0.00f, 124}, // ccedilla, 0.18
+    {0, 91, 0.125f, 0.00f, 0.00f, 125}, // egrave, 0.14
+    {0, 90, 0.125f, 0.00f, 0.00f, 126}, // eacute, 0.12
+    {0, 92, 0.250f, 0.00f, 0.00f, 127}, // ecircumflex, 0.18
+    {0, 93, 0.125f, 0.00f, 0.00f, 128}, // edieresis, 0.15
+    {0, 95, -0.125f, 0.00f, 0.00f, 129}, // igrave, 0.15
+    {0, 94, 0.250f, 0.00f, 0.00f, 130}, // iacute, 0.13
+    {0, 96, 0.000f, 0.00f, 0.00f, 131}, // icircumflex, 0.12
+    {0, 97, 0.000f, 0.00f, 0.00f, 132}, // idieresis, 0.10
+    {0, 98, -0.125f, 0.00f, 0.00f, 133}, // ntilde, 0.20
+    {0, 100, -0.375f, 0.00f, 0.00f, 134}, // ograve, 0.15
+    {0, 99, -0.375f, 0.00f, 0.00f, 135}, // oacute, 0.18
+    {0, 101, -0.250f, 0.00f, 0.00f, 136}, // ocircumflex, 0.19
+    {0, 103, -0.375f, 0.00f, 0.00f, 139}, // otilde, 0.18
+    {0, 102, -0.375f, 0.00f, 0.00f, 137}, // odieresis, 0.17
+    {0, 105, 0.125f, 0.00f, 0.00f, 140}, // ugrave, 0.17
+    {0, 104, 0.125f, 0.00f, 0.00f, 141}, // uacute, 0.21
+    {0, 106, 0.125f, 0.00f, 0.00f, 142}, // ucircumflex, 0.19
+    {0, 107, 0.125f, 0.00f, 0.00f, 143}, // udieresis, 0.17
+    {0, 119, -0.250f, 0.00f, 0.00f, 96}, // OE, 0.14
+    {0, 120, -0.250f, 0.00f, 0.00f, 97}, // oe, 0.14
+    {0, 121, 0.000f, 1.00f, 0.00f, 89}, // endash, 0.26
+    {0, 122, -0.625f, 0.00f, 0.00f, 90}, // emdash, 0.36
+    {0, 124, 0.000f, 1.50f, 0.00f, 85}, // quoteleft, 0.17
+    {0, 125, 0.125f, -0.75f, 0.00f, 84}, // quoteright, 0.51
+    {0, 123, 0.000f, 0.50f, 0.00f, 86}, // quotedblleft, 0.39
+    {0, 2, 0.000f, -0.25f, 0.00f, 87}, // quotedbl, 0.42
+    {0, 127, 0.000f, 0.75f, 0.00f, 88}, // quotedblbase, 0.40
 };
-constexpr TypefaceFont kMenuEurFont{"menu_eur", 14, 22, "RogueLettersMenu-Regular.ttf", 13.2515f, 17.7637f, 17.0000f, 2, 0.6752f, 0.9052f, 0.0000f, kMenuEurGlyphs, std::size(kMenuEurGlyphs)};
+constexpr TypefaceFont kMenuEurFont{"menu_eur", 14, 22, "RogueLettersMenu-Regular.ttf", 12.6640f, 18.2000f, 17.0000f, 1, 0.6453f, 0.9274f, 0.0000f, kMenuEurGlyphs, std::size(kMenuEurGlyphs)};
 
 // clock: RogueLettersDigits-Regular.ttf (15 glyphs)
 constexpr TypefaceGlyph kClockGlyphs[] = {
@@ -1619,9 +1619,9 @@ constexpr TypefaceFont kWord82Font{"Hunting Record", 84, 17, "RogueLettersMainMe
 constexpr WordGlyph kWord83Glyphs[] = {{69, 0.000f}, {2, 9.000f}, {51, 17.750f}, {44, 27.000f}, {40, 34.625f}, {51, 39.375f}, {33, 47.875f}};
 constexpr TypefaceFont kWord83Font{"Ranking", 58, 17, "RogueLettersMainMenu-Regular.otf", 14.9500f, 15.6900f, 12.7073f, 0, 0.7119f, 0.7471f, 0.0000f, nullptr, 0};
 
-// word 'Hunter Points' (menu_br_a_EN.img#0, error 0.20)
-constexpr WordGlyph kWord84Glyphs[] = {{36, 0.000f}, {76, 10.119f}, {69, 18.810f}, {75, 26.672f}, {61, 31.968f}, {73, 39.812f}, {44, 50.353f}, {70, 58.676f}, {65, 66.642f}, {69, 70.571f}, {75, 78.485f}, {74, 84.079f}};
-constexpr TypefaceFont kWord84Font{"Hunter Points", 92, 17, "RogueLettersMenu-Regular.ttf", 14.2000f, 19.5000f, 15.7600f, 1, 0.6762f, 0.9286f, 0.0000f, nullptr, 0};
+// word 'Hunter Points' (menu_br_a_EN.img#0, error 0.18)
+constexpr WordGlyph kWord84Glyphs[] = {{36, 0.000f}, {76, 10.027f}, {69, 18.786f}, {75, 26.004f}, {61, 31.478f}, {73, 39.487f}, {44, 49.942f}, {70, 58.469f}, {65, 66.214f}, {69, 70.286f}, {75, 77.817f}, {74, 83.819f}};
+constexpr TypefaceFont kWord84Font{"Hunter Points", 92, 17, "RogueLetters-Regular.ttf", 13.5000f, 19.5000f, 15.6350f, 1, 0.6429f, 0.9286f, 0.0000f, nullptr, 0};
 
 // word 'Power' (menu_item_b_EN.img#3, error 0.14)
 constexpr WordGlyph kWord85Glyphs[] = {{44, 0.000f}, {70, 8.750f}, {78, 16.875f}, {61, 27.750f}, {73, 37.000f}};
@@ -1699,25 +1699,25 @@ constexpr TypefaceFont kWord102Font{"LEVEL UP !", 102, 20, "RogueLettersLevel-Re
 constexpr WordGlyph kWord103Glyphs[] = {{72, 0.000f}, {113, 7.307f}, {109, 17.194f}, {84, 25.790f}, {54, 33.671f}};
 constexpr TypefaceFont kWord103Font{"Lv UP!", 38, 12, "texgyreheroscn-bold.otf", 14.4713f, 11.7600f, 9.7600f, 2, 1.1462f, 0.9315f, 0.0000f, nullptr, 0};
 
-// word ':Continue' (battle_menu_fix_b_EN.img#0, error 0.28)
-constexpr WordGlyph kWord104Glyphs[] = {{22, 0.000f}, {31, 6.006f}, {70, 14.521f}, {69, 22.438f}, {75, 30.550f}, {65, 37.205f}, {69, 41.438f}, {76, 49.274f}, {61, 56.521f}};
-constexpr TypefaceFont kWord104Font{":Continue", 64, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8843f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+// word ':Continue' (battle_menu_fix_b_EN.img#0, error 0.18)
+constexpr WordGlyph kWord104Glyphs[] = {{22, 0.000f}, {31, 5.965f}, {70, 14.709f}, {69, 22.709f}, {75, 30.779f}, {65, 37.435f}, {69, 41.709f}, {76, 49.462f}, {61, 56.709f}};
+constexpr TypefaceFont kWord104Font{":Continue", 64, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8886f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
-// word ':Go back to title' (battle_menu_fix_b_EN.img#0, error 0.26)
-constexpr WordGlyph kWord105Glyphs[] = {{22, 0.000f}, {35, 5.863f}, {70, 14.521f}, {58, 26.981f}, {57, 34.958f}, {59, 42.973f}, {67, 49.251f}, {75, 61.528f}, {70, 67.561f}, {75, 80.528f}, {65, 87.246f}, {75, 92.528f}, {150, 98.293f}, {61, 102.561f}};
-constexpr TypefaceFont kWord105Font{":Go back to title", 110, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8843f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+// word ':Go back to title' (battle_menu_fix_b_EN.img#0, error 0.18)
+constexpr WordGlyph kWord105Glyphs[] = {{22, 0.000f}, {35, 5.781f}, {70, 14.853f}, {58, 27.355f}, {57, 35.332f}, {59, 43.347f}, {67, 49.707f}, {75, 61.984f}, {70, 67.977f}, {75, 80.984f}, {65, 87.703f}, {75, 92.984f}, {150, 98.934f}, {61, 103.161f}};
+constexpr TypefaceFont kWord105Font{":Go back to title", 110, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 14.0205f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
 // word 'PAUSE' (battle_menu_fix_b_EN.img#0, error 0.21)
 constexpr WordGlyph kWord106Glyphs[] = {{57, 0.000f}, {1, 10.668f}, {82, 25.696f}, {71, 39.571f}, {23, 53.486f}};
 constexpr TypefaceFont kWord106Font{"PAUSE", 66, 18, "RogueLettersPause-Regular.otf", 21.7320f, 21.7320f, 16.3938f, 0, 0.9713f, 0.9713f, 0.0000f, nullptr, 0};
 
-// word 'Continue' (battle_menu_fix_b_EN.img#0, error 0.28)
-constexpr WordGlyph kWord107Glyphs[] = {{31, 0.000f}, {70, 8.765f}, {69, 16.682f}, {75, 24.794f}, {65, 31.449f}, {69, 35.682f}, {76, 43.518f}, {61, 50.765f}};
-constexpr TypefaceFont kWord107Font{"Continue", 59, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 14.0093f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+// word 'Continue' (battle_menu_fix_b_EN.img#0, error 0.18)
+constexpr WordGlyph kWord107Glyphs[] = {{31, 0.000f}, {70, 8.744f}, {69, 16.744f}, {75, 24.814f}, {65, 31.470f}, {69, 35.744f}, {76, 43.497f}, {61, 50.744f}};
+constexpr TypefaceFont kWord107Font{"Continue", 59, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 14.0136f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
-// word 'Go back to title' (battle_menu_fix_b_EN.img#0, error 0.26)
-constexpr WordGlyph kWord108Glyphs[] = {{35, 0.000f}, {70, 8.658f}, {58, 21.118f}, {57, 29.095f}, {59, 37.110f}, {67, 43.388f}, {75, 55.665f}, {70, 61.698f}, {75, 74.665f}, {65, 81.383f}, {75, 86.665f}, {150, 92.430f}, {61, 96.698f}};
-constexpr TypefaceFont kWord108Font{"Go back to title", 105, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8843f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+// word 'Go back to title' (battle_menu_fix_b_EN.img#0, error 0.18)
+constexpr WordGlyph kWord108Glyphs[] = {{35, 0.000f}, {70, 9.073f}, {58, 21.574f}, {57, 29.551f}, {59, 37.566f}, {67, 43.926f}, {75, 56.203f}, {70, 62.196f}, {75, 75.203f}, {65, 81.922f}, {75, 87.203f}, {150, 93.153f}, {61, 97.380f}};
+constexpr TypefaceFont kWord108Font{"Go back to title", 105, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 14.0205f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
 
 // word 'AP' (battle_menu_fix_b_EN.img#0, error 0.20)
 constexpr WordGlyph kWord109Glyphs[] = {{28, 0.000f}, {84, 8.215f}};
@@ -1743,9 +1743,9 @@ constexpr TypefaceFont kWord113Font{"button", 40, 14, "RogueLettersMainMenu-Regu
 constexpr WordGlyph kWord114Glyphs[] = {{71, 0.000f}, {78, 7.875f}, {1, 12.875f}, {69, 22.000f}, {78, 28.875f}};
 constexpr TypefaceFont kWord114Font{"START", 36, 14, "RogueLettersMainMenu-Regular.otf", 13.3800f, 15.9000f, 13.0417f, 0, 0.7988f, 0.9493f, 0.0000f, nullptr, 0};
 
-// word ':Skip' (battle_menu_fix_b_EN.img#4, error 0.25)
-constexpr WordGlyph kWord115Glyphs[] = {{22, 0.000f}, {46, 6.393f}, {67, 15.143f}, {65, 23.152f}, {71, 27.393f}};
-constexpr TypefaceFont kWord115Font{":Skip", 35, 17, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 14.0417f, 2, 0.5714f, 0.8429f, 0.0000f, nullptr, 0};
+// word ':Skip' (battle_menu_fix_b_EN.img#4, error 0.21)
+constexpr WordGlyph kWord115Glyphs[] = {{22, 0.000f}, {46, 6.464f}, {67, 15.214f}, {65, 23.152f}, {71, 27.357f}};
+constexpr TypefaceFont kWord115Font{":Skip", 35, 17, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8647f, 1, 0.5714f, 0.8429f, 0.0000f, nullptr, 0};
 
 // word 'L3' (battle_menu_fix_b_EN.img#4, error 0.12)
 constexpr WordGlyph kWord116Glyphs[] = {{45, 0.000f}, {80, 7.000f}};
@@ -1961,15 +1961,15 @@ constexpr TypefaceFont kWord168Font{"AUTO Lock-On", 107, 15, "RogueLettersLabels
 
 // word 'Team Command' (battle_menu_fix_b_EN.img#0, error 0.19)
 constexpr WordGlyph kWord169Glyphs[] = {{47, 0.000f}, {61, 6.375f}, {57, 12.250f}, {68, 18.625f}, {31, 31.875f}, {70, 39.000f}, {68, 45.625f}, {68, 54.250f}, {57, 63.000f}, {69, 69.500f}, {60, 75.750f}};
-constexpr TypefaceFont kWord169Font{"Team Command", 84, 16, "RogueLettersMenu-Regular.ttf", 10.9000f, 18.9000f, 14.6357f, 1, 0.5554f, 0.9631f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord169Font{"Team Command", 84, 16, "RogueLetters-Regular.ttf", 10.9000f, 18.9000f, 14.6441f, 1, 0.5554f, 0.9631f, 0.0000f, nullptr, 0};
 
-// word '(In Development)' (shop_menu_EN.img#0, error 0.27)
+// word '(In Development)' (shop_menu_EN.img#0, error 0.23)
 constexpr WordGlyph kWord170Glyphs[] = {{7, 0.000f}, {156, 4.750f}, {69, 8.875f}, {32, 20.375f}, {61, 29.250f}, {77, 35.500f}, {61, 42.375f}, {150, 49.500f}, {70, 52.875f}, {71, 59.875f}, {68, 67.125f}, {61, 77.000f}, {69, 83.875f}, {75, 91.000f}, {8, 95.625f}};
-constexpr TypefaceFont kWord170Font{"(In Development)", 102, 18, "RogueLettersMenu-Regular.ttf", 11.7000f, 15.4000f, 14.1442f, 1, 0.5229f, 0.6883f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord170Font{"(In Development)", 102, 18, "RogueLettersMenu-Regular.ttf", 11.7000f, 15.4000f, 14.2284f, 1, 0.5229f, 0.6883f, 0.0000f, nullptr, 0};
 
-// word '(Coming Soon)' (shop_menu_EN.img#0, error 0.28)
+// word '(Coming Soon)' (shop_menu_EN.img#0, error 0.22)
 constexpr WordGlyph kWord171Glyphs[] = {{7, 0.000f}, {31, 4.750f}, {70, 13.000f}, {68, 20.250f}, {65, 30.625f}, {69, 33.875f}, {63, 41.250f}, {46, 53.125f}, {70, 61.000f}, {70, 68.000f}, {69, 74.875f}, {8, 81.625f}};
-constexpr TypefaceFont kWord171Font{"(Coming Soon)", 88, 19, "RogueLettersMenu-Regular.ttf", 11.7000f, 15.4000f, 14.5192f, 1, 0.5229f, 0.6883f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord171Font{"(Coming Soon)", 88, 19, "RogueLettersMenu-Regular.ttf", 11.7000f, 15.4000f, 14.4360f, 1, 0.5229f, 0.6883f, 0.0000f, nullptr, 0};
 
 // word "Hunter's License" (shop_menu_EN.img#2, error 0.13)
 constexpr WordGlyph kWord172Glyphs[] = {{36, 0.000f}, {83, 7.125f}, {51, 13.375f}, {79, 19.625f}, {24, 23.500f}, {70, 29.250f}, {68, 33.625f}, {72, 37.000f}, {45, 45.875f}, {40, 51.375f}, {17, 54.375f}, {24, 60.500f}, {51, 66.375f}, {72, 72.250f}, {24, 77.625f}};
@@ -16802,7 +16802,7 @@ constexpr PieceWord kWords[] = {
     {0x8B80D74348A7BF6Eull, 0xD18877C35A6F4A8Dull, 14, 130, 62, 17, 1, 61, 15, -0.250f, &kWord81Font, kWord81Glyphs, std::size(kWord81Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Quarries
     {0x8B80D74348A7BF6Eull, 0x3132128BF60BBAB2ull, 3, 150, 84, 17, 1, 83, 16, 0.000f, &kWord82Font, kWord82Glyphs, std::size(kWord82Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Hunting Record
     {0x8B80D74348A7BF6Eull, 0x8422635F3D6CA657ull, 16, 170, 58, 17, 2, 57, 16, -0.250f, &kWord83Font, kWord83Glyphs, std::size(kWord83Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Ranking
-    {0x8B80D74348A7BF6Eull, 0x4BEEBC5F88EF4906ull, 163, 185, 92, 17, 2, 91, 16, -0.125f, &kWord84Font, kWord84Glyphs, std::size(kWord84Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Hunter Points
+    {0x8B80D74348A7BF6Eull, 0x4BEEBC5F88EF4906ull, 163, 185, 92, 17, 2, 91, 16, 0.000f, &kWord84Font, kWord84Glyphs, std::size(kWord84Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Hunter Points
     {0x76F28CA27513BCA2ull, 0x562C72C7CF19DB7Full, 1, 1, 45, 14, 1, 44, 13, 0.000f, &kWord85Font, kWord85Glyphs, std::size(kWord85Glyphs)}, // Power
     {0x76F28CA27513BCA2ull, 0x0B3C2289F917DB52ull, 1, 16, 38, 15, 1, 37, 14, 0.250f, &kWord86Font, kWord86Glyphs, std::size(kWord86Glyphs)}, // Skills
     {0x76F28CA27513BCA2ull, 0x907A28B057DFC25Bull, 41, 17, 10, 13, 1, 9, 12, 0.000f, &kWord87Font, kWord87Glyphs, std::size(kWord87Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // S
@@ -16822,18 +16822,18 @@ constexpr PieceWord kWords[] = {
     {0x965318A3D3241704ull, 0xBEE4EDE1E20CFB73ull, 141, 24, 18, 14, 1, 17, 13, -0.125f, &kWord101Font, kWord101Glyphs, std::size(kWord101Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // Lv
     {0x965318A3D3241704ull, 0xAEAE503C3E4DEA8Bull, 99, 43, 102, 20, 1, 102, 18, -0.375f, &kWord102Font, kWord102Glyphs, std::size(kWord102Glyphs), 0, 2, 0.30f, 4.000f, 0, 1.000f}, // LEVEL UP !
     {0x965318A3D3241704ull, 0xB6F38569017B2DB0ull, 1, 43, 38, 12, 1, 37, 10, 0.250f, &kWord103Font, kWord103Glyphs, std::size(kWord103Glyphs)}, // Lv UP!
-    {0x06AF12817D54138Full, 0x1761F23BE598F48Dull, 123, 77, 64, 15, 1, 63, 14, 0.125f, &kWord104Font, kWord104Glyphs, std::size(kWord104Glyphs)}, // :Continue
-    {0x06AF12817D54138Full, 0xAB576C57612F033Dull, 123, 97, 110, 15, 1, 109, 14, 0.125f, &kWord105Font, kWord105Glyphs, std::size(kWord105Glyphs)}, // :Go back to title
+    {0x06AF12817D54138Full, 0x1761F23BE598F48Dull, 123, 77, 64, 15, 1, 63, 14, -0.125f, &kWord104Font, kWord104Glyphs, std::size(kWord104Glyphs)}, // :Continue
+    {0x06AF12817D54138Full, 0xAB576C57612F033Dull, 123, 97, 110, 15, 1, 109, 14, -0.250f, &kWord105Font, kWord105Glyphs, std::size(kWord105Glyphs)}, // :Go back to title
     {0x06AF12817D54138Full, 0xE0E103DAE96CF384ull, 189, 237, 66, 18, 1, 65, 17, -0.125f, &kWord106Font, kWord106Glyphs, std::size(kWord106Glyphs)}, // PAUSE
-    {0x06AF12817D54138Full, 0x80E986E366E7C2D3ull, 128, 77, 59, 15, 1, 58, 14, -0.125f, &kWord107Font, kWord107Glyphs, std::size(kWord107Glyphs)}, // Continue
-    {0x06AF12817D54138Full, 0x5762BF384BE699EFull, 128, 97, 105, 15, 1, 104, 14, 0.125f, &kWord108Font, kWord108Glyphs, std::size(kWord108Glyphs)}, // Go back to title
+    {0x06AF12817D54138Full, 0x80E986E366E7C2D3ull, 128, 77, 59, 15, 1, 58, 14, -0.250f, &kWord107Font, kWord107Glyphs, std::size(kWord107Glyphs)}, // Continue
+    {0x06AF12817D54138Full, 0x5762BF384BE699EFull, 128, 97, 105, 15, 1, 104, 14, -0.250f, &kWord108Font, kWord108Glyphs, std::size(kWord108Glyphs)}, // Go back to title
     {0x06AF12817D54138Full, 0xD1192FB15650437Cull, 216, 198, 18, 11, 1, 17, 10, 0.500f, &kWord109Font, kWord109Glyphs, std::size(kWord109Glyphs)}, // AP
     {0x06AF12817D54138Full, 0xBB314B503DBE9116ull, 237, 198, 17, 11, 1, 16, 10, 0.250f, &kWord110Font, kWord110Glyphs, std::size(kWord110Glyphs)}, // HP
     {0x06AF12817D54138Full, 0xE0BBAF876B4414DBull, 217, 211, 38, 13, 1, 37, 12, -0.250f, &kWord111Font, kWord111Glyphs, std::size(kWord111Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // SKIP:
     {0x06AF12817D54138Full, 0xEBE615F6BF14403Cull, 52, 177, 60, 17, 1, 59, 17, 0.250f, &kWord112Font, kWord112Glyphs, std::size(kWord112Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Suggestions
     {0xB1A8978B7A105276ull, 0x7E8D65A69EC2EC44ull, 145, 143, 40, 14, 1, 39, 13, 0.000f, &kWord113Font, kWord113Glyphs, std::size(kWord113Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // button
     {0xB1A8978B7A105276ull, 0xE81909E5AFEB7E3Dull, 145, 160, 36, 14, 1, 35, 13, -0.125f, &kWord114Font, kWord114Glyphs, std::size(kWord114Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // START
-    {0xB1A8978B7A105276ull, 0xE612AB80CEFFC19Bull, 197, 21, 35, 17, 1, 34, 16, 0.125f, &kWord115Font, kWord115Glyphs, std::size(kWord115Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // :Skip
+    {0xB1A8978B7A105276ull, 0xE612AB80CEFFC19Bull, 197, 21, 35, 17, 1, 34, 16, 0.000f, &kWord115Font, kWord115Glyphs, std::size(kWord115Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // :Skip
     {0xB1A8978B7A105276ull, 0x69CC8F42BF006061ull, 1, 1, 15, 14, 1, 15, 13, -0.375f, &kWord116Font, kWord116Glyphs, std::size(kWord116Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // L3
     {0x6A701D1779DFECF5ull, 0xBA8ACBCAB99A8C04ull, 22, 0, 100, 15, 1, 98, 14, 0.375f, &kWord117Font, kWord117Glyphs, std::size(kWord117Glyphs)}, // NEW GAME
     {0x6A701D1779DFECF5ull, 0xC8410C6FAA20C32Cull, 21, 16, 101, 15, 1, 100, 14, -0.125f, &kWord118Font, kWord118Glyphs, std::size(kWord118Glyphs)}, // CONTINUE
@@ -16887,8 +16887,8 @@ constexpr PieceWord kWords[] = {
     {0x06AF12817D54138Full, 0x3A4232F79C35310Bull, 157, 297, 40, 15, 1, 38, 13, 0.000f, &kWord166Font, kWord166Glyphs, std::size(kWord166Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // HIGH
     {0x06AF12817D54138Full, 0xE59781AD9A602EF7ull, 199, 297, 38, 15, 1, 36, 13, 0.125f, &kWord167Font, kWord167Glyphs, std::size(kWord167Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // LOW
     {0x06AF12817D54138Full, 0x5130325B1542BCB6ull, 81, 280, 107, 15, 1, 105, 14, -0.250f, &kWord168Font, kWord168Glyphs, std::size(kWord168Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // AUTO Lock-On
-    {0x06AF12817D54138Full, 0x8AAA66BBAAEAD1F6ull, 11, 258, 84, 16, 1, 82, 15, 0.125f, &kWord169Font, kWord169Glyphs, std::size(kWord169Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Team Command
-    {0x62BD40B5B363B105ull, 0xEF3F2E9D49C69F10ull, 33, 217, 102, 18, 1, 101, 17, -0.375f, &kWord170Font, kWord170Glyphs, std::size(kWord170Glyphs), 1, 0, 0.50f, 0.822f, 0, 1.000f, 1.000f, false, false, true}, // (In Development)
+    {0x06AF12817D54138Full, 0x8AAA66BBAAEAD1F6ull, 11, 258, 84, 16, 1, 82, 15, 0.000f, &kWord169Font, kWord169Glyphs, std::size(kWord169Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Team Command
+    {0x62BD40B5B363B105ull, 0xEF3F2E9D49C69F10ull, 33, 217, 102, 18, 1, 101, 17, -0.250f, &kWord170Font, kWord170Glyphs, std::size(kWord170Glyphs), 1, 0, 0.50f, 0.822f, 0, 1.000f, 1.000f, false, false, true}, // (In Development)
     {0x62BD40B5B363B105ull, 0x284AC94D0ED0007Cull, 47, 237, 88, 19, 1, 87, 18, -0.375f, &kWord171Font, kWord171Glyphs, std::size(kWord171Glyphs), 0, 0, 0.80f, 2.000f, 0, 1.000f, 1.000f, false, false, true}, // (Coming Soon)
     {0xF6725D207DD84224ull, 0x2F2ABBF570E6CB56ull, 171, 40, 84, 15, 1, 83, 13, 0.250f, &kWord172Font, kWord172Glyphs, std::size(kWord172Glyphs)}, // Hunter's License
     {0xF6725D207DD84224ull, 0x5EB1CE49BABAFB7Eull, 126, 21, 25, 16, 1, 24, 15, -0.250f, &kWord173Font, kWord173Glyphs, std::size(kWord173Glyphs), 0, 0, 0.00f, 0.000f, 10, 0.000f, 1.000f, false, false, true}, // ALL

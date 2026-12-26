@@ -1,6 +1,7 @@
 """Rogue Letters' characters traced from Gemini's drawings: the glyphs that
-take the place of the pen strokes' in the message font (`letters_rogue.json`)
-and in the names' (`letters_names.json`).
+take the place of the pen strokes' in the message font (`letters_rogue.json`),
+in the names' (`letters_names.json`) and, four letters, in the menus'
+(`letters_rogue_menu.json`; menu_letters.py makes its others).
 
 Each table holds each traced character's glyph as the font holds
 it (TrueType contours in font units, each point with its on-curve bit), its
@@ -16,7 +17,8 @@ out of it:
     python -I tools/typeface/strokes/traced_glyphs.py --from TRIAL.ttf --chars "abc..." \
         --base build/typeface/strokes/only/RogueLetters-Regular.ttf
 
-(both with --font name for the names' font, RogueLettersNames-Regular.ttf.)
+(both with --font name for the names' font, RogueLettersNames-Regular.ttf, or
+--font menu for the menus', RogueLettersMenu-Regular.ttf.)
 build_font.py puts them into the font (apply), after the strokes'.
 """
 import argparse
@@ -35,10 +37,12 @@ sys.path.insert(0, str(HERE.parent))
 from alternates import alternates_of  # noqa: E402
 
 TABLE = HERE / "letters_rogue.json"
-TABLES = {"normal": TABLE, "name": HERE / "letters_names.json"}
+TABLES = {"normal": TABLE, "name": HERE / "letters_names.json",
+          "menu": HERE / "letters_rogue_menu.json"}
 SOURCE = ("traced from drawings Gemini (Google's image model) made of the console's {} font, a sheet of words "
           "at a time, in the console glyphs' cells")
-SOURCES = {"normal": SOURCE.format("message"), "name": SOURCE.format("names")}
+SOURCES = {"normal": SOURCE.format("message"), "name": SOURCE.format("names"),
+           "menu": SOURCE.format("menu")}
 
 
 def glyph_points(g, glyf):
@@ -123,7 +127,8 @@ def dump(font, chars, base, which="normal"):
                       for c, r in sorted(letters.items(), key=lambda kv: ord(kv[0])))
     alternates = {name: {"char": next(chr(c) for c, n in sorted(cmap.items()) if n == base), "feature": tag,
                          "width": tt["hmtx"][name][0], "contours": glyph_points(glyf[name], glyf)}
-                  for base, alts in alternates_of(tt).items() for name, tag in alts.items()}
+                  for base, alts in alternates_of(tt).items() for name, tag in alts.items()
+                  if which != "menu"}  # the menus' I.Bar is bar_i.py's
     alts = ",\n".join(f"  {json.dumps(n)}: {json.dumps(a, separators=(',', ':'))}" for n, a in alternates.items())
     alts = f',\n "alternates": {{\n{alts}\n }}' if alts else ""
     head = json.dumps({"source": SOURCES[which], "units": tt["head"].unitsPerEm}, ensure_ascii=False)[:-1]

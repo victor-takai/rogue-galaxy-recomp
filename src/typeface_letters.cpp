@@ -706,7 +706,7 @@ struct Typeface
 Typeface g_typefaces[] = {
     {"RogueLetters-Regular.ttf", rg_typeface_rogue_letters_regular, &rg_typeface_rogue_letters_regular_size, true},
     // The menus' own font and the pause screen's lines: Rogue Letters with
-    // the menus' t and l (a short level foot, no hook nor tail).
+    // the menus' t, l, m and w.
     {"RogueLettersMenu-Regular.ttf", rg_typeface_rogue_letters_menu_regular, &rg_typeface_rogue_letters_menu_regular_size,
      true},
     {"RogueLettersNames-Regular.ttf", rg_typeface_rogue_letters_names_regular,
