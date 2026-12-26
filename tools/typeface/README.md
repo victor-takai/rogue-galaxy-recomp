@@ -200,7 +200,7 @@ word is added.
   narrower than the console's, which opened gaps inside the words); the
   steps a bold draw adds, where not the game's one (`BOLDER`: the game
   draws its menus' lists bold and the dialogue not, so the message font has
-  a weight for each); a fit held as given (`HELD`: the menu font's;
+  a weight for each); a fit held as given (`HELD`: the menu font's, the names';
   `HELD_SETS`: the battle's large digits and Rogue Letters Digits' sets,
   at the fit their weights were judged with, when a glyph is drawn again); a
   word drawn steps thinner than it fits (`thin=N` in its style: the
@@ -663,6 +663,14 @@ are traced from Gemini's drawings, as the message font's are (above), and
   sheets of `à á â ä`, `è é ê ë` and `ì í î ï` (and the capitals') came with
   steeper accents, cut level, than those of `ò ó ô ö`; asked again with the
   finished `ò ó ô ö` at the start of each line, they came the same.
+- **The e's bar is slanted**: it rises to the right, on both pages (about
+  10 and 13 degrees by the cells' rows). The first request said it was
+  level, and it came level; `e è é ê ë œ` were drawn again on a sheet where
+  everything else was finished. Read the console's cells before describing
+  a letter in a request. In the table only those six letters' rows are new:
+  the others keep the places they had. A whole new table moves some of them
+  by up to a quarter of a console pixel, with the same outlines: the fit
+  draws hinted, which depends on the whole font, and the game does not.
 - **The tracing** finds the outline between the drawing's pixels and keeps
   its corners sharp and its straight runs straight; the shapes are the
   drawing's. A letter with a flat foot or top is brought to its line, and
@@ -672,8 +680,7 @@ are traced from Gemini's drawings, as the message font's are (above), and
 - **Against the console's**, in the table's own fit, the European page is
   nearer than the strokes were (a mean error of 0.170 to 0.147) and the
   English page farther (0.079 to 0.103: the strokes were fitted to those
-  very pixels; the farthest are the colon, 0.05 to 0.23, the `※`, 0.07 to
-  0.23, and the `r`, 0.08 to 0.21). Picked by eye, large and in the game, for the square dots, the
+  very pixels; the farthest are the colon, the `※` and the full stop). Picked by eye, large and in the game, for the square dots, the
   straight stems and the cut ends.
 
 ### The title's letters: Rogue Letters Title
