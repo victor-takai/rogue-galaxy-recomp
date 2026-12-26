@@ -6,7 +6,7 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLetters-Regular.ttf` (the dialogue and the menus' lists): pen
   strokes in a copy of Andika, its letters, digits, accented letters and
   most of its signs traced instead from drawings Gemini made of the console's
-  glyphs, a sheet of words at a time (the signs and marks from two drawings
+  glyphs, a sheet of words at a time (the signs and marks from four drawings
   by Gemini 3 Pro Image, the rest from Gemini's), with a plain I beside its
   own for one word (`I.Bar`, the feature `cv01`), the drawings not kept
   here (`traced_glyphs.py`, `letters_rogue.json`); the small spurs
