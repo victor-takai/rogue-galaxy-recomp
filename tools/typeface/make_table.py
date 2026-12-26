@@ -834,9 +834,9 @@ def word_row(n, w):
                   "false, false, false, true")
     if word.dark_edge:
         # The fields before it, as PieceWord has them by default (load_words:
-        # neither backed, shadowed, on a label nor on a card), flat and bevel
-        # as the word has them.
-        shadow = (f", 0, 0, 0.00f, 0.000f, 0, {word.edge:.3f}f, {word.ring:.3f}f, false, false, "
+        # on no backing but a shape, neither shadowed, on a label nor on a
+        # card), flat and bevel as the word has them.
+        shadow = (f", 0, 0, 0.00f, 0.000f, {backing}, {word.edge:.3f}f, {word.ring:.3f}f, false, false, "
                   f"{str(word.flat).lower()}, {str(word.bevel).lower()}, true")
     if word.block:
         # The fields before it, as PieceWord has them by default (load_words:

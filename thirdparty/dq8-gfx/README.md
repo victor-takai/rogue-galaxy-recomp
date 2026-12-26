@@ -476,7 +476,8 @@ More changes, most of them fixing results:
   3D, not on sprites, at any scale, 1x too. A picture in BC1, BC2, BC3 or
   BC7 blocks the GPU can sample stays compressed (`kRegionBc*`). A picture
   made at a whole multiple of the original, of a region or a whole texture,
-  can be drawn unfiltered (`kRegionNearest`).
+  can be drawn unfiltered (`kRegionNearest`). `gs_draw.frag` then reads
+  each of its texels once (some columns came twice, others not at all).
 - `sdlgpu_backend.cpp`: a sprite of no width or no height (its two vertices
   share an x or a y) covers no pixel and is dropped before any work. In
   Rogue Galaxy's plaza after the Juraika boss six a frame sampled a buffer

@@ -110,6 +110,12 @@ extern const unsigned char rg_typeface_rogue_letters_weapons_regular[];
 extern const size_t rg_typeface_rogue_letters_weapons_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_tabs_regular[];
 extern const size_t rg_typeface_rogue_letters_tabs_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_icons_regular[];
+extern const size_t rg_typeface_rogue_letters_icons_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_suffix_regular[];
+extern const size_t rg_typeface_rogue_letters_suffix_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_ex_regular[];
+extern const size_t rg_typeface_rogue_letters_ex_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_l3_regular[];
 extern const size_t rg_typeface_rogue_letters_l3_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_question_regular[];
@@ -289,7 +295,8 @@ struct PieceWord
     // edge texel's, as without a label): the Insectron's insect
     // sheet words, whose console edges hold a few of the letters' light
     // texels where the rim is missing, which lifted the mean from 9-10 to
-    // 14-26 (Satiety's grey edge beside Condition:'s).
+    // 14-26 (Satiety's grey edge beside Condition:'s). On a shape (the framed
+    // S) the same, where the edge texels run wide apart, as on a button.
     bool darkEdge = false;
     // Its dark edge a square a cell pixel round each letter, and that whole
     // block again a cell pixel right and down of it ("Not enough free
@@ -601,7 +608,9 @@ bool tagWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height, s
 // A word on a flat shape: its light texels, its others (those touching them,
 // and the dark ones three or less away) and what is behind it, the shape's
 // colour in `colour` (the commonest of those texels), false with no shape in
-// the box. tools/typeface/pieces.py shape_word is the same.
+// the box. In a box with no clear texel (the framed S, all inside its frame)
+// every texel but the shape's colour is the word's: the half tones round its
+// edge stayed as specks. tools/typeface/pieces.py shape_word is the same.
 bool shapeWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height, std::vector<uint8_t> &kinds,
                uint32_t &colour)
 {
@@ -628,6 +637,7 @@ bool shapeWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height,
     };
     kinds.assign(size_t(width) * height, kBehind);
     std::vector<uint32_t> behind;
+    bool filled = true;
     for (int y = 0; y < int(height); ++y)
     {
         for (int x = 0; x < int(width); ++x)
@@ -636,6 +646,7 @@ bool shapeWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height,
             const uint8_t *t = &box[i * 4u];
             if (t[3] == 0u)
             {
+                filled = false;
                 continue;
             }
             if (lit(x, y))
@@ -663,6 +674,13 @@ bool shapeWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height,
             colour = behind[i];
         }
         i = end;
+    }
+    for (size_t i = 0u; filled && best != 0u && i < kinds.size(); ++i)
+    {
+        if (kinds[i] == kBehind && std::memcmp(&box[i * 4u], &colour, 4u) != 0)
+        {
+            kinds[i] = kWordDark;
+        }
     }
     return best != 0u;
 }
@@ -794,6 +812,12 @@ Typeface g_typefaces[] = {
      &rg_typeface_rogue_letters_weapons_regular_size},
     {"RogueLettersTabs-Regular.otf", rg_typeface_rogue_letters_tabs_regular,
      &rg_typeface_rogue_letters_tabs_regular_size},
+    {"RogueLettersIcons-Regular.otf", rg_typeface_rogue_letters_icons_regular,
+     &rg_typeface_rogue_letters_icons_regular_size},
+    {"RogueLettersSuffix-Regular.otf", rg_typeface_rogue_letters_suffix_regular,
+     &rg_typeface_rogue_letters_suffix_regular_size},
+    {"RogueLettersEx-Regular.otf", rg_typeface_rogue_letters_ex_regular,
+     &rg_typeface_rogue_letters_ex_regular_size},
     {"RogueLettersL3-Regular.otf", rg_typeface_rogue_letters_l3_regular, &rg_typeface_rogue_letters_l3_regular_size},
     {"RogueLettersQuestion-Regular.otf", rg_typeface_rogue_letters_question_regular,
      &rg_typeface_rogue_letters_question_regular_size},
@@ -3712,6 +3736,11 @@ void pathLocalize(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     rg::hooks::callThen(g_originalPathLocalize, rdram, ctx, runtime, &cardRequested, getRegU32(ctx, 4));
 }
 
+// The buttons' picture (gaiji2.img): its letters (the framed S, a weapon's
+// last sign) are icons of a set with drawings, so a texture pack's picture of
+// one goes before ours, as for the button icons (docs/TEXTURE_PACKS.md).
+constexpr uint64_t kIconsPalette = 0x844F1E0969532C9Dull;
+
 // A word of the menus' pictures in the piece drawn: its box inside the
 // piece and its texels the table's. Redrawn when the piece holds the word on
 // a clear background, other art two texels or more away kept; a word the
@@ -3747,6 +3776,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         if (hashRgba(box.data(), uint32_t(word.width) * word.height) != word.hash)
         {
             continue;
+        }
+        if (word.palette == kIconsPalette && rg::texturePack::hasPicture(request))
+        {
+            return dq8::gfx::kRegionNone;
         }
         // The piece holds the word alone (clear around its box), or other art
         // too, kWordRoom texels or more from the box (the story screen's
@@ -3905,9 +3938,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             edge[c] = static_cast<uint8_t>(sum[c] / float(count) + 0.5f);
         }
-        if (word.backing == kOnButton && count)
+        if ((word.backing == kOnButton || (word.backing == kOnShape && word.darkEdge)) && count)
         {
-            // On a button the dark texels can run from the edge's own near
+            // On a button (and on a shape for a word marked so: the framed S, 10
+            // to 42) the dark texels can run from the edge's own near
             // black to its blends with the fill (the Factory's "Incomplete":
             // 10 to 44, their mean 27, and the word came out ringed in dark
             // grey where the console's reads black): the edge is then the
@@ -4741,7 +4775,13 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             job.regionY = request.y + y0;
             job.colours.rowsFrom = job.offsetY;
         }
-        return answer(job, width, height, rgba);
+        const int answered = answer(job, width, height, rgba);
+        // An icon handed over with its frame: unfiltered, as the game draws
+        // the frame. Filtered, half a pixel off, each of the frame's lines
+        // blended into its neighbours and a dark seam parted it from the
+        // panel's own border.
+        const bool framed = word.palette == kIconsPalette && word.backing == kOnShape;
+        return framed && answered == dq8::gfx::kRegionReady ? answered | dq8::gfx::kRegionNearest : answered;
     }
     return kNoWord;
 }

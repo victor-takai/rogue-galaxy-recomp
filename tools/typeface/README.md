@@ -63,6 +63,9 @@ python -I tools/typeface/make_table.py \
     words_operating=thirdparty/fonts/rogue-letters/RogueLettersOperating-Regular.otf \
     words_weapons=thirdparty/fonts/rogue-letters/RogueLettersWeapons-Regular.otf \
     words_tabs=thirdparty/fonts/rogue-letters/RogueLettersTabs-Regular.otf \
+    words_icons=thirdparty/fonts/rogue-letters/RogueLettersIcons-Regular.otf \
+    words_suffix=thirdparty/fonts/rogue-letters/RogueLettersSuffix-Regular.otf \
+    words_ex=thirdparty/fonts/rogue-letters/RogueLettersEx-Regular.otf \
     words_l3=thirdparty/fonts/rogue-letters/RogueLettersL3-Regular.otf \
     words_question=thirdparty/fonts/rogue-letters/RogueLettersQuestion-Regular.otf \
     words_questions=thirdparty/fonts/rogue-letters/RogueLettersQuestions-Regular.otf \

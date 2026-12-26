@@ -125,6 +125,14 @@ made for this project after the console's (`tools/typeface/strokes`):
   others Gemini's; in seven of these words the stems and bars the drawing
   left leaning a few degrees were set upright or level after tracing, and
   L3's L given square ends.
+- `RogueLettersIcons-Regular.otf` (the framed M, S and ? beside a weapon's
+  name),
+  `RogueLettersSuffix-Regular.otf` (the signs a weapon's name can end with:
+  +, S, X, Z, Σ and Ω) and `RogueLettersEx-Regular.otf` (its "EX", narrower):
+  TeX Gyre Heros Bold with those letters traced from drawings of the
+  console's: one of them all by Gemini 3 Pro Image, and one each for the M
+  and the ? by Gemini on its website (`letters_icons.json`,
+  `letters_suffix.json`, `letters_ex.json`).
 - `RogueLettersChallenge-Regular.otf` (the battle's "CHALLENGE!"): TeX
   Gyre Heros Condensed Bold with the word's letters traced from a drawing
   of the console's, its "!" the typeface's, as the word had it before

@@ -202,8 +202,13 @@ vec4 sampleTexture() {
     }
 
     if ((params.control.x & FLAG_LINEAR) == 0u) {
-        const vec2 base = floor(texel + POINT_SAMPLE_BIAS);
-        return fetchTexelAt(ivec2(base), texel - base);
+        // The bias for the place inside the texel too: a larger picture's own
+        // texels meet the pixels' centres half a pixel off, exactly on their
+        // edges, and some columns came twice and others not at all (Rogue
+        // Galaxy: changed).
+        const vec2 at = texel + POINT_SAMPLE_BIAS;
+        const vec2 base = floor(at);
+        return fetchTexelAt(ivec2(base), at - base);
     }
 
     // An upscaled render target filtered across its own physical texels, as

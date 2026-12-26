@@ -295,6 +295,19 @@ WORDS = [
         ("Ability List", 152, 53, 80, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"), ("Equipped", 152, 72, 92, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
         ("Suggestion Settings", 0, 60, 128, 17, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
+    # The letter icons of the text's special characters (gaiji2.img, the buttons' picture; 2026-12-25). The framed M (a
+    # main weapon), S (a sub weapon) and "?", on their frames' flat dark inside ("shape"). Without a frame,
+    # what the game puts after an item's name (EX) and a weapon's (+ S X Z and the Greek two), each drawn alone from its
+    # 14x16 cell: Rogue Letters Icons, Suffix and Ex, traced from drawings of the console's (strokes/battle_font.py).
+    # The "?" a quarter of a texel lower than its fit (place=): there its outline ran over the frame's top line.
+    ("meswin\\fontset_main_en.pak", "gaiji2.img", 0, [
+        ("M", 69, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=19.4444,19.4444,0"),
+        ("S", 91, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=19.4444,19.4444,0"),
+        ("?", 26, 128, 14, 18, "shape flat darkedge type=icons grow=0 set=22.2222,22.2222,0 place=22.2222,22.2222,17,0,0"),
+        ("EX", 0, 148, 14, 16, "flat darkedge type=ex grow=0 set=16.6667,16.6667,0"),
+        ("+", 14, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"), ("S", 28, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("X", 42, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"), ("Z", 56, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("\u03a3", 70, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"), ("\u03a9", 84, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0")]),
     # The Revelation Flow's title, printed on the wood of its frame.
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
         ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
@@ -1235,13 +1248,21 @@ def shape_word(cell):
     outline), `cell` its box's rows: (its light texels, the texels that are
     the word's: those, what touches them (eight ways), and the texels under 20
     of lightness three or less away, its edge: 10, a shape's own rim 26 and
-    over). Light: 90 and over (the shapes are 37 and 73). typeface_letters.cpp's shapeWord is the same."""
+    over). Light: 90 and over (the shapes are 37 and 73). In a box with no
+    clear texel (the framed S, all inside its frame) every texel but the
+    commonest of the others, the shape's colour, is the word's.
+    typeface_letters.cpp's shapeWord is the same."""
     bh, bw = len(cell), len(cell[0])
     light = {(x, y) for y in range(bh) for x in range(bw)
              if cell[y][x][3] >= 0x40 and lightness(*cell[y][x][:3]) >= 90}
     near = lambda x, y, r: any((x + dx, y + dy) in light for dx in range(-r, r + 1) for dy in range(-r, r + 1))
     taken = {(x, y) for y in range(bh) for x in range(bw) if cell[y][x][3]
              and (near(x, y, 1) or (lightness(*cell[y][x][:3]) < 20 and near(x, y, 3)))}
+    if all(t[3] for row in cell for t in row):
+        behind = Counter(tuple(cell[y][x]) for y in range(bh) for x in range(bw) if (x, y) not in taken)
+        if behind:
+            fill = behind.most_common(1)[0][0]
+            taken |= {(x, y) for y in range(bh) for x in range(bw) if tuple(cell[y][x]) != fill}
     return light, taken
 
 
@@ -1389,8 +1410,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                 raise ValueError(f"{entry}#{tim}: {text!r}: flat is for a word on a clear background, a tag or a shape")
             if "bevel" in flags and (backings or {"label", "card", "flat"} & set(flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: bevel is for a word of shaded rows on a clear background")
-            if "darkedge" in flags and (backings or {"label", "card", "shadow"} & set(flags)):
-                raise ValueError(f"{entry}#{tim}: {text!r}: darkedge is for an edged word on a clear background")
+            if "darkedge" in flags and (backings - {"shape"} or {"label", "card", "shadow"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: darkedge is for an edged word on a clear background or a shape")
             if "block" in flags and ({"label", "card", "shadow"} & set(flags) or any(f.startswith(("band=", "ring=")) for f in flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: block is an edged word's whole edge, with no shadow")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
