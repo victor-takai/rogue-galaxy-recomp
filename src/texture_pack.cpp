@@ -751,6 +751,14 @@ bool wanted(uint64_t clut)
     return false;
 }
 
+// Whether a pack has a picture of the region.
+bool inPack(const dq8::gfx::RegionRequest &request)
+{
+    const uint64_t key = regionKey(request.texels, request.clut, request.width, request.height);
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return findEntry(*g_merged, request, key) != nullptr;
+}
+
 int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
     if (request.whole)
@@ -790,14 +798,10 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     }
     for (const FirstSource &source : g_firstSources)
     {
-        if (source.yields && !request.border && !request.shadow && source.palettes && source.palettes(request.clut))
+        if (source.yields && !request.border && !request.shadow && source.palettes &&
+            source.palettes(request.clut) && inPack(request))
         {
-            const uint64_t key = regionKey(request.texels, request.clut, request.width, request.height);
-            std::lock_guard<std::mutex> lock(g_mutex);
-            if (findEntry(*g_merged, request, key))
-            {
-                continue;
-            }
+            continue;
         }
         if (const int first = source.lookup(request, width, height, rgba); first != dq8::gfx::kRegionNone)
         {
@@ -944,6 +948,11 @@ void install(dq8::gfx::SdlGpuBackend &backend)
     g_backend = &backend;
     backend.setRegionReplacements(&lookup, &wanted);
     backend.setRegionReplacementsEnabled(true);
+}
+
+bool hasPicture(const dq8::gfx::RegionRequest &request)
+{
+    return inPack(request);
 }
 
 void addFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes, bool ahead, bool yields)

@@ -50,7 +50,8 @@ alias). With the menu's Typeface letters on, the Latin letters it covers (the th
 letters, numbers and the words of their pictures) are drawn from the
 typeface, over a pack's pictures of them. Above 1x the button icons of the
 game's text are drawn sharp by the game; a pack's picture of one goes
-before that drawing.
+before that drawing, and before the typeface's letters among those icons (the
+framed S of a sub weapon, the signs after a weapon's name).
 
 ## A pack's files
 

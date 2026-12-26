@@ -46,6 +46,11 @@ void install(dq8::gfx::SdlGpuBackend &backend);
 void addFirstSource(dq8::gfx::RegionLookup lookup, dq8::gfx::RegionPalettes palettes, bool ahead = false,
                     bool yields = false);
 
+// Whether a pack has a picture of the region, for a maker that yields some of
+// its regions only (the typeface's letter icons). Not with a lock held that
+// the pack's own lookup may wait for; the renderer's thread.
+bool hasPicture(const dq8::gfx::RegionRequest &request);
+
 // The packs found, in the order they are read (a later one over an earlier
 // one): `key` names the pack's switch in the settings (texture_pack_KEY),
 // `enabled` is where it starts.

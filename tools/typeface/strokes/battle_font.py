@@ -62,6 +62,10 @@ License asks:
 - PAUSE and OPERATING: TeX Gyre Heros Condensed Bold with each word's
   letters traced from one drawing of both (the user, 2026-12-17: "pause
   operating - desenho 1"), a font each: their letters are not one design.
+- the letter icons of the text's special characters: the framed S (Icons),
+  the signs after a weapon's name (Suffix) and its "EX" (Ex), TeX Gyre Heros
+  Bold with those letters traced from one drawing of the console's, Gemini 3
+  Pro Image's (2026-12-25);
 - the weapons screen's "'s Weapons" (Weapons) and its tabs M, S and W
   (Tabs, one design), the main menu's "?" (Question), the battle's "L3"
   and "Abilities", the Factory's "? ? ?" (Questions), and the battle's end
@@ -82,7 +86,7 @@ License asks:
     python -I tools/typeface/strokes/battle_font.py FACE [--out FILE] [--letters FILE]
 
 FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
-infinity, money, level, story, pause, operating, weapons, tabs, l3, question,
+infinity, money, level, story, pause, operating, weapons, tabs, icons, suffix, ex, l3, question,
 abilities, questions, bonus, acquired, skills, endexp or challenge. Needs
 fontTools.
 """
@@ -131,6 +135,9 @@ FACES = {
     "operating": (HEROSCN, "Operating", "OPERATING", "Factory's \"OPERATING\"", "TeX Gyre Heros Condensed Bold's"),
     "weapons": (HEROS, "Weapons", "'sWeapons", "weapons screen's \"'s Weapons\"", "TeX Gyre Heros Bold's"),
     "tabs": (HEROS, "Tabs", "MSW", "weapons screen's tabs \"M\", \"S\" and \"W\"", "TeX Gyre Heros Bold's"),
+    "icons": (HEROS, "Icons", "S", "main and sub weapons' framed letter icons", "TeX Gyre Heros Bold's"),
+    "suffix": (HEROS, "Suffix", "+SXZ\u03a3\u03a9", "weapon names' last signs", "TeX Gyre Heros Bold's"),
+    "ex": (HEROS, "Ex", "EX", "item names' \"EX\"", "TeX Gyre Heros Bold's"),
     "l3": (HEROS, "L3", "L3", "battle menu's \"L3\"", "TeX Gyre Heros Bold's"),
     "question": (HEROSCN, "Question", "?", "main menu's \"?\"", "TeX Gyre Heros Condensed Bold's"),
     "questions": (HEROS, "Questions", "???", "Factory's \"? ? ?\"", "TeX Gyre Heros Bold's"),
