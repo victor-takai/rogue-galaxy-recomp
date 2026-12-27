@@ -68,6 +68,8 @@
 - With "Seventh bag page" on, a shop's Sell screen, and the one where an event
   asks for an item, open the seventh tab, and no "0" is left beside the tabs.
 - With Widescreen on, the Burning Strike's "Damage" no longer covers its number.
+- With 60 frames per second on, the Factory moves at 60 instead of 30, at the
+  same speed.
 - The game no longer stops after about 70 minutes on the title screen, or
   after many movies in one session.
 - Quick combine in F1 > Settings > Game: a weapon's commands in the item menu
