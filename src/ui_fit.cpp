@@ -95,6 +95,7 @@ struct Placed
     bool reach = false; // what ends at the right edge goes on to it
 };
 constexpr uint32_t kMainMenuList = 0x004DB1B0u;     // MenuMainDraw's
+constexpr uint32_t kMenuOpeningList = 0x004DB190u; // the panel it opens with, until its data is in
 constexpr uint32_t kFactoryList = 0x0050FD00u;      // the factory overlay's
 constexpr uint32_t kShopList = 0x00527C40u;         // the normal overlay's, as the next two
 constexpr uint32_t kBattleWeaponList = 0x00527C00u; // the weapon's gauge
@@ -447,6 +448,14 @@ struct Sheet
     float top, bottom;
 };
 std::vector<Sheet> g_sheets;
+// A mirrored strip extendSheets added at a side of g_sheets[sheet].
+struct Strip
+{
+    size_t sheet;
+    bool left;
+    Vertex a, b;
+};
+std::vector<Strip> g_strips;
 uint32_t g_pendingTex = 0u;
 Tex g_pendingTexKind = Tex::None;
 
@@ -762,10 +771,16 @@ void narrowWhole(uint8_t *rdram, const Vertex &a, const Vertex &b, float scale, 
 // as it is, and mirrored again, on a very wide screen), so the drawing goes on
 // without a seam. The strips are copies of the sheet's own vertices, added to
 // the run about to close, so they take its texture, colours and blending. A
-// neighbour the game draws later goes over them; one drawn before is left
+// neighbour the game draws later takes their place (dropStrips: under one that
+// fades with its menu they would show through); one drawn before is left
 // showing. The Revelation Flow's background, tiles in one run that end where
 // the board does, goes on the same way from the tiles at its edge.
 constexpr int32_t kStrip = 128 * 16;
+// The main menu's opening panel has the middle sheet alone, whose hole ends 67
+// pixels from its right edge: narrower strips at that side, or the hole came
+// in mirrored there until the menu's own list, with the neighbour, took
+// over.
+constexpr int32_t kOpeningStrip = 48 * 16;
 constexpr float kStripBottom = 32.0f; // the menu's top strip ends at 24
 constexpr uint32_t kRegRgbaq = 0x01u;
 constexpr uint32_t kSpriteBytes = 5u * 16u; // RGBAQ, UV, XYZ2, UV, XYZ2, an A+D each
@@ -774,6 +789,33 @@ constexpr uint32_t kSpriteBytes = 5u * 16u; // RGBAQ, UV, XYZ2, UV, XYZ2, an A+D
 uint32_t galaxyWidget(uint8_t *rdram)
 {
     return g_widget != 0u && g_listMenu == Menu::GalaxyMap && !titleResident() ? half(rdram, g_widget + kWidgetId) : 0u;
+}
+
+// Of two sheets, `other` is beside `sheet` at that side, to two pixels.
+bool beside(const Sheet &sheet, const Sheet &other, bool left)
+{
+    const float top = std::max(sheet.top, 0.0f), bottom = std::min(sheet.bottom, kFrameHeight);
+    if (std::min(other.bottom, bottom) - std::max(other.top, top) < (bottom - top) / 2.0f)
+    {
+        return false;
+    }
+    return left ? other.left < sheet.left && other.right >= sheet.left - 32
+                : other.right > sheet.right && other.left <= sheet.right + 32;
+}
+
+// The strips where `sheet`, drawn after them, goes: left with no width. The
+// frame's packets are the game's until GfxEndFrame.
+void dropStrips(uint8_t *rdram, const Sheet &sheet)
+{
+    std::erase_if(g_strips, [&](const Strip &strip) {
+        int32_t x = 0;
+        if (!beside(g_sheets[strip.sheet], sheet, strip.left) || !readX(rdram, strip.a, x))
+        {
+            return false;
+        }
+        writeX(rdram, strip.b, x);
+        return true;
+    });
 }
 
 void extendSheets(uint8_t *rdram, float scale)
@@ -818,14 +860,10 @@ void extendSheets(uint8_t *rdram, float scale)
     bool openLeft = true, openRight = true;
     for (const Sheet &other : g_sheets)
     {
-        if (std::min(other.bottom, bottom) - std::max(other.top, top) < (bottom - top) / 2.0f)
-        {
-            continue;
-        }
-        // Beside it, to two pixels.
-        openLeft = openLeft && !(other.left < sheet.left && other.right >= sheet.left - 32);
-        openRight = openRight && !(other.right > sheet.right && other.left <= sheet.right + 32);
+        openLeft = openLeft && !beside(sheet, other, true);
+        openRight = openRight && !beside(sheet, other, false);
     }
+    dropStrips(rdram, sheet);
     g_sheets.push_back(sheet);
 
     uint32_t write = word(rdram, g_packet + kPacketWrite);
@@ -841,7 +879,7 @@ void extendSheets(uint8_t *rdram, float scale)
         readX(rdram, b, xb);
         readU(rdram, a, ua);
         readU(rdram, b, ub);
-        const int32_t width = std::min(sky ? kFrameWidth : kStrip, xb - xa);
+        const int32_t width = std::min(sky ? kFrameWidth : !left && g_list == kMenuOpeningList ? kOpeningStrip : kStrip, xb - xa);
         const int32_t step = std::max(static_cast<int32_t>(std::lround(width * scale / 16.0f)) * 16, 16);
         // The texture's u at the edge, and a strip's width into the sprite.
         const double edge = left ? ua : ub;
@@ -868,6 +906,7 @@ void extendSheets(uint8_t *rdram, float scale)
             writeX(rdram, nb, left ? x : x + step);
             writeU(rdram, na, left ? outer : inner);
             writeU(rdram, nb, left ? inner : outer);
+            g_strips.push_back({g_sheets.size() - 1u, left, na, nb});
             write += kSpriteBytes;
         }
     };
@@ -1798,6 +1837,7 @@ void gfxEndFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_asked = false;
     g_clears.clear();
     g_sheets.clear();
+    g_strips.clear();
     g_mapDrawn = false;
     g_transMenuShown = g_transMenuDrawn;
     g_transMenuDrawn = false;
