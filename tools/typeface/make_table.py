@@ -847,6 +847,13 @@ def word_row(n, w):
         # neither shadowed, on a label nor on a card, its edge a cell pixel).
         shadow = (f", 0, 0, 0.00f, 0.000f, {backing}, 0.000f, 1.000f, false, false, "
                   f"{str(word.flat).lower()}, {str(word.bevel).lower()}, {str(word.dark_edge).lower()}, true")
+    if word.relief or word.ruled:
+        # The fields before them, as PieceWord has them by default (load_words:
+        # on a clear background, neither flat, on a label nor on a card).
+        dx, dy, sigma, strength = word.shadow or (0, 0, 0.0, 0.0)
+        wide, shade = word.relief or (0.0, 0.0)
+        shadow = (f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f, 0, {word.edge:.3f}f, {word.ring:.3f}f, "
+                  f"false, false, false, false, false, false, {wide:.1f}f, {shade:.2f}f, {str(word.ruled).lower()}")
     return (f"    {{0x{word.palette:016X}ull, 0x{word.hash:016X}ull, {word.box[0]}, {word.box[1]}, "
             f"{word.box[2]}, {word.box[3]}, {x0}, {x1 + 1}, {y1 + 1}, {w['shift']:.3f}f, &kWord{n}Font, "
             f"kWord{n}Glyphs, std::size(kWord{n}Glyphs){shadow}}}, // {word.text}")
