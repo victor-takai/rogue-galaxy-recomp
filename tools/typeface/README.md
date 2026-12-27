@@ -303,7 +303,8 @@ word is added.
   insect sheet's Larva and Adult, marked "tag") has as its box the tag
   inside its frame, and each row is put back in its lightest texel away from
   the letters. A word that covers a flat shape in part (the shop's "ALL" on
-  a head's outline, marked "shape") is its light texels and those round
+  a head's outline, the Factory button's "Press" in its frame, marked
+  "shape") is its light texels and those round
   them, and each is put back in the colour of the texels at both ends of its
   diagonal when they are alike (the slanted corner under "Not enough free
   space."), or else as the nearest texel that is not the word's has it: the
@@ -772,7 +773,8 @@ source and renames it:
   Lock-On", the Insectron's nine titles and its "Resistance", and the Frog
   Log's "Combine List". Rogue Letters Battle is the second: the battle's slanted
   "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
-  had a font each, its letters upright and leant by each word's `set=`.
+  had a font each, and the small "Miss", its letters upright and leant by
+  each word's `set=`.
   Rogue Letters Main Menu is the
   third: the 41 words of the main menu, the transporter, the slots, the
   Factory's menu and its materials, the Battle Recorder's titles and the
@@ -781,7 +783,7 @@ source and renames it:
   Galaxy Map's title and eight planets; the Insectron's "Load", "Save" and
   "Battle Start!!", its banners ("BATTLE START", "YOU WIN!", the TURN
   words...) and the Factory's "Success!" and "Failure...", leant by their
-  rows' `set=`; "SEVENTH" and "MYSTERY";
+  rows' `set=`; "SEVENTH" and "MYSTERY"; the insect sheet's "HP" and "EXP";
   and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini
