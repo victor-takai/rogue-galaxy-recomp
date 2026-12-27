@@ -641,6 +641,7 @@ void Renderer::apply(SDL_GPUDevice *device, Record &record, std::string &error)
                 keepStorage(m_meshes);
                 m_meshes.clear();
                 m_frameReady = true;
+                m_frameNumber = r.frame;
                 ++m_meshCounts.frames;
             }
             else if constexpr (std::is_same_v<T, Texture>)
@@ -1086,6 +1087,7 @@ bool Renderer::render(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, uin
     {
         out.texture = m_scene;
         out.width = m_sceneWidth;
+        out.number = m_frameNumber;
         out.height = m_sceneHeight;
         return true;
     }
@@ -1126,6 +1128,7 @@ bool Renderer::render(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, uin
 
     out.texture = m_scene;
     out.width = m_sceneWidth;
+    out.number = m_frameNumber;
     out.height = m_sceneHeight;
     return true;
 }

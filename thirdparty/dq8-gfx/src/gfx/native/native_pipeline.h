@@ -158,6 +158,7 @@ public:
         SDL_GPUTexture *texture = nullptr;
         uint32_t width = 0;
         uint32_t height = 0;
+        uint64_t number = 0; // its Present's
     };
     bool render(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, uint32_t scale, Frame &out,
                 std::string &error);
@@ -290,6 +291,7 @@ private:
 
     std::vector<MeshDraw> m_meshes;      // drawn since the last Present record, any target
     std::vector<MeshDraw> m_frameMeshes; // the frame a Present record closed
+    uint64_t m_frameNumber = 0;          // and that record's number
     std::vector<std::vector<Vertex>> m_spareVertices; // keepStorage's, until giveStorage
     std::vector<std::vector<uint32_t>> m_spareIndices;
     bool m_frameReady = false;

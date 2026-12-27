@@ -54,6 +54,7 @@
 #include "inventory.h"
 #include "opening.h"
 #include "pcm_mixer.h"
+#include "ui_fit.h"
 #include "widescreen.h"
 #include "quick_scenes.h"
 #include "scene_timing.h"
@@ -203,6 +204,7 @@ int run(int argc, char **argv)
     rg::loading::install(runtime);
     rg::widescreen::install(runtime);
     rg::hudsize::install(runtime);
+    rg::uifit::install(runtime);
     rg::inventory::install(runtime);
     rg::buttons::install(runtime);
     rg::artfix::install(runtime);

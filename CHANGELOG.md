@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- With Widescreen, the game's menus are no longer stretched: they are fitted
+  to the wide screen, the title, load and story screens too, or shown in 4:3
+  with Display > Borders beside them (Menus in F1 > Settings > Game).
 - Native renderer in F1 > Settings > Game, on by default: the game drawn with
   the PC's renderer instead of imitating the PS2's graphics chip, faster in
   heavy scenes

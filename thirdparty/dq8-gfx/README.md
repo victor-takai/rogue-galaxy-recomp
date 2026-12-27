@@ -361,6 +361,14 @@ More changes, most of them fixing results:
   of picture past it.
 - `sdlgpu_display.cpp`: under Auto a game drawn wide fills the window's
   shape (`sdlGpuWideAspect`, 4:3 to 32:9) instead of 16:9.
+- `sdlgpu_display.cpp`, `sdlgpu_window.h`: the game's widescreen query may
+  answer 2, a frame to show at 4:3 whatever the aspect option (but Native):
+  Rogue Galaxy's own menus, with its option Menus on 4:3.
+- `sdlgpu_backend.cpp/.h`, `native_pipeline.cpp/.h`: that query is given what
+  a second one answered as the picture was prepared, by the native pipeline's
+  frame number, so each picture is shown in the shape it was drawn for.
+- `ui_overlay.h`, `ui_pages.cpp`: `HostServices::standardScreens`, so Borders
+  is not greyed out while the game keeps some screens at 4:3.
 - `shaders/gs_draw.frag`: FBA without framebuffer fetch. Only the fetch
   path (Apple's GPUs) set the stored alpha's top bit; the fixed-function
   path stored the draw's alpha as it was. Rogue Galaxy draws a weapon

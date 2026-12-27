@@ -389,12 +389,13 @@ void Overlay::drawDisplayPage() {
             const int wide = m_backend.gameWidescreen();
             aspectHelp = wide == 1   ? "Follows Game > Widescreen: the window's shape."
                          : wide == 0 ? "Follows Game > Widescreen: 4:3."
+                         : wide == 2 ? "Follows Game > Widescreen; this screen is kept at 4:3 (Game > Menus)."
                                      : "4:3, the shape the game draws for; it has no wide-screen option.";
             break;
         }
         case gfx::SdlGpuAspect::Standard: aspectHelp = "The shape a television gave the game."; break;
         case gfx::SdlGpuAspect::Wide:
-            aspectHelp = m_backend.gameWidescreen() == 1 ? "16:9 whatever the window; the game draws for it."
+            aspectHelp = m_backend.gameWidescreen() >= 1 ? "16:9 whatever the window; the game draws for it."
                                                          : "Stretches the 4:3 picture to 16:9; the game draws for 4:3.";
             break;
         case gfx::SdlGpuAspect::Native: aspectHelp = "Square pixels, as drawn; narrower than on a television."; break;
@@ -457,10 +458,13 @@ void Overlay::drawDisplayPage() {
         // Greyed out while the picture covers the whole window at both of
         // the game's shapes (under Auto the loading screens and the title
         // stay 4:3 with Widescreen on), as well as in the last frame shown:
-        // there is never anything beside it.
+        // there is never anything beside it. Nor while the game keeps some
+        // of its screens at 4:3 whatever the option (standardScreens).
         const gfx::SdlGpuRect picture = m_backend.displayRect();
         bool bars = picture.width == 0u || picture.width < m_targetWidth || picture.height < m_targetHeight;
-        for (const int wide : {0, 1}) {
+        for (const int wide : {0, 1, 2}) {
+            if (wide == 2 && !(m_host.standardScreens && m_host.standardScreens()))
+                continue;
             const gfx::SdlGpuRect rect =
                 gfx::sdlGpuDisplayRect(m_settings.display, 512u, 448u, m_targetWidth, m_targetHeight, wide);
             bars = bars || rect.width < m_targetWidth || rect.height < m_targetHeight;

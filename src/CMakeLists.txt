@@ -101,6 +101,7 @@ add_executable(roguegalaxy
     voice_language.cpp
     widescreen.cpp
     hud_size.cpp
+    ui_fit.cpp
     inventory.cpp
     update_check.cpp
     scene_timing.cpp

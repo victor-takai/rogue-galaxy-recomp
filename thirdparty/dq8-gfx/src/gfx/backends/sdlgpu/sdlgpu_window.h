@@ -73,7 +73,8 @@ struct SdlGpuRect {
 };
 
 // Where the game picture goes in a window of the given size. gameWidescreen
-// is the game's own setting for Auto: 1 for 16:9, 0 for 4:3, -1 unknown.
+// is the game's own setting for Auto: 1 for 16:9, 0 for 4:3, -1 unknown; 2 for
+// 4:3 whatever the option, but Native (Rogue Galaxy: added).
 SdlGpuRect sdlGpuDisplayRect(const SdlGpuDisplayOptions &options, uint32_t sourceWidth,
                              uint32_t sourceHeight, uint32_t windowWidth, uint32_t windowHeight,
                              int gameWidescreen);

@@ -1254,6 +1254,8 @@ struct SdlGpuBackend::Impl {
         // displayed (Rogue Galaxy's flip pacing keeps the frame of the
         // last flip until the next vblank, which a pause holds back).
         bool ready = false;
+        // frameQuery's answer for the picture in it (Rogue Galaxy: added).
+        int frameShape = -1;
     };
     struct PresentationPool {
         std::mutex mutex;
@@ -1293,6 +1295,8 @@ struct SdlGpuBackend::Impl {
     SdlGpuDisplayOptions displayOptions{};
     SDL_GPUPresentMode appliedPresentMode = SDL_GPU_PRESENTMODE_VSYNC;
     SdlGpuBackend::GameWidescreenQuery widescreenQuery = nullptr;
+    SdlGpuBackend::GameFrameQuery frameQuery = nullptr;
+    int shownFrameShape = -1; // frameQuery's answer for the picture shown
     size_t lastDisplayedSlot = SIZE_MAX;
     // How many of the native pipeline's frames the GPU may still be drawing
     // when the presenting thread records the next (Rogue Galaxy: added;
@@ -4607,7 +4611,7 @@ struct SdlGpuBackend::Impl {
             SDL_EndGPURenderPass(pass);
     }
 
-    int gameWidescreen() const { return widescreenQuery ? widescreenQuery() : -1; }
+    int gameWidescreen() const { return widescreenQuery ? widescreenQuery(shownFrameShape) : -1; }
 
     void applyPresentMode() {
         if (displayOptions.presentMode == appliedPresentMode)
@@ -4703,6 +4707,7 @@ struct SdlGpuBackend::Impl {
         SdlGpuRect rect{};
         if (slot) {
             const SdlGpuRect picture = pictureRegion(*slot);
+            shownFrameShape = slot->frameShape;
             rect = sdlGpuDisplayRect(displayOptions, picture.width, picture.height, swapchainWidth,
                                      swapchainHeight, gameWidescreen());
             const bool sides = drawSides(commands, *slot, target, swapchainWidth, swapchainHeight, rect);
@@ -4924,6 +4929,7 @@ struct SdlGpuBackend::Impl {
         // The native pipeline's scene (presentNative), not the GS's display
         // (Rogue Galaxy: added; native is set for both).
         bool pipeline = false;
+        uint64_t number = 0u; // the pipeline's frame, for frameQuery
         bool download = false;
         bool dualCircuit = false;
         GsPmodeState pmode{};
@@ -5055,6 +5061,7 @@ struct SdlGpuBackend::Impl {
         stage.native = true;
         stage.pipeline = true;
         stage.haveFrame = true;
+        stage.number = out.number;
         return true;
     }
 
@@ -5776,6 +5783,7 @@ GSPresentationTicket SdlGpuBackend::prepare(const GSPresentationRequest *request
         if (!m_impl->lastError.empty())
             throw std::runtime_error(m_impl->lastError);
     }
+    slot.frameShape = m_impl->frameQuery ? m_impl->frameQuery(stage.number) : -1;
     prepared->haveFrame = stage.haveFrame;
     prepared->gsActive = stage.gsActive;
     prepared->download = stage.download;
@@ -5961,8 +5969,9 @@ void SdlGpuBackend::setSideImageLoader(SdlGpuSideImageLoader loader) {
     m_impl->sideImageLoader = std::move(loader);
 }
 
-void SdlGpuBackend::setGameWidescreenQuery(GameWidescreenQuery query) {
+void SdlGpuBackend::setGameWidescreenQuery(GameWidescreenQuery query, GameFrameQuery frame) {
     m_impl->widescreenQuery = query;
+    m_impl->frameQuery = frame;
 }
 
 void SdlGpuBackend::setRegionReplacements(RegionLookup lookup, RegionPalettes palettes) {
