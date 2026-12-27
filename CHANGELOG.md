@@ -72,6 +72,8 @@
   same speed.
 - The game no longer stops after about 70 minutes on the title screen, or
   after many movies in one session.
+- Quick combine in F1 > Settings > Game: a weapon's commands in the item menu
+  get Combine, which opens Toady with that weapon already chosen.
 
 ## 0.4.1 (pre-release)
 
