@@ -202,18 +202,12 @@ def main() -> int:
     rep.line("(a) kWords rows: each its own word", len(rows), bad, a.details)
 
     # (b) no word twice
-    # (a row's marks are the booleans at its end: on a label, on a card, flat,
-    # bevel, dark edge, block; a card's row has the second true)
-    def marks(ln):
-        tail = ln.split("}")[-2].split(",")
-        out = []
-        for f in reversed(tail):
-            if f.strip() not in ("true", "false"):
-                break
-            out.insert(0, f.strip() == "true")
-        return out
+    # (a card's row has PieceWord's onCard, the ninth field after its glyphs' count, true)
+    def carded(ln):
+        fields = ln.split("Glyphs), ", 1)[-1].split("}")[0].split(", ")
+        return len(fields) > 8 and fields[8] == "true"
 
-    on_card = [len(m) >= 2 and m[1] for m in (marks(ln) for ln in inc.split("\n") if WORD_ROW.match(ln))]
+    on_card = [carded(ln) for ln in inc.split("\n") if WORD_ROW.match(ln)]
     keys = Counter(tuple(r[:6]) for r, card in zip(rows, on_card) if not card)
     bad = []
     for key, count in keys.items():

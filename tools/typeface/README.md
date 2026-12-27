@@ -336,7 +336,12 @@ word is added.
   draws a bevel W cell pixels wide along their edges, its lower and right
   sides one flat tone D darker than the faces, both measured on the console's
   texels, and on a word with a shadow the dark edge fades away from the
-  letters as the console's. "ruled" is a word with a rule under it inside its
+  letters as the console's; "relief=W,D,L" also draws the sides toward the
+  light L of the way to white. A word marked "halo" (the Factory's ERROR,
+  2026-12-27) is on a light glow of no colour: its letters are read without
+  the glow's texels, which would pass for the lightest of them, each row's
+  colour is its faces' middle one, its dark edge falls a cell pixel right and
+  down, and the glow is drawn as the console's. "ruled" is a word with a rule under it inside its
   own shadow (the banners): its box ends over the rule, from which the piece
   stays the game's, and the rule's shadow above it is kept. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
@@ -786,7 +791,8 @@ source and renames it:
   "Battle Start!!", its banners ("BATTLE START", "YOU WIN!", the TURN
   words...) and the Factory's "Success!" and "Failure...", leant by their
   rows' `set=`; "SEVENTH" and "MYSTERY"; the insect sheet's "HP" and "EXP",
-  and the "HP" of the Vs. menu's insect panel; the battle's end's "Lv UP!",
+  and the "HP" of the Vs. menu's insect panel; the "1P" and "2P" of the
+  Vs. menus' load panel and the Factory's "ERROR"; the battle's end's "Lv UP!",
   its "!" an even bar, ATTACK!'s (`family_font.py`'s `BORROWED`);
   and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one

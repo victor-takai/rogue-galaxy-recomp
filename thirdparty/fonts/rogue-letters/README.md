@@ -55,7 +55,8 @@ made for this project after the console's (`tools/typeface/strokes`):
   Gemini made of the console's words, the drawings not kept here
   (`family_font.py`, `letters_mainmenu.json`), and a second "!", an even bar
   (`exclam.Straight`, the feature cv01), Rogue Letters Attack's made wider,
-  for the battle's end "Lv UP!". Also the "HP" of the Vs. menu's insect panel.
+  for the battle's end "Lv UP!". Also the "HP" of the Vs. menu's insect panel,
+  the "1P" and "2P" of the Vs. menus' load panel and the Factory's "ERROR".
 - `RogueLettersInsect-Regular.otf` (the Insectron's insect sheet:
   "Condition:", "Satiety", "Str", "Def", "Knockback", "Confusion",
   "Cut", "Explosion", "Throw" and "Poison"): TeX Gyre Heros Condensed

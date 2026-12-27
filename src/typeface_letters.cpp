@@ -314,6 +314,13 @@ struct PieceWord
     // banners'): the box ends over the rule, and the piece's rows from there
     // down stay the game's.
     bool ruled = false;
+    // On a light glow of no colour (the Factory's ERROR): the letters read
+    // without the glow's texels (haloTexel), the glow drawn as the console has
+    // it, in the shadow's place. Its dark edge falls a cell pixel right and
+    // down of the letters, a ring of edgeWidth round both.
+    bool halo = false;
+    // A relief's sides toward the light, how far to white (0 as the faces).
+    float reliefShine = 0.0f;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -1975,12 +1982,23 @@ void sweep(std::vector<uint8_t> &image, int width, int height, int length)
     }
 }
 
+// A texel of a light glow (PieceWord::halo), or one between it and the letters'
+// dark edge: see-through and of no colour, as tools/typeface/pieces.py's
+// halo_texel tells it. From kHaloLight up it is the glow's own.
+constexpr uint8_t kHaloLight = 0xE0u;
+bool haloTexel(const uint8_t *t)
+{
+    return t[3] != 0u && t[3] < 0x60u && 3u * t[0] + 6u * t[1] + t[2] >= 900u &&
+           std::max({t[0], t[1], t[2]}) - std::min({t[0], t[1], t[2]}) < 48;
+}
+
 // A word's glow (the briefing's "Story": a wide soft patch of blue behind the
 // whole word, no shadow of its letters): the alpha of its clear texels a
 // texel of the piece, the letters' texels (opaque, or dark or light where the
 // glow is of one middle colour) filled in from the glow around them, then
-// smoothed once.
-std::vector<uint8_t> wordGlow(const uint8_t *rgba, uint32_t width, uint32_t height)
+// smoothed once. Of a light glow (`halo`) only the light texels are taken: the
+// greyer ones beside the letters are part their edge.
+std::vector<uint8_t> wordGlow(const uint8_t *rgba, uint32_t width, uint32_t height, bool halo = false)
 {
     const size_t count = size_t(width) * height;
     std::vector<float> value(count, 0.0f);
@@ -1989,7 +2007,8 @@ std::vector<uint8_t> wordGlow(const uint8_t *rgba, uint32_t width, uint32_t heig
     {
         const uint8_t *t = rgba + i * 4u;
         // Clear, or the glow's blue itself where it is thick (inside the o).
-        if (t[3] < 0x30u || (int(t[2]) > int(t[0]) + 60 && int(t[2]) > int(t[1]) + 30))
+        if (halo ? t[3] == 0u || (haloTexel(t) && t[1] >= kHaloLight)
+                 : t[3] < 0x30u || (int(t[2]) > int(t[0]) + 60 && int(t[2]) > int(t[1]) + 30))
         {
             value[i] = float(t[3]);
             known[i] = 1u;
@@ -2175,10 +2194,10 @@ std::vector<float> distanceTo(const std::vector<uint8_t> &inside, int width, int
 // light on them, 1 on their faces, and the cover of a dark edge that fades
 // away from them, 0-255. Their sides are a bevel of one width along every
 // edge, those the light falls toward in one darker tone and the others as
-// light as the faces.
+// light as the faces, or nearer white (PieceWord::reliefShine, 0-1 here).
 struct Relief
 {
-    std::vector<float> light, edge;
+    std::vector<float> light, edge, shine;
 };
 Relief reliefOf(const std::vector<uint8_t> &canvas, int width, int left, int top, int across, int down, int ow, int oh,
                 const PieceWord &word, uint32_t scale)
@@ -2213,13 +2232,14 @@ Relief reliefOf(const std::vector<uint8_t> &canvas, int width, int left, int top
     Relief out;
     out.light.assign(size_t(ow) * oh, 1.0f);
     out.edge.assign(size_t(ow) * oh, 0.0f);
+    out.shine.assign(size_t(ow) * oh, 0.0f);
     for (int y = 0; y < oh; ++y)
     {
         for (int x = 0; x < ow; ++x)
         {
             // (A pixel barely covered, all its samples outside, takes the
             // light beside it from them.)
-            float dark = 0.0f, edge = 0.0f, weights = 0.0f;
+            float dark = 0.0f, edge = 0.0f, shine = 0.0f, weights = 0.0f;
             for (int n = 0; n < fine * fine; ++n)
             {
                 const int fx = x * fine + n % fine, fy = y * fine + n / fine;
@@ -2230,12 +2250,14 @@ Relief reliefOf(const std::vector<uint8_t> &canvas, int width, int left, int top
                 const float toward = ((height[l] - height[r]) * fallX + (height[u] - height[d]) * fallY) * 0.5f;
                 const float side = std::clamp(word.relief + 0.5f - depth / unit, 0.0f, 1.0f);
                 dark += weight * side * std::clamp((toward + 0.3f) / 0.8f, 0.0f, 1.0f);
+                shine += weight * side * std::clamp((-toward - 0.1f) / 0.6f, 0.0f, 1.0f);
                 weights += weight;
                 edge += std::clamp((kReliefEdgeTo + depth / unit) / (kReliefEdgeTo - kReliefEdgeFrom), 0.0f, 1.0f);
             }
             const size_t o = size_t(y) * ow + x;
             out.light[o] = 1.0f - word.reliefShade * dark / weights;
             out.edge[o] = 255.0f * edge / float(fine * fine);
+            out.shine[o] = word.reliefShine * shine / weights;
         }
     }
     return out;
@@ -2724,7 +2746,8 @@ Picture draw(const Job &job)
     const bool shadowed = job.word && job.word->shadowStrength > 0.0f;
     // (A shadowed relief's edge is its own, reliefOf: the ring, most of the time
     // a banner takes, is not drawn.)
-    const bool inRelief = job.word && job.word->relief > 0.0f, ownEdge = inRelief && shadowed;
+    const bool onHalo = job.word && job.word->halo;
+    const bool inRelief = job.word && job.word->relief > 0.0f, ownEdge = inRelief && shadowed && !onHalo;
     if (job.piece && !ownEdge && (!shadowed || job.word->shadowEdge > 0.0f))
     {
         edge = canvas;
@@ -2752,6 +2775,18 @@ Picture draw(const Job &job)
         }
         else
         {
+            for (int t = 1; onHalo && t <= r; ++t)
+            {
+                for (int y = t; y < height; ++y)
+                {
+                    const uint8_t *from = canvas.data() + size_t(y - t) * width;
+                    uint8_t *to = edge.data() + size_t(y) * width + t;
+                    for (int x = 0; x + t < width; ++x)
+                    {
+                        to[x] = std::max(to[x], from[x]);
+                    }
+                }
+            }
             ring(edge, width, height, float(r) * (job.word ? job.word->edgeWidth : 1.0f));
         }
     }
@@ -2921,6 +2956,7 @@ Picture draw(const Job &job)
             uint8_t *out = &picture.rgba[i * 4u];
             const float share = edgeShare.empty() ? 1.0f : edgeShare[i];
             float lit = inRelief ? relief.light[i] : 1.0f;
+            const float shine = inRelief ? relief.shine[i] : 0.0f;
             if (shaded && c > 0.0f)
             {
                 const float below = y + step < oh ? std::min(1.0f, cover[i + size_t(step) * ow] / 255.0f) : 0.0f;
@@ -2930,7 +2966,7 @@ Picture draw(const Job &job)
             {
                 const float dark =
                     float(job.colours.edge[k]) * share + float(job.colours.shadow[k]) * (1.0f - share);
-                out[k] = static_cast<uint8_t>(std::min(255.0f, (core[k] * lit * c + dark * e) / a + 0.5f));
+                out[k] = static_cast<uint8_t>(std::min(255.0f, ((core[k] + (255.0f - core[k]) * shine) * lit * c + dark * e) / a + 0.5f));
             }
             out[3] = static_cast<uint8_t>(std::min(128.0f, a * 128.0f + 0.5f));
         }
@@ -3581,47 +3617,12 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bo
     g_wake.notify_all();
 }
 
-// A relief's rows of colour, those of `has`: each the median of its faces,
-// told by their brightest channel (their hue changes along a row, BATTLE
-// START's from orange to red, and their sides are half as bright). Then a
-// gradient that only rises or only falls, as the console's does down the word:
-// the lit upper sides of some letters (Failure...'s small ones) are lighter
-// than the row's faces, and gave the others bands. The rows evened with the
-// two above and below.
-void reliefFaces(const uint8_t *rgba, uint32_t width, uint32_t rows, const bool *has, PieceColours &out)
+// The rows `at`, their colours the nearest gradient to `value` that only rises
+// or only falls, each channel its own way, evened with the two rows above and
+// below; a row counts by its `weight`.
+void oneWayRows(const std::vector<uint32_t> &at, const std::vector<float> (&value)[3], const std::vector<float> &weight,
+                PieceColours &out)
 {
-    std::vector<uint32_t> at;
-    std::vector<float> value[3], weight;
-    for (uint32_t y = 0; y < rows; ++y)
-    {
-        const uint8_t *row = rgba + size_t(y) * width * 4u;
-        const auto channel = [&](uint32_t x) { return std::max({row[x * 4u], row[x * 4u + 1u], row[x * 4u + 2u]}); };
-        uint8_t brightest = 0u;
-        for (uint32_t x = 0; has[y] && x < width; ++x)
-        {
-            brightest = row[x * 4u + 3u] >= 0x70u ? std::max(brightest, channel(x)) : brightest;
-        }
-        std::vector<uint8_t> faces[3];
-        for (uint32_t x = 0; has[y] && x < width; ++x)
-        {
-            for (int c = 0; row[x * 4u + 3u] >= 0x70u && channel(x) >= 0.9f * brightest && c < 3; ++c)
-            {
-                faces[c].push_back(row[x * 4u + c]);
-            }
-        }
-        if (faces[0].empty())
-        {
-            continue;
-        }
-        at.push_back(y);
-        weight.push_back(float(faces[0].size()));
-        for (int c = 0; c < 3; ++c)
-        {
-            const auto middle = faces[c].begin() + faces[c].size() / 2u;
-            std::nth_element(faces[c].begin(), middle, faces[c].end());
-            value[c].push_back(float(*middle));
-        }
-    }
     const int count = int(at.size());
     for (int c = 0; c < 3; ++c)
     {
@@ -3668,6 +3669,50 @@ void reliefFaces(const uint8_t *rgba, uint32_t width, uint32_t rows, const bool 
             out.rows[at[size_t(i)]][c] = static_cast<uint8_t>(mean + 0.5f);
         }
     }
+}
+
+// A relief's rows of colour, those of `has`: each the median of its faces,
+// told by their brightest channel (their hue changes along a row, BATTLE
+// START's from orange to red, and their sides are half as bright). Then a
+// gradient that only rises or only falls, as the console's does down the word:
+// the lit upper sides of some letters (Failure...'s small ones) are lighter
+// than the row's faces, and gave the others bands. The rows evened with the
+// two above and below.
+void reliefFaces(const uint8_t *rgba, uint32_t width, uint32_t rows, const bool *has, PieceColours &out)
+{
+    std::vector<uint32_t> at;
+    std::vector<float> value[3], weight;
+    for (uint32_t y = 0; y < rows; ++y)
+    {
+        const uint8_t *row = rgba + size_t(y) * width * 4u;
+        const auto channel = [&](uint32_t x) { return std::max({row[x * 4u], row[x * 4u + 1u], row[x * 4u + 2u]}); };
+        uint8_t brightest = 0u;
+        for (uint32_t x = 0; has[y] && x < width; ++x)
+        {
+            brightest = row[x * 4u + 3u] >= 0x70u ? std::max(brightest, channel(x)) : brightest;
+        }
+        std::vector<uint8_t> faces[3];
+        for (uint32_t x = 0; has[y] && x < width; ++x)
+        {
+            for (int c = 0; row[x * 4u + 3u] >= 0x70u && channel(x) >= 0.9f * brightest && c < 3; ++c)
+            {
+                faces[c].push_back(row[x * 4u + c]);
+            }
+        }
+        if (faces[0].empty())
+        {
+            continue;
+        }
+        at.push_back(y);
+        weight.push_back(float(faces[0].size()));
+        for (int c = 0; c < 3; ++c)
+        {
+            const auto middle = faces[c].begin() + faces[c].size() / 2u;
+            std::nth_element(faces[c].begin(), middle, faces[c].end());
+            value[c].push_back(float(*middle));
+        }
+    }
+    oneWayRows(at, value, weight, out);
 }
 
 // A piece's colours from its texels (the GS's alpha): the edge's, the mean
@@ -3919,6 +3964,70 @@ void flatRows(const uint8_t *rgba, size_t texels, PieceColours &out)
     }
 }
 
+// The rows of a word on a light glow (PieceWord::halo) from its faces: each
+// row's middle opaque texel by lightness, then a gradient of one way
+// (oneWayRows). A row's lightest are its relief's light sides, a bar's top all
+// along it (ERROR's E and R: a pale band over the gradient). A first row
+// darker than the next is the letters' half tones, not their faces.
+void faceRows(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out)
+{
+    const auto light = [](const uint8_t *t) { return 3 * t[0] + 6 * t[1] + t[2]; };
+    const auto lighter = [&](const uint8_t *a, const uint8_t *b) { return light(a) < light(b); };
+    const int edge = light(out.edge);
+    std::vector<uint32_t> at;
+    std::vector<float> value[3], weight;
+    std::vector<const uint8_t *> middles;
+    for (uint32_t y = 0; y < std::min(height, kPieceRows); ++y)
+    {
+        std::vector<const uint8_t *> texels;
+        for (uint32_t x = 0; x < width; ++x)
+        {
+            const uint8_t *t = rgba + (size_t(y) * width + x) * 4u;
+            if (t[3] >= 0x70u && std::max({t[0], t[1], t[2]}) >= 0x60u && light(t) > edge)
+            {
+                texels.push_back(t);
+            }
+        }
+        // (A row of a few half tones, the round letters' tops, is no face.)
+        if (texels.size() < 16u)
+        {
+            continue;
+        }
+        const auto middle = texels.begin() + texels.size() / 2u;
+        std::nth_element(texels.begin(), middle, texels.end(), lighter);
+        at.push_back(y);
+        weight.push_back(float(texels.size()));
+        middles.push_back(*middle);
+    }
+    if (middles.size() > 1u && light(middles[0]) < 0.95f * light(middles[1]))
+    {
+        at.erase(at.begin());
+        weight.erase(weight.begin());
+        middles.erase(middles.begin());
+    }
+    if (at.empty())
+    {
+        return;
+    }
+    for (const uint8_t *t : middles)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            value[c].push_back(float(t[c]));
+        }
+    }
+    oneWayRows(at, value, weight, out);
+    for (uint32_t y = 0, i = 0; y < kPieceRows; ++y)
+    {
+        // (The rows between take the one above's, those over the first its.)
+        i += i + 1u < at.size() && at[i + 1u] <= y ? 1u : 0u;
+        if (y != at[i])
+        {
+            std::memcpy(out.rows[y], out.rows[at[i]], 3u);
+        }
+    }
+}
+
 // The internal scale last asked for a picture at (lookup), for a card drawn
 // before the renderer asks for it.
 std::atomic<uint32_t> g_lastScale{0u};
@@ -4109,7 +4218,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         if (!word.style || word.onCard || word.palette != clut || word.x < request.x || word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
-            (request.height > kWordRows && !word.ruled && word.backing != kOnArt && word.backing != kOnPlate &&
+            (request.height > kWordRows && !word.ruled && !word.halo && word.backing != kOnArt && word.backing != kOnPlate &&
              word.backing != kOnScreen && word.backing != kOnFrame && word.backing != kOnBalloon &&
              word.backing != kOnShape))
         {
@@ -4374,6 +4483,26 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 }
             }
         }
+        // On a light glow, the letters alone: the glow is the lightest there.
+        std::vector<uint8_t> letters;
+        float glow[3] = {}, glowWeight = 0.0f;
+        if (word.halo)
+        {
+            letters = only;
+            for (size_t i = 0; i < letters.size(); i += 4u)
+            {
+                if (uint8_t *t = &letters[i]; haloTexel(t))
+                {
+                    for (int c = 0; c < 3; ++c)
+                    {
+                        glow[c] += t[1] >= kHaloLight ? float(t[c]) * t[3] : 0.0f;
+                    }
+                    glowWeight += t[1] >= kHaloLight ? float(t[3]) : 0.0f;
+                    std::memset(t, 0, 4u);
+                }
+            }
+        }
+        const std::vector<uint8_t> &read = word.halo ? letters : only;
         PieceColours colours;
         bool coloured = false;
         if (whole)
@@ -4397,9 +4526,13 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         }
         else
         {
-            coloured = roomy && pieceColours(only.data(), request.width, request.height, colours,
+            coloured = roomy && pieceColours(read.data(), request.width, request.height, colours,
                                              word.shadowStrength > 0.0f, 0.65f, word.onLabel, word.bevel,
                                              word.darkEdge, int(std::ceil(word.relief)));
+            if (coloured && word.halo)
+            {
+                faceRows(read.data(), request.width, request.height, colours);
+            }
             if (coloured && word.flat)
             {
                 flatRows(only.data(), only.size() / 4u, colours);
@@ -4417,18 +4550,18 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             // Of one colour, as the Settings' words, the mean of both stands.
             const auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
             float top = 0.0f;
-            for (size_t i = 0; i < only.size(); i += 4u)
+            for (size_t i = 0; i < read.size(); i += 4u)
             {
-                if (only[i + 3u] != 0u)
+                if (read[i + 3u] != 0u)
                 {
-                    top = std::max(top, light(&only[i]));
+                    top = std::max(top, light(&read[i]));
                 }
             }
             float solid[3] = {}, clear[3] = {}, clearWeight = 0.0f;
             uint32_t solids = 0u;
-            for (size_t i = 0; i < only.size(); i += 4u)
+            for (size_t i = 0; i < read.size(); i += 4u)
             {
-                const uint8_t *t = &only[i];
+                const uint8_t *t = &read[i];
                 if (t[3] == 0u || light(t) >= 0.5f * top)
                 {
                     continue;
@@ -4452,6 +4585,11 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     }
                     clearWeight += t[3];
                 }
+            }
+            if (word.halo)
+            {
+                std::copy(glow, glow + 3, clear);
+                clearWeight = glowWeight;
             }
             if (solids >= 8u && clearWeight >= 8.0f * 0x20)
             {
@@ -4524,9 +4662,9 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         job.colours = colours;
         // (A relief's shadow is its letters' own, softShadow: read as a glow it
         // came out pale inside them, and black under blue ones.)
-        if (colours.ownShadow && word.relief <= 0.0f)
+        if (colours.ownShadow && (word.relief <= 0.0f || word.halo))
         {
-            job.glow = wordGlow(only.data(), request.width, request.height);
+            job.glow = wordGlow(only.data(), request.width, request.height, word.halo);
         }
         job.keep = !alone;
         job.clut = request.clut;

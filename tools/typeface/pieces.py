@@ -235,9 +235,14 @@ class PieceSet:
 # "block" its dark edge a square a cell pixel round each letter, and that
 # block again a cell pixel right and down (Word.block),
 # "relief=W,D" its console letters in relief, their sides W cell pixels wide and
-# the lower and right ones D darker than the faces (Word.relief),
+# the lower and right ones D darker than the faces (Word.relief); "relief=W,D,L"
+# the others L of the way to white,
 # "ruled" a rule under it inside its shadow, its window ending over the rule
 # (Word.ruled),
+# "halo", with "shadow edge", on a light glow of no colour (the Factory's
+# ERROR, red on white): the glow's texels told from the letters' by colour
+# (halo_texel), the letters read without them, and the glow drawn as the
+# console has it, in place of a shadow (Word.halo),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -410,6 +415,10 @@ WORDS = [
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("Success!", 70, 86, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu"),
         ("Failure...", 70, 150, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu")]),
+    # What the Factory shows as making an item fails (FactoryProducePollResult,
+    # its layout's node 140): red letters in relief on a white glow.
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 0, [
+        ("ERROR", 60, 0, 136, 36, "relief=1,0.44,0.25 halo shadow edge ring=0.4 type=mainmenu grow=0 set=40.8,32.4,0 pens=mainmenu")]),
     # The Factory's button after a production, its Press inside the frame.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
         ("Press", 79, 7, 46, 18, "shape type=press grow=0 set=17.21,17.58,0")]),
@@ -717,7 +726,9 @@ WORDS = [
         ("Register from password", 0, 228, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Register from save data", 0, 256, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
         ("View registered team", 0, 284, 254, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Delete registered team", 0, 312, 270, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
         ("Battle Start!!", 0, 62, 164, 26, "relief=1,0.46 ring=1.2 type=mainmenu grow=0 set=28.6,23.1,0 pens=mainmenu"),
-        ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
+        ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        # The load panel's title: 1P or 2P, then the Load above (InsectVsLoadPanelLayout, the layout's node 35010).
+        ("1P", 0, 360, 26, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("2P", 26, 360, 26, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
         ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
         ("Str", 216, 89, 28, 17, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 216, 109, 30, 17, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
@@ -928,6 +939,8 @@ class Word:
     # A rule under it inside its own shadow (the banners'): its window ends
     # over the rule, and the piece from there down stays the game's.
     ruled: bool = False
+    # On a light glow of no colour (the Factory's ERROR).
+    halo: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
     # On a tag of one colour a row, its box the tag inside its frame, and on a
@@ -1331,6 +1344,12 @@ def relief_core(rgba, w, x0, y0, bw, bh):
     return [[max(0.0, min(1.0, (lit(rgba[(y0 + y) * w + x0 + x]) - 50) / 40)) for x in range(bw)] for y in range(bh)]
 
 
+def halo_texel(t) -> bool:
+    """A light glow's texel, or one between it and the letters' dark edge: see-
+    through and of no colour, as typeface_letters.cpp's haloTexel tells it."""
+    return 0 < t[3] < 0x60 and lightness(*t[:3]) >= 90 and max(t[:3]) - min(t[:3]) < 48
+
+
 def shadow_core(rgba, w, x0, y0, bw, bh, edge=False, relief=False):
     """A shadowed word's core as coverage (rows), and its shadow fitted: the
     core is its light texels (their alpha, toward their row's lightest), the
@@ -1376,10 +1395,18 @@ def shadow_core(rgba, w, x0, y0, bw, bh, edge=False, relief=False):
 
 def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
     """{palette hash: picture} of a European language's copies of the WORDS
-    pictures (a picture the language has no copy of left out, and the name
-    cards, which the game knows by the whole picture's texels)."""
-    read = pack_reader(disc_folder, lang)
+    pictures (a picture the language has no copy of left out, one the same
+    texel for texel as the English, the Spanish ERROR's, and the name cards,
+    which the game knows by the whole picture's texels)."""
+    read, read_us = pack_reader(disc_folder, lang), pack_reader(disc_folder, None)
     packs = {}
+    us = {}
+
+    def picture(d, tim):
+        at = d.find(b"TIM2")
+        for _ in range(tim):
+            at = d.find(b"TIM2", at + 4)
+        return tim2(d, at)
     out = {}
     for pack, entry, tim, words in WORDS:
         if any("card" in "".join(style).split() for _, _, _, _, _, *style in words):
@@ -1395,10 +1422,12 @@ def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
         d = packs[pack].get(entry)
         if d is None:
             continue
-        at = d.find(b"TIM2")
-        for _ in range(tim):
-            at = d.find(b"TIM2", at + 4)
-        _w, _h, _idx, pal = tim2(d, at)
+        w, h, idx, pal = picture(d, tim)
+        if not pack.lower().endswith(".img"):
+            if pack not in us:
+                us[pack] = read_us(pack)
+            if entry in us[pack] and (w, h, idx, pal) == picture(us[pack][entry], tim):
+                continue
         out[palette_hash(pal, 16 if len(pal) <= 16 else 256)] = f"{lang} {entry}#{tim}"
     return out
 
@@ -1478,6 +1507,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             if {"relief", "ruled"} & (set(named) | set(flags)) and (
                     backings or {"label", "card", "flat", "bevel", "darkedge", "block"} & set(flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: relief= and ruled are for a word of shaded rows on a clear background")
+            if "halo" in flags and (backings or {"label", "card", "flat", "bevel", "darkedge", "block", "ruled"} & set(flags)
+                                    or not {"shadow", "edge"} <= set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: halo is for a word with \"shadow edge\" on a clear background")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -1490,7 +1522,10 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             data = bytes(v for y in range(bh) for x in range(bw) for v in rgba[(y0 + y) * w + x0 + x])
             shadow = None
             if "shadow" in flags:
-                core, shadow = shadow_core(rgba, w, x0, y0, bw, bh, "edge" in flags, "relief" in named)
+                read = [(0, 0, 0, 0) if halo_texel(t) else t for t in rgba] if "halo" in flags else rgba
+                core, shadow = shadow_core(read, w, x0, y0, bw, bh, "edge" in flags, "relief" in named)
+                if "halo" in flags:
+                    shadow = (0, 0, 1.0, 1.0)  # the glow is drawn in its place
                 if "card" in flags:
                     shadow = CARD_SHADOW
             elif "relief" in named:
@@ -1647,7 +1682,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags,
                             bevel="bevel" in flags, dark_edge="darkedge" in flags,
                             tag="tag" in flags, shape="shape" in flags, block="block" in flags,
-                            relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags))
+                            relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags,
+                            halo="halo" in flags))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:
