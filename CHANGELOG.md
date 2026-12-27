@@ -53,6 +53,9 @@
 - The options' descriptions in F1 > Settings > Game are shorter and in
   larger letters, and run across the menu's width; the details are in
   docs/OPTIONS.md. Buttons in the game's text is now Button icons.
+- Camera sensitivity X and Y in F1 > Settings > Game replace Faster camera
+  rotation: how fast the stick turns the camera left and right, and up and
+  down, from 0.5x to 3.0x. Who had the switch on starts at 2.0x in both.
 - Typeface letters in F1 > Settings > Game: above 1x, the game's letters
   drawn sharp from free typefaces made to look like them, instead of
   enlarged blocks; the battle's team command panels too. F8 turns them on

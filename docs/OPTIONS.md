@@ -89,7 +89,8 @@ F1 > Settings > Game, in these sections:
 | Compass size | 0.5x to 1.0x the game's, toward its corner. |
 | Field of view | 40 to 90 degrees (the game's is 52). |
 | Camera distance | 0.7x to 1.6x the game's. |
-| Faster camera rotation | The camera turns twice as fast. |
+| Camera sensitivity X | 0.5x to 3.0x the game's: how fast the stick turns the camera left and right, exploring, in battle and in the first-person view. With 60 frames per second off, the battle's cameras other than the free one stop at 2.0x. The mouse has its own, below. |
+| Camera sensitivity Y | 0.5x to 3.0x the game's: how fast the stick moves the camera up and down, exploring, with the battle's free camera and in the first-person view. The other battle cameras do not turn up and down by the stick at a speed: they stay as the game has them. |
 | Mouse camera | On by default. The mouse turns and tilts the camera, exploring, in battle and in the first-person view: to the right looks right and up looks up, whatever the game's camera options. The tilt stays where the mouse leaves it; locked on a target in battle, the camera only turns, as with the stick. Once you press a key of the game's or click, the mouse stays in the window with the cursor hidden; F1, the pause (F2), Alt+Tab or five seconds on the controller alone let it go. Playing on a controller only, the cursor is never taken. |
 | Mouse sensitivity | 0.25x to 4.0x; at 1.0x an inch at 1,600 dpi turns about 100 degrees. |
 | Invert mouse up and down | Off by default. Moving the mouse up looks down. |
