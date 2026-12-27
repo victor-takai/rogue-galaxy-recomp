@@ -17000,7 +17000,7 @@ constexpr PieceWord kWords[] = {
     {0x06AF12817D54138Full, 0x8AAA66BBAAEAD1F6ull, 11, 258, 84, 16, 1, 82, 15, 0.000f, &kWord175Font, kWord175Glyphs, std::size(kWord175Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Team Command
     {0x62BD40B5B363B105ull, 0xEF3F2E9D49C69F10ull, 33, 217, 102, 18, 1, 101, 17, -0.250f, &kWord176Font, kWord176Glyphs, std::size(kWord176Glyphs), 1, 0, 0.50f, 0.822f, 0, 1.000f, 1.000f, false, false, true}, // (In Development)
     {0x62BD40B5B363B105ull, 0x284AC94D0ED0007Cull, 47, 237, 88, 19, 1, 87, 18, -0.375f, &kWord177Font, kWord177Glyphs, std::size(kWord177Glyphs), 0, 0, 0.80f, 2.000f, 0, 1.000f, 1.000f, false, false, true}, // (Coming Soon)
-    {0xF6725D207DD84224ull, 0x2F2ABBF570E6CB56ull, 171, 40, 84, 15, 1, 83, 13, 0.250f, &kWord178Font, kWord178Glyphs, std::size(kWord178Glyphs)}, // Hunter's License
+    {0xF6725D207DD84224ull, 0x2F2ABBF570E6CB56ull, 171, 40, 84, 15, 1, 83, 13, 0.250f, &kWord178Font, kWord178Glyphs, std::size(kWord178Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // Hunter's License
     {0xF6725D207DD84224ull, 0x5EB1CE49BABAFB7Eull, 126, 21, 25, 16, 1, 24, 15, -0.250f, &kWord179Font, kWord179Glyphs, std::size(kWord179Glyphs), 0, 0, 0.00f, 0.000f, 10, 0.000f, 1.000f, false, false, true}, // ALL
     {0x0DA5BC6432F1672Bull, 0x6DA76B4280BB39ABull, 1, 259, 28, 12, 1, 27, 11, 0.000f, &kWord180Font, kWord180Glyphs, std::size(kWord180Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rosa
     {0x0DA5BC6432F1672Bull, 0xE4FA98899B323196ull, 101, 259, 66, 12, 1, 65, 11, 0.000f, &kWord181Font, kWord181Glyphs, std::size(kWord181Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rose Nebula

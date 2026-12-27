@@ -564,14 +564,15 @@ WORDS = [
     # Main Menu's 0.27 and 0.32), with the plain I of the Factory's
     # "Incomplete"; and "Hunter's License" in the main menu's, as Buy and
     # Sell (no screen was found to draw it: an item that needs the license
-    # shows its card, "You need a Platinum License." in plain text). And the
+    # shows its card, "You need a Platinum License." in plain text), its
+    # shadow the console's hard one, a texel right and down (2026-12-27). And the
     # "ALL" of the item everyone can equip, on a head's outline, partly off it
     # ("shape", 2026-12-22), in the main menu's too (the edge error 0.16).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
         ("(In Development)", 32, 216, 106, 20, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=11.7,15.4,0 pens=menu"),
         ("(Coming Soon)", 44, 236, 94, 20, "flat shadow edge type=roguemenu grow=1 set=11.7,15.4,0 pens=menu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
-        ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu"),
+        ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu band=1,1,0.30,4.0"),
         ("ALL", 126, 21, 25, 16, "shape flat type=mainmenu grow=-1 set=15.1,18.83,0 pens=mainmenu")]),
     # The Galaxy Map's planets (2026-12-13), at one size, and its title,
     # which the console has a step thinner: the main menu's typeface on the
