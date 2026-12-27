@@ -83,7 +83,7 @@ F1 > Settings > Game, in these sections:
 
 | Option | |
 |---|---|
-| 60 frames per second | On by default; off, the game's own 30. The movies, the loading screen and the Factory stay at 30. From the next start. |
+| 60 frames per second | On by default; off, the game's own 30. The movies and the loading screen stay at 30. From the next start. |
 | Widescreen | Off by default. A wider view, from 4:3 to 32:9; with Display > Aspect ratio on Auto (the default) it fills the window. With the picture shown at 4:3 (Aspect ratio on 4:3 or Native, or a window no wider than 4:3) it does nothing, and the menu greys it out. |
 | Minimap size | 0.5x to 1.0x the game's, toward its corner. |
 | Compass size | 0.5x to 1.0x the game's, toward its corner. |
