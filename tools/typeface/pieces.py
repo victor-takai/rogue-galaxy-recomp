@@ -406,6 +406,9 @@ WORDS = [
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("Success!", 70, 86, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu"),
         ("Failure...", 70, 150, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu")]),
+    # The Factory's button after a production, its Press inside the frame.
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
+        ("Press", 79, 7, 46, 18, "shape type=press grow=0 set=17.21,17.58,0")]),
     # A Blueprint not yet met: grey letters on a slate box, as a button's
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
@@ -459,7 +462,8 @@ WORDS = [
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 set=19.1903,19.1903,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=25,25,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
-        ("WARNING!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5")]),
+        ("WARNING!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5"),
+        ("Miss", 121, 90, 31, 18, "shadow edge type=battle grow=-2 set=16.44,16.44,0.11 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Miss!", 92, 84, 72, 32, "i shadow edge type=battle grow=-2 set=31.54,36.88,0.25 pens=battle band=1,2,0.30,4.0 ring=1.65"),
         ("CHALLENGE!", 54, 25, 148, 26, "shadow edge bevel type=challenge grow=1 set=25.2,26.85,0 band=1,2,0.30,4.0 ring=1.5"),
@@ -696,9 +700,8 @@ WORDS = [
     # to 0.17) in the main menu's; the insect's sheet, in two pictures alike
     # but for their palettes, in Rogue Letters Insect, one drawing of its ten
     # words (2026-12-20). The sheet's HP and EXP
-    # stay the console's: HP is 0.30 off at its best size, and the game draws
-    # EXP from a piece that starts two texels inside its edge, where a word
-    # is looked for whole. The Vs. menu's panel of an insect (View team) has
+    # are in the main menu's too (0.10 and 0.11, 2026-12-27), at one size.
+    # The Vs. menu's panel of an insect (View team) has
     # an HP of its own, beside its digits (insectstatus), in TeX Gyre Heros
     # (0.20; picked by eye from an options sheet, 2026-12-21). And the Frog
     # Log's title over a member's weapons,
@@ -718,6 +721,8 @@ WORDS = [
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
         ("Not enough free space.", 18, 92, 188, 21, "shape flat block type=rogue grow=2 set=15.4,19.8,0 pens=message")]),
     ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        # The game draws EXP from column 27, inside its dark edge: its window starts there.
+        ("HP", 0, 174, 24, 16, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"), ("EXP", 27, 174, 34, 16, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Knockback", 0, 257, 64, 18, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"), ("Confusion", 64, 257, 60, 18, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
@@ -742,6 +747,8 @@ WORDS = [
         ("PLAYER'S TURN", 0, 0, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"), ("ENEMY'S TURN", 0, 32, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"),
         ("PLAYER 1'S TURN", 0, 64, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"), ("PLAYER 2'S TURN", 0, 96, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu")]),
     ("menu\\rc\\insect_box_rc_en.pac", "ins_cap_EN.img", 1, [
+        # The game draws EXP from column 27, inside its dark edge: its window starts there.
+        ("HP", 0, 174, 24, 16, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"), ("EXP", 27, 174, 34, 16, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Knockback", 0, 257, 64, 18, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"), ("Confusion", 64, 257, 60, 18, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
