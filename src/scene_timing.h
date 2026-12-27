@@ -25,9 +25,8 @@
 // when a frame took two vblanks, so the logic advances at the same rate over
 // however many frames the host manages. RG_TIME_SCALE=fixed makes it 0.5
 // always (slow motion below 60), 1.0 where the flip waits two vblanks.
-// Movies keep two vblanks, and so does the Factory (game mode 16), where
-// everything counts frames. The game's own overlay mode (menus at 60 Hz
-// with the scale locked) is left alone.
+// Movies keep two vblanks. The game's own overlay mode (menus at 60 Hz with
+// the scale locked) is left alone.
 //
 // Only the scene: music still advances by the measured frame time, so it
 // keeps its tempo. RG_TIME_SCALE=game at 30 fps leaves the game's own
@@ -81,7 +80,7 @@ enum class StepFix : unsigned
     Ai = 1u << 7,       // "ai": the characters' AI (its scripts and timers) at the console's rate
     Texture = 1u << 8,  // "texture": texture animations (scrolling layers, flip-books) at the console's rate
     Camera = 1u << 9,   // "camera": the camera's turn by the stick, and the free camera, at the console's rate (camera_view.cpp)
-    Factory = 1u << 10, // "factory": the Factory at the console's 30 frames a second
+    Factory = 1u << 10, // "factory": the Factory's steps at the console's rate, drawn between them (factory_sixty.cpp)
     Fade = 1u << 11,    // "fade": the screen's fades to and from black at the console's rate
     Target = 1u << 12,  // "target": the target cursor and the lock-on frame at the console's rate
 };
@@ -117,6 +116,14 @@ LogicFrame logicFrame(const uint8_t *rdram, const R5900Context *ctx);
 // that moves a little every frame but must keep pace with the frame-counted
 // ones (a fade a script waits out by its own count).
 float logicAdvance(const uint8_t *rdram, const R5900Context *ctx);
+
+// For what a system run on the logic frames moves, drawn on every frame: how
+// much of the way left to where the last logic frame put it this frame goes,
+// so that it gets there on the frame before the next one. At an even 60, half
+// on a logic frame and the rest on the one after; 1 where logicFrame is AsIs.
+float logicShare(const uint8_t *rdram, const R5900Context *ctx);
+// The scale this frame's update wrote; 1 when it was the game's.
+float frameScale();
 
 // Puts `replacement` in the function table at `address` and the entry it
 // replaced in `original`; false, with a message, when there is no entry.
