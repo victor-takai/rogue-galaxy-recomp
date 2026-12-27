@@ -243,7 +243,7 @@ class PieceSet:
 # ERROR, red on white): the glow's texels told from the letters' by colour
 # (halo_texel), the letters read without them, and the glow drawn as the
 # console has it, in place of a shadow (Word.halo),
-# "foot" its dark edge a cell pixel deeper from the baseline down (Word.foot),
+# "foot" its dark edge a cell pixel deeper at the letters' feet (Word.foot),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -944,10 +944,11 @@ class Word:
     ruled: bool = False
     # On a light glow of no colour (the Factory's ERROR).
     halo: bool = False
-    # Its dark edge a cell pixel deeper at the letters' feet, from the baseline
-    # down, and nowhere else (the battle's end's "Lv UP!", the user,
-    # 2026-12-27: two rows of edge under the word, one under the P's bowl,
-    # where a shadow drew two).
+    # Its dark edge a cell pixel deeper at the letters' feet, and nowhere else
+    # (the battle's end's "Lv UP!", the user, 2026-12-27: two rows of edge
+    # under the word, one under the P's bowl, where a shadow drew two). It
+    # follows their outline: straight down from the baseline, the U and the v
+    # had a step on each side.
     foot: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None

@@ -321,8 +321,8 @@ struct PieceWord
     bool halo = false;
     // A relief's sides toward the light, how far to white (0 as the faces).
     float reliefShine = 0.0f;
-    // Its dark edge a cell pixel deeper at the letters' feet, from the
-    // baseline down, and nowhere else (the battle's end's "Lv UP!": two rows
+    // Its dark edge a cell pixel deeper at the letters' feet, following their
+    // outline down, and nowhere else (the battle's end's "Lv UP!": two rows
     // of edge under the word, one under the P's bowl).
     bool foot = false;
 };
@@ -2795,16 +2795,23 @@ Picture draw(const Job &job)
         }
         if (job.word && job.word->foot)
         {
-            // Each row under the baseline takes those up to a cell pixel above
-            // it, down from the baseline's own.
+            // From two cell pixels over the baseline to its foot, a pixel under
+            // it, the edge is stretched to end a pixel lower, so it follows the
+            // letters' outline down (the U's and the v's).
             const std::vector<uint8_t> ringed = edge;
-            for (int y = std::max(top - by0, 0) + 1; y < height; ++y)
+            const int from = std::max(top - by0 - 2 * r, 0);
+            for (int y = from; y < height; ++y)
             {
+                const float at = float(from) + float(y - from) * 0.75f;
+                const int row = int(at);
+                const float part = at - float(row);
+                const uint8_t *upper = ringed.data() + size_t(row) * width;
+                const uint8_t *lower = ringed.data() + size_t(std::min(row + 1, height - 1)) * width;
                 uint8_t *to = edge.data() + size_t(y) * width;
-                for (int from = std::max(top - by0, y - r); from < y; ++from)
+                for (int x = 0; x < width; ++x)
                 {
-                    const uint8_t *line = ringed.data() + size_t(std::max(from, 0)) * width;
-                    std::transform(line, line + width, to, to, [](uint8_t a, uint8_t b) { return std::max(a, b); });
+                    const float value = float(upper[x]) * (1.0f - part) + float(lower[x]) * part;
+                    to[x] = std::max(to[x], uint8_t(value + 0.5f));
                 }
             }
         }

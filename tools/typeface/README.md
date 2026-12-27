@@ -342,8 +342,8 @@ word is added.
   the glow's texels, which would pass for the lightest of them, each row's
   colour is its faces' middle one, its dark edge falls a cell pixel right and
   down, and the glow is drawn as the console's. A word marked "foot" (the
-  battle's end's Lv UP!, 2026-12-27) has a dark edge a cell pixel deeper from
-  the baseline down, and nowhere else. "ruled" is a word with a rule under it inside its
+  battle's end's Lv UP!, 2026-12-27) has a dark edge a cell pixel deeper at
+  the letters' feet, following their outline, and nowhere else. "ruled" is a word with a rule under it inside its
   own shadow (the banners): its box ends over the rule, from which the piece
   stays the game's, and the rule's shadow above it is kept. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
