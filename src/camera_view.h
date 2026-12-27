@@ -35,10 +35,13 @@ class PS2Runtime;
 // view's (CameraFirstPersonUpdate, R3), by both sticks. All are multiplied
 // by the frame's share of a step in the 60 fps mode (step fix "camera",
 // the scene's time scale without the game's slow motion), the console's
-// speed again, and by two with `faster_camera` ("Faster camera rotation"),
-// at either frame rate. The following battle camera's tilt is not a turn:
-// the stick sets how far it tilts, which it eases toward, so it stays as
-// the game has it.
+// speed again, and by `camera_sensitivity_x` for left and right and
+// `camera_sensitivity_y` for up and down ("Camera sensitivity X" and "Y",
+// percentages), at either frame rate; the locked and following battle
+// cameras by at most two a frame (2.0x in the 30 fps mode; 3.0x fits in the
+// 60 fps mode). The following battle camera's tilt is not a turn: the stick
+// sets how far it tilts, which it eases toward, so it stays as the game has
+// it.
 //
 // With "Mouse camera" on (src/mouse_camera.h), the mouse's turn and tilt go
 // in at the same places, after those factors, whatever the game's camera
@@ -58,7 +61,14 @@ void install(PS2Runtime &runtime);
 void setFieldOfView(int degrees);
 // Percent of the game's distances.
 void setDistance(int percent);
-// The stick turns the camera twice as fast (both in the first-person view).
-void setFasterTurn(bool on);
+// How fast the stick turns the camera (both sticks in the first-person
+// view), left and right or up and down: percent of the console's speed, 50
+// to 300.
+enum class Axis
+{
+    Horizontal,
+    Vertical,
+};
+void setSensitivity(Axis axis, int percent);
 
 } // namespace rg::cameraview

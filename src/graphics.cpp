@@ -460,8 +460,6 @@ void applyGameOption(const std::string &key, bool on)
         rg::nativerenderer::setPreferred(on);
     else if (key == "free_camera")
         rg::freecamera::setEnabled(on);
-    else if (key == "faster_camera")
-        rg::cameraview::setFasterTurn(on);
     else if (key == "mouse_camera")
         rg::mousecamera::setEnabled(on);
     else if (key == "mouse_invert_vertical")
@@ -481,6 +479,10 @@ void applyGameNumber(const std::string &key, int value)
         rg::cameraview::setFieldOfView(value);
     else if (key == "camera_distance")
         rg::cameraview::setDistance(value);
+    else if (key == "camera_sensitivity_x")
+        rg::cameraview::setSensitivity(rg::cameraview::Axis::Horizontal, value);
+    else if (key == "camera_sensitivity_y")
+        rg::cameraview::setSensitivity(rg::cameraview::Axis::Vertical, value);
     else if (key == "mouse_sensitivity")
         rg::mousecamera::setSensitivity(value);
     else if (key == "draw_distance")
@@ -1141,9 +1143,12 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {"camera_distance", "Camera distance",
          "How far the camera stays from the party (1.0x is the game's).",
          false, 70, 160, 100, kTimes, 5},
-        {"faster_camera", "Faster camera rotation",
-         "The stick turns the camera twice as fast.",
-         false},
+        {"camera_sensitivity_x", "Camera sensitivity X",
+         "How fast the stick turns the camera left and right (1.0x is the game's). The mouse has its own.",
+         false, 50, 300, 100, kTimes, 10},
+        {"camera_sensitivity_y", "Camera sensitivity Y",
+         "How fast the stick moves the camera up and down (1.0x is the game's). The mouse has its own.",
+         false, 50, 300, 100, kTimes, 10},
         {"mouse_camera", "Mouse camera",
          "The mouse turns and tilts the camera. F1, F2 or Alt+Tab frees the cursor.",
          true},
@@ -1281,9 +1286,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     // The numbers of Battles and rewards stop on their steps alone, dragged
     // too: 0.25x for all, Weapon growth's whole steps aside. A value saved
     // off them (0.3x, from the step of before) is taken as the nearest.
+    // Camera sensitivity stops on its tenths.
     const std::unordered_set<std::string> stepped = {"encounter_rate", "challenge_chance", "battle_experience",
                                                      "battle_money",   "item_drops",       "weapon_growth",
-                                                     "shop_prices",    "action_gauge"};
+                                                     "shop_prices",    "action_gauge",     "camera_sensitivity_x",
+                                                     "camera_sensitivity_y"};
     for (dq8::ui::GameOption &option : host.gameOptions)
     {
         option.wholeSteps = stepped.count(option.key) != 0u;
@@ -1369,6 +1376,19 @@ Setup::Setup(PS2Runtime &runtime)
         if (!dq8::ui::loadSettings(settingsPath, settings))
         {
             std::fprintf(stderr, "[rg] could not read %s; using default settings\n", settingsPath.c_str());
+        }
+        // "Faster camera rotation", a switch up to 0.4, is now "Camera
+        // sensitivity X" and "Y" at 2.0x. The old key goes, or it would
+        // count again at a later start.
+        if (const auto faster = settings.gameOptions.find("faster_camera"); faster != settings.gameOptions.end())
+        {
+            if (faster->second)
+            {
+                settings.gameNumbers.try_emplace("camera_sensitivity_x", 200);
+                settings.gameNumbers.try_emplace("camera_sensitivity_y", 200);
+            }
+            settings.gameOptions.erase(faster);
+            settings.gameNumbers.erase("faster_camera");
         }
         // A Steam Deck starts in fullscreen (its Game Mode shows a window
         // letterboxed, and a window of another shape turns the widescreen

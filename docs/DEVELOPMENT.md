@@ -113,7 +113,7 @@ Most of these set an option of the F1 menu for one run, without saving it.
 | `RG_SKIP_OPENING=1` | The logos at boot give way to the title screen (the menu's "Skip the opening") |
 | `RG_FIELD_OF_VIEW=N` | The camera's field of view in the field and in battle, degrees across a 4:3 picture (the menu's "Field of view"; the game's is 52) |
 | `RG_CAMERA_DISTANCE=N` | The camera's distance from the party, percent of the game's (the menu's "Camera distance") |
-| `RG_FASTER_CAMERA=1` | The right stick turns the camera twice as fast (the menu's "Faster camera rotation") |
+| `RG_CAMERA_SENSITIVITY_X=N`, `RG_CAMERA_SENSITIVITY_Y=N` | How fast the stick turns the camera left and right, and up and down, 50 to 300 percent of the console's speed or 0.5 to 3 (the menu's "Camera sensitivity X" and "Y", `src/camera_view.h`) |
 | `RG_MOUSE_CAMERA=1` | The mouse turns and tilts the camera (the menu's "Mouse camera", `src/mouse_camera.h`) |
 | `RG_MOUSE_SENSITIVITY=N` | The mouse camera's sensitivity, 25 to 400 percent or 0.25 to 4 (the menu's "Mouse sensitivity") |
 | `RG_MOUSE_INVERT=1` | Moving the mouse up looks down (the menu's "Invert mouse up and down") |

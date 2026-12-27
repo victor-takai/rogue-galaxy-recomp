@@ -107,7 +107,6 @@ constexpr Row kSwitches[] = {
     {"instant_loading_recap", "Quick Loading Recap", Kind::Switch},
     {"instant_text", "Instant Text", Kind::Switch},
     {"map_chests", "Chests on Map", Kind::Switch},
-    {"faster_camera", "Faster Camera", Kind::Switch},
     {"free_camera", "Free Camera", Kind::Switch},
     {"challenges_any_level", "Any-Level Challenges", Kind::Switch},
     {"insects_never_escape", "Insects Never Escape", Kind::Switch},
@@ -134,6 +133,8 @@ constexpr Row kScenes[] = {
     {"bigger_bag", "Bag Page 7 (Next Start)", Kind::Switch},
     {"minimap_size", "Minimap Size", Kind::Number},
     {"compass_size", "Compass Size", Kind::Number},
+    {"camera_sensitivity_x", "Camera Sens. X", Kind::Number},
+    {"camera_sensitivity_y", "Camera Sens. Y", Kind::Number},
 };
 
 // The rows' names when the text is in a European language
@@ -153,7 +154,8 @@ constexpr Local kLocal[] = {
     {"instant_loading_recap", {"R<'e>sum<'e> imm<'e>diat", "Handlung sofort", "Resumen inmediato", "Riassunto immediato"}},
     {"instant_text", {"Texte instantan<'e>", "Sofortiger Text", "Texto instant<'a>neo", "Testo istantaneo"}},
     {"map_chests", {"Coffres sur la carte", "Truhen auf Karte", "Cofres en el mapa", "Scrigni sulla mappa"}},
-    {"faster_camera", {"Cam<'e>ra rapide", "Schnelle Kamera", "C<'a>mara r<'a>pida", "Visuale rapida"}},
+    {"camera_sensitivity_x", {"Sensib. cam<'e>ra X", "Kameratempo X", "Sensib. c<'a>mara X", "Sensib. visuale X"}},
+    {"camera_sensitivity_y", {"Sensib. cam<'e>ra Y", "Kameratempo Y", "Sensib. c<'a>mara Y", "Sensib. visuale Y"}},
     {"free_camera", {"Cam<'e>ra libre", "Freie Kamera", "C<'a>mara libre", "Visuale libera"}},
     {"challenges_any_level", {"D<'e>fis <`a> tout niveau", "Herausf. jedes Level", "Desaf<'i>os a todo nivel", "Sfide a ogni livello"}},
     {"insects_never_escape", {"Insectes sans fuite", "Insekten fliehen nie", "Insectos no escapan", "Insetti non scappano"}},
