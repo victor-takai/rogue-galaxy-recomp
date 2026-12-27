@@ -175,7 +175,7 @@ LOWERED = {"labels": {"h": 86, "l": 86}}
 #: (the shop's l: level on the console there, slanted in the family's other
 #: words; the user, 2026-12-18).
 LEVELLED = {"labels": {"l"}}
-#: Marks a family's words also have from another font of ours: the glyph's
+#: Glyphs a family's words also have from another font of ours: the glyph's
 #: suffix, that font, and the width it is brought to (its height the
 #: capitals'), in thousandths of an em. Each is a glyph of its own after the
 #: accents' slots, as the lowered letters are, for a word's
@@ -185,7 +185,12 @@ LEVELLED = {"labels": {"l"}}
 #: of it and LEVEL UP !'s). That font is made from this one (battle_font.py's
 #: MENU), so after a change to ATTACK!'s mark: battle_font.py attack, then
 #: family_font.py mainmenu, then the words of both.
-BORROWED = {"mainmenu": {"!": ("Straight", "RogueLettersAttack-Regular.otf", 122)}}
+#: Its P is Player Bonus!'s (from the same panel's picture), the straightest
+#: bowl and the widest hole of ours, as the console's (0.063 of it, the main
+#: menu's own 0.090; the user, 2026-12-27, from a sheet of three): after a
+#: change to that P, family_font.py mainmenu again.
+BORROWED = {"mainmenu": {"!": ("Straight", "RogueLettersAttack-Regular.otf", 122),
+                         "P": ("Square", "RogueLettersBonus-Regular.otf", 460)}}
 X_HEIGHT = 600  # above every small letter's body, under the ascenders' tops
 
 

@@ -243,6 +243,7 @@ class PieceSet:
 # ERROR, red on white): the glow's texels told from the letters' by colour
 # (halo_texel), the letters read without them, and the glow drawn as the
 # console has it, in place of a shadow (Word.halo),
+# "foot" its dark edge a cell pixel deeper from the baseline down (Word.foot),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -346,13 +347,14 @@ WORDS = [
     # The battle's end: Skills, Exp, Acquired Items and Player Bonus!, each in a face of its own, its letters
     # traced from a drawing of the console's word (strokes/battle_font.py; the user, 2026-12-17, from sheets of two
     # drawings each). Lv UP! in the main menu's letters (0.16, TeX Gyre Heros
-    # Cn's 0.20), its "!" an even bar as the console's (exclam.Straight,
-    # family_font.py; the user, 2026-12-27; not seen in the game).
+    # Cn's 0.20), its "!" an even bar and its P squarer as the console's
+    # (exclam.Straight, P.Square, family_font.py; the user, 2026-12-27; not
+    # seen in the game), its edge a tenth wider so the P's hole is filled.
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "flat shadow type=skills grow=0 set=16.2879,16.2879,0"), ("Exp", 217, 0, 34, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0"),
         ("Acquired Items", 0, 64, 112, 23, "flat shadow type=acquired grow=0 set=16.5022,16.5022,0"),
         ("Player Bonus!", 56, 108, 107, 20, "bevel type=bonus grow=0 set=18.8825,18.8825,0"), ("MASTERED", 160, 22, 70, 20, "i bevel type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i bevel type=heroscn"),
-        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight type=mainmenu grow=1 set=14.28,11.73,0")]),
+        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
     # a straight l, an upright e): no typeface here is it. Drawn with Rogue
@@ -941,6 +943,11 @@ class Word:
     ruled: bool = False
     # On a light glow of no colour (the Factory's ERROR).
     halo: bool = False
+    # Its dark edge a cell pixel deeper at the letters' feet, from the baseline
+    # down, and nowhere else (the battle's end's "Lv UP!", the user,
+    # 2026-12-27: two rows of edge under the word, one under the P's bowl,
+    # where a shadow drew two).
+    foot: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
     # On a tag of one colour a row, its box the tag inside its frame, and on a
@@ -1507,6 +1514,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             if {"relief", "ruled"} & (set(named) | set(flags)) and (
                     backings or {"label", "card", "flat", "bevel", "darkedge", "block"} & set(flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: relief= and ruled are for a word of shaded rows on a clear background")
+            if "foot" in flags and (backings or {"label", "card", "shadow", "flat", "bevel", "darkedge", "block", "ruled"} & set(flags)
+                                    or {"relief", "band"} & set(named)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: foot is for a plain edged word of shaded rows")
             if "halo" in flags and (backings or {"label", "card", "flat", "bevel", "darkedge", "block", "ruled"} & set(flags)
                                     or not {"shadow", "edge"} <= set(flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: halo is for a word with \"shadow edge\" on a clear background")
@@ -1683,7 +1693,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             bevel="bevel" in flags, dark_edge="darkedge" in flags,
                             tag="tag" in flags, shape="shape" in flags, block="block" in flags,
                             relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags,
-                            halo="halo" in flags))
+                            halo="halo" in flags, foot="foot" in flags))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:

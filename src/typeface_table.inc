@@ -1699,8 +1699,8 @@ constexpr TypefaceFont kWord102Font{"Lv", 18, 14, "texgyreheroscn-bold.otf", 16.
 constexpr WordGlyph kWord103Glyphs[] = {{45, 0.000f}, {23, 10.990f}, {85, 22.264f}, {23, 37.990f}, {45, 49.074f}, {82, 64.990f}, {57, 79.011f}, {27, 97.011f}};
 constexpr TypefaceFont kWord103Font{"LEVEL UP !", 102, 20, "RogueLettersLevel-Regular.otf", 23.6842f, 23.6842f, 17.0798f, 0, 0.9380f, 0.9380f, 0.0000f, nullptr, 0};
 
-// word 'Lv UP!' (battle_menu_ed_EN.img#0, error 0.16)
-constexpr WordGlyph kWord104Glyphs[] = {{45, 0.000f}, {86, 7.554f}, {82, 17.214f}, {57, 26.005f}, {160, 34.104f}};
+// word 'Lv UP!' (battle_menu_ed_EN.img#0, error 0.15)
+constexpr WordGlyph kWord104Glyphs[] = {{45, 0.000f}, {86, 7.554f}, {82, 17.214f}, {161, 26.076f}, {160, 34.104f}};
 constexpr TypefaceFont kWord104Font{"Lv UP!", 38, 12, "RogueLettersMainMenu-Regular.otf", 14.2800f, 11.7300f, 9.8972f, 1, 1.1311f, 0.9291f, 0.0000f, nullptr, 0};
 
 // word ':Continue' (battle_menu_fix_b_EN.img#0, error 0.18)
@@ -16926,7 +16926,7 @@ constexpr PieceWord kWords[] = {
     {0x965318A3D3241704ull, 0x3C1E181D31F37BC1ull, 161, 25, 67, 15, 1, 66, 14, -0.375f, &kWord101Font, kWord101Glyphs, std::size(kWord101Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // MASTERED
     {0x965318A3D3241704ull, 0xBEE4EDE1E20CFB73ull, 141, 24, 18, 14, 1, 17, 13, -0.125f, &kWord102Font, kWord102Glyphs, std::size(kWord102Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // Lv
     {0x965318A3D3241704ull, 0xAEAE503C3E4DEA8Bull, 99, 43, 102, 20, 1, 102, 18, -0.375f, &kWord103Font, kWord103Glyphs, std::size(kWord103Glyphs), 0, 2, 0.30f, 4.000f, 0, 1.000f}, // LEVEL UP !
-    {0x965318A3D3241704ull, 0xB6F38569017B2DB0ull, 1, 43, 38, 12, 1, 37, 10, -0.125f, &kWord104Font, kWord104Glyphs, std::size(kWord104Glyphs)}, // Lv UP!
+    {0x965318A3D3241704ull, 0xB6F38569017B2DB0ull, 1, 43, 38, 12, 1, 37, 10, 0.000f, &kWord104Font, kWord104Glyphs, std::size(kWord104Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.100f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, true}, // Lv UP!
     {0x06AF12817D54138Full, 0x1761F23BE598F48Dull, 123, 77, 64, 15, 1, 63, 14, -0.125f, &kWord105Font, kWord105Glyphs, std::size(kWord105Glyphs)}, // :Continue
     {0x06AF12817D54138Full, 0xAB576C57612F033Dull, 123, 97, 110, 15, 1, 109, 14, -0.250f, &kWord106Font, kWord106Glyphs, std::size(kWord106Glyphs)}, // :Go back to title
     {0x06AF12817D54138Full, 0xE0E103DAE96CF384ull, 189, 237, 66, 18, 1, 65, 17, -0.125f, &kWord107Font, kWord107Glyphs, std::size(kWord107Glyphs)}, // PAUSE

@@ -321,6 +321,10 @@ struct PieceWord
     bool halo = false;
     // A relief's sides toward the light, how far to white (0 as the faces).
     float reliefShine = 0.0f;
+    // Its dark edge a cell pixel deeper at the letters' feet, from the
+    // baseline down, and nowhere else (the battle's end's "Lv UP!": two rows
+    // of edge under the word, one under the P's bowl).
+    bool foot = false;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -2788,6 +2792,21 @@ Picture draw(const Job &job)
                 }
             }
             ring(edge, width, height, float(r) * (job.word ? job.word->edgeWidth : 1.0f));
+        }
+        if (job.word && job.word->foot)
+        {
+            // Each row under the baseline takes those up to a cell pixel above
+            // it, down from the baseline's own.
+            const std::vector<uint8_t> ringed = edge;
+            for (int y = std::max(top - by0, 0) + 1; y < height; ++y)
+            {
+                uint8_t *to = edge.data() + size_t(y) * width;
+                for (int from = std::max(top - by0, y - r); from < y; ++from)
+                {
+                    const uint8_t *line = ringed.data() + size_t(std::max(from, 0)) * width;
+                    std::transform(line, line + width, to, to, [](uint8_t a, uint8_t b) { return std::max(a, b); });
+                }
+            }
         }
     }
     else if (job.version == Version::Border)

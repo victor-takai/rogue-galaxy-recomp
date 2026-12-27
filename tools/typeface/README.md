@@ -341,7 +341,9 @@ word is added.
   2026-12-27) is on a light glow of no colour: its letters are read without
   the glow's texels, which would pass for the lightest of them, each row's
   colour is its faces' middle one, its dark edge falls a cell pixel right and
-  down, and the glow is drawn as the console's. "ruled" is a word with a rule under it inside its
+  down, and the glow is drawn as the console's. A word marked "foot" (the
+  battle's end's Lv UP!, 2026-12-27) has a dark edge a cell pixel deeper from
+  the baseline down, and nowhere else. "ruled" is a word with a rule under it inside its
   own shadow (the banners): its box ends over the rule, from which the piece
   stays the game's, and the rule's shadow above it is kept. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
@@ -793,7 +795,8 @@ source and renames it:
   rows' `set=`; "SEVENTH" and "MYSTERY"; the insect sheet's "HP" and "EXP",
   and the "HP" of the Vs. menu's insect panel; the "1P" and "2P" of the
   Vs. menus' load panel and the Factory's "ERROR"; the battle's end's "Lv UP!",
-  its "!" an even bar, ATTACK!'s (`family_font.py`'s `BORROWED`);
+  its "!" an even bar, ATTACK!'s, and its P Player Bonus!'s, squarer
+  (`family_font.py`'s `BORROWED`);
   and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini
