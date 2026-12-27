@@ -88,13 +88,18 @@ License asks:
   words were drawn before, with each one's letters traced from Gemini's
   drawing of the console's, made in two or three lines and set on one
   (the user, 2026-12-27).
+- the framed "Player" (Framed), the shop's small "Sell" (Sell), the battle's
+  damage digits (Damage) and the Insectron battle's "VS" (Versus): TeX Gyre
+  Heros Bold or Condensed Bold, each one's letters traced at the drawing's
+  own size from Gemini's drawing of the console's, made on its website (the
+  user, 2026-12-27: "sim" to the sheet of the four).
 
     python -I tools/typeface/strokes/battle_font.py FACE [--out FILE] [--letters FILE]
 
 FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
 infinity, money, level, story, pause, operating, weapons, tabs, icons, suffix, ex, l3, question,
-abilities, questions, bonus, acquired, skills, endexp, pressstart, flow or
-challenge. Needs fontTools.
+abilities, questions, bonus, acquired, skills, endexp, pressstart, flow,
+framed, sell, damage, versus or challenge. Needs fontTools.
 """
 import argparse
 import json
@@ -155,6 +160,10 @@ FACES = {
     "pressstart": (HEROS, "PressStart", "PresstheSTARTbutton", "title screen's \"Press the START button\"",
                    "TeX Gyre Heros Bold's"),
     "flow": (HEROS, "Flow", "RevelationFlow", "Revelation screen's \"Revelation Flow\"", "TeX Gyre Heros Bold's"),
+    "framed": (HEROS, "Framed", "Player", "framed tab's \"Player\"", "TeX Gyre Heros Bold's"),
+    "sell": (HEROSCN, "Sell", "Sell", "shop's small \"Sell\"", "TeX Gyre Heros Condensed Bold's"),
+    "damage": (HEROSCN, "Damage", "0123456789/", "battle's damage digits", "TeX Gyre Heros Condensed Bold's"),
+    "versus": (HEROS, "Versus", "VS", "Insectron battle's \"VS\"", "TeX Gyre Heros Bold's"),
     "challenge": (HEROSCN, "Challenge", "CHALLENGE", "battle's \"CHALLENGE!\"", "TeX Gyre Heros Condensed Bold's"),
 }
 # Put right after the tracing, by the console's pixels (its word's core,

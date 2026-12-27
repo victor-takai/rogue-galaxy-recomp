@@ -138,6 +138,14 @@ extern const unsigned char rg_typeface_rogue_letters_press_start_regular[];
 extern const size_t rg_typeface_rogue_letters_press_start_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_flow_regular[];
 extern const size_t rg_typeface_rogue_letters_flow_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_framed_regular[];
+extern const size_t rg_typeface_rogue_letters_framed_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_sell_regular[];
+extern const size_t rg_typeface_rogue_letters_sell_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_damage_regular[];
+extern const size_t rg_typeface_rogue_letters_damage_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_versus_regular[];
+extern const size_t rg_typeface_rogue_letters_versus_regular_size;
 
 namespace rg::typeface
 {
@@ -325,6 +333,10 @@ struct PieceWord
     // outline down, and nowhere else (the battle's end's "Lv UP!": two rows
     // of edge under the word, one under the P's bowl).
     bool foot = false;
+    // Inside a frame of the same piece, a clear texel from it (the Factory's
+    // OPERATING, drawn with its green frame, 46 rows): the frame is kept, in
+    // a piece taller than kWordRows and right beside the word.
+    bool boxed = false;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -869,6 +881,17 @@ Typeface g_typefaces[] = {
     // word's letters traced from Gemini's drawing of the console's.
     {"RogueLettersFlow-Regular.otf", rg_typeface_rogue_letters_flow_regular,
      &rg_typeface_rogue_letters_flow_regular_size},
+    // The framed tab's "Player", the shop's small "Sell", the battle's damage
+    // digits and the Insectron's "VS": TeX Gyre Heros Bold's or Condensed
+    // Bold's, the letters traced from Gemini's drawings of the console's.
+    {"RogueLettersFramed-Regular.otf", rg_typeface_rogue_letters_framed_regular,
+     &rg_typeface_rogue_letters_framed_regular_size},
+    {"RogueLettersSell-Regular.otf", rg_typeface_rogue_letters_sell_regular,
+     &rg_typeface_rogue_letters_sell_regular_size},
+    {"RogueLettersDamage-Regular.otf", rg_typeface_rogue_letters_damage_regular,
+     &rg_typeface_rogue_letters_damage_regular_size},
+    {"RogueLettersVersus-Regular.otf", rg_typeface_rogue_letters_versus_regular,
+     &rg_typeface_rogue_letters_versus_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus
@@ -2942,9 +2965,12 @@ Picture draw(const Job &job)
     // user, 2026-12-09: "faltando o sombreado"). Here the core darkens by
     // how much of it is clear a cell pixel below, and the edge is copied a
     // cell pixel down and right under itself.
+    // The damage's chrome digits take that edge too, with no darker core
+    // (the user, 2026-12-27, of a sheet).
     const bool shaded = !job.word && job.font == &kBattlebigFont;
+    const bool dropped = shaded || (!job.word && job.font == &kDamageFont);
     const int step = int(job.scale);
-    if (shaded)
+    if (dropped)
     {
         const std::vector<float> ringed = edgeCover;
         for (int y = step; y < oh; ++y)
@@ -4244,7 +4270,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         if (!word.style || word.onCard || word.palette != clut || word.x < request.x || word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
-            (request.height > kWordRows && !word.ruled && !word.halo && word.backing != kOnArt && word.backing != kOnPlate &&
+            (request.height > kWordRows && !word.ruled && !word.halo && !word.boxed && word.backing != kOnArt && word.backing != kOnPlate &&
              word.backing != kOnScreen && word.backing != kOnFrame && word.backing != kOnBalloon &&
              word.backing != kOnShape))
         {
@@ -4266,21 +4292,22 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             return dq8::gfx::kRegionNone;
         }
         // The piece holds the word alone (clear around its box), or other art
-        // too, kWordRoom texels or more from the box (the story screen's
+        // too, wordRoom texels or more from the box (the story screen's
         // "Press" and its button): that art is kept as the game draws it.
-        constexpr uint32_t kWordRoom = 2u;
+        // (None for a word marked as inside its frame: PieceWord::boxed.)
+        const uint32_t wordRoom = word.boxed ? 0u : 2u;
         // A rule wider than its word (ruled): its shadow's first rows, beside
         // the box's last ones, are the game's too.
         constexpr uint32_t kRuleShadow = 4u;
         const uint32_t nearEnd = word.ruled ? oy + word.height - std::min<uint32_t>(word.height, kRuleShadow)
-                                            : oy + word.height + kWordRoom;
+                                            : oy + word.height + wordRoom;
         bool alone = true, roomy = true;
         for (uint32_t y = 0; y < request.height && roomy; ++y)
         {
             for (uint32_t x = 0; x < request.width && roomy; ++x)
             {
                 const bool inside = x >= ox && x < ox + word.width && y >= oy && y < oy + word.height;
-                const bool near = x + kWordRoom >= ox && x < ox + word.width + kWordRoom && y + kWordRoom >= oy &&
+                const bool near = x + wordRoom >= ox && x < ox + word.width + wordRoom && y + wordRoom >= oy &&
                                   y < nearEnd;
                 if (!inside && request.full[(size_t(y) * request.width + x) * 4u + 3u] != 0u)
                 {
@@ -5118,10 +5145,11 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             // The kept art's box: each of the word's texels as the first ones
             // not the word's up right and down left of it, when those two are
             // alike (a corner cut at 45 degrees and its rim, under "Not enough
-            // free space."). Else as the nearest one of the box that is not
-            // the word's, the shape's where that is opaque (its rim's half
-            // tones not spread), clear where it is clear, the shape's when two
-            // are as near.
+            // free space."; not behind a relief, the Insectron's VS, whose box's
+            // far corners both lie on the diamond's rim). Else as the nearest
+            // one of the box that is not the word's, the shape's where that is
+            // opaque (its rim's half tones not spread), clear where it is
+            // clear, the shape's when two are as near.
             const auto along = [&](int x, int y, int step) -> const uint8_t * {
                 for (; x >= 0 && y >= 0 && x < int(word.width) && y < int(word.height); x += step, y -= step)
                 {
@@ -5150,7 +5178,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                         continue;
                     }
                     uint8_t *to = &job.console[(size_t(oy + uint32_t(y)) * request.width + ox + uint32_t(x)) * 4u];
-                    if (const uint8_t *up = along(x, y, 1); alike(up, along(x, y, -1)))
+                    if (const uint8_t *up = along(x, y, 1); word.relief <= 0.0f && alike(up, along(x, y, -1)))
                     {
                         std::memcpy(to, up, 4u);
                         continue;
