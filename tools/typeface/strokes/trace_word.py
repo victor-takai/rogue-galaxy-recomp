@@ -3,7 +3,8 @@ moving a typeface's toward the console's pixels (adapt_word.py): the
 drawing (white letters on black, made elsewhere from the console's word,
 never in the repository) vectorized with potrace, each letter put on the
 console's word at the drawing's own proportions, its height the console
-word's. It writes the same letters' file as adapt_word.py (the letters in
+word's (or, with --texel, at the drawing's own size: for one drawn from the
+console's word enlarged whose ink came out taller than its rows). It writes the same letters' file as adapt_word.py (the letters in
 font units, upright, their places), which battle_font.py makes the font
 from and the table places (pieces.py's pens=).
 
@@ -169,6 +170,8 @@ def main():
     ap.add_argument("--disc", default=str(HERE.parents[2] / "disc"))
     ap.add_argument("--stretch", action="store_true",
                     help="the drawing stretched across to the console word's width (by default its own proportions)")
+    ap.add_argument("--texel", type=float, help="the drawing's pixels to one of the console's: the letters at the "
+                    "drawing's own size (by default the drawing's height is made the console word's)")
     ap.add_argument("--blur", type=float, default=2.0, help="the drawing's pixels blurred before tracing")
     a = ap.parse_args()
     word = next(w for w in pieces.load_words(Path(a.disc)) if w.text == a.word)
@@ -186,7 +189,7 @@ def main():
     d_base = bottoms[len(bottoms) // 2]
     x0, y0, x1, y1 = word.glyph.ink
     # The drawing's ink box on the console word's, top and bottom.
-    s = (y1 + 1 - y0) / (d_bot - d_top)
+    s = 1 / a.texel if a.texel else (y1 + 1 - y0) / (d_bot - d_top)
     sx = (x1 + 1 - x0) / (d_right - d_left) if a.stretch else s
     cx = (x0 + x1 + 1) / 2 - (d_left + d_right) / 2 * sx
 

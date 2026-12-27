@@ -83,13 +83,18 @@ License asks:
   the typeface's as before (the user, 2026-12-18: "sim" to the second
   drawing with the "!" of the word as it was); the letters' file at the
   em the word was fitted at, so the "!" keeps its size.
+- the title screen's "Press the START button" (PressStart) and the
+  Revelation screen's "Revelation Flow" (Flow): TeX Gyre Heros Bold, as the
+  words were drawn before, with each one's letters traced from Gemini's
+  drawing of the console's, made in two or three lines and set on one
+  (the user, 2026-12-27).
 
     python -I tools/typeface/strokes/battle_font.py FACE [--out FILE] [--letters FILE]
 
 FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
 infinity, money, level, story, pause, operating, weapons, tabs, icons, suffix, ex, l3, question,
-abilities, questions, bonus, acquired, skills, endexp or challenge. Needs
-fontTools.
+abilities, questions, bonus, acquired, skills, endexp, pressstart, flow or
+challenge. Needs fontTools.
 """
 import argparse
 import json
@@ -147,6 +152,9 @@ FACES = {
     "skills": (HEROS, "Skills", "Skills", "battle's end \"Skills\"", "TeX Gyre Heros Bold's"),
     "endexp": (HEROSCN, "EndExp", "Exp", "battle's end \"Exp\"", "TeX Gyre Heros Condensed Bold's"),
     "abilities": (HEROSCN, "Abilities", "Abilities", "battle menu's \"Abilities\"", "TeX Gyre Heros Condensed Bold's"),
+    "pressstart": (HEROS, "PressStart", "PresstheSTARTbutton", "title screen's \"Press the START button\"",
+                   "TeX Gyre Heros Bold's"),
+    "flow": (HEROS, "Flow", "RevelationFlow", "Revelation screen's \"Revelation Flow\"", "TeX Gyre Heros Bold's"),
     "challenge": (HEROSCN, "Challenge", "CHALLENGE", "battle's \"CHALLENGE!\"", "TeX Gyre Heros Condensed Bold's"),
 }
 # Put right after the tracing, by the console's pixels (its word's core,

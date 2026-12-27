@@ -53,7 +53,9 @@ made for this project after the console's (`tools/typeface/strokes`):
   Gyre Heros Condensed Bold's printable ASCII with 53 letters drawn after the
   console's, 52 of them (all but the apostrophe) traced from drawings that
   Gemini made of the console's words, the drawings not kept here
-  (`family_font.py`, `letters_mainmenu.json`).
+  (`family_font.py`, `letters_mainmenu.json`), and a second "!", an even bar
+  (`exclam.Straight`, the feature cv01), Rogue Letters Attack's made wider,
+  for the battle's end "Lv UP!". Also the "HP" of the Vs. menu's insect panel.
 - `RogueLettersInsect-Regular.otf` (the Insectron's insect sheet:
   "Condition:", "Satiety", "Str", "Def", "Knockback", "Confusion",
   "Cut", "Explosion", "Throw" and "Poison"): TeX Gyre Heros Condensed
@@ -133,6 +135,11 @@ made for this project after the console's (`tools/typeface/strokes`):
   console's: one of them all by Gemini 3 Pro Image, and one each for the M
   and the ? by Gemini on its website (`letters_icons.json`,
   `letters_suffix.json`, `letters_ex.json`).
+- `RogueLettersPressStart-Regular.otf` (the title screen's "Press the START
+  button") and `RogueLettersFlow-Regular.otf` (the Revelation screen's
+  "Revelation Flow"): TeX Gyre Heros Bold with the word's letters traced from
+  Gemini's drawing of the console's (`trace_word.py`, `battle_font.py`,
+  `letters_pressstart.json`, `letters_flow.json`).
 - `RogueLettersChallenge-Regular.otf` (the battle's "CHALLENGE!"): TeX
   Gyre Heros Condensed Bold with the word's letters traced from a drawing
   of the console's, its "!" the typeface's, as the word had it before

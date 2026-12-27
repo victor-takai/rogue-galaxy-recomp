@@ -74,7 +74,9 @@ python -I tools/typeface/make_table.py \
     words_skills=thirdparty/fonts/rogue-letters/RogueLettersSkills-Regular.otf \
     words_endexp=thirdparty/fonts/rogue-letters/RogueLettersEndExp-Regular.otf \
     words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf \
-    words_challenge=thirdparty/fonts/rogue-letters/RogueLettersChallenge-Regular.otf
+    words_challenge=thirdparty/fonts/rogue-letters/RogueLettersChallenge-Regular.otf \
+    words_pressstart=thirdparty/fonts/rogue-letters/RogueLettersPressStart-Regular.otf \
+    words_flow=thirdparty/fonts/rogue-letters/RogueLettersFlow-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -870,7 +872,19 @@ source and renames it:
   user, 2026-12-17, by eye); the letters files hold them so. A face's rows
   hold the letters file's em (`set=`); with `pens=` where the drawing's
   places came nearer the console's than each letter centred on it ("'s
-  Weapons", L3, "? ? ?"), without it elsewhere.
+  Weapons", L3, "? ? ?"), without it elsewhere. And the title screen's
+  "Press the START button" (Rogue Letters PressStart, with `pens=`; only the
+  trade show demo shows it, this game never does) and the
+  Revelation screen's "Revelation Flow" (Rogue Letters Flow), over TeX Gyre
+  Heros Bold (the user, 2026-12-27): each drawn by Gemini in two or three
+  lines, for larger letters, the lines then set on one baseline by their
+  flat-footed letters (not the round ones, which go below it) where the
+  console's words stand, and traced at the drawing's own size (`--texel`,
+  22.75 and 21.125). Flow's letters stand where the table centres each on
+  the console's, but for the first v, 0.375 texels to the right: the centred
+  one touched the e before it (the user, 2026-12-27), its columns cut
+  wrong where the console's letters touch; it is where the console's
+  pixels and the drawing put it. So its file's `pens` are not the trace's.
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its
@@ -880,7 +894,8 @@ source and renames it:
   the letters moved (2026-12-09, the battle's words: in the game, 0.88 to
   0.96 of the console's fill against 0.64 to 0.85). The script vectorizes
   the drawing (potrace, the `potracer` package), keeps its proportions at
-  the console word's height, makes straight runs lines, and writes the
+  the console word's height (or its own size, with `--texel`, the drawing's
+  pixels to one of the console's), makes straight runs lines, and writes the
   letters' file that `adapt_word.py` writes, with a `source`: the table
   places those letters as the console's (`pens=`), already slanted (`set=`
   with a slant of 0). WARNING!!'s and ATTACK!'s first drawings measured

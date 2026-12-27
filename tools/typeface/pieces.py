@@ -314,7 +314,7 @@ WORDS = [
         ("\u03a3", 70, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"), ("\u03a9", 84, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0")]),
     # The Revelation Flow's title, printed on the wood of its frame.
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
-        ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
+        ("Revelation Flow", 20, 16, 156, 18, "art type=flow grow=0 set=20.1841,20.1841,0 pens=flow")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
         ("Hunter", 164, 0, 49, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Name", 164, 16, 41, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Points", 164, 32, 46, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Monster", 164, 48, 57, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Target", 164, 64, 48, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("List", 164, 80, 29, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
@@ -374,11 +374,13 @@ WORDS = [
         # The battle's "SKIP: L3 button", beside the analog stick's drawing.
         ("L3", 0, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
-    # in capitals of their own design (Rogue Letters Title, strokes/).
+    # in capitals of their own design (Rogue Letters Title, strokes/). Only the
+    # trade show demo shows "Press the START button", in the choices' place
+    # (IsTgsDemoBuild, 0x207F20: always 0 in this game).
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
         ("NEW GAME", 20, 0, 104, 15, "face=title"), ("CONTINUE", 19, 16, 105, 15, "face=title"),
         ("OPTIONS", 26, 32, 91, 15, "face=title"), ("INSECTRON", 13, 48, 116, 15, "face=title"),
-        ("Press the START button", 140, 0, 187, 17, "type=heros")]),
+        ("Press the START button", 140, 0, 187, 17, "type=pressstart grow=1 set=19.6581,19.6581,0 pens=pressstart")]),
     # The Factory's commands and its materials' kinds. The game draws each
     # command from an 86x20 piece: Run's R starts two columns before its
     # piece (its dark edge, under User's Manual's button bracket), so User's

@@ -177,7 +177,8 @@ def main() -> int:
         got = []
         for g in (int(g) for g in re.findall(r"\{(\d+), -?[\d.]+f\}", body)):
             name = order[g] if g < len(order) else "?"
-            got.append(rev.get(name) or name.split(".")[0])
+            base = name.split(".")[0]  # an alternate's (exclam.Straight): its character's glyph
+            got.append(rev.get(name) or rev.get(base) or base)
         want = [c for c in text if c != " "]
         # a glyph named by more than one letter (a ligature, "uni2026") passes
         if len(got) != len(want) or not all(x == y or len(x) > 1 for x, y in zip(got, want)):

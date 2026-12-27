@@ -52,6 +52,8 @@ FACES = {
     "roguemenu": "thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf",
     "story": "thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf",
     "press": "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf",
+    "pressstart": "thirdparty/fonts/rogue-letters/RogueLettersPressStart-Regular.otf",
+    "flow": "thirdparty/fonts/rogue-letters/RogueLettersFlow-Regular.otf",
 }
 FONTS = {"story": "tools/typeface/strokes/battle_font.py story", "press": "tools/typeface/strokes/press_font.py",
          "heroslevel": "tools/typeface/strokes/battle_font.py level",
@@ -59,7 +61,9 @@ FONTS = {"story": "tools/typeface/strokes/battle_font.py story", "press": "tools
          "battle": "tools/typeface/strokes/family_font.py battle",
          "mainmenu": "tools/typeface/strokes/family_font.py mainmenu",
          "party": "tools/typeface/strokes/family_font.py party",
-         "hooded": "tools/typeface/strokes/family_font.py hooded"}
+         "hooded": "tools/typeface/strokes/family_font.py hooded",
+         "pressstart": "tools/typeface/strokes/battle_font.py pressstart",
+         "flow": "tools/typeface/strokes/battle_font.py flow"}
 TABLE = ROOT / "src/typeface_table.inc"
 
 

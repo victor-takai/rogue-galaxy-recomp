@@ -134,6 +134,10 @@ extern const unsigned char rg_typeface_rogue_letters_abilities_regular[];
 extern const size_t rg_typeface_rogue_letters_abilities_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_challenge_regular[];
 extern const size_t rg_typeface_rogue_letters_challenge_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_press_start_regular[];
+extern const size_t rg_typeface_rogue_letters_press_start_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_flow_regular[];
+extern const size_t rg_typeface_rogue_letters_flow_regular_size;
 
 namespace rg::typeface
 {
@@ -846,6 +850,14 @@ Typeface g_typefaces[] = {
     // was (tools/typeface/strokes/battle_font.py).
     {"RogueLettersChallenge-Regular.otf", rg_typeface_rogue_letters_challenge_regular,
      &rg_typeface_rogue_letters_challenge_regular_size},
+    // The title screen's "Press the START button": TeX Gyre Heros Bold's, the
+    // word's letters traced from Gemini's drawing of the console's.
+    {"RogueLettersPressStart-Regular.otf", rg_typeface_rogue_letters_press_start_regular,
+     &rg_typeface_rogue_letters_press_start_regular_size},
+    // The Revelation screen's "Revelation Flow": TeX Gyre Heros Bold's, the
+    // word's letters traced from Gemini's drawing of the console's.
+    {"RogueLettersFlow-Regular.otf", rg_typeface_rogue_letters_flow_regular,
+     &rg_typeface_rogue_letters_flow_regular_size},
 };
 
 // A draw past 0x80 alpha (dq8::gfx::RegionRequest::bold; the game's menus

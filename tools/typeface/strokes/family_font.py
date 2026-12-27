@@ -182,7 +182,9 @@ LEVELLED = {"labels": {"l"}}
 #: "!=exclam.Straight". "Lv UP!"'s mark is an even bar on the console, two
 #: texels wide, where the banners' narrows downwards: ATTACK!'s, the
 #: straightest of ours with an open gap (the user, 2026-12-27, from a sheet
-#: of it and LEVEL UP !'s).
+#: of it and LEVEL UP !'s). That font is made from this one (battle_font.py's
+#: MENU), so after a change to ATTACK!'s mark: battle_font.py attack, then
+#: family_font.py mainmenu, then the words of both.
 BORROWED = {"mainmenu": {"!": ("Straight", "RogueLettersAttack-Regular.otf", 122)}}
 X_HEIGHT = 600  # above every small letter's body, under the ascenders' tops
 
@@ -245,8 +247,15 @@ def borrowed(c, file, width, capitals):
     return moved, width + 90
 
 
-def add_alternates(out, letters, family):
-    """The family's LOWERED letters and BORROWED marks, at the end of the
+def borrowed_marks(letters, family):
+    """(character, suffix, outline, width) of each of the family's BORROWED
+    marks."""
+    return [(c, suffix, *borrowed(c, file, across, path_of(letters["L"]).bounds[3]))
+            for c, (suffix, file, across) in sorted(BORROWED.get(family, {}).items())]
+
+
+def add_alternates(out, letters, family, marks):
+    """The family's LOWERED letters and `marks` (borrowed_marks), at the end of the
     font's order, and the feature cv01 that names each its character's
     alternate."""
     font = TTFont(str(out), recalcTimestamp=False)
@@ -256,8 +265,7 @@ def add_alternates(out, letters, family):
     for c, down in sorted(LOWERED.get(family, {}).items()):
         letter = lowered(letters[c], down, c in LEVELLED.get(family, ()))
         added.append((names[ord(c)], "Low", path_of(letter), letter["width"]))
-    for c, (suffix, file, across) in sorted(BORROWED.get(family, {}).items()):
-        added.append((names[ord(c)], suffix, *borrowed(c, file, across, path_of(letters["L"]).bounds[3])))
+    added += [(names[ord(c)], suffix, path, width) for c, suffix, path, width in marks]
     for base, suffix, path, width in added:
         pen = T2CharStringPen(width - top.Private.nominalWidthX, None)
         path.draw(pen)
@@ -306,10 +314,12 @@ def main():
     out = Path(a.out or column_font.OUT.with_name(f"{ps_name}.otf"))
     letters = json.loads((HERE / f"letters_{a.family}.json").read_text(encoding="utf-8"))["letters"]
     check_holes(letters)
+    # Read before the font is written: without them it would stay half made.
+    marks = borrowed_marks(letters, a.family)
     column_font.build({c: (path_of(g), g["width"]) for c, g in letters.items()}, source, out, family, ps_name, what,
                       reserve=pages.EUR_ACCENTS)
     if a.family in LOWERED or a.family in BORROWED:
-        add_alternates(out, letters, a.family)
+        add_alternates(out, letters, a.family, marks)
     check_order(out, a.family)
     print(f"{out}: {len(letters)} letters drawn, {len(pages.EUR_ACCENTS)} slots kept, "
           f"{len(LOWERED.get(a.family, {}))} lowered, {len(BORROWED.get(a.family, {}))} borrowed")
