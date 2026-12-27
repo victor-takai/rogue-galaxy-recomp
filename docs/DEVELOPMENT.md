@@ -133,6 +133,7 @@ Most of these set an option of the F1 menu for one run, without saving it.
 | `RG_DIRECTOR_CUT_PARTY_AI=1` | The same release's party AI scripts (`chara\spt\c001.stb` to `c009`); `0` off (the menu's "Director's Cut party AI"), logged the same way |
 | `RG_FREE_CAMERA=1` | Starts with the free camera on (the menu's "Free camera"; `src/free_camera.h`) |
 | `RG_INSTANT_TEXT=1` | Text in the message windows a page at a time (the menu's "Instant text"; `src/instant_text.h`) |
+| `RG_QUICK_COMBINE=1` | Combine among a weapon's commands in the item menu: Toady with that weapon already chosen (the menu's "Quick combine"; `src/quick_combine.h`) |
 | `RG_TYPEFACE_LETTERS=1` | The game's Latin letters drawn from the typeface above 1x; `0` off whatever the menu says (the menu's "Typeface letters"; `src/typeface_letters.h`) |
 | `RG_INSTANT_RECAP=1` | The loading screen's story so far appears whole at once, then Press X (the menu's "Quick loading recap") |
 | `RG_VOICE_LANG=JA` | Voices (and the movies that differ) from `disc/JA`, whatever the menu's "Undub (Japanese voices)" says; any language of the game's table works for the voice token (`src/voice_language.h`). Logs `[rg] voice <path>` for each voice asked |

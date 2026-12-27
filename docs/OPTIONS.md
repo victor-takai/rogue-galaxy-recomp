@@ -111,6 +111,7 @@ F1 > Settings > Game, in these sections:
 | Full bag to storage | An item found when the bag has no room for it goes to the transporter's item storage, instead of the overflow you have to sort out (or losing it when that is full too). Shops and the Factory still need room in the bag. |
 | Item limit 99 | Every item that stacks can be carried up to 99 in the bag; the game holds some (healing items, boosts) to 20, 30 or 50. |
 | Seventh bag page | The bag holds 280 items instead of 240; the transporter's storage keeps its 320. A save made with it loads without it too, the seventh page's items kept out of sight until it is back on. From the next start. |
+| Quick combine | A weapon's commands in the item menu get one more, Combine: Toady opens with that weapon already given to it, and asks for the second. Shown with Toady in the bag; what it refuses, and when, stays the game's. |
 
 **Battles and rewards**
 
@@ -166,7 +167,7 @@ Settings in the main menu): L1 and R1 turn the page, and a number's - and
 + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
 Button icons, Typeface letters, the mouse camera's three options, Check for new
-versions, Challenge chance, the three Director's Cut options, Native renderer, the text's
+versions, Quick combine, Challenge chance, the three Director's Cut options, Native renderer, the text's
 language, the undub, the texture packs and Display > Borders are in F1
 alone.
 

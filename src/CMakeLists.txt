@@ -88,6 +88,7 @@ add_executable(roguegalaxy
     quick_scenes.cpp
     return_hook.cpp
     instant_text.cpp
+    quick_combine.cpp
     libc_rand.cpp
     loading_screen.cpp
     map_chests.cpp

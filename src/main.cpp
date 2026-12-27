@@ -44,6 +44,7 @@
 #include "draw_distance.h"
 #include "free_camera.h"
 #include "instant_text.h"
+#include "quick_combine.h"
 #include "text_language.h"
 #include "typeface_letters.h"
 #include "voice_language.h"
@@ -213,6 +214,7 @@ int run(int argc, char **argv)
     rg::dcbalance::install(runtime);
     rg::shopprices::install(runtime);
     rg::instanttext::install(runtime);
+    rg::quickcombine::install(runtime);
     rg::voicelanguage::install(runtime);
     rg::textlanguage::install(runtime);
     // After the text language: its hook on the pack lookup renames the font

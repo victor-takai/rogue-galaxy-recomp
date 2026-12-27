@@ -28,6 +28,7 @@
 #include "free_camera.h"
 #include "mouse_camera.h"
 #include "instant_text.h"
+#include "quick_combine.h"
 #include "text_language.h"
 #include "voice_language.h"
 #include "map_chests.h"
@@ -434,6 +435,8 @@ void applyGameOption(const std::string &key, bool on)
         rg::loading::setInstantRecap(on);
     else if (key == "instant_text")
         rg::instanttext::setEnabled(on);
+    else if (key == "quick_combine")
+        rg::quickcombine::setEnabled(on);
     else if (key == "typeface_letters")
         rg::typeface::setEnabled(on);
     else if (key.rfind("texture_pack_", 0) == 0)
@@ -1192,6 +1195,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {"bigger_bag", "Seventh bag page",
          "The bag holds 280 items instead of 240. Needs a restart.",
          false, 0, 0, 0, "", 1, true, true},
+        {"quick_combine", "Quick combine",
+         "Adds Combine to a weapon's commands in the item menu: Toady opens with that weapon already chosen.",
+         false},
         {"encounter_rate", "Encounter rate",
          "How often random battles come (1.0x is the game's; 0.0x for none).",
          false, 0, 500, 100, kTimes, 25},
