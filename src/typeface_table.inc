@@ -1699,9 +1699,9 @@ constexpr TypefaceFont kWord102Font{"Lv", 18, 14, "texgyreheroscn-bold.otf", 16.
 constexpr WordGlyph kWord103Glyphs[] = {{45, 0.000f}, {23, 10.990f}, {85, 22.264f}, {23, 37.990f}, {45, 49.074f}, {82, 64.990f}, {57, 79.011f}, {27, 97.011f}};
 constexpr TypefaceFont kWord103Font{"LEVEL UP !", 102, 20, "RogueLettersLevel-Regular.otf", 23.6842f, 23.6842f, 17.0798f, 0, 0.9380f, 0.9380f, 0.0000f, nullptr, 0};
 
-// word 'Lv UP!' (battle_menu_ed_EN.img#0, error 0.20)
-constexpr WordGlyph kWord104Glyphs[] = {{72, 0.000f}, {113, 7.307f}, {109, 17.194f}, {84, 25.790f}, {54, 33.671f}};
-constexpr TypefaceFont kWord104Font{"Lv UP!", 38, 12, "texgyreheroscn-bold.otf", 14.4713f, 11.7600f, 9.7600f, 2, 1.1462f, 0.9315f, 0.0000f, nullptr, 0};
+// word 'Lv UP!' (battle_menu_ed_EN.img#0, error 0.16)
+constexpr WordGlyph kWord104Glyphs[] = {{45, 0.000f}, {86, 7.554f}, {82, 17.214f}, {57, 26.005f}, {160, 34.104f}};
+constexpr TypefaceFont kWord104Font{"Lv UP!", 38, 12, "RogueLettersMainMenu-Regular.otf", 14.2800f, 11.7300f, 9.8972f, 1, 1.1311f, 0.9291f, 0.0000f, nullptr, 0};
 
 // word ':Continue' (battle_menu_fix_b_EN.img#0, error 0.18)
 constexpr WordGlyph kWord105Glyphs[] = {{22, 0.000f}, {31, 5.965f}, {70, 14.709f}, {69, 22.709f}, {75, 30.779f}, {65, 37.435f}, {69, 41.709f}, {76, 49.462f}, {61, 56.709f}};
@@ -2383,9 +2383,9 @@ constexpr TypefaceFont kWord273Font{"Str", 22, 14, "RogueLettersInsect-Regular.o
 constexpr WordGlyph kWord274Glyphs[] = {{20, 0.000f}, {24, 9.375f}, {29, 17.875f}};
 constexpr TypefaceFont kWord274Font{"Def", 24, 15, "RogueLettersInsect-Regular.otf", 15.9400f, 17.2700f, 14.0000f, -1, 0.8734f, 0.9463f, 0.0000f, nullptr, 0};
 
-// word 'HP' (insect_vs_EN.img#0, error 0.20)
-constexpr WordGlyph kWord275Glyphs[] = {{63, 0.000f}, {84, 10.142f}};
-constexpr TypefaceFont kWord275Font{"HP", 20, 14, "texgyreheros-bold.otf", 14.0102f, 16.2408f, 13.0000f, 0, 0.8364f, 0.9696f, 0.0000f, nullptr, 0};
+// word 'HP' (insect_vs_EN.img#0, error 0.09)
+constexpr WordGlyph kWord275Glyphs[] = {{36, 0.000f}, {57, 11.250f}};
+constexpr TypefaceFont kWord275Font{"HP", 20, 14, "RogueLettersMainMenu-Regular.otf", 16.8100f, 16.2500f, 13.1250f, -1, 1.0036f, 0.9701f, 0.0000f, nullptr, 0};
 
 // word 'Not enough free space.' (insect_vs_EN.img#4, error 0.30)
 constexpr WordGlyph kWord276Glyphs[] = {{42, 0.000f}, {70, 11.750f}, {75, 20.125f}, {61, 32.000f}, {69, 41.125f}, {70, 50.750f}, {76, 59.125f}, {63, 68.500f}, {64, 77.000f}, {62, 90.125f}, {73, 97.375f}, {61, 104.375f}, {61, 113.375f}, {74, 127.375f}, {71, 135.000f}, {57, 144.500f}, {59, 155.125f}, {61, 163.375f}, {13, 173.750f}};
@@ -16914,7 +16914,7 @@ constexpr PieceWord kWords[] = {
     {0x965318A3D3241704ull, 0x3C1E181D31F37BC1ull, 161, 25, 67, 15, 1, 66, 14, -0.375f, &kWord101Font, kWord101Glyphs, std::size(kWord101Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // MASTERED
     {0x965318A3D3241704ull, 0xBEE4EDE1E20CFB73ull, 141, 24, 18, 14, 1, 17, 13, -0.125f, &kWord102Font, kWord102Glyphs, std::size(kWord102Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // Lv
     {0x965318A3D3241704ull, 0xAEAE503C3E4DEA8Bull, 99, 43, 102, 20, 1, 102, 18, -0.375f, &kWord103Font, kWord103Glyphs, std::size(kWord103Glyphs), 0, 2, 0.30f, 4.000f, 0, 1.000f}, // LEVEL UP !
-    {0x965318A3D3241704ull, 0xB6F38569017B2DB0ull, 1, 43, 38, 12, 1, 37, 10, 0.250f, &kWord104Font, kWord104Glyphs, std::size(kWord104Glyphs)}, // Lv UP!
+    {0x965318A3D3241704ull, 0xB6F38569017B2DB0ull, 1, 43, 38, 12, 1, 37, 10, -0.125f, &kWord104Font, kWord104Glyphs, std::size(kWord104Glyphs)}, // Lv UP!
     {0x06AF12817D54138Full, 0x1761F23BE598F48Dull, 123, 77, 64, 15, 1, 63, 14, -0.125f, &kWord105Font, kWord105Glyphs, std::size(kWord105Glyphs)}, // :Continue
     {0x06AF12817D54138Full, 0xAB576C57612F033Dull, 123, 97, 110, 15, 1, 109, 14, -0.250f, &kWord106Font, kWord106Glyphs, std::size(kWord106Glyphs)}, // :Go back to title
     {0x06AF12817D54138Full, 0xE0E103DAE96CF384ull, 189, 237, 66, 18, 1, 65, 17, -0.125f, &kWord107Font, kWord107Glyphs, std::size(kWord107Glyphs)}, // PAUSE
@@ -17085,7 +17085,7 @@ constexpr PieceWord kWords[] = {
     {0x1A38C4C1DD7B4CC9ull, 0x5BD00748BF430C51ull, 173, 34, 33, 16, 1, 32, 15, 0.000f, &kWord272Font, kWord272Glyphs, std::size(kWord272Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Load
     {0x1A38C4C1DD7B4CC9ull, 0x42824A6012C84E64ull, 218, 91, 22, 14, 1, 21, 13, 0.125f, &kWord273Font, kWord273Glyphs, std::size(kWord273Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true, false, true}, // Str
     {0x1A38C4C1DD7B4CC9ull, 0x0E0A183F877B2C6Bull, 218, 110, 24, 15, 1, 23, 14, 0.125f, &kWord274Font, kWord274Glyphs, std::size(kWord274Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true, false, true}, // Def
-    {0x1A38C4C1DD7B4CC9ull, 0x3E11061CC5DC7B47ull, 134, 113, 20, 14, 1, 19, 13, 0.000f, &kWord275Font, kWord275Glyphs, std::size(kWord275Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // HP
+    {0x1A38C4C1DD7B4CC9ull, 0x3E11061CC5DC7B47ull, 134, 113, 20, 14, 1, 19, 13, 0.125f, &kWord275Font, kWord275Glyphs, std::size(kWord275Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // HP
     {0x1B48DC696D8B3CB6ull, 0x5941719B604C630Cull, 18, 92, 187, 21, 9, 185, 19, 0.250f, &kWord276Font, kWord276Glyphs, std::size(kWord276Glyphs), 0, 0, 0.00f, 0.000f, 10, 0.000f, 1.000f, false, false, true, false, false, true}, // Not enough free space.
     {0x14C4B5246A05B83Bull, 0x33D43A0DCF7FBB46ull, 1, 175, 20, 14, 1, 19, 13, 0.125f, &kWord277Font, kWord277Glyphs, std::size(kWord277Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true, false, true}, // HP
     {0x14C4B5246A05B83Bull, 0x200F7BEF5406D886ull, 27, 175, 26, 14, 0, 24, 13, -0.375f, &kWord278Font, kWord278Glyphs, std::size(kWord278Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true, false, true}, // EXP

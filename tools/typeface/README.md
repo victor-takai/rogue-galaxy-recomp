@@ -783,7 +783,9 @@ source and renames it:
   Galaxy Map's title and eight planets; the Insectron's "Load", "Save" and
   "Battle Start!!", its banners ("BATTLE START", "YOU WIN!", the TURN
   words...) and the Factory's "Success!" and "Failure...", leant by their
-  rows' `set=`; "SEVENTH" and "MYSTERY"; the insect sheet's "HP" and "EXP";
+  rows' `set=`; "SEVENTH" and "MYSTERY"; the insect sheet's "HP" and "EXP",
+  and the "HP" of the Vs. menu's insect panel; the battle's end's "Lv UP!",
+  its "!" an even bar, ATTACK!'s (`family_font.py`'s `BORROWED`);
   and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini

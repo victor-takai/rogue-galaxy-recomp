@@ -340,12 +340,14 @@ WORDS = [
         ("Story", 26, 0, 102, 27, "shadow edge type=story grow=0 set=25.2894,25.2894,0"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
     # The battle's end: Skills, Exp, Acquired Items and Player Bonus!, each in a face of its own, its letters
     # traced from a drawing of the console's word (strokes/battle_font.py; the user, 2026-12-17, from sheets of two
-    # drawings each).
+    # drawings each). Lv UP! in the main menu's letters (0.16, TeX Gyre Heros
+    # Cn's 0.20), its "!" an even bar as the console's (exclam.Straight,
+    # family_font.py; the user, 2026-12-27; not seen in the game).
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "flat shadow type=skills grow=0 set=16.2879,16.2879,0"), ("Exp", 217, 0, 34, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0"),
         ("Acquired Items", 0, 64, 112, 23, "flat shadow type=acquired grow=0 set=16.5022,16.5022,0"),
         ("Player Bonus!", 56, 108, 107, 20, "bevel type=bonus grow=0 set=18.8825,18.8825,0"), ("MASTERED", 160, 22, 70, 20, "i bevel type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i bevel type=heroscn"),
-        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
+        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight type=mainmenu grow=1 set=14.28,11.73,0")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
     # a straight l, an upright e): no typeface here is it. Drawn with Rogue
@@ -702,9 +704,9 @@ WORDS = [
     # words (2026-12-20). The sheet's HP and EXP
     # are in the main menu's too (0.10 and 0.11, 2026-12-27), at one size.
     # The Vs. menu's panel of an insect (View team) has
-    # an HP of its own, beside its digits (insectstatus), in TeX Gyre Heros
-    # (0.20; picked by eye from an options sheet, 2026-12-21). And the Frog
-    # Log's title over a member's weapons,
+    # an HP of its own, beside its digits (insectstatus), at the sheet's HP's
+    # size, a step heavier (0.09, TeX Gyre Heros's 0.20; 2026-12-27). And the
+    # Frog Log's title over a member's weapons,
     # Combine List.
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
         ("Insectron", 0, 89, 160, 26, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
@@ -717,7 +719,7 @@ WORDS = [
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
         ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
         ("Str", 216, 89, 28, 17, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 216, 109, 30, 17, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
-        ("HP", 132, 112, 24, 16, "flat type=heros")]),
+        ("HP", 132, 112, 24, 16, "flat type=mainmenu grow=-1 set=16.81,16.25,0 pens=mainmenu")]),
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
         ("Not enough free space.", 18, 92, 188, 21, "shape flat block type=rogue grow=2 set=15.4,19.8,0 pens=message")]),
     ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [

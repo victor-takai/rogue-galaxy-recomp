@@ -133,6 +133,7 @@ import column_font  # noqa: E402  (adds the user's site-packages)
 import pathops  # noqa: E402
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString  # noqa: E402
 from fontTools.pens.t2CharStringPen import T2CharStringPen  # noqa: E402
+from fontTools.pens.transformPen import TransformPen  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 
 import pages  # noqa: E402
@@ -174,6 +175,15 @@ LOWERED = {"labels": {"h": 86, "l": 86}}
 #: (the shop's l: level on the console there, slanted in the family's other
 #: words; the user, 2026-12-18).
 LEVELLED = {"labels": {"l"}}
+#: Marks a family's words also have from another font of ours: the glyph's
+#: suffix, that font, and the width it is brought to (its height the
+#: capitals'), in thousandths of an em. Each is a glyph of its own after the
+#: accents' slots, as the lowered letters are, for a word's
+#: "!=exclam.Straight". "Lv UP!"'s mark is an even bar on the console, two
+#: texels wide, where the banners' narrows downwards: ATTACK!'s, the
+#: straightest of ours with an open gap (the user, 2026-12-27, from a sheet
+#: of it and LEVEL UP !'s).
+BORROWED = {"mainmenu": {"!": ("Straight", "RogueLettersAttack-Regular.otf", 122)}}
 X_HEIGHT = 600  # above every small letter's body, under the ascenders' tops
 
 
@@ -222,23 +232,41 @@ def lowered(letter, down, level=False):
     return {"width": letter["width"], "contours": contours}
 
 
-def add_lowered(out, letters, family):
-    """The family's LOWERED letters, at the end of the font's order, and the
-    feature cv01 that names each the letter's alternate."""
+def borrowed(c, file, width, capitals):
+    """The mark as the other font draws it, `width` wide and `capitals`
+    tall, on the baseline, 45 thousandths of room on each side."""
+    font = TTFont(str(column_font.OUT.with_name(file)))
+    path = pathops.Path()
+    font.getGlyphSet()[font.getBestCmap()[ord(c)]].draw(path.getPen())
+    x0, y0, x1, y1 = path.bounds
+    across, down = width / (x1 - x0), capitals / (y1 - y0)
+    moved = pathops.Path()
+    path.draw(TransformPen(moved.getPen(), (across, 0, 0, down, 45 - x0 * across, -y0 * down)))
+    return moved, width + 90
+
+
+def add_alternates(out, letters, family):
+    """The family's LOWERED letters and BORROWED marks, at the end of the
+    font's order, and the feature cv01 that names each its character's
+    alternate."""
     font = TTFont(str(out), recalcTimestamp=False)
     top = font["CFF "].cff.topDictIndex[0]
     strings, names, rules = top.CharStrings, font.getBestCmap(), []
-    for c, down in sorted(LOWERED[family].items()):
+    added = []
+    for c, down in sorted(LOWERED.get(family, {}).items()):
         letter = lowered(letters[c], down, c in LEVELLED.get(family, ()))
-        base, path = names[ord(c)], path_of(letter)
-        pen = T2CharStringPen(letter["width"] - top.Private.nominalWidthX, None)
+        added.append((names[ord(c)], "Low", path_of(letter), letter["width"]))
+    for c, (suffix, file, across) in sorted(BORROWED.get(family, {}).items()):
+        added.append((names[ord(c)], suffix, *borrowed(c, file, across, path_of(letters["L"]).bounds[3])))
+    for base, suffix, path, width in added:
+        pen = T2CharStringPen(width - top.Private.nominalWidthX, None)
         path.draw(pen)
         old = strings[base]
-        name = f"{base}.Low"
+        name = f"{base}.{suffix}"
         strings.charStrings[name] = len(strings.charStringsIndex)
         strings.charStringsIndex.append(pen.getCharString(private=old.private, globalSubrs=old.globalSubrs))
         top.charset.append(name)
-        font["hmtx"][name] = (letter["width"], int(round(path.bounds[0])))
+        font["hmtx"][name] = (width, int(round(path.bounds[0])))
         rules.append(f"sub {base} by {name};")
     font.setGlyphOrder(list(top.charset))
     addOpenTypeFeaturesFromString(font, f"feature cv01 {{ {' '.join(rules)} }} cv01;")
@@ -257,10 +285,11 @@ def check_order(path, family):
     another would move every glyph's number in the table."""
     font = TTFont(str(path))
     order, names = font.getGlyphOrder(), font.getBestCmap()
-    low = [f"{c}.Low" for c in sorted(LOWERED.get(family, {}))]
-    if order[len(order) - len(low):] != low:
-        raise SystemExit(f"{path}: its lowered letters are not at its end")
-    order = order[:len(order) - len(low)]
+    added = ([f"{names[ord(c)]}.Low" for c in sorted(LOWERED.get(family, {}))]
+             + [f"{names[ord(c)]}.{mark[0]}" for c, mark in sorted(BORROWED.get(family, {}).items())])
+    if order[len(order) - len(added):] != added:
+        raise SystemExit(f"{path}: its lowered letters and borrowed marks are not at its end")
+    order = order[:len(order) - len(added)]
     marks = [f"uni{ord(c):04X}" for c in pages.EUR_ACCENTS]
     ascii_ = order[1:-len(marks)]
     if (order[0] != ".notdef" or order[-len(marks):] != marks or sorted(names) != list(range(0x20, 0x7F))
@@ -279,11 +308,11 @@ def main():
     check_holes(letters)
     column_font.build({c: (path_of(g), g["width"]) for c, g in letters.items()}, source, out, family, ps_name, what,
                       reserve=pages.EUR_ACCENTS)
-    if a.family in LOWERED:
-        add_lowered(out, letters, a.family)
+    if a.family in LOWERED or a.family in BORROWED:
+        add_alternates(out, letters, a.family)
     check_order(out, a.family)
     print(f"{out}: {len(letters)} letters drawn, {len(pages.EUR_ACCENTS)} slots kept, "
-          f"{len(LOWERED.get(a.family, {}))} lowered")
+          f"{len(LOWERED.get(a.family, {}))} lowered, {len(BORROWED.get(a.family, {}))} borrowed")
 
 
 if __name__ == "__main__":
