@@ -83,14 +83,15 @@ F1 > Settings > Game, in these sections:
 
 | Option | |
 |---|---|
-| 60 frames per second | On by default; off, the game's own 30. The movies, the loading screen and the Factory stay at 30. From the next start. |
+| 60 frames per second | On by default; off, the game's own 30. The movies and the loading screen stay at 30. From the next start. |
 | Widescreen | Off by default. A wider view, from 4:3 to 32:9; with Display > Aspect ratio on Auto (the default) it fills the window. With the picture shown at 4:3 (Aspect ratio on 4:3 or Native, or a window no wider than 4:3) it does nothing, and the menu greys it out. |
 | Menus | What Widescreen does with the game's menus, messages and battle panels. Widescreen (the default): in their own shape, a menu's frame and bars and a battle's panels at the picture's edges, the rest in the middle; the title, load and story screens fill the picture too. 4:3: those screens and a menu that covers the screen are shown at 4:3, with Display > Borders beside them; what is drawn over the game, the insect cage and the Insectron are as with Widescreen. Without Widescreen, or with the picture shown at 4:3, it does nothing, and the menu greys it out. |
 | Minimap size | 0.5x to 1.0x the game's, toward its corner. |
 | Compass size | 0.5x to 1.0x the game's, toward its corner. |
 | Field of view | 40 to 90 degrees (the game's is 52). |
 | Camera distance | 0.7x to 1.6x the game's. |
-| Faster camera rotation | The camera turns twice as fast. |
+| Camera sensitivity X | 0.5x to 3.0x the game's: how fast the stick turns the camera left and right, exploring, in battle and in the first-person view. With 60 frames per second off, the battle's cameras other than the free one stop at 2.0x. The mouse has its own, below. |
+| Camera sensitivity Y | 0.5x to 3.0x the game's: how fast the stick moves the camera up and down, exploring, with the battle's free camera and in the first-person view. The other battle cameras do not turn up and down by the stick at a speed: they stay as the game has them. |
 | Mouse camera | On by default. The mouse turns and tilts the camera, exploring, in battle and in the first-person view: to the right looks right and up looks up, whatever the game's camera options. The tilt stays where the mouse leaves it; locked on a target in battle, the camera only turns, as with the stick. Once you press a key of the game's or click, the mouse stays in the window with the cursor hidden; F1, the pause (F2), Alt+Tab or five seconds on the controller alone let it go. Playing on a controller only, the cursor is never taken. |
 | Mouse sensitivity | 0.25x to 4.0x; at 1.0x an inch at 1,600 dpi turns about 100 degrees. |
 | Invert mouse up and down | Off by default. Moving the mouse up looks down. |
@@ -112,6 +113,7 @@ F1 > Settings > Game, in these sections:
 | Full bag to storage | An item found when the bag has no room for it goes to the transporter's item storage, instead of the overflow you have to sort out (or losing it when that is full too). Shops and the Factory still need room in the bag. |
 | Item limit 99 | Every item that stacks can be carried up to 99 in the bag; the game holds some (healing items, boosts) to 20, 30 or 50. |
 | Seventh bag page | The bag holds 280 items instead of 240; the transporter's storage keeps its 320. A save made with it loads without it too, the seventh page's items kept out of sight until it is back on. From the next start. |
+| Quick combine | A weapon's commands in the item menu get one more, Combine: Toady opens with that weapon already given to it, and asks for the second. Shown with Toady in the bag; what it refuses, and when, stays the game's. |
 
 **Battles and rewards**
 
@@ -167,7 +169,7 @@ Settings in the main menu): L1 and R1 turn the page, and a number's - and
 + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
 Menus, Button icons, Typeface letters, the mouse camera's three options, Check for new
-versions, Challenge chance, the three Director's Cut options, Native renderer, the text's
+versions, Quick combine, Challenge chance, the three Director's Cut options, Native renderer, the text's
 language, the undub, the texture packs and Display > Borders are in F1
 alone.
 

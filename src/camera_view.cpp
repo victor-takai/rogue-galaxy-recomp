@@ -37,6 +37,12 @@ constexpr uint32_t kCameraOrbitControl = 0x00161260u;
 constexpr uint32_t kPadReads[] = {0x00183AF0u, 0x00183A50u, 0x00183C30u, 0x00183B90u};
 constexpr uint32_t kLockTurnReturn = 0x003065E0u;
 constexpr uint32_t kFollowTurnReturn = 0x003073ACu;
+// The most a frame's turn of those two battle cameras is multiplied by. The
+// locked one turns 11.25 degrees a frame at full stick and comes back at most
+// 22.5 (0x47D8EC): past twice, it would go round the leader. The following
+// one moves its eye in a straight line toward the turn, and would close in
+// on the party. At 60 frames a second, a frame's share of 3.0x is 1.5.
+constexpr float kBattleTurnMost = 2.0f;
 constexpr uint32_t kTurnReturns[] = {
     kLockTurnReturn,   // CameraModeLockTargetUpdate: the right stick's left and right
     kFollowTurnReturn, // CameraTargetFollowUpdate: the same
@@ -144,7 +150,8 @@ float g_fieldTiltPush = 0.0f;
 float g_followTilt = 0.0f;
 std::atomic<int> g_fieldOfView{kGameFieldOfView};
 std::atomic<int> g_distance{100};
-std::atomic<bool> g_fasterTurn{false};
+// Left and right, and up and down (Axis).
+std::atomic<int> g_sensitivity[2] = {100, 100};
 
 // The game's memory, by its addresses (any segment), left alone outside it.
 bool inRam(uint32_t address, uint32_t size)
@@ -316,10 +323,11 @@ void cameraApplyMode(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 
 // What a frame's turn by the stick is multiplied by: the frame's share of a
 // step in the 60 fps mode (a half at full rate), so the camera turns at the
-// console's speed, and twice that with "Faster camera rotation".
-float turnFactor(const uint8_t *rdram, const R5900Context *ctx)
+// console's speed, times the axis's "Camera sensitivity".
+float turnFactor(const uint8_t *rdram, const R5900Context *ctx, Axis axis)
 {
-    float factor = g_fasterTurn.load(std::memory_order_relaxed) ? 2.0f : 1.0f;
+    float factor =
+        static_cast<float>(g_sensitivity[static_cast<size_t>(axis)].load(std::memory_order_relaxed)) / 100.0f;
     if (rg::timing::sixtyFps() && rg::timing::stepFix(rg::timing::StepFix::Camera))
     {
         // The frame's share alone, as the free camera takes it: the game's
@@ -431,11 +439,12 @@ void addFieldMouse(const uint8_t *rdram, const R5900Context *ctx, float (&turn)[
 // tilt (two floats), which it adds as they are.
 void cameraOrbitControl(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
-    const float factor = turnFactor(rdram, ctx);
+    const float across = turnFactor(rdram, ctx, Axis::Horizontal);
+    const float up = turnFactor(rdram, ctx, Axis::Vertical);
     const uint32_t input = getRegU32(ctx, 5) & 0x1FFFFFFFu;
-    if ((factor != 1.0f || rg::mousecamera::enabled() || g_fieldHold) && inRam(input, 8u))
+    if ((across != 1.0f || up != 1.0f || rg::mousecamera::enabled() || g_fieldHold) && inRam(input, 8u))
     {
-        float turn[2] = {read<float>(rdram, input) * factor, read<float>(rdram, input + 4u) * factor};
+        float turn[2] = {read<float>(rdram, input) * across, read<float>(rdram, input + 4u) * up};
         addFieldMouse(rdram, ctx, turn);
         write(rdram, input, turn[0]);
         write(rdram, input + 4u, turn[1]);
@@ -500,7 +509,13 @@ void padRead(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         if (returnPc == site)
         {
-            ctx->f[0] *= turnFactor(rdram, ctx);
+            // kPadReads: left and right, then up and down, of each stick.
+            float factor = turnFactor(rdram, ctx, Index % 2u == 0u ? Axis::Horizontal : Axis::Vertical);
+            if (site == kLockTurnReturn || site == kFollowTurnReturn)
+            {
+                factor = std::min(factor, kBattleTurnMost);
+            }
+            ctx->f[0] *= factor;
             break;
         }
     }
@@ -545,6 +560,17 @@ bool installPadReads(PS2Runtime &runtime, std::index_sequence<Index...>)
     return complete;
 }
 
+// A percentage (50 to 300), or the multiplier the menu shows (0.5 to 3).
+void readSensitivity(const char *variable, Axis axis)
+{
+    const char *value = std::getenv(variable);
+    const double number = value ? std::strtod(value, nullptr) : 0.0;
+    if (number > 0.0)
+    {
+        setSensitivity(axis, static_cast<int>(std::lround(std::min(number <= 3.0 ? number * 100.0 : number, 300.0))));
+    }
+}
+
 } // namespace
 
 void install(PS2Runtime &runtime)
@@ -557,10 +583,8 @@ void install(PS2Runtime &runtime)
     {
         setDistance(std::atoi(value));
     }
-    if (const char *value = std::getenv("RG_FASTER_CAMERA"))
-    {
-        setFasterTurn(*value && *value != '0');
-    }
+    readSensitivity("RG_CAMERA_SENSITIVITY_X", Axis::Horizontal);
+    readSensitivity("RG_CAMERA_SENSITIVITY_Y", Axis::Vertical);
     if (!rg::timing::hookFunction(runtime, kViewSetProjection, &viewSetProjection, g_viewSetProjection))
     {
         std::fprintf(stderr, "[rg] the field of view stays the game's\n");
@@ -611,9 +635,9 @@ void setDistance(int percent)
     }
 }
 
-void setFasterTurn(bool on)
+void setSensitivity(Axis axis, int percent)
 {
-    g_fasterTurn.store(on, std::memory_order_relaxed);
+    g_sensitivity[static_cast<size_t>(axis)].store(std::clamp(percent, 50, 300), std::memory_order_relaxed);
 }
 
 } // namespace rg::cameraview

@@ -56,6 +56,9 @@
 - The options' descriptions in F1 > Settings > Game are shorter and in
   larger letters, and run across the menu's width; the details are in
   docs/OPTIONS.md. Buttons in the game's text is now Button icons.
+- Camera sensitivity X and Y in F1 > Settings > Game replace Faster camera
+  rotation: how fast the stick turns the camera left and right, and up and
+  down, from 0.5x to 3.0x. Who had the switch on starts at 2.0x in both.
 - Typeface letters in F1 > Settings > Game: above 1x, the game's letters
   drawn sharp from free typefaces made to look like them, instead of
   enlarged blocks; the battle's team command panels too. F8 turns them on
@@ -71,8 +74,12 @@
 - With "Seventh bag page" on, a shop's Sell screen, and the one where an event
   asks for an item, open the seventh tab, and no "0" is left beside the tabs.
 - With Widescreen on, the Burning Strike's "Damage" no longer covers its number.
+- With 60 frames per second on, the Factory moves at 60 instead of 30, at the
+  same speed.
 - The game no longer stops after about 70 minutes on the title screen, or
   after many movies in one session.
+- Quick combine in F1 > Settings > Game: a weapon's commands in the item menu
+  get Combine, which opens Toady with that weapon already chosen.
 
 ## 0.4.1 (pre-release)
 

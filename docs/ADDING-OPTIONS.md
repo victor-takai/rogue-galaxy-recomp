@@ -161,11 +161,11 @@ lists in `src/settings_pages.cpp` puts the option there too:
 ```
 
 - `kSwitches` takes switches, `kNumbers` numbers, `kScenes` the rest
-  (quick scenes, the bag and the HUD sizes).
+  (quick scenes, the bag, the HUD sizes and the camera's sensitivity).
 - An option greyed out at times (`gameOptionBlocked`, above) stays in F1
   alone: this screen has no room for the line that says why.
 - A page shows ten rows at most (`kRows`), and the build stops when a list
-  holds more. `kSwitches` and `kNumbers` are full.
+  holds more. `kNumbers` is full.
 - The label is in Title Case, short, and says "(Next Start)" for a
   `restart` option.
 - `kLocal` names it in French, German, Spanish and Italian, for the text's

@@ -302,6 +302,14 @@ struct PieceWord
     // block again a cell pixel right and down of it ("Not enough free
     // space."), not a round pen's.
     bool block = false;
+    // Its console letters in relief (the Insectron's and the Factory's
+    // banners): how wide their bevelled sides are, cell pixels, 0 none, and
+    // how much darker than the faces the lower and right ones (Relief).
+    float relief = 0.0f, reliefShade = 0.0f;
+    // A rule under it inside its own shadow, in the same piece (the
+    // banners'): the box ends over the rule, and the piece's rows from there
+    // down stay the game's.
+    bool ruled = false;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -706,7 +714,7 @@ struct Typeface
 Typeface g_typefaces[] = {
     {"RogueLetters-Regular.ttf", rg_typeface_rogue_letters_regular, &rg_typeface_rogue_letters_regular_size, true},
     // The menus' own font and the pause screen's lines: Rogue Letters with
-    // the menus' t and l (a short level foot, no hook nor tail).
+    // the menus' t, l, m and w.
     {"RogueLettersMenu-Regular.ttf", rg_typeface_rogue_letters_menu_regular, &rg_typeface_rogue_letters_menu_regular_size,
      true},
     {"RogueLettersNames-Regular.ttf", rg_typeface_rogue_letters_names_regular,
@@ -1368,6 +1376,13 @@ constexpr uint32_t kPieceColumns = 384u;
 // How much darker the big battle digits' core is along its lower edges (the
 // console's, its last row there: about half as light, draw()).
 constexpr float kDigitShade = 0.5f;
+// A relief (Relief), measured on the banners' and the TURN words' console
+// letters: the way the light falls (degrees from the right toward down; a
+// side facing it is full dark up to 60 degrees off, under half dark at 90, lit
+// from about 107), the blur that takes the pixels' steps out of a side's direction (cell
+// pixels), and, on a word with a shadow, where its edge begins to fade and
+// where it is gone (cell pixels from the letter).
+constexpr float kReliefFall = 60.0f, kReliefBlur = 0.45f, kReliefEdgeFrom = 0.25f, kReliefEdgeTo = 2.1f;
 // A word is redrawn in a piece up to this tall, but on art (the title's).
 constexpr uint32_t kWordRows = 32u;
 struct PieceColours
@@ -1666,6 +1681,40 @@ void spread(std::vector<uint8_t> &image, int width, int height, bool alongY, int
     {
         return;
     }
+    // A pen of a few pixels (a word's growth, over a canvas of millions): the
+    // window's pixels compared a whole row at a time.
+    if (radius <= 16)
+    {
+        const std::vector<uint8_t> source = image;
+        for (int y = 0; y < height; ++y)
+        {
+            uint8_t *to = image.data() + size_t(y) * width;
+            for (int t = -radius; t <= radius; ++t)
+            {
+                if (alongY && (y + t < 0 || y + t >= height))
+                {
+                    continue;
+                }
+                const uint8_t *from = source.data() + size_t(alongY ? y + t : y) * width;
+                const int shift = alongY ? 0 : t, first = std::max(0, -shift), end = std::min(width, width - shift);
+                if (keepLeast)
+                {
+                    for (int x = first; x < end; ++x)
+                    {
+                        to[x] = std::min(to[x], from[x + shift]);
+                    }
+                }
+                else
+                {
+                    for (int x = first; x < end; ++x)
+                    {
+                        to[x] = std::max(to[x], from[x + shift]);
+                    }
+                }
+            }
+        }
+        return;
+    }
     const int lines = alongY ? width : height, length = alongY ? height : width;
     const size_t step = alongY ? size_t(width) : 1u, stride = alongY ? 1u : size_t(width);
     std::vector<uint8_t> line(static_cast<size_t>(length));
@@ -1860,27 +1909,27 @@ void distanceLine(const float *f, int n, float *d, int *v, float *z)
 // covered, the ring's edge smoothed over a texel.
 void ring(std::vector<uint8_t> &image, int width, int height, float radius)
 {
+    // Down the columns a row at a time (over a banner's canvas of millions, a
+    // column at a time took most of the drawing), then across the rows.
     std::vector<float> distance(image.size());
+    const size_t columns = size_t(width);
+    constexpr float kNone = 1e9f;
     for (size_t i = 0; i < image.size(); ++i)
     {
-        distance[i] = image[i] >= 128u ? 0.0f : kFar;
+        const float above = i < columns ? kNone : distance[i - columns] + 1.0f;
+        distance[i] = image[i] >= 128u ? 0.0f : above;
     }
-    const int longest = std::max(width, height);
-    std::vector<float> f(static_cast<size_t>(longest)), d(static_cast<size_t>(longest));
-    std::vector<float> z(static_cast<size_t>(longest) + 1u);
-    std::vector<int> v(static_cast<size_t>(longest));
-    for (int x = 0; x < width; ++x)
+    for (size_t i = image.size(); i-- > 0u;)
     {
-        for (int y = 0; y < height; ++y)
-        {
-            f[size_t(y)] = distance[size_t(y) * width + x];
-        }
-        distanceLine(f.data(), height, d.data(), v.data(), z.data());
-        for (int y = 0; y < height; ++y)
-        {
-            distance[size_t(y) * width + x] = d[size_t(y)];
-        }
+        const float below = i + columns < image.size() ? distance[i + columns] : kNone;
+        distance[i] = std::min(distance[i], below + 1.0f);
     }
+    for (float &d : distance)
+    {
+        d = d >= kNone ? kFar : d * d;
+    }
+    std::vector<float> f(columns), d(columns), z(columns + 1u);
+    std::vector<int> v(columns);
     for (int y = 0; y < height; ++y)
     {
         float *line = distance.data() + size_t(y) * width;
@@ -2005,13 +2054,9 @@ std::vector<uint8_t> wordGlow(const uint8_t *rgba, uint32_t width, uint32_t heig
     return out;
 }
 
-// A shadowed word's shadow at the picture's scale: its core (coverage
-// 0-255, ow x oh) blurred by a Gaussian, moved down and right and faded,
-// 0-255, as tools/typeface/pieces.py's shadow_core fitted it.
-std::vector<float> softShadow(const std::vector<float> &cover, int ow, int oh, const PieceWord &word,
-                              uint32_t scale)
+// A coverage (ow x oh) blurred by a Gaussian of `sigma` pixels.
+std::vector<float> blurred(const std::vector<float> &cover, int ow, int oh, float sigma)
 {
-    const float sigma = std::max(0.3f, word.shadowSigma * float(scale));
     const int radius = int(std::ceil(sigma * 3.0f));
     std::vector<float> kernel(size_t(2 * radius + 1));
     float total = 0.0f;
@@ -2054,6 +2099,143 @@ std::vector<float> softShadow(const std::vector<float> &cover, int ow, int oh, c
             }
         }
     }
+    return down;
+}
+
+// The distance from each pixel to the nearest one where `inside` is `to`,
+// pixels between their centres: down the columns, then across the rows.
+std::vector<float> distanceTo(const std::vector<uint8_t> &inside, int width, int height, uint8_t to)
+{
+    const float far = float(width + height);
+    const size_t columns = size_t(width);
+    std::vector<float> out(inside.size());
+    for (size_t i = 0; i < out.size(); ++i)
+    {
+        const float above = i < columns ? far : out[i - columns] + 1.0f;
+        out[i] = inside[i] == to ? 0.0f : std::min(far, above);
+    }
+    for (size_t i = out.size() - columns; i-- > 0u;)
+    {
+        out[i] = std::min(out[i], out[i + columns] + 1.0f);
+    }
+    // (distanceLine's envelope, in doubles: over the thousands of samples of a
+    // banner's row, a float's squares lose the crossings.)
+    std::vector<double> square(columns), from(columns + 1u);
+    std::vector<int> at(columns);
+    for (int y = 0; y < height; ++y)
+    {
+        float *line = out.data() + size_t(y) * columns;
+        for (size_t x = 0; x < columns; ++x)
+        {
+            square[x] = double(line[x]) * line[x];
+        }
+        const auto cross = [&](int x, int v) {
+            return (square[size_t(x)] + double(x) * x - square[size_t(v)] - double(v) * v) / (2.0 * (x - v));
+        };
+        size_t last = 0;
+        at[0] = 0;
+        from[0] = -1e20;
+        for (int x = 1; x < width; ++x)
+        {
+            double s = cross(x, at[last]);
+            while (s <= from[last])
+            {
+                s = cross(x, at[--last]);
+            }
+            at[++last] = x;
+            from[last] = s;
+        }
+        from[last + 1u] = 1e20;
+        for (int x = 0, k = 0; x < width; ++x)
+        {
+            while (from[size_t(k) + 1u] < x)
+            {
+                ++k;
+            }
+            const double dx = x - at[size_t(k)];
+            line[x] = float(std::sqrt(dx * dx + square[size_t(at[size_t(k)])]));
+        }
+    }
+    return out;
+}
+
+// A word's letters in relief (PieceWord::relief) at the picture's scale: the
+// light on them, 1 on their faces, and the cover of a dark edge that fades
+// away from them, 0-255. Their sides are a bevel of one width along every
+// edge, those the light falls toward in one darker tone and the others as
+// light as the faces.
+struct Relief
+{
+    std::vector<float> light, edge;
+};
+Relief reliefOf(const std::vector<uint8_t> &canvas, int width, int left, int top, int across, int down, int ow, int oh,
+                const PieceWord &word, uint32_t scale)
+{
+    // Worked out at `fine` samples a picture pixel each way, eight or more a
+    // cell pixel, and averaged; the distances at twice that, so a slanted
+    // side's steps are finer than its blur.
+    const int fine = std::max(1, int((8u + scale - 1u) / scale)), w = ow * fine, h = oh * fine;
+    const float unit = float(scale) * float(fine);
+    std::vector<uint8_t> inside(size_t(w) * h * 4u);
+    for (int y = 0; y < 2 * h; ++y)
+    {
+        const uint8_t *line = canvas.data() + size_t(top + int((y + 0.5) * down / (2 * h))) * width + left;
+        for (int x = 0; x < 2 * w; ++x)
+        {
+            inside[size_t(y) * 2u * w + x] = line[int((x + 0.5) * across / (2 * w))] >= 128u ? 1u : 0u;
+        }
+    }
+    // Above 0 inside the letters, below outside, in samples from the edge.
+    std::vector<float> signedDepth(size_t(w) * h);
+    {
+        const std::vector<float> in = distanceTo(inside, 2 * w, 2 * h, 0u), out = distanceTo(inside, 2 * w, 2 * h, 1u);
+        for (size_t i = 0; i < inside.size(); ++i)
+        {
+            const size_t y = i / (2u * w), x = i % (2u * w);
+            const float one = in[i] > 0.0f ? in[i] - 0.5f : 0.5f - out[i];
+            signedDepth[y / 2u * w + x / 2u] += one / 8.0f;
+        }
+    }
+    const std::vector<float> height = blurred(signedDepth, w, h, kReliefBlur * unit);
+    const float fallX = std::cos(kReliefFall * 3.14159265f / 180.0f), fallY = std::sin(kReliefFall * 3.14159265f / 180.0f);
+    Relief out;
+    out.light.assign(size_t(ow) * oh, 1.0f);
+    out.edge.assign(size_t(ow) * oh, 0.0f);
+    for (int y = 0; y < oh; ++y)
+    {
+        for (int x = 0; x < ow; ++x)
+        {
+            // (A pixel barely covered, all its samples outside, takes the
+            // light beside it from them.)
+            float dark = 0.0f, edge = 0.0f, weights = 0.0f;
+            for (int n = 0; n < fine * fine; ++n)
+            {
+                const int fx = x * fine + n % fine, fy = y * fine + n / fine;
+                const size_t i = size_t(fy) * w + fx;
+                const float depth = signedDepth[i], weight = depth > 0.0f ? 1.0f : 0.001f;
+                const size_t l = fx > 0 ? i - 1u : i, r = fx + 1 < w ? i + 1u : i;
+                const size_t u = fy > 0 ? i - size_t(w) : i, d = fy + 1 < h ? i + size_t(w) : i;
+                const float toward = ((height[l] - height[r]) * fallX + (height[u] - height[d]) * fallY) * 0.5f;
+                const float side = std::clamp(word.relief + 0.5f - depth / unit, 0.0f, 1.0f);
+                dark += weight * side * std::clamp((toward + 0.3f) / 0.8f, 0.0f, 1.0f);
+                weights += weight;
+                edge += std::clamp((kReliefEdgeTo + depth / unit) / (kReliefEdgeTo - kReliefEdgeFrom), 0.0f, 1.0f);
+            }
+            const size_t o = size_t(y) * ow + x;
+            out.light[o] = 1.0f - word.reliefShade * dark / weights;
+            out.edge[o] = 255.0f * edge / float(fine * fine);
+        }
+    }
+    return out;
+}
+
+// A shadowed word's shadow at the picture's scale: its core (coverage
+// 0-255, ow x oh) blurred by a Gaussian, moved down and right and faded,
+// 0-255, as tools/typeface/pieces.py's shadow_core fitted it.
+std::vector<float> softShadow(const std::vector<float> &cover, int ow, int oh, const PieceWord &word,
+                              uint32_t scale)
+{
+    const std::vector<float> down = blurred(cover, ow, oh, std::max(0.3f, word.shadowSigma * float(scale)));
     const int dx = int(word.shadowX) * int(scale), dy = int(word.shadowY) * int(scale);
     std::vector<float> out(cover.size(), 0.0f);
     for (int y = dy; y < oh; ++y)
@@ -2405,7 +2587,11 @@ Picture draw(const Job &job)
     const double centre = (inkLeft + inkRight + 1) * 0.5;
     const double half = (inkRight + 1 - inkLeft) * 0.5;
     const double canvasCentre = left + centre;
-    if (room > 0.0 && (canvasCentre - half < leftLimit - 0.5 || canvasCentre + half > rightLimit + 0.5))
+    // (A word over a rule has clear room at both sides: it stays where the
+    // table puts it. 2P WINS!'s 2, wider than the console's, moved the whole
+    // word a pixel right.)
+    const bool roomy = job.word && job.word->ruled;
+    if (!roomy && room > 0.0 && (canvasCentre - half < leftLimit - 0.5 || canvasCentre + half > rightLimit + 0.5))
     {
         const double wanted = 2.0 * half <= room ? std::clamp(canvasCentre, leftLimit + half, rightLimit - half)
                                                  : (leftLimit + rightLimit) * 0.5;
@@ -2524,7 +2710,10 @@ Picture draw(const Job &job)
     // under the glyph (the console's digits have the same).
     std::vector<uint8_t> edge;
     const bool shadowed = job.word && job.word->shadowStrength > 0.0f;
-    if (job.piece && (!shadowed || job.word->shadowEdge > 0.0f))
+    // (A shadowed relief's edge is its own, reliefOf: the ring, most of the time
+    // a banner takes, is not drawn.)
+    const bool inRelief = job.word && job.word->relief > 0.0f, ownEdge = inRelief && shadowed;
+    if (job.piece && !ownEdge && (!shadowed || job.word->shadowEdge > 0.0f))
     {
         edge = canvas;
         if (job.word && job.word->block)
@@ -2618,6 +2807,8 @@ Picture draw(const Job &job)
         }
         return picture;
     }
+    const Relief relief =
+        inRelief ? reliefOf(canvas, width, marginX, marginY, sw, sh, ow, oh, *job.word, job.scale) : Relief();
     // A piece: the core in its row's colour over the edge (or over a
     // shadowed word's shadow: the core blurred, moved and faded).
     std::vector<float> edgeCover = shadowed ? softShadow(cover, ow, oh, *job.word, job.scale) : average(edge);
@@ -2643,9 +2834,10 @@ Picture draw(const Job &job)
     // With a shadow of its own colour: the edge's share of the dark layer
     // at each pixel (the edge over the shadow), the rest the shadow's.
     std::vector<float> edgeShare;
-    if (shadowed && !edge.empty())
+    if (shadowed && (ownEdge ? job.word->shadowEdge > 0.0f : !edge.empty()))
     {
-        const std::vector<float> ringCover = average(edge);
+        // (A relief's edge fades away from its letters.)
+        const std::vector<float> ringCover = ownEdge ? relief.edge : average(edge);
         if (job.colours.ownShadow)
         {
             edgeShare.resize(edgeCover.size());
@@ -2716,7 +2908,7 @@ Picture draw(const Job &job)
             }
             uint8_t *out = &picture.rgba[i * 4u];
             const float share = edgeShare.empty() ? 1.0f : edgeShare[i];
-            float lit = 1.0f;
+            float lit = inRelief ? relief.light[i] : 1.0f;
             if (shaded && c > 0.0f)
             {
                 const float below = y + step < oh ? std::min(1.0f, cover[i + size_t(step) * ow] / 255.0f) : 0.0f;
@@ -3002,6 +3194,36 @@ void drawer()
                 keptDrawer(job.clut, job.regionX, job.regionY, job.regionWidth, job.regionHeight, s,
                            job.console.data(), kept);
             }
+            // Over a rule (ruled), from the box's end to the rule itself, the
+            // console letters' shadow and the rule's are one. The rule's alone
+            // is wide and even, a letter's a patch a letter across: each row
+            // loses its patches narrower than kLetter texels each way (its
+            // least alpha that near, then the most of those), and the new
+            // letters' edge and shadow go over that.
+            constexpr int kLetter = 14;
+            const uint32_t boxEnd = uint32_t(job.offsetY) + job.word->height;
+            const int columns = job.regionWidth;
+            uint32_t ruleRow = boxEnd;
+            std::vector<uint8_t> ruleShadow;
+            for (; job.word->ruled && ruleRow < job.regionHeight; ++ruleRow)
+            {
+                const uint8_t *row = &job.console[size_t(ruleRow) * columns * 4u];
+                std::vector<uint8_t> alpha(static_cast<size_t>(columns));
+                uint8_t brightest = 0u;
+                for (int x = 0; x < columns; ++x)
+                {
+                    const uint8_t *t = row + x * 4;
+                    alpha[size_t(x)] = t[3];
+                    brightest = t[3] >= 0x40u ? std::max({brightest, t[0], t[1], t[2]}) : brightest;
+                }
+                if (brightest >= 0x50u)
+                {
+                    break;
+                }
+                spread(alpha, columns, 1, false, kLetter, true);
+                spread(alpha, columns, 1, false, kLetter, false);
+                ruleShadow.insert(ruleShadow.end(), alpha.begin(), alpha.end());
+            }
             for (uint32_t y = 0; y < picture.height; ++y)
             {
                 for (uint32_t x = 0; x < picture.width; ++x)
@@ -3015,7 +3237,14 @@ void drawer()
                     const uint8_t *under = kept.empty() ? &job.console[(size_t(ty) * job.regionWidth + tx) * 4u]
                                                         : &kept[(size_t(y) * picture.width + x) * 4u];
                     uint8_t *over = &picture.rgba[(size_t(y) * picture.width + x) * 4u];
-                    const float a = over[3] / 128.0f, b = under[3] / 128.0f * (1.0f - a), sum = a + b;
+                    if (job.word->ruled && ty >= ruleRow)
+                    {
+                        std::memcpy(over, under, 4u);
+                        continue;
+                    }
+                    const uint8_t underAlpha =
+                        ty >= boxEnd && ty < ruleRow ? ruleShadow[size_t(ty - boxEnd) * columns + tx] : under[3];
+                    const float a = over[3] / 128.0f, b = underAlpha / 128.0f * (1.0f - a), sum = a + b;
                     if (sum <= 0.0f)
                     {
                         if (job.word->backing == kOnShape || job.word->backing == kOnTag)
@@ -3340,6 +3569,95 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bo
     g_wake.notify_all();
 }
 
+// A relief's rows of colour, those of `has`: each the median of its faces,
+// told by their brightest channel (their hue changes along a row, BATTLE
+// START's from orange to red, and their sides are half as bright). Then a
+// gradient that only rises or only falls, as the console's does down the word:
+// the lit upper sides of some letters (Failure...'s small ones) are lighter
+// than the row's faces, and gave the others bands. The rows evened with the
+// two above and below.
+void reliefFaces(const uint8_t *rgba, uint32_t width, uint32_t rows, const bool *has, PieceColours &out)
+{
+    std::vector<uint32_t> at;
+    std::vector<float> value[3], weight;
+    for (uint32_t y = 0; y < rows; ++y)
+    {
+        const uint8_t *row = rgba + size_t(y) * width * 4u;
+        const auto channel = [&](uint32_t x) { return std::max({row[x * 4u], row[x * 4u + 1u], row[x * 4u + 2u]}); };
+        uint8_t brightest = 0u;
+        for (uint32_t x = 0; has[y] && x < width; ++x)
+        {
+            brightest = row[x * 4u + 3u] >= 0x70u ? std::max(brightest, channel(x)) : brightest;
+        }
+        std::vector<uint8_t> faces[3];
+        for (uint32_t x = 0; has[y] && x < width; ++x)
+        {
+            for (int c = 0; row[x * 4u + 3u] >= 0x70u && channel(x) >= 0.9f * brightest && c < 3; ++c)
+            {
+                faces[c].push_back(row[x * 4u + c]);
+            }
+        }
+        if (faces[0].empty())
+        {
+            continue;
+        }
+        at.push_back(y);
+        weight.push_back(float(faces[0].size()));
+        for (int c = 0; c < 3; ++c)
+        {
+            const auto middle = faces[c].begin() + faces[c].size() / 2u;
+            std::nth_element(faces[c].begin(), middle, faces[c].end());
+            value[c].push_back(float(*middle));
+        }
+    }
+    const int count = int(at.size());
+    for (int c = 0; c < 3; ++c)
+    {
+        // Which way it goes: the lower half's mean against the upper's.
+        float sum[2] = {}, total[2] = {};
+        for (int i = 0; i < count; ++i)
+        {
+            sum[i * 2 >= count] += value[c][size_t(i)] * weight[size_t(i)];
+            total[i * 2 >= count] += weight[size_t(i)];
+        }
+        const float way = sum[1] * total[0] >= sum[0] * total[1] ? 1.0f : -1.0f;
+        // The nearest such gradient: neighbours out of order take their mean.
+        struct Run
+        {
+            float mean, weight;
+            int length;
+        };
+        std::vector<Run> runs;
+        for (int i = 0; i < count; ++i)
+        {
+            runs.push_back({value[c][size_t(i)] * way, weight[size_t(i)], 1});
+            while (runs.size() > 1u && runs[runs.size() - 2u].mean > runs.back().mean)
+            {
+                const Run last = runs.back();
+                runs.pop_back();
+                Run &to = runs.back();
+                to.mean = (to.mean * to.weight + last.mean * last.weight) / (to.weight + last.weight);
+                to.weight += last.weight;
+                to.length += last.length;
+            }
+        }
+        std::vector<float> even;
+        for (const Run &run : runs)
+        {
+            even.insert(even.end(), size_t(run.length), run.mean * way);
+        }
+        for (int i = 0; i < count; ++i)
+        {
+            float mean = 0.0f;
+            for (int d = -2; d <= 2; ++d)
+            {
+                mean += even[size_t(std::clamp(i + d, 0, count - 1))] * float(3 - std::abs(d)) / 9.0f;
+            }
+            out.rows[at[size_t(i)]][c] = static_cast<uint8_t>(mean + 0.5f);
+        }
+    }
+}
+
 // A piece's colours from its texels (the GS's alpha): the edge's, the mean
 // of the texels with ink next to a clear one (a shadowed word's shadow's,
 // of its dark texels, black without any); the core's per row, the mean of
@@ -3356,7 +3674,8 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bo
 // its opacity every edge texel's, the rest as without a label. False when it
 // has no edge or no core.
 bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false,
-                  float coreShare = 0.65f, bool onLabel = false, bool topBevel = false, bool darkRim = false)
+                  float coreShare = 0.65f, bool onLabel = false, bool topBevel = false, bool darkRim = false,
+                  int reliefRows = 0)
 {
     auto at = [&](uint32_t x, uint32_t y) { return rgba + (size_t(y) * width + x) * 4u; };
     auto light = [](const uint8_t *t) { return (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f; };
@@ -3490,6 +3809,20 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
             break;
         }
     }
+    // A relief's last rows are its dark lower sides, not its faces: they take
+    // the last face's row, and the sides' shade is drawn over it.
+    // A first row of half tones takes the row inside's too.
+    if (reliefRows > 0 && first >= 0 && last - first > 4 * reliefRows)
+    {
+        if (rise[first] < 0.95f * rise[first + 1])
+        {
+            rise[first] = 0.0f;
+        }
+        for (int i = 0; i < reliefRows; ++i)
+        {
+            rise[last - i] = 0.0f;
+        }
+    }
     bool has[kPieceRows] = {};
     bool any = false;
     for (uint32_t y = 0; y < rows; ++y)
@@ -3518,6 +3851,10 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
             out.rows[y][c] = static_cast<uint8_t>(sum[c] / float(count) + 0.5f);
         }
         has[y] = any = true;
+    }
+    if (reliefRows > 0 && any)
+    {
+        reliefFaces(rgba, width, rows, has, out);
     }
     if (!any)
     {
@@ -3760,7 +4097,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         if (!word.style || word.onCard || word.palette != clut || word.x < request.x || word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
-            (request.height > kWordRows && word.backing != kOnArt && word.backing != kOnPlate &&
+            (request.height > kWordRows && !word.ruled && word.backing != kOnArt && word.backing != kOnPlate &&
              word.backing != kOnScreen && word.backing != kOnFrame && word.backing != kOnBalloon &&
              word.backing != kOnShape))
         {
@@ -3785,6 +4122,11 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         // too, kWordRoom texels or more from the box (the story screen's
         // "Press" and its button): that art is kept as the game draws it.
         constexpr uint32_t kWordRoom = 2u;
+        // A rule wider than its word (ruled): its shadow's first rows, beside
+        // the box's last ones, are the game's too.
+        constexpr uint32_t kRuleShadow = 4u;
+        const uint32_t nearEnd = word.ruled ? oy + word.height - std::min<uint32_t>(word.height, kRuleShadow)
+                                            : oy + word.height + kWordRoom;
         bool alone = true, roomy = true;
         for (uint32_t y = 0; y < request.height && roomy; ++y)
         {
@@ -3792,7 +4134,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             {
                 const bool inside = x >= ox && x < ox + word.width && y >= oy && y < oy + word.height;
                 const bool near = x + kWordRoom >= ox && x < ox + word.width + kWordRoom && y + kWordRoom >= oy &&
-                                  y < oy + word.height + kWordRoom;
+                                  y < nearEnd;
                 if (!inside && request.full[(size_t(y) * request.width + x) * 4u + 3u] != 0u)
                 {
                     alone = false;
@@ -4045,7 +4387,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             coloured = roomy && pieceColours(only.data(), request.width, request.height, colours,
                                              word.shadowStrength > 0.0f, 0.65f, word.onLabel, word.bevel,
-                                             word.darkEdge);
+                                             word.darkEdge, int(std::ceil(word.relief)));
             if (coloured && word.flat)
             {
                 flatRows(only.data(), only.size() / 4u, colours);
@@ -4079,7 +4421,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 {
                     continue;
                 }
-                if (t[3] >= 0x60u && light(t) < 0.35f * top)
+                // A relief's dark sides are not its edge: told by their
+                // brightest channel (BATTLE START's, dark red).
+                if (t[3] >= 0x60u && light(t) < 0.35f * top &&
+                    (word.relief <= 0.0f || std::max({t[0], t[1], t[2]}) < 0.3f * top))
                 {
                     for (int c = 0; c < 3; ++c)
                     {
@@ -4105,7 +4450,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     clear[c] /= clearWeight;
                     apart = std::max(apart, std::abs(int(solid[c]) - int(clear[c])));
                 }
-                if (apart >= 48)
+                if (apart >= 48 || word.relief > 0.0f)
                 {
                     for (int c = 0; c < 3; ++c)
                     {
@@ -4165,7 +4510,9 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         job.offsetX = static_cast<uint16_t>(ox);
         job.offsetY = static_cast<uint16_t>(oy);
         job.colours = colours;
-        if (colours.ownShadow)
+        // (A relief's shadow is its letters' own, softShadow: read as a glow it
+        // came out pale inside them, and black under blue ones.)
+        if (colours.ownShadow && word.relief <= 0.0f)
         {
             job.glow = wordGlow(only.data(), request.width, request.height);
         }

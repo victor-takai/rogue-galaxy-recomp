@@ -161,7 +161,8 @@ word is added.
   with the same pen (`strokes/accents.py`, below). Its letters, and most of
   its signs and European marks, were then traced from drawings Gemini made
   of the console's glyphs, in place of the strokes' ("Rogue Letters from
-  Gemini's drawings", below); the menus' own font keeps its strokes.
+  Gemini's drawings", below); the menus' own font is made from it
+  (`strokes/menu_letters.py`, below).
 - **The names font's own typeface** (`name`): Rogue Letters Names, drawn
   the same way from the console's names font, another design than the
   message font's (below), and drawn the same way in the game (its widths
@@ -244,7 +245,8 @@ word is added.
   the digits when they are drawn (two characters with the same texels stop
   the tool); the
   colours come from the digit itself in the game. A sign among the digits
-  (the clock's colon) is centred on the console's; a small capital among
+  (the clock's colon) is centred on the console's (the menus' own fonts'
+  signs go where they differ least, as letters do across); a small capital among
   them (the clock row's P) may take the typeface's small capital.
 - **The menus' words** (`pieces.WORDS`, `words=`): the words of the
   pictures (Items, Save, FILE, Equipment, the Battle Recorder's...), listed
@@ -325,7 +327,15 @@ word is added.
   made Satiety's edge greyer than Condition:'s. A word marked "block" ("Not
   enough free space.", 2026-12-22) has the console's square edge: a square a
   cell pixel round each letter, and that block again a cell pixel right and
-  down, its slits under two thirds of a cell pixel filled. A name card (a boss's or an area master's, up to 384x128,
+  down, its slits under two thirds of a cell pixel filled. A word marked
+  "relief=W,D" (the Insectron's and the Factory's banners, its TURN words and
+  Battle Start!!, 2026-12-26) has console letters in relief: the renderer
+  draws a bevel W cell pixels wide along their edges, its lower and right
+  sides one flat tone D darker than the faces, both measured on the console's
+  texels, and on a word with a shadow the dark edge fades away from the
+  letters as the console's. "ruled" is a word with a rule under it inside its
+  own shadow (the banners): its box ends over the rule, from which the piece
+  stays the game's, and the rule's shadow above it is kept. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
   over a name, and nothing else: `kNameCards` has its file (and the others
   of the disc with the same picture, as the Mother's three), its texels'
@@ -768,13 +778,17 @@ source and renames it:
   Factory's menu and its materials, the Battle Recorder's titles and the
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", which had five
   fonts between them, and on Windows the system's Arial Black in 27; the
-  Galaxy Map's title and eight planets; the Insectron's "Load" and "Save";
+  Galaxy Map's title and eight planets; the Insectron's "Load", "Save" and
+  "Battle Start!!", its banners ("BATTLE START", "YOU WIN!", the TURN
+  words...) and the Factory's "Success!" and "Failure...", leant by their
+  rows' `set=`; "SEVENTH" and "MYSTERY";
   and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini
   made of the console's words, cleaned and levelled; the main menu's from
   the name cards, which have them largest, and the few no card has from the
-  menus'.
+  menus'; its Y and full stop from a later drawing, and its "!" is Rogue
+  Letters Battle's, wider (2026-12-26).
   Rogue Letters Insect is the fourth: the ten words of the Insectron's
   insect sheet ("Condition:", "Satiety", "Str", "Def", "Knockback",
   "Confusion", "Cut", "Explosion", "Throw", "Poison"), lighter and
@@ -883,6 +897,22 @@ cell. It holds its own copy of the menu font's em and baseline
 (`make_table.HELD["menu"]`): change both together.
 
 Make the table again after building one.
+
+**The menus' font from the message font** (2026-12-26). The console's menu
+font is its message font narrowed, with heavier stems: of 46 typefaces fitted
+to its cells, Rogue Letters is the nearest. So `build_font.py --font menu`
+takes each letter of the message font as built and moves its edges outward,
+across only, by 0.2 of a menu cell's pixel a side (`menu_letters.py`); the em
+in `make_table.HELD` narrows them. A letter corrected in the message font
+goes to the menus by building the menu font and the table again. The `t`,
+`l`, `m` and `w`, which the console draws otherwise in its menus, are traced
+from a drawing Gemini made of the menu font's small letters
+(`letters_rogue_menu.json`). Mean difference from the console's cells, the
+strokes' before and these after: small letters 0.19 to 0.15, capitals 0.24 to
+0.20. "Hunter Points", whose `t` has the message font's tail, is drawn with
+the message font, and so is "Team Command", too narrow for the menus' `m`.
+`HELD["menu"]`, `menu_letters.py` and `tilde.py` hold the
+same em: change the three together.
 
 ### The Factory's letters: Rogue Letters Factory, from TeX Gyre Heros
 

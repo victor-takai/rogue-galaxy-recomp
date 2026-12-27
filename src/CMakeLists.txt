@@ -88,6 +88,7 @@ add_executable(roguegalaxy
     quick_scenes.cpp
     return_hook.cpp
     instant_text.cpp
+    quick_combine.cpp
     libc_rand.cpp
     loading_screen.cpp
     map_chests.cpp
@@ -107,6 +108,7 @@ add_executable(roguegalaxy
     settings_pages.cpp
     shop_prices.cpp
     step_fixes.cpp
+    factory_sixty.cpp
     stick_response.cpp
     texture_pack.cpp
     team_command.cpp

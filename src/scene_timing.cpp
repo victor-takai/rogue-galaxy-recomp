@@ -76,22 +76,11 @@ constexpr uint64_t kVBlankCycles = (16667u * EeScheduler::kEeClockHz + 999999u) 
 // mode (the title's own overlay, in GameStart) is the game's.
 constexpr uint32_t kGameMode = 0x004B51A0u;
 constexpr uint32_t kFieldModes[] = {5u, 6u, 7u, 9u, 10u, 11u, 12u, 13u};
-// The Factory (FactoryModeUpdate, 0x27DB40; FACTORY.BIN) runs at the
-// game's interval of 2 with the scale unlocked, so it would take the
-// host's half steps, but its tasks count frames, all of them: the floor's
-// step (TaskStepFactory, 0x367960: a working machine's pulse by a count of
-// its calls, its sparks one chance in 60 a call, a part's drop 15 calls,
-// the pad's repeats), its menus (TaskStepMenuFactory, 0x204880) and its
-// camera (CameraModeFactoryUpdate, 0x3679C0: the floor cursor moved by the
-// stick a call, the camera eased toward it and shaken by fixed amounts a
-// call). At 60 fps the machines, the menus and the cursor went at twice
-// the speed (the user, 2026-11-27). The whole mode flips at the console's
-// two vblanks instead, as the movies do, with whole steps (while the scale
-// is ours: the game only enters it after SceneOverlayModeOff).
-constexpr uint32_t kFactoryMode = 16u;
 // The pad PadUpdate (0x1843A0) keeps: buttons held now at +0x4, held the
 // frame before at +0x5C, input disabled at +0x24C (PadIsTriggered, 0x1839F0).
 constexpr uint32_t kPad = 0x004B2570u;
+constexpr uint32_t kPadRepeating = 0xC4u; // the buttons past their first repeat delay
+constexpr uint32_t kFactoryMode = 16u;
 constexpr uint32_t kPadHeld = 0x4u;
 constexpr uint32_t kPadHeldBefore = 0x5Cu;
 constexpr uint32_t kPadDisabled = 0x24Cu;
@@ -110,8 +99,7 @@ bool g_adaptive = false;  // RG_TIME_SCALE=game
 unsigned g_stepFixes = ~0u; // RG_STEP_FIXES: which frame-counted systems take the step
 bool g_trace = false;     // RG_TIME_TRACE=1
 // What beforeFlip set this frame's flip to wait for, in vblanks, and whether
-// a movie or the loading screen asked for the 2 (the Factory's comes from
-// g_factory, decided at each update).
+// a movie or the loading screen asked for the 2.
 uint32_t g_interval = 2u;
 bool g_movieFlip = true;
 // The vblanks a logic frame spans for the readers above: 2 while the
@@ -138,11 +126,6 @@ float g_frameDue = 0.0f;
 // The scale written after this frame's update, and whether it was ours.
 float g_lastScale = 1.0f;
 bool g_ours = false;
-// The scale is ours and the game is in the Factory: this frame flips at two
-// vblanks (kFactoryMode). Honoured only by a flip with an update before it:
-// the title, where a quit from the Factory's pause leads, runs no update.
-bool g_factory = false;
-uint32_t g_flipUpdateCount = 0u;
 uint32_t g_updateCount = 0u;
 // The systems that count frames rather than step: whole steps accumulated
 // from the host's, decided once per update by the first asker.
@@ -230,7 +213,7 @@ void reportState(const uint8_t *rdram, uint32_t scene, float scale)
                 "%u skipped, %u early since the last report%s\n",
                 mode, g_interval, g_gameInterval, locked, g_ours ? "our" : "the game's", scale,
                 g_logicRuns - g_reportedRuns, g_logicSkips - g_reportedSkips, g_logicEarly - g_reportedEarly,
-                g_moviePlaying || g_inMovieModal ? ", movie" : g_factory ? ", factory" : "");
+                g_moviePlaying || g_inMovieModal ? ", movie" : "");
     g_reportedRuns = g_logicRuns;
     g_reportedSkips = g_logicSkips;
     g_reportedEarly = g_logicEarly;
@@ -260,9 +243,6 @@ void afterUpdate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *, uint32_t scene
     float scale = 1.0f;
     g_logicInterval = 0u;
     g_ours = false;
-    // Set below once the scale is ours: under the game's own overlay mode
-    // (its UI made for 60 Hz) the Factory's frames are the game's too.
-    g_factory = false;
     ++g_updateCount;
     if (g_sixty)
     {
@@ -290,17 +270,9 @@ void afterUpdate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *, uint32_t scene
         }
         g_ours = true;
         g_logicInterval = 2u;
-        // Decided here, where the step is, for this frame's flip too: the
-        // update runs before the frame's mode dispatch, which may enter or
-        // leave the Factory, and the flip decided from the mode after it
-        // would give the Factory's first frame a half step in two vblanks.
-        uint32_t mode = 0u;
-        g_factory = stepFix(StepFix::Factory) && readGuest(rdram, kGameMode, mode) && mode == kFactoryMode;
-        // A frame flipped at two vblanks (a movie, the loading screen, the
-        // Factory) keeps the 30 fps step; the last flip's 2 counts only
-        // for a movie or the loading screen, the Factory's own being
-        // decided just above (the frame out of it flips at one).
-        const float base = g_movieFlip || g_factory ? 1.0f : 0.5f;
+        // A frame flipped at two vblanks (a movie, the loading screen) keeps
+        // the 30 fps step.
+        const float base = g_movieFlip ? 1.0f : 0.5f;
         scale = base;
         uint32_t drawCtx = 0u;
         float frameTime = 0.0f;
@@ -420,7 +392,7 @@ void setVsyncInterval(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 // building the scene and took two vblanks on an idle machine. A frame flipped
 // sooner than the game asked for is charged that much less, so it may do what
 // it may at the game's own interval; one flipped at it (the movies, the
-// loading screen, the Factory, the game's 60 Hz menus) is charged whole. Runs
+// loading screen, the game's 60 Hz menus) is charged whole. Runs
 // on the EE's thread, between safe points; the scheduler's threshold is an
 // absolute cycle, so it holds whatever the charge.
 void frameBudget(PS2Runtime *runtime)
@@ -482,7 +454,9 @@ void endFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     rg::hooks::callThen(g_endFrameOriginal, rdram, ctx, runtime, &afterEndFrame, getRegU32(ctx, 4));
 }
 
-// A button went down at this frame's PadUpdate.
+// A button went down at this frame's PadUpdate. In the Factory the press an
+// auto-repeat makes, a step after the release it reported, is not one: it
+// waits for its step, or each repeat would come early (factory_sixty.cpp).
 bool padEdge(const uint8_t *rdram)
 {
     uint32_t held = 0u, before = 0u, disabled = 0u;
@@ -491,7 +465,12 @@ bool padEdge(const uint8_t *rdram)
     {
         return false;
     }
-    return (held & ~before) != 0u;
+    uint32_t mode = 0u, repeating = 0u;
+    if (stepFix(StepFix::Factory) && readGuest(rdram, kGameMode, mode) && mode == kFactoryMode)
+    {
+        readGuest(rdram, kPad + kPadRepeating, repeating);
+    }
+    return (held & ~before & ~repeating) != 0u;
 }
 
 } // namespace
@@ -659,6 +638,25 @@ float logicAdvance(const uint8_t *rdram, const R5900Context *ctx)
     return logicFrame(rdram, ctx) == LogicFrame::AsIs ? 1.0f : g_logicAdvance;
 }
 
+float logicShare(const uint8_t *rdram, const R5900Context *ctx)
+{
+    if (logicFrame(rdram, ctx) == LogicFrame::AsIs)
+    {
+        return 1.0f;
+    }
+    // One part of the frames left before the next logic frame, this one
+    // among them, counted at this frame's rate: whole frames, since the
+    // accumulator may stand anywhere (at 0.49 after a logic frame, two are
+    // left as at 0). The slack is for a rate a hair under an exact count.
+    const float left = std::ceil((1.0f - g_logicAccumulator) / std::max(g_lastScale, 0.01f) - 0.01f);
+    return 1.0f / std::max(left, 1.0f);
+}
+
+float frameScale()
+{
+    return g_ours ? g_lastScale : 1.0f;
+}
+
 void beforeFlip(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     if (!g_sixty)
@@ -671,11 +669,9 @@ void beforeFlip(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         return;
     }
-    // A movie, the loading screen or the Factory, which count frames: they
-    // flip at the console's 30.
+    // A movie or the loading screen, which count frames: they flip at the
+    // console's 30.
     const uint8_t movie = g_moviePlaying || rg::loading::active() ? 1u : 0u;
-    const uint8_t factory = g_factory && g_updateCount != g_flipUpdateCount ? 1u : 0u;
-    g_flipUpdateCount = g_updateCount;
     g_movieFlip = movie != 0u;
     uint32_t before = 0u;
     readGuest(rdram, env + kVsyncInterval, before);
@@ -686,7 +682,7 @@ void beforeFlip(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         g_gameInterval = before;
     }
-    g_interval = movie != 0u || factory != 0u ? 2u : 1u;
+    g_interval = movie != 0u ? 2u : 1u;
     if (g_budgetDivisor > 1u)
     {
         // The frame that ends here was charged less: the clock goes where
@@ -698,14 +694,13 @@ void beforeFlip(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     if (g_trace)
     {
         static uint32_t shown = 0u;
-        static uint8_t lastMovie = 0xFFu, lastFactory = 0xFFu;
-        if (shown < 5u || movie != lastMovie || factory != lastFactory)
+        static uint8_t lastMovie = 0xFFu;
+        if (shown < 5u || movie != lastMovie)
         {
             ++shown;
             lastMovie = movie;
-            lastFactory = factory;
-            std::printf("[timing] flip: gp 0x%08X drawctx 0x%08X env 0x%08X interval %u -> %u, movie %u, factory %u\n",
-                        gp, drawCtx, env, before, g_interval, movie, factory);
+            std::printf("[timing] flip: gp 0x%08X drawctx 0x%08X env 0x%08X interval %u -> %u, movie %u\n", gp,
+                        drawCtx, env, before, g_interval, movie);
         }
     }
     writeGuest(rdram, env + kVsyncInterval, g_interval);
