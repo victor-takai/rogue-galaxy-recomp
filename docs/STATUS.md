@@ -1611,6 +1611,84 @@ Widescreen the 2D stretches across the picture again, as in 0.1.0, and
 the transporter menu's map is the game's wide one. `src/ui_fit.cpp` was
 never committed; what this section describes is the record of it.
 
+It came back on 2026-12-26 as the option "Menus" (`src/ui_fit.cpp`), since
+some players do not like the stretched menus: Widescreen (the default) or
+4:3; a third choice, Stretched, was dropped the same day on the user's word.
+Narrowed about the centre as before, the menus' wooden
+frame, made for the screen's edge, stood loose in the middle, and the user
+found it odd. Widescreen puts each piece at the edge it was made for. The
+pieces are the widgets of UiDrawWidgets' lists, told apart by list and id
+(`kPlaced`): a frame at the left, its strip along the top continued to the
+right edge with its own last piece, the bars at the right, a battle's panels
+in their corners, the rest about the centre. The radar's blips and the glow of
+a level gained are the normal overlay's own drawing, not widgets, and follow
+their panel. The sides no background sheet reached are filled with the sheet's
+edge mirrored, added to the run just before GsPktClose counts it. With
+Typeface letters on, the frame corner that carries a title is a picture whose
+texels the console's pixels never sample are cleared; narrowed, that left a gap
+before the strip at 2x and up, so the strip starts that much earlier
+(`joinCorner`).
+
+4:3 rewrites nothing in a menu that covers the screen (its full-frame shading
+drawn, and no map): `rg::widescreen::wide()` is false there, as in the title,
+and the presenter shows the frame at 4:3 with its Borders. The game knows
+from the frame before, so the change comes a frame late; each picture carries
+the shape it was drawn for (`shapeNow`, `flipShape`, the backend's slot), or one frame came out in the wrong shape as a menu opened and
+as it closed. The flip is inside GfxEndFrame, before the frame just built is
+sent: it shows the one before. Checked on a capture of every frame of the
+window, with the Native renderer on and off.
+
+The screens before the game, 4:3 until then, are fitted too, unless Menus is
+on 4:3 (`wideBeforeGame`). The title is a 4:3 movie (`00\title02.mvi`) whose
+corner art is cut at the picture's edges, over one grey (209 in every frame
+sampled): the rest of the picture is filled with that grey and the movie's
+outer tenth fades into it (`titleSides`), drawn in the movie's own packet. Its
+sides mirrored instead doubled the faces. The opening (`title01.mvi`) and any
+other movie of the title overlay's stay in a 4:3 picture. The load menu and
+the options are widgets like the transporter's. The story screen's stars,
+squares turning about the centre, are enlarged to cover the wide corners
+(`fitStory`).
+
+The Galaxy Map is narrowed about the right edge, where its sun and orbits run
+off the screen, its background with it (the planets stand on the orbits drawn
+there) and mirrored on at the left. Its title, "Where to?" and Mariglenn's box
+run off the left edge and stay there, the question to confirm is about the
+centre, and the pointer, the ship and the route go with the planet they are at
+(`galaxyCentre`, `fitRoute`). A band across the frame stays across it, as the
+console draws it: Think's red one, Teleport's with the place and its shadow,
+the blue ones of the Insectron and of the insect cage's Rename (`band`). The Insectron's own menu, reached from the title
+with a cleared game, has a load menu and a title band numbered by its own list
+(`kInsectVsList`).
+
+Each damage number is narrowed about its own middle: the game draws them all
+in one group, and narrowed as one they left their enemies. The status effects'
+icons are sized by the view, already right in a wide one, and left alone. The
+insect cage and the Insectron's board are scenes: with Menus on 4:3 they stay
+wide.
+
+The field in the main menu's circle is a copy of a wide frame,
+drawn as wide as that takes to keep its shape (`fitPicture`).
+
+Found on the way, in main as well (its game of 2026-12-26, seen in the window
+at 2x, 16:9 window): with the Native renderer off the title's movie is garbage
+in some frames. Not looked into.
+
+Seen by script with the Native renderer at 16:9: the main menu and its
+screens, the transporter, a shop's Sell page, the Factory's menu, a battle and
+its results, the transporter's Save, Teleport, Exchange Points and Item
+Storage; Revelation at
+21:9, the main menu at 32:9 and with the renderer off; the title, load and
+story screens at 16:9, 21:9 and 32:9 and with the renderer off, a new game,
+the title's options; 4:3 in the main menu, Revelation, the Galaxy Map and the
+three screens, also with Aspect ratio on 16:9 and Stretch. With test hooks:
+Think, an insect cage with its sheet and Rename, an empty trap, the Insectron
+up to the player's turn, its results drawn over a match, its Vs. menu up to
+Edit team, the Galaxy Map (16:9, 21:9). A battle's Change
+Equipment, Items and "Use on whom?". Not seen: a shop's Buy page, the
+Insectron's log, a status effect's icons, the route drawn on the
+Galaxy Map, the sparkle over a panel as it heals, a door's triangle, the
+movies a title left alone goes on to.
+
 The same day the user asked for the minimap and compass to be made
 smaller. A dump of the field's groups found the map drawn by two owners
 alone in its corner (MinimapDrawEntry's view, a strip of the map's

@@ -23,6 +23,9 @@ double sdlGpuWideAspect(uint32_t windowWidth, uint32_t windowHeight) {
 double sdlGpuDisplayAspect(const SdlGpuDisplayOptions &options, uint32_t sourceWidth,
                            uint32_t sourceHeight, uint32_t windowWidth, uint32_t windowHeight,
                            int gameWidescreen) {
+    // The game asks for 4:3 now, whatever the option (Rogue Galaxy: added).
+    if (gameWidescreen == 2 && options.aspect != SdlGpuAspect::Native)
+        return 4.0 / 3.0;
     switch (options.aspect) {
     case SdlGpuAspect::Auto:
         return gameWidescreen == 1 ? sdlGpuWideAspect(windowWidth, windowHeight) : 4.0 / 3.0;

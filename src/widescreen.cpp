@@ -11,6 +11,7 @@
 #include "overlay/overlay_manager.h"
 #include "ps2_runtime.h"
 #include "scene_timing.h"
+#include "ui_fit.h"
 
 namespace rg::widescreen
 {
@@ -23,6 +24,10 @@ constexpr uint32_t kViewSetAspect = 0x00142F50u;
 constexpr uint32_t kViewSetPerspective = 0x001564A0u;
 constexpr uint32_t kGsPktSetXyzPixel = 0x0013F110u;
 constexpr uint32_t kSpriteAnchorBlAlpha = 0x00383810u;
+// MinimapDrawEntries, which narrows the whole minimap by 3/4 for the wide
+// mode.
+constexpr uint32_t kMinimapDrawEntries = 0x00329460u;
+constexpr uint32_t kMinimapDrawEntriesEnd = 0x00329594u;
 
 // The wide mode's camera: ViewSetAspect(ctx, f12 9/16) from
 // SceneCameraApplyAspect (0x1C6A58), whatever the picture's shape.
@@ -128,8 +133,12 @@ void getAspectMode(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 
 void isWidescreen(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
+    const uint32_t ra = getRegU32(ctx, 31);
     g_isWidescreen(rdram, ctx, runtime);
-    if (wide())
+    // With the menus fitted (ui_fit.h) the transporter menu's map is drawn for 4:3 and
+    // narrowed with its panel (ui_fit.cpp).
+    const bool menuMap = ra >= kMinimapDrawEntries && ra < kMinimapDrawEntriesEnd && rg::uifit::mapForFourThree();
+    if (wide() && !menuMap)
     {
         setReturnS32(ctx, 1);
     }
@@ -207,8 +216,17 @@ void install(PS2Runtime &runtime)
 
 bool wide()
 {
-    return g_enabled.load(std::memory_order_relaxed) && !rg::loading::active() &&
-           std::strcmp(rg::overlay::residentName(), "title") != 0;
+    return wideOutsideMenus() && !rg::uifit::menuInFourThree();
+}
+
+bool wideOutsideMenus()
+{
+    if (!g_enabled.load(std::memory_order_relaxed))
+    {
+        return false;
+    }
+    const bool before = rg::loading::active() || std::strcmp(rg::overlay::residentName(), "title") == 0;
+    return !before || rg::uifit::wideBeforeGame();
 }
 
 bool shownWide()
@@ -221,9 +239,19 @@ void setEnabled(bool enable)
     g_enabled.store(enable, std::memory_order_relaxed);
 }
 
+bool enabled()
+{
+    return g_enabled.load(std::memory_order_relaxed);
+}
+
 void setAspect(float aspect)
 {
     g_aspect.store(std::clamp(aspect, 4.0f / 3.0f, 32.0f / 9.0f), std::memory_order_relaxed);
+}
+
+float aspect()
+{
+    return g_aspect.load(std::memory_order_relaxed);
 }
 
 } // namespace rg::widescreen

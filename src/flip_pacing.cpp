@@ -16,6 +16,7 @@
 #include "runtime/ee_scheduler.h"
 #include "runtime/gs/gs_backend.h"
 #include "scene_timing.h"
+#include "ui_fit.h"
 
 #if defined(RG_HAS_SDLGPU)
 #include "gfx/backends/sdlgpu/sdlgpu_backend.h"
@@ -259,6 +260,10 @@ std::atomic<uint64_t> g_mainThreadFlips{0u};
 // note for the present log (lastFlipTime).
 std::atomic<Clock::rep> g_lastFlipAt{0};
 
+// flipShape's answers, by flip number.
+constexpr size_t kFlipShapes = 16u;
+std::atomic<int> g_flipShape[kFlipShapes] = {};
+
 // The native pipeline's producer for the frame's end (docs/NATIVE-PIPELINE.md):
 // a Present of the scene target at each flip. The target itself is the
 // game's frame, declared where the game names it (native_producer.h); the
@@ -293,7 +298,9 @@ void afterFlip(uint8_t *, R5900Context *, PS2Runtime *, uint32_t thread)
     // Under the pipeline the presenting thread shows the frame the Present
     // record closed (graphics.cpp's presentHook, step 7d), not the GS's
     // display: nothing is prepared on the GS queue to pace.
-    const bool native = presentNative(g_flips.load(std::memory_order_relaxed) + 1u);
+    const uint64_t flip = g_flips.load(std::memory_order_relaxed) + 1u;
+    g_flipShape[flip % kFlipShapes].store(rg::uifit::frameShape(), std::memory_order_release);
+    const bool native = presentNative(flip);
     g_lastFlipAt.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
     g_flips.fetch_add(1u, std::memory_order_release);
     if (g_paced && !native)
@@ -353,6 +360,12 @@ uint64_t guestFlips()
     // Acquire: a caller that sees a flip's count then sees its time in
     // lastFlipTime() (or a later flip's), on any CPU.
     return g_flips.load(std::memory_order_acquire);
+}
+
+int flipShape(uint64_t flip)
+{
+    const uint64_t number = flip ? flip : guestFlips();
+    return number ? g_flipShape[number % kFlipShapes].load(std::memory_order_acquire) : -1;
 }
 
 uint64_t mainThreadFlips()

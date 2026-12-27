@@ -124,6 +124,9 @@ struct HostServices {
     // nothing, such as a language whose files are missing: that button is
     // greyed out (Rogue Galaxy: added).
     std::function<bool(const std::string &key, int value)> gameChoiceBlocked;
+    // The game asks for 4:3 in some screens whatever the aspect ratio
+    // (sdlgpu_window.h's 2), so Borders is of use under any (Rogue Galaxy: added).
+    std::function<bool()> standardScreens;
     // A newer release than this build, its version and page, empty while
     // none is known: the About window says so (Rogue Galaxy: added).
     std::function<std::pair<std::string, std::string>()> newerRelease;

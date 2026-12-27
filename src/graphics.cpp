@@ -47,6 +47,7 @@
 #include "vif1_thread.h"
 #include "hud_size.h"
 #include "inventory.h"
+#include "ui_fit.h"
 #include "widescreen.h"
 #include "ps2_runtime.h"
 #include "stick_response.h"
@@ -485,6 +486,8 @@ void applyGameNumber(const std::string &key, int value)
         rg::mousecamera::setSensitivity(value);
     else if (key == "draw_distance")
         rg::drawdistance::setPercent(value);
+    else if (key == "menus")
+        rg::uifit::setMenus(static_cast<rg::uifit::Menus>(value));
     else if (key == "minimap_size")
         rg::hudsize::setMinimapSize(value);
     else if (key == "compass_size")
@@ -548,6 +551,13 @@ const Installed &installed()
     return known;
 }
 
+// The shape of a picture (ui_fit.h, shapeNow): the one its frame was drawn for
+// (flipShape), or, before the game's first, the one now.
+int gameShape(int frame)
+{
+    return frame >= 0 ? frame : rg::uifit::shapeNow();
+}
+
 // A game option that does nothing now, as the line the menu shows under it
 // greyed out (HostServices::gameOptionBlocked): what would make it work.
 // `aspect` is Display > Aspect ratio as the presenter has it, the one
@@ -564,6 +574,9 @@ const char *gameOptionBlocked(const std::string &key, dq8::gfx::SdlGpuAspect asp
                    ? "Set Display > Aspect ratio to Auto for this."
                    : "Needs a window wider than 4:3, or Display > Aspect ratio on 16:9.";
     }
+    if (key == "menus" && !(rg::widescreen::enabled() && rg::widescreen::shownWide()))
+        return rg::widescreen::enabled() ? "Needs a picture wider than 4:3, as Widescreen does."
+                                         : "Turn on Widescreen for this.";
     const bool balance = key == "director_cut_balance";
     if (balance || key == "director_cut_enemies" || key == "director_cut_party_ai" || key == "japanese_voices")
     {
@@ -849,12 +862,16 @@ bool pump(void *userData)
         rg::widescreen::setAspect(static_cast<float>(dq8::gfx::sdlGpuDisplayAspect(
             backend->displayOptions(), 512u, 448u, static_cast<uint32_t>(windowWidth),
             static_cast<uint32_t>(windowHeight), 1)));
-        // The shape shown now, wide or not, for the letters' "+": a frame
-        // pixel's, its 2D stretched with the picture.
+        // The shape a pixel of the 2D has on the screen, for the letters'
+        // "+": the 4:3 picture's in a wide one too, where the 2D is narrowed
+        // to it (ui_fit.h).
         rg::typeface::setPixelShape(dq8::gfx::sdlGpuDisplayAspect(backend->displayOptions(), 512u, 448u,
                                                                   static_cast<uint32_t>(windowWidth),
                                                                   static_cast<uint32_t>(windowHeight),
-                                                                  rg::widescreen::wide() ? 1 : 0) *
+                                                                  rg::widescreen::enabled() &&
+                                                                          rg::widescreen::shownWide()
+                                                                      ? 2
+                                                                      : 0) *
                                     448.0 / 512.0);
     }
     // The menu has F11 and Alt+Enter; without it, F11 still toggles.
@@ -1129,6 +1146,10 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {"widescreen", "Widescreen",
          "A wider view of the game, with the HUD and the movies fitted to it.",
          false},
+        {"menus", "Menus",
+         "With Widescreen, the game's menus: fitted to the wide picture, or 4:3 with Display > Borders beside "
+         "them.",
+         false, 0, 1, 0, "", 1, true, false, "", {"Widescreen", "4:3"}},
         {"minimap_size", "Minimap size",
          "Size of the corner map while exploring (1.0x is the game's).",
          false, 50, 100, 100, kTimes, 5},
@@ -1311,6 +1332,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         return gameOptionBlocked(key, backend.displayOptions().aspect);
     };
     host.gameChoiceBlocked = &gameChoiceBlocked;
+    host.standardScreens = [] {
+        return rg::widescreen::enabled() && rg::widescreen::shownWide() && rg::uifit::menusInFourThree();
+    };
     host.newerRelease = [] {
         rg::updates::Release newer = rg::updates::newer();
         return std::make_pair(std::move(newer.version), std::move(newer.url));
@@ -1421,7 +1445,7 @@ Setup::Setup(PS2Runtime &runtime)
         dq8::gfx::setStatsExtraLine([] { return rg::vif1::busyReport() + mainStallReport(); });
         dq8::gfx::setPresentObserver(&debug::noteFrameTime);
         // Aspect ratio Auto follows the Widescreen option.
-        sdl->setGameWidescreenQuery([] { return rg::widescreen::wide() ? 1 : 0; });
+        sdl->setGameWidescreenQuery(&gameShape, &rg::graphics::flipShape);
         rg::texturePack::install(*sdl);
         rg::typeface::installRenderer(*sdl);
         rg::buttons::installRenderer();

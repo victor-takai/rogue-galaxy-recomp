@@ -24,9 +24,10 @@ class PS2Runtime;
 // camera, the compass and the movies take the shape shown (setAspect) for
 // the 9/16 of the mode and the patch, so the picture fills the window. The
 // HUD's 3/4 is the mode's own, right at 16:9. 2D menus and text are drawn
-// for 4:3 and come out stretched; the screens before the game, which have
-// nothing else (the title overlay's: opening, title, load menu, and the
-// loading screen's recap), stay 4:3, and the game draws for 4:3 there.
+// for 4:3, and ui_fit.h narrows them; the screens before the game (the title
+// overlay's: title, load menu, and the loading screen's recap) too, unless
+// the option Menus is on 4:3: then, and in the opening, the picture stays
+// 4:3 and the game draws for it.
 //
 // The menu's game option `widescreen`, or RG_WIDESCREEN=1.
 namespace rg::widescreen
@@ -36,14 +37,21 @@ namespace rg::widescreen
 void install(PS2Runtime &runtime);
 
 void setEnabled(bool enable);
+bool enabled();
 
-// The option is on and the game is past the screens before it: the frame
-// is drawn wide.
+// The option is on and the frame is drawn wide: not in the opening, nor, with
+// the option Menus on 4:3, in the screens before the game or in a menu.
 bool wide();
+
+// The same, whatever menu is up.
+bool wideOutsideMenus();
 
 // The shape the picture is shown at with the option on, width over height
 // (16:9 until told); clamped to 4:3..32:9.
 void setAspect(float aspect);
+
+// The shape last set.
+float aspect();
 
 // That shape is wider than 4:3. Not with Display > Aspect ratio on 4:3 or
 // Native, nor in a window no wider than 4:3 under Auto or Stretch: there the

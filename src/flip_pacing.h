@@ -38,6 +38,11 @@ uint64_t guestFlips();
 // any thread.
 uint64_t mainThreadFlips();
 
+// The shape the frame flip number `flip` showed (0: the last one) was drawn
+// for (ui_fit.h, frameShape), -1 unknown. From any thread, for the last few
+// flips.
+int flipShape(uint64_t flip);
+
 // When the game's last flip returned (any thread): the native pipeline's
 // note for DQ8_GFX_PRESENT_LOG.
 std::chrono::steady_clock::time_point lastFlipTime();

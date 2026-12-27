@@ -231,9 +231,14 @@ public:
     void setCompletedRenderCounter(CompletedRenderCounter counter);
     // The game's Screen Size option for SdlGpuAspect::Auto, read on the
     // presenting thread: 1 for a wide screen (the window's shape), 0 for
-    // 4:3, -1 unknown.
-    using GameWidescreenQuery = int (*)();
-    void setGameWidescreenQuery(GameWidescreenQuery query);
+    // 4:3, -1 unknown, 2 for 4:3 whatever the option (sdlgpu_window.h). It is
+    // given what `frame` answered as the picture was prepared, so each picture
+    // is shown in the shape it was drawn for: `frame` takes the native
+    // pipeline's frame number, 0 for the last one, and answers -1 when it
+    // does not know (Rogue Galaxy: added).
+    using GameWidescreenQuery = int (*)(int frame);
+    using GameFrameQuery = int (*)(uint64_t number);
+    void setGameWidescreenQuery(GameWidescreenQuery query, GameFrameQuery frame);
     // The image SdlGpuSides::Image shows; before the window presents (Rogue
     // Galaxy: added).
     void setSideImageLoader(SdlGpuSideImageLoader loader);
