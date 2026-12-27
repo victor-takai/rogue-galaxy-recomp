@@ -2694,7 +2694,11 @@ the game thread waits on vblanks and alarms with every guest thread
 blocked while the menu's data and sounds load (the kernel snapshots,
 PS2X_KERNEL_TRACE_MS, and a game-thread profile around the hitch against
 one of normal frames), the game's own behaviour and not a cost of the
-port. RG_TRACE's return lines now give the call's host time.
+port. (2026-12-27: not the loading. The menu's list works every Revelation
+board out again as it appears, some nine vblanks of EE cycles that the
+scheduler slept through; `src/revelation_refresh.cpp` charges them next to
+nothing, and the longest frame went from 148 to 33 ms at 60 fps.)
+RG_TRACE's return lines now give the call's host time.
 
 **The characters' AI at the console's rate: a boss that left its arena
 (2026-10-20 evening).** In the gate fight the boss, after a while, charged
