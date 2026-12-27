@@ -177,7 +177,8 @@ def main() -> int:
         got = []
         for g in (int(g) for g in re.findall(r"\{(\d+), -?[\d.]+f\}", body)):
             name = order[g] if g < len(order) else "?"
-            got.append(rev.get(name) or name.split(".")[0])
+            base = name.split(".")[0]  # an alternate's (exclam.Straight): its character's glyph
+            got.append(rev.get(name) or rev.get(base) or base)
         want = [c for c in text if c != " "]
         # a glyph named by more than one letter (a ligature, "uni2026") passes
         if len(got) != len(want) or not all(x == y or len(x) > 1 for x, y in zip(got, want)):
@@ -201,18 +202,12 @@ def main() -> int:
     rep.line("(a) kWords rows: each its own word", len(rows), bad, a.details)
 
     # (b) no word twice
-    # (a row's marks are the booleans at its end: on a label, on a card, flat,
-    # bevel, dark edge, block; a card's row has the second true)
-    def marks(ln):
-        tail = ln.split("}")[-2].split(",")
-        out = []
-        for f in reversed(tail):
-            if f.strip() not in ("true", "false"):
-                break
-            out.insert(0, f.strip() == "true")
-        return out
+    # (a card's row has PieceWord's onCard, the ninth field after its glyphs' count, true)
+    def carded(ln):
+        fields = ln.split("Glyphs), ", 1)[-1].split("}")[0].split(", ")
+        return len(fields) > 8 and fields[8] == "true"
 
-    on_card = [len(m) >= 2 and m[1] for m in (marks(ln) for ln in inc.split("\n") if WORD_ROW.match(ln))]
+    on_card = [carded(ln) for ln in inc.split("\n") if WORD_ROW.match(ln)]
     keys = Counter(tuple(r[:6]) for r, card in zip(rows, on_card) if not card)
     bad = []
     for key, count in keys.items():
