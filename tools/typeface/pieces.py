@@ -234,6 +234,10 @@ class PieceSet:
 # texels, not their mean (Word.dark_edge),
 # "block" its dark edge a square a cell pixel round each letter, and that
 # block again a cell pixel right and down (Word.block),
+# "relief=W,D" its console letters in relief, their sides W cell pixels wide and
+# the lower and right ones D darker than the faces (Word.relief),
+# "ruled" a rule under it inside its shadow, its window ending over the rule
+# (Word.ruled),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -271,7 +275,7 @@ WORDS = [
         ("Normal", 4, 74, 52, 18, "flat shadow edge type=rogue grow=1 shade=0.7"), ("Reversed", 60, 74, 60, 18, "flat shadow edge type=rogue shade=0.7"), ("Stereo", 4, 92, 52, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"),
         ("Mono", 68, 92, 43, 18, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7"), ("Active", 5, 110, 50, 18, "flat shadow edge type=rogue set=14.5,15.8,0 shade=0.7"), ("Off", 76, 110, 28, 18, "flat shadow edge type=rogue set=14.5,15.8,0 grow=1 place=14.5,15.8,12.7538,0,0.125 shade=0.7")]),
     ("menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
-        ("FILE", 140, 0, 41, 19, "flat type=heroscn"), ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu"), ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu")]),
+        ("FILE", 140, 0, 41, 19, "flat type=heroscn"), ("NEW DATA", 0, 20, 102, 19, "flat block type=rogue grow=1 set=20.4,19.2,0 pens=message"), ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu"), ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0 pens=mainmenu")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
         ("Player", 2, 0, 44, 16, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels"), ("Party", 5, 17, 39, 15, "shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels"),
         # The framed button with Player printed on its fill (Allies, Strategy):
@@ -399,6 +403,9 @@ WORDS = [
     # the screen's text around it ("Plans", "Use this production plan?").
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("Complete", 254, 50, 71, 18, "plate type=rogue")]),
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("Success!", 70, 86, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu"),
+        ("Failure...", 70, 150, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu")]),
     # A Blueprint not yet met: grey letters on a slate box, as a button's
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
@@ -702,6 +709,7 @@ WORDS = [
         ("Watch Battle", 0, 172, 156, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Registration", 0, 200, 145, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
         ("Register from password", 0, 228, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Register from save data", 0, 256, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
         ("View registered team", 0, 284, 254, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Delete registered team", 0, 312, 270, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Battle Start!!", 0, 62, 164, 26, "relief=1,0.46 ring=1.2 type=mainmenu grow=0 set=28.6,23.1,0 pens=mainmenu"),
         ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
         ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
@@ -718,6 +726,21 @@ WORDS = [
         ("Condition:", 16, 33, 68, 18, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"), ("Satiety", 84, 33, 48, 19, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect"),
         ("Adult", 138, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"), ("Larva", 180, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"),
         ("Thinking...", 22, 99, 78, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"), ("Thinking...", 22, 297, 78, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message")]),
+    ("menu\\rc\\insect_vs_load_rc_en.pac", "insect_vs_load_EN.img", 4, [
+        ("NEW DATA", 0, 20, 102, 19, "flat block type=rogue grow=1 set=20.4,19.2,0 pens=message")]),
+    ("menu\\rc\\insect_vs_pw_rc_en.pac", "insect_vs_pw_EN.img", 4, [
+        ("NEW DATA", 0, 20, 102, 19, "flat block type=rogue grow=1 set=20.4,19.2,0 pens=message")]),
+    ("menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("SEVENTH", 0, 0, 96, 24, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,24.6,0 pens=mainmenu"), ("MYSTERY", 0, 24, 96, 24, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,24.6,0 pens=mainmenu")]),
+    ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 2, [
+        # The game draws the results from rows 64, 128, 256 and 320, 62 rows
+        # each: a word's window starts there, not on the shadow's row above.
+        ("BATTLE START", 0, 0, 384, 48, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=51.4,49.5,0.155 pens=mainmenu"),
+        ("YOU WIN!", 60, 62, 270, 50, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"), ("YOU LOSE...", 60, 128, 270, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("1P WINS!", 60, 256, 270, 48, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"), ("2P WINS!", 60, 320, 270, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu")]),
+    ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 3, [
+        ("PLAYER'S TURN", 0, 0, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"), ("ENEMY'S TURN", 0, 32, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"),
+        ("PLAYER 1'S TURN", 0, 64, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"), ("PLAYER 2'S TURN", 0, 96, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu")]),
     ("menu\\rc\\insect_box_rc_en.pac", "ins_cap_EN.img", 1, [
         ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
         ("Resistance", 127, 156, 78, 18, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
@@ -881,6 +904,19 @@ class Word:
     # shadows: "a sombra não é redonda, ela é quadrada"; of the two square
     # ones, the one whose corners step as the console's.
     block: bool = False
+    # Its console letters in relief (2026-12-26, the Insectron's and the
+    # Factory's banners, the TURN words, Battle Start!!): how wide their
+    # bevelled sides are, in cell pixels, and how much darker than the faces
+    # the lower and right ones, one flat tone each (Relief in
+    # src/typeface_letters.cpp). Measured on the console's texels: 3 pixels and
+    # 0.46 on the banners, 3.5 and 0.54 on the Factory's, 2 and 0.46 on the TURN
+    # words. A smooth shade in their place looked wrong (the user, 2026-12-26:
+    # the letters good, the shading not). The core is read by its brightest
+    # channel (relief_core), the sides with it.
+    relief: tuple | None = None
+    # A rule under it inside its own shadow (the banners'): its window ends
+    # over the rule, and the piece from there down stays the game's.
+    ruled: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
     # On a tag of one colour a row, its box the tag inside its frame, and on a
@@ -1274,7 +1310,17 @@ def shape_word(cell):
 CARD_SHADOW = (0, 0, 2.25, 2.5)
 
 
-def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
+def relief_core(rgba, w, x0, y0, bw, bh):
+    """The core of letters drawn in relief, as coverage (rows): lit faces and
+    dark lower sides, down to a third as light as the faces and dark blue or
+    red, which core_cells and shadow_core take for the edge or the shadow. A
+    texel's brightest channel by its alpha tells them from both: the sides
+    are 90 and over, the dark texels round the letters 45 and under."""
+    lit = lambda t: max(t[:3]) * min(t[3], 128) / 128
+    return [[max(0.0, min(1.0, (lit(rgba[(y0 + y) * w + x0 + x]) - 50) / 40)) for x in range(bw)] for y in range(bh)]
+
+
+def shadow_core(rgba, w, x0, y0, bw, bh, edge=False, relief=False):
     """A shadowed word's core as coverage (rows), and its shadow fitted: the
     core is its light texels (their alpha, toward their row's lightest), the
     shadow its dark ones; the shadow taken as the core blurred, moved and
@@ -1289,6 +1335,9 @@ def shadow_core(rgba, w, x0, y0, bw, bh, edge=False):
     core = [[min(1.0, t[3] / 127) * max(0.0, min(1.0, (lightness(*t[:3]) - 0.35 * top)
                                                      / max(1.0, 0.5 * (light - 0.35 * top))))
              if t[3] else 0.0 for t in row] for row, light in zip(cell, rows_light)]
+    if relief:
+        core = relief_core(rgba, w, x0, y0, bw, bh)
+        dark = [[t[3] / 128 if c < 0.3 else 0.0 for t, c in zip(row, line)] for row, line in zip(cell, core)]
     img = Image.new("L", (bw, bh))
     img.putdata([int(round(v * 255)) for row in core for v in row])
     ring = list(img.filter(ImageFilter.MaxFilter(3)).getdata()) if edge else None
@@ -1399,6 +1448,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
         palette = palette_hash(pal, 16 if len(pal) <= 16 else 256)
         for text, wx, wy, ww, wh, *style in words:
             flags = style[0].split() if style else []
+            named = dict(f.split("=", 1) for f in flags if "=" in f)
             backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon", "tag", "shape"} & set(flags)
             if len(backings) > 1 and backings & {"frame", "balloon", "tag", "shape"}:
                 raise ValueError(f"{entry}#{tim}: {text!r}: one backing, not {sorted(backings)}")
@@ -1414,6 +1464,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                 raise ValueError(f"{entry}#{tim}: {text!r}: darkedge is for an edged word on a clear background or a shape")
             if "block" in flags and ({"label", "card", "shadow"} & set(flags) or any(f.startswith(("band=", "ring=")) for f in flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: block is an edged word's whole edge, with no shadow")
+            if {"relief", "ruled"} & (set(named) | set(flags)) and (
+                    backings or {"label", "card", "flat", "bevel", "darkedge", "block"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: relief= and ruled are for a word of shaded rows on a clear background")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -1426,9 +1479,11 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             data = bytes(v for y in range(bh) for x in range(bw) for v in rgba[(y0 + y) * w + x0 + x])
             shadow = None
             if "shadow" in flags:
-                core, shadow = shadow_core(rgba, w, x0, y0, bw, bh, "edge" in flags)
+                core, shadow = shadow_core(rgba, w, x0, y0, bw, bh, "edge" in flags, "relief" in named)
                 if "card" in flags:
                     shadow = CARD_SHADOW
+            elif "relief" in named:
+                core = relief_core(rgba, w, x0, y0, bw, bh)
             elif "button" in flags:
                 # Printed on a button: the button's fill cleared out of the
                 # box first, the word's core then read as any word's.
@@ -1560,7 +1615,6 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             img.putdata([int(round(v * 255)) for row in core for v in row])
             box = img.point(lambda v: 255 if v >= 64 else 0).getbbox()
             core_ink = (box[0], box[1], box[2] - 1, box[3] - 1) if box else None
-            named = dict(f.split("=", 1) for f in flags if "=" in f)
             if "band" in named:
                 dx, dy, blur, strength = named["band"].split(",")
                 shadow = (int(dx), int(dy), float(blur), float(strength))
@@ -1581,7 +1635,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
                             "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags,
                             bevel="bevel" in flags, dark_edge="darkedge" in flags,
-                            tag="tag" in flags, shape="shape" in flags, block="block" in flags))
+                            tag="tag" in flags, shape="shape" in flags, block="block" in flags,
+                            relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:

@@ -327,7 +327,15 @@ word is added.
   made Satiety's edge greyer than Condition:'s. A word marked "block" ("Not
   enough free space.", 2026-12-22) has the console's square edge: a square a
   cell pixel round each letter, and that block again a cell pixel right and
-  down, its slits under two thirds of a cell pixel filled. A name card (a boss's or an area master's, up to 384x128,
+  down, its slits under two thirds of a cell pixel filled. A word marked
+  "relief=W,D" (the Insectron's and the Factory's banners, its TURN words and
+  Battle Start!!, 2026-12-26) has console letters in relief: the renderer
+  draws a bevel W cell pixels wide along their edges, its lower and right
+  sides one flat tone D darker than the faces, both measured on the console's
+  texels, and on a word with a shadow the dark edge fades away from the
+  letters as the console's. "ruled" is a word with a rule under it inside its
+  own shadow (the banners): its box ends over the rule, from which the piece
+  stays the game's, and the rule's shadow above it is kept. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
   over a name, and nothing else: `kNameCards` has its file (and the others
   of the disc with the same picture, as the Mother's three), its texels'
@@ -770,13 +778,17 @@ source and renames it:
   Factory's menu and its materials, the Battle Recorder's titles and the
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", which had five
   fonts between them, and on Windows the system's Arial Black in 27; the
-  Galaxy Map's title and eight planets; the Insectron's "Load" and "Save";
+  Galaxy Map's title and eight planets; the Insectron's "Load", "Save" and
+  "Battle Start!!", its banners ("BATTLE START", "YOU WIN!", the TURN
+  words...) and the Factory's "Success!" and "Failure...", leant by their
+  rows' `set=`; "SEVENTH" and "MYSTERY";
   and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini
   made of the console's words, cleaned and levelled; the main menu's from
   the name cards, which have them largest, and the few no card has from the
-  menus'.
+  menus'; its Y and full stop from a later drawing, and its "!" is Rogue
+  Letters Battle's, wider (2026-12-26).
   Rogue Letters Insect is the fourth: the ten words of the Insectron's
   insect sheet ("Condition:", "Satiety", "Str", "Def", "Knockback",
   "Confusion", "Cut", "Explosion", "Throw", "Poison"), lighter and

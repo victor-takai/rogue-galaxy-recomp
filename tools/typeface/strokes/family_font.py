@@ -54,12 +54,17 @@ writes in one design drawn with the same letters, each letter drawn once
   shop's "Buy", "Sell", "Sold-out" and "Hunter's License", "MASTERED",
   "START" and "button", the Galaxy Map's title and planets, and the name
   cards of the bosses and the area masters (the names at an em of 35 texels
-  across and 28.2 down, the epithets over them at 25.5 and 17.9). Its 53
+  across and 28.2 down, the epithets over them at 25.5 and 17.9), and the
+  Insectron's and the Factory's banners ("YOU WIN!", "Success!"...), leant by
+  their rows. Its 56
   letters were traced from four drawings Gemini made of the console's words:
   45 of them from three of the cards' names, the same typeface as the menus'
   in capitals 21 rows tall, and the N, Q, U, Z, 1, 2 and hyphen, which were
   not on those, from one of the menus' words; the apostrophe alone, which it
-  drew curled, is a straight wedge as the console's. The drawings are not
+  drew curled, is a straight wedge as the console's. The Y and the full stop
+  came from a later drawing of the banners' words, and the "!" is the battle
+  family's, 15% wider (the user, 2026-12-26, from a sheet: the later
+  drawing's was a wedge the console's is not). The drawings are not
   kept here (the user, 2026-12-13, of letters redrawn by code: "voce precisa
   usar gemini, sempre"). Each was cleaned, brought to one baseline, x-height and
   capitals' height, to the cards' own stem (five pixels, 143 units) and to
