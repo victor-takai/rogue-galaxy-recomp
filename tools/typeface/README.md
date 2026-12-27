@@ -28,7 +28,7 @@ python -I tools/typeface/make_table.py \
     money=thirdparty/fonts/rogue-letters/RogueLettersMoney-Regular.otf \
     battle=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     battlesmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
-    damage=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
+    damage=thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf \
     result=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     resultgold=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     registered=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
@@ -76,7 +76,10 @@ python -I tools/typeface/make_table.py \
     words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf \
     words_challenge=thirdparty/fonts/rogue-letters/RogueLettersChallenge-Regular.otf \
     words_pressstart=thirdparty/fonts/rogue-letters/RogueLettersPressStart-Regular.otf \
-    words_flow=thirdparty/fonts/rogue-letters/RogueLettersFlow-Regular.otf
+    words_flow=thirdparty/fonts/rogue-letters/RogueLettersFlow-Regular.otf \
+    words_framed=thirdparty/fonts/rogue-letters/RogueLettersFramed-Regular.otf \
+    words_sell=thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf \
+    words_versus=thirdparty/fonts/rogue-letters/RogueLettersVersus-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -268,7 +271,9 @@ word is added.
   Items). The game redraws a word
   when the piece it draws holds that word on a clear background, other art
   two texels or more away being kept as the game draws it (the story
-  screen's "Press" and its button). A word printed on a button's fill (the
+  screen's "Press" and its button). A word inside a frame of its own piece, a
+  clear texel from it (the Factory's "OPERATING", marked "boxed"), is redrawn
+  with the frame kept, however near. A word printed on a button's fill (the
   framed Player, marked "button" in the list) is redrawn with the fill put
   back under it, each row from the fill left of the word to the fill right
   of it. A word printed on a band of colour across its box (the items'
@@ -310,8 +315,9 @@ word is added.
   them, and each is put back in the colour of the texels at both ends of its
   diagonal when they are alike (the slanted corner under "Not enough free
   space."), or else as the nearest texel that is not the word's has it: the
-  shape's commonest colour, or clear. A word over a dark label the game draws
-  apart (the Galaxy Map's planets, marked "label") takes its edge's colour
+  shape's commonest colour, or clear (behind letters in relief, the
+  Insectron's "VS" on its diamond, always so). A word over a dark label the
+  game draws apart (the Galaxy Map's planets, marked "label") takes its edge's colour
   from the darker half of its edge's texels, the others being the letters'
   half tones. A word marked "flat" (every word whose console letters are
   one colour: the Insectron's, and the menus' older ones) takes one colour, its
@@ -894,6 +900,14 @@ source and renames it:
   one touched the e before it (the user, 2026-12-27), its columns cut
   wrong where the console's letters touch; it is where the console's
   pixels and the drawing put it. So its file's `pens` are not the trace's.
+  And four more, each from one drawing by Gemini on its website, traced at
+  the drawing's own size (the user, 2026-12-27): the framed "Player" (Rogue
+  Letters Framed) and the shop's small "Sell" (Sell; its S the Skills
+  font's, sized to the console's, in place of Gemini's square one), both with
+  `pens=`; the battle's damage digits and their "/" (Damage; drawn in two
+  lines, their `pens` set on one; the game draws them with a dark edge two
+  texels wide right and down, as the console's); and the Insectron battle's "VS" (Versus), drawn from
+  its letters' lit faces alone, so fitted freely, a step heavier.
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its

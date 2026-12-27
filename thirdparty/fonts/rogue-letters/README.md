@@ -142,6 +142,14 @@ made for this project after the console's (`tools/typeface/strokes`):
   "Revelation Flow"): TeX Gyre Heros Bold with the word's letters traced from
   Gemini's drawing of the console's (`trace_word.py`, `battle_font.py`,
   `letters_pressstart.json`, `letters_flow.json`).
+- `RogueLettersFramed-Regular.otf` (the framed "Player" of the menus) and
+  `RogueLettersVersus-Regular.otf` (the Insectron battle's "VS"), over TeX
+  Gyre Heros Bold, `RogueLettersSell-Regular.otf` (the shop's small "Sell")
+  and `RogueLettersDamage-Regular.otf` (the battle's damage digits and their
+  "/"), over TeX Gyre Heros Condensed Bold: those letters traced from
+  Gemini's drawings of the console's, the drawings not kept here, but for
+  the S of "Sell", `RogueLettersSkills`'s (`letters_framed.json`, `letters_versus.json`, `letters_sell.json`,
+  `letters_damage.json`).
 - `RogueLettersChallenge-Regular.otf` (the battle's "CHALLENGE!"): TeX
   Gyre Heros Condensed Bold with the word's letters traced from a drawing
   of the console's, its "!" the typeface's, as the word had it before
