@@ -1943,7 +1943,9 @@ void installRenderer()
     // The menus' pictures' buttons the same: after Typeface letters, which
     // draws a piece's word and hands its buttons to drawKeptArt.
     rg::texturePack::addFirstSource(&lookupPlaces, &wantedPlaces, false, true);
-    rg::typeface::addKeptArtDrawer(&drawKeptArt);
+    rg::typeface::addKeptArtDrawer(&drawKeptArt, [](uint64_t clut) {
+        return wantedPlaces(clut) || wantedLoading(clut) ? rg::typeface::kArtNotKept : 0;
+    });
     rg::typeface::setPieceClaim(&claimPiece);
 }
 

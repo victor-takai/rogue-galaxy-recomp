@@ -1,6 +1,7 @@
 #include "menu_frames.h"
 
 #include "gfx/backends/sdlgpu/sdlgpu_region_hash.h"
+#include "picture_cache.h"
 #include "texture_pack.h"
 #include "typeface_letters.h"
 
@@ -170,10 +171,12 @@ Paint ringAt(const Piece &piece, float x, float y)
 // column of the wall, and would not meet the corner's.
 struct Metal
 {
-    Rgb barLight, barShade, wallLight, wallMiddle, wallShade;
+    Rgb barLight, barShade, wallLight, wallMiddle, wallShade, dark{30, 30, 30};
 };
 constexpr Metal kGoldFrame{{210, 195, 166}, {115, 101, 76}, {202, 184, 147}, {191, 170, 127}, {140, 124, 93}};
 constexpr Metal kSilverFrame{{205, 204, 220}, {109, 108, 120}, {196, 195, 212}, {184, 183, 205}, {130, 129, 145}};
+constexpr Metal kRedFrame{{196, 130, 110}, {99, 44, 42}, {182, 118, 75}, {176, 97, 77}, {125, 60, 54}, {20, 13, 16}};
+constexpr Metal kRedFrameEuropean{{196, 130, 110}, {99, 44, 42}, {187, 114, 94}, {176, 96, 78}, {125, 59, 54}, {20, 13, 16}};
 constexpr Rgb kFrameDark{30, 30, 30};
 
 enum class Shape : uint8_t
@@ -194,6 +197,7 @@ struct Small
     // beside it, the dark rows past the bar. An end: `rows` its first row.
     bool right = false, top = false, line = false;
     int rows = 0;
+    bool red = false;
 };
 constexpr uint64_t kSilverPalette = 0xEAA223ABC2880E9Bull;
 constexpr uint64_t kBrownPalette = 0x9BE525EF84016D9Dull; // Frog Log's box
@@ -249,6 +253,15 @@ constexpr Small kSmall[] = {
     {0x2E15293D41A29AF0ull, 16u, 12u, kFactoryPalette, Shape::Straight},
     {0xD63BFFA47351FAF0ull, 16u, 12u, kFactoryPalette, Shape::Straight},
     {0xB3B9589A813A07F0ull, 16u, 2u, kFactoryPalette, Shape::EndTop, false, false, false, -15},
+    // The red one about the Factory's notices.
+    {0x1594369B4738435Eull, 16u, 16u, kFactoryPalette, Shape::Corner, false, true, true, 2, true},
+    {0x5C7BEB8E8D29AB4Cull, 16u, 16u, kFactoryPalette, Shape::Corner, true, true, true, 2, true},
+    {0xF40FC1133CA6133Eull, 16u, 16u, kFactoryPalette, Shape::Corner, false, false, true, 2, true},
+    {0xCD7FB7180D252EFCull, 16u, 16u, kFactoryPalette, Shape::Corner, true, false, true, 2, true},
+    {0x75185253918B38C2ull, 12u, 16u, kFactoryPalette, Shape::Straight},
+    {0xBE24E06EE72A8B7Aull, 12u, 16u, kFactoryPalette, Shape::Straight},
+    {0xEC736D276ABBFAF0ull, 16u, 12u, kFactoryPalette, Shape::Straight},
+    {0x644B8C38735F12F0ull, 16u, 12u, kFactoryPalette, Shape::Straight},
     // The box the Factory's materials are counted in.
     {0x174D49D0D56CF9F1ull, 16u, 16u, kPanelPalette, Shape::Thin, true, true},
     {0x009C19C9D7D8A10Eull, 16u, 16u, kPanelPalette, Shape::Thin, false, true},
@@ -354,7 +367,7 @@ Drawn cornerAt(const Small &s, const Metal &m, float x, float y)
     }
     if (!inCorner(a, b, 2.0f))
     {
-        return kFrameDark;
+        return m.dark;
     }
     if (!inCorner(a - 3.0f, b - 2.0f, 1.2f))
     {
@@ -372,12 +385,12 @@ Drawn cornerAt(const Small &s, const Metal &m, float x, float y)
         }
         if (off < 1.5f + foot)
         {
-            return kFrameDark;
+            return m.dark;
         }
     }
     if (!inCorner(a - 4.0f, b - 3.0f, 1.0f))
     {
-        return kFrameDark;
+        return m.dark;
     }
     return std::nullopt;
 }
@@ -387,10 +400,13 @@ Drawn cornerAt(const Small &s, const Metal &m, float x, float y)
 struct Thin
 {
     Rgb bar[3], wall[2];
-    float side; // the dark line beside the wall
+    float side;          // the dark line beside the wall
+    float within = 1.0f; // and the one inside it
 };
+// The silver's inner line runs under the ground it goes around, which narrowed
+// starts up to half a pixel later.
 constexpr Thin kThinGold{{{210, 195, 166}, {191, 170, 126}, {114, 100, 75}}, {{201, 183, 145}, {143, 126, 94}}, 2.0f};
-constexpr Thin kThinSilver{{{205, 204, 220}, {184, 183, 205}, {109, 108, 120}}, {{196, 195, 212}, {137, 136, 152}}, 1.0f};
+constexpr Thin kThinSilver{{{205, 204, 220}, {184, 183, 205}, {109, 108, 120}}, {{196, 195, 212}, {137, 136, 152}}, 1.0f, 1.5f};
 Drawn thinAt(const Thin &metal, bool right, bool top, float a, float b)
 {
     constexpr Rgb kInside{29, 32, 37};
@@ -404,7 +420,7 @@ Drawn thinAt(const Thin &metal, bool right, bool top, float a, float b)
     }
     if (inCorner(a - 2.0f, b - 3.0f, 1.0f))
     {
-        return inCorner(a - 3.0f, b - 4.0f, 0.5f) ? std::nullopt : Drawn{kInside};
+        return inCorner(a - 2.0f - metal.within, b - 4.0f, 0.5f) ? std::nullopt : Drawn{kInside};
     }
     if (a < 2.0f && (b >= 3.0f || a * 3.0f < b * 2.0f))
     {
@@ -413,9 +429,9 @@ Drawn thinAt(const Thin &metal, bool right, bool top, float a, float b)
     return metal.bar[size_t(std::clamp(top ? b : 3.0f - b, 0.0f, 2.9f))];
 }
 
-Drawn smallAt(const Small &s, float x, float y)
+Drawn smallAt(const Small &s, float x, float y, bool european)
 {
-    const Metal &m = s.palette == kSilverPalette ? kSilverFrame : kGoldFrame;
+    const Metal &m = s.red ? (european ? kRedFrameEuropean : kRedFrame) : s.palette == kSilverPalette ? kSilverFrame : kGoldFrame;
     switch (s.shape)
     {
     case Shape::EndTop: return y < float(s.rows) ? std::nullopt : endAt(m, x, y - float(s.rows));
@@ -576,9 +592,10 @@ Drawn edgeAt(const Edge &e, const Rgb &wood, float x, float y)
     {
         return kUnder;
     }
-    const bool curved = x > 30.0f && (e.icon || (y < 11.0f && x < 47.0f)); // the end's stops at the line
+    const bool curved = x > 30.0f && (e.icon || (y < 19.2f && x < 47.0f)); // the end's stops at the line
     const float past = curved ? std::hypot(x - 26.75f, (y - 19.2f) * (y > 19.2f ? kLower : 1.0f)) - 21.8f : 9.0f; // outside the curve
-    const float line = past > 0.0f ? std::abs(x - 46.5f) : 9.0f;                  // off the straight line
+    // Off the straight line, which goes on by itself once the end's curve met it.
+    const float line = past > 0.0f || (!e.icon && y > 9.0f) ? std::abs(x - 46.5f) : 9.0f;
     const float near = std::min(std::abs(past), line);
     return near < 0.55f ? kGold : near < 1.5f ? kLine : wood;
 }
@@ -860,7 +877,7 @@ std::optional<Rgb> factoryStart(float x, float y)
     if (past > 0.0f)
     {
         const float next = std::hypot(x - 26.75f, y - (y < kMiddle ? kAbove : kBelow)) - 21.8f;
-        near = std::min({near, x > 30.0f ? std::abs(next) : 9.0f, std::abs(x - 46.5f)});
+        near = std::min({near, x > 30.0f && x < 47.0f ? std::abs(next) : 9.0f, std::abs(x - 46.5f)});
         if (near >= 1.5f && x < 29.0f)
         {
             return x >= 28.0f ? std::optional<Rgb>(Rgb{131, 94, 78})
@@ -1443,7 +1460,7 @@ constexpr PanelCorner kPanelCorners[] = {
     {0xAF4716B96219E86Full, 12u, 8u, Turn::Box, true, false},
     {0x08C1B15838458917ull, 12u, 8u, Turn::Box, true, true},
     {0xCD6D13F3292ABD7Bull, 12u, 8u, Turn::Box, false, true},
-    {0xD42B4FA7D8BABB83ull, 14u, 14u, Turn::Inside, true, true, 2.0f},
+    {0xD42B4FA7D8BABB83ull, 14u, 14u, Turn::Inside, true, true, 1.0f},
     {0x89043947BE695DABull, 14u, 14u, Turn::Inside, false, true, 1.0f},
     {0xA41BB12F145C328Bull, 22u, 42u, Turn::Tab, true, false},
     {0x6122DCDE9C482E8Full, 22u, 42u, Turn::Tab, false, false},
@@ -2050,12 +2067,18 @@ Drawn rowEndAt(const RowEnd &r, const std::vector<uint8_t> &texels, float x, flo
 // The files' screens: a memory card slot's frame, whole and as it is cut; the
 // mark before a file's chapter, dark on the left and light on the right, as
 // the rows' lines are; the shade under a level; and the buttons of a question,
-// their line closed at the corners.
+// their line closed at the corners; and the two icons (iconAt).
+// The transporter's picture has a palette of its own in each language, and two
+// more in the Insectron's menus: English, German, French, Spanish, Italian,
+// the Insectron's load and password.
+constexpr uint64_t kTransporterPalettes[] = {0x1B48DC696D8B3CB6ull, 0x0F76E0D0DF0E0308ull, 0xBAD97F18E00D1F23ull,
+                                             0xA8F8834343358334ull, 0x66AD50140FB77E3Eull, 0x34549CCD4568E276ull,
+                                             0xA009A55F5E2CED16ull};
 struct FilePiece
 {
     uint64_t texels, palette;
     uint32_t width, height;
-    enum Kind { Slot, Mark, Shade, Button } kind;
+    enum Kind { Slot, Mark, Shade, Button, Clock, Transporter } kind;
 };
 constexpr FilePiece kFilePieces[] = {
     {0x3675ED52B69A83C7ull, kSilverPalette, 70u, 34u, FilePiece::Slot},
@@ -2065,6 +2088,14 @@ constexpr FilePiece kFilePieces[] = {
     {0xCC66319913CA6ED0ull, kSilverPalette, 42u, 16u, FilePiece::Shade},
     {0x1A69F5B85A2D4E28ull, kSilverPalette, 52u, 26u, FilePiece::Button},
     {0x8F8634A407E27508ull, kSilverPalette, 52u, 26u, FilePiece::Button},
+    {0x28A4047C8A07F78Eull, kSilverPalette, 16u, 18u, FilePiece::Clock},
+    {0xC04ED60764EF8F1Cull, kTransporterPalettes[0], 22u, 24u, FilePiece::Transporter},
+    {0xBD3E84A14C00B220ull, kTransporterPalettes[1], 22u, 24u, FilePiece::Transporter},
+    {0x9A505149C950964Eull, kTransporterPalettes[2], 22u, 24u, FilePiece::Transporter},
+    {0x3C88C8E7695CF3D5ull, kTransporterPalettes[3], 22u, 24u, FilePiece::Transporter},
+    {0x60EEBDD9BC882D99ull, kTransporterPalettes[4], 22u, 24u, FilePiece::Transporter},
+    {0xFB8A0D9ADA104526ull, kTransporterPalettes[5], 22u, 24u, FilePiece::Transporter},
+    {0x90449E980545753Eull, kTransporterPalettes[6], 22u, 24u, FilePiece::Transporter},
 };
 Drawn filePieceAt(const FilePiece &p, const std::vector<uint8_t> &texels, float x, float y)
 {
@@ -2104,8 +2135,212 @@ Drawn filePieceAt(const FilePiece &p, const std::vector<uint8_t> &texels, float 
     });
 }
 
+// The files' two icons, the clock by the time played and the transporter by the
+// place, traced from drawings Gemini made of the game's: flat shapes, each over
+// the ones before.
+struct Layer
+{
+    enum Kind { Flat, Face, Light, Clear, Blend };
+    Rgb colour;
+    std::vector<Point> shape;
+    Kind kind = Flat;      // Face: the clock's, its middle lighter; Light: the game's
+    uint32_t column = 0u;  // shades, down this column of its texels; Clear: an opening;
+                           // Blend: the game's shades, smooth
+    Point least{}, most{}; // the box it lies in
+
+    bool holds(float x, float y) const
+    {
+        if (x < least.x || x > most.x || y < least.y || y > most.y)
+        {
+            return false;
+        }
+        bool inside = false;
+        for (size_t i = 0, j = shape.size() - 1u; i < shape.size(); j = i++)
+        {
+            const Point &a = shape[i], &b = shape[j];
+            inside ^= (a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x;
+        }
+        return inside;
+    }
+};
+std::vector<Layer> laid(std::vector<Layer> layers)
+{
+    for (Layer &layer : layers)
+    {
+        layer.least = layer.most = layer.shape.front();
+        for (const Point &p : layer.shape)
+        {
+            layer.least = {std::min(layer.least.x, p.x), std::min(layer.least.y, p.y)};
+            layer.most = {std::max(layer.most.x, p.x), std::max(layer.most.y, p.y)};
+        }
+    }
+    return layers;
+}
+const std::vector<Layer> &iconOf(bool clock)
+{
+    static const std::vector<Layer> kClock = laid({
+        {{16, 16, 16},
+         {{7.13f, 16.89f}, {6.72f, 16.82f}, {5.94f, 16.6f}, {5.2f, 16.29f}, {4.5f, 15.88f}, {3.83f, 15.39f},
+          {3.52f, 15.1f}, {3.22f, 14.8f}, {2.61f, 14.06f}, {2.11f, 13.27f}, {1.69f, 12.43f}, {1.37f, 11.55f},
+          {1.15f, 10.64f}, {1.03f, 9.71f}, {1.0f, 8.77f}, {1.07f, 7.83f}, {1.25f, 6.9f}, {1.52f, 5.99f},
+          {1.9f, 5.11f}, {2.37f, 4.27f}, {2.66f, 3.86f}, {2.97f, 3.47f}, {3.65f, 2.77f}, {4.02f, 2.46f},
+          {4.82f, 1.92f}, {5.66f, 1.51f}, {6.11f, 1.35f}, {6.56f, 1.22f}, {7.25f, 1.1f}, {7.73f, 1.06f},
+          {8.44f, 1.07f}, {9.15f, 1.17f}, {9.85f, 1.35f}, {10.78f, 1.73f}, {11.37f, 2.05f}, {11.92f, 2.44f},
+          {12.43f, 2.89f}, {12.92f, 3.39f}, {13.5f, 4.14f}, {13.81f, 4.65f}, {14.09f, 5.17f}, {14.33f, 5.72f},
+          {14.54f, 6.29f}, {14.7f, 6.87f}, {14.83f, 7.46f}, {14.91f, 8.06f}, {14.95f, 8.67f}, {14.95f, 9.29f},
+          {14.91f, 9.91f}, {14.83f, 10.53f}, {14.64f, 11.36f}, {14.38f, 12.16f}, {14.05f, 12.91f}, {13.65f, 13.62f},
+          {13.2f, 14.27f}, {12.68f, 14.86f}, {12.12f, 15.39f}, {11.51f, 15.85f}, {10.85f, 16.24f}, {10.16f, 16.54f},
+          {9.44f, 16.77f}, {8.43f, 16.93f}, {7.69f, 16.94f}}},
+        {{188, 187, 199},
+         {{7.0f, 15.86f}, {6.47f, 15.73f}, {5.85f, 15.5f}, {5.36f, 15.25f}, {4.89f, 14.95f}, {4.45f, 14.61f},
+          {4.04f, 14.22f}, {3.65f, 13.79f}, {3.31f, 13.33f}, {2.99f, 12.84f}, {2.72f, 12.31f}, {2.49f, 11.76f},
+          {2.29f, 11.19f}, {2.15f, 10.6f}, {2.01f, 9.58f}, {2.04f, 9.51f}, {2.58f, 9.48f}, {2.77f, 9.42f},
+          {2.96f, 9.17f}, {2.99f, 9.06f}, {2.98f, 8.89f}, {2.9f, 8.73f}, {2.71f, 8.55f}, {2.02f, 8.48f},
+          {2.05f, 8.0f}, {2.14f, 7.44f}, {2.3f, 6.78f}, {2.52f, 6.14f}, {2.79f, 5.54f}, {3.11f, 4.97f},
+          {3.47f, 4.44f}, {3.87f, 3.95f}, {4.3f, 3.51f}, {4.78f, 3.13f}, {5.28f, 2.79f}, {5.81f, 2.51f},
+          {6.37f, 2.3f}, {7.26f, 2.09f}, {7.47f, 2.07f}, {7.49f, 2.64f}, {7.61f, 2.87f}, {7.81f, 3.0f},
+          {7.96f, 3.03f}, {8.12f, 3.01f}, {8.26f, 2.94f}, {8.44f, 2.75f}, {8.49f, 2.09f}, {8.73f, 2.09f},
+          {9.53f, 2.28f}, {10.15f, 2.52f}, {10.65f, 2.78f}, {11.13f, 3.09f}, {11.57f, 3.44f}, {11.99f, 3.84f},
+          {12.37f, 4.27f}, {12.71f, 4.75f}, {13.02f, 5.26f}, {13.3f, 5.8f}, {13.53f, 6.37f}, {13.71f, 6.97f},
+          {13.85f, 7.59f}, {13.94f, 8.27f}, {13.94f, 8.5f}, {13.35f, 8.52f}, {13.14f, 8.63f}, {13.05f, 8.73f},
+          {13.0f, 8.85f}, {13.0f, 9.15f}, {13.1f, 9.34f}, {13.32f, 9.47f}, {13.94f, 9.51f}, {13.91f, 9.99f},
+          {13.8f, 10.67f}, {13.61f, 11.36f}, {13.37f, 12.02f}, {13.08f, 12.64f}, {12.74f, 13.22f}, {12.35f, 13.75f},
+          {11.93f, 14.23f}, {11.46f, 14.66f}, {10.97f, 15.03f}, {10.43f, 15.34f}, {9.88f, 15.6f}, {9.29f, 15.79f},
+          {8.59f, 15.92f}, {8.51f, 15.91f}, {8.49f, 15.88f}, {8.46f, 15.36f}, {8.38f, 15.17f}, {8.15f, 15.0f},
+          {7.99f, 14.98f}, {7.84f, 15.0f}, {7.64f, 15.11f}, {7.52f, 15.28f}, {7.48f, 15.91f}},
+         Layer::Face},
+        {{16, 16, 16},
+         {{8.27f, 11.18f}, {8.43f, 11.09f}, {8.74f, 10.79f}, {12.04f, 7.46f}, {12.17f, 7.27f}, {12.22f, 6.96f},
+          {12.17f, 6.75f}, {12.07f, 6.56f}, {11.82f, 6.32f}, {11.66f, 6.23f}, {11.49f, 6.18f}, {11.24f, 6.19f},
+          {11.06f, 6.24f}, {10.67f, 6.57f}, {8.8f, 8.42f}, {8.77f, 4.3f}, {8.7f, 4.1f}, {8.52f, 3.88f},
+          {8.24f, 3.75f}, {7.89f, 3.72f}, {7.65f, 3.76f}, {7.45f, 3.86f}, {7.3f, 4.02f}, {7.19f, 4.24f},
+          {7.19f, 10.38f}, {7.21f, 10.66f}, {7.25f, 10.78f}, {7.5f, 11.07f}, {7.65f, 11.16f}, {7.91f, 11.23f},
+          {8.08f, 11.23f}}},
+    });
+    static const std::vector<Layer> kTransporter = laid({
+        {{87, 130, 149},
+         {{19.7f, 17.89f}, {19.52f, 17.53f}, {19.26f, 17.16f}, {18.94f, 16.82f}, {18.7f, 16.61f}, {18.28f, 16.32f},
+          {17.77f, 16.04f}, {16.48f, 15.48f}, {15.45f, 15.15f}, {14.88f, 15.01f}, {13.66f, 14.79f},
+          {12.35f, 14.64f}, {11.67f, 14.6f}, {10.29f, 14.56f}, {8.68f, 14.63f}, {7.45f, 14.77f}, {5.73f, 15.1f},
+          {4.98f, 15.3f}, {4.52f, 15.46f}, {3.06f, 16.11f}, {2.31f, 16.6f}, {1.89f, 16.97f}, {1.58f, 17.34f},
+          {1.35f, 17.72f}, {1.2f, 18.09f}, {1.19f, 5.46f}, {1.29f, 5.28f}, {1.39f, 5.18f}, {1.51f, 5.12f},
+          {1.65f, 5.1f}, {1.82f, 5.12f}, {5.23f, 6.32f}, {5.27f, 2.52f}, {5.29f, 2.39f}, {5.38f, 2.26f},
+          {5.5f, 2.16f}, {5.63f, 2.12f}, {5.81f, 2.11f}, {5.95f, 2.16f}, {7.07f, 2.96f}, {7.96f, 3.45f},
+          {8.4f, 3.65f}, {9.27f, 3.92f}, {9.71f, 4.0f}, {10.58f, 4.06f}, {11.45f, 3.97f}, {12.0f, 3.84f},
+          {12.56f, 3.65f}, {13.13f, 3.4f}, {13.68f, 3.1f}, {14.24f, 2.74f}, {15.06f, 2.14f}, {15.27f, 2.11f},
+          {15.5f, 2.17f}, {15.67f, 2.34f}, {15.71f, 2.56f}, {15.74f, 6.32f}, {16.19f, 6.18f}, {19.15f, 5.12f},
+          {19.32f, 5.1f}, {19.48f, 5.12f}, {19.61f, 5.2f}, {19.74f, 5.33f}, {19.78f, 5.91f}, {19.79f, 6.97f},
+          {19.79f, 18.18f}}, Layer::Light, 1u},
+        {{80, 150, 175},
+         {{1.64f, 16.04f}, {1.66f, 5.82f}, {1.67f, 5.6f}, {1.7f, 5.57f}, {5.23f, 6.84f}, {5.26f, 15.21f},
+          {4.11f, 15.63f}, {3.0f, 16.14f}, {2.27f, 16.64f}, {1.89f, 16.97f}, {1.66f, 17.21f}}, Layer::Light, 2u},
+        {{80, 150, 175},
+         {{5.7f, 8.93f}, {5.73f, 2.59f}, {7.06f, 3.51f}, {7.74f, 3.87f}, {8.29f, 4.11f}, {8.66f, 4.24f},
+          {9.41f, 4.43f}, {9.78f, 4.49f}, {10.54f, 4.53f}, {11.3f, 4.47f}, {11.68f, 4.4f}, {12.45f, 4.2f},
+          {12.84f, 4.05f}, {13.48f, 3.75f}, {14.12f, 3.39f}, {15.25f, 2.58f}, {15.27f, 15.09f}, {14.02f, 14.85f},
+          {12.65f, 14.67f}, {11.73f, 14.6f}, {10.33f, 14.56f}, {8.91f, 14.62f}, {7.82f, 14.71f}, {5.69f, 15.11f}},
+         Layer::Light, 6u},
+        {{80, 150, 175},
+         {{19.2f, 17.08f}, {18.7f, 16.62f}, {18.2f, 16.28f}, {17.82f, 16.06f}, {16.69f, 15.56f}, {15.72f, 15.22f},
+          {15.75f, 7.39f}, {15.77f, 6.84f}, {19.32f, 5.57f}, {19.35f, 17.04f}, {19.35f, 17.26f}}, Layer::Light, 2u},
+        {{20, 20, 21},
+         {{8.75f, 22.91f}, {7.65f, 22.8f}, {6.61f, 22.63f}, {5.63f, 22.41f}, {4.73f, 22.15f}, {3.91f, 21.84f},
+          {3.19f, 21.5f}, {2.56f, 21.12f}, {2.04f, 20.71f}, {1.63f, 20.27f}, {1.35f, 19.81f}, {1.2f, 19.32f},
+          {1.19f, 17.63f}, {1.4f, 17.1f}, {1.72f, 16.63f}, {2.32f, 16.07f}, {2.97f, 15.64f}, {4.04f, 15.13f},
+          {5.09f, 14.75f}, {5.92f, 14.53f}, {7.35f, 14.27f}, {8.08f, 14.17f}, {9.55f, 14.06f}, {11.02f, 14.04f},
+          {12.49f, 14.13f}, {13.93f, 14.31f}, {15.08f, 14.54f}, {15.97f, 14.78f}, {16.94f, 15.13f},
+          {17.83f, 15.54f}, {18.51f, 15.96f}, {18.88f, 16.25f}, {19.19f, 16.55f}, {19.53f, 17.02f},
+          {19.69f, 17.34f}, {19.79f, 17.69f}, {19.78f, 19.17f}, {19.75f, 19.48f}, {19.64f, 19.77f},
+          {19.49f, 20.06f}, {19.29f, 20.33f}, {18.77f, 20.86f}, {18.07f, 21.34f}, {17.2f, 21.78f}, {16.18f, 22.17f},
+          {14.95f, 22.5f}, {13.88f, 22.71f}, {12.74f, 22.86f}, {11.59f, 22.95f}, {10.24f, 22.98f}}},
+        {{102, 72, 61},
+         {{12.68f, 21.36f}, {13.6f, 21.24f}, {14.48f, 21.09f}, {15.3f, 20.9f}, {16.06f, 20.67f}, {16.76f, 20.42f},
+          {17.38f, 20.14f}, {17.93f, 19.84f}, {18.4f, 19.51f}, {18.77f, 19.17f}, {19.06f, 18.8f}, {19.24f, 18.42f},
+          {19.31f, 18.03f}, {19.26f, 17.64f}, {19.19f, 17.44f}, {18.96f, 17.06f}, {18.62f, 16.68f}, {18.41f, 16.5f},
+          {17.9f, 16.14f}, {17.36f, 15.85f}, {16.38f, 15.44f}, {15.27f, 15.1f}, {14.47f, 14.91f}, {13.55f, 14.75f},
+          {12.09f, 14.58f}, {11.14f, 14.54f}, {9.59f, 14.54f}, {8.65f, 14.6f}, {7.85f, 14.69f}, {6.68f, 14.88f},
+          {5.58f, 15.13f}, {4.67f, 15.41f}, {3.83f, 15.75f}, {3.12f, 16.12f}, {2.5f, 16.55f}, {2.04f, 17.04f},
+          {1.87f, 17.28f}, {1.76f, 17.51f}, {1.68f, 17.94f}, {1.72f, 18.35f}, {1.9f, 18.75f}, {2.19f, 19.14f},
+          {2.6f, 19.52f}, {3.08f, 19.86f}, {3.65f, 20.17f}, {4.68f, 20.59f}, {5.46f, 20.84f}, {6.3f, 21.04f},
+          {7.48f, 21.26f}, {8.46f, 21.38f}, {10.23f, 21.48f}, {11.6f, 21.45f}}},
+        {{78, 51, 43},
+         {{9.79f, 19.57f}, {8.74f, 19.44f}, {7.77f, 19.17f}, {7.42f, 19.02f}, {7.13f, 18.85f}, {6.89f, 18.65f},
+          {6.71f, 18.46f}, {6.64f, 18.34f}, {6.56f, 18.09f}, {6.57f, 17.85f}, {6.67f, 17.6f}, {7.0f, 17.25f},
+          {7.28f, 17.06f}, {7.62f, 16.89f}, {8.45f, 16.64f}, {8.84f, 16.55f}, {9.71f, 16.44f}, {11.02f, 16.42f},
+          {11.88f, 16.51f}, {12.67f, 16.66f}, {13.52f, 16.97f}, {13.79f, 17.11f}, {14.12f, 17.35f},
+          {14.26f, 17.52f}, {14.38f, 17.71f}, {14.42f, 17.9f}, {14.41f, 18.17f}, {14.38f, 18.31f}, {14.24f, 18.51f},
+          {14.06f, 18.7f}, {13.79f, 18.89f}, {13.26f, 19.16f}, {12.41f, 19.41f}, {11.58f, 19.54f}, {10.63f, 19.59f}}},
+        {{102, 72, 61},
+         {{11.1f, 19.2f}, {12.14f, 19.08f}, {12.93f, 18.87f}, {13.55f, 18.6f}, {13.84f, 18.4f}, {13.95f, 18.29f},
+          {14.02f, 18.15f}, {14.04f, 17.96f}, {14.01f, 17.81f}, {13.89f, 17.65f}, {13.46f, 17.35f},
+          {12.81f, 17.09f}, {12.0f, 16.9f}, {11.1f, 16.8f}, {10.17f, 16.78f}, {9.27f, 16.86f}, {8.43f, 17.02f},
+          {7.72f, 17.26f}, {7.22f, 17.54f}, {7.06f, 17.69f}, {6.97f, 17.84f}, {6.94f, 18.0f}, {6.96f, 18.12f},
+          {7.1f, 18.36f}, {7.38f, 18.57f}, {8.04f, 18.86f}, {8.6f, 19.02f}, {9.43f, 19.17f}, {10.26f, 19.22f}}},
+        {{79, 163, 197},
+         {{8.81f, 15.97f}, {8.72f, 15.92f}, {8.58f, 15.77f}, {8.5f, 15.49f}, {8.55f, 15.29f}, {8.61f, 15.2f},
+          {8.69f, 15.13f}, {8.88f, 15.02f}, {12.12f, 15.03f}, {12.26f, 15.1f}, {12.37f, 15.19f}, {12.46f, 15.43f},
+          {12.46f, 15.64f}, {12.4f, 15.77f}, {12.26f, 15.92f}, {12.09f, 16.01f}, {9.19f, 16.01f}}},
+        {{79, 163, 197},
+         {{14.79f, 16.96f}, {14.57f, 16.8f}, {14.48f, 16.54f}, {14.54f, 16.28f}, {14.65f, 16.13f},
+          {14.78f, 16.05f}, {15.09f, 16.02f}, {16.11f, 16.04f}, {16.27f, 16.12f}, {16.42f, 16.34f},
+          {16.45f, 16.52f}, {16.41f, 16.69f}, {16.31f, 16.84f}, {16.12f, 16.98f}, {15.22f, 17.0f}}},
+        {{79, 163, 197},
+         {{4.88f, 16.97f}, {4.64f, 16.82f}, {4.55f, 16.67f}, {4.52f, 16.5f}, {4.61f, 16.24f}, {4.73f, 16.12f},
+          {4.92f, 16.02f}, {6.15f, 16.03f}, {6.39f, 16.2f}, {6.48f, 16.35f}, {6.49f, 16.61f}, {6.42f, 16.77f},
+          {6.3f, 16.9f}, {6.12f, 17.0f}, {5.14f, 17.0f}}},
+        {{79, 163, 197},
+         {{2.85f, 18.95f}, {2.66f, 18.81f}, {2.56f, 18.62f}, {2.56f, 17.4f}, {2.64f, 17.22f}, {2.78f, 17.09f},
+          {2.95f, 17.02f}, {3.13f, 17.02f}, {3.37f, 17.15f}, {3.52f, 17.38f}, {3.53f, 18.57f}, {3.47f, 18.75f},
+          {3.31f, 18.91f}, {3.1f, 18.98f}}},
+        {{79, 163, 197},
+         {{17.77f, 18.97f}, {17.56f, 18.82f}, {17.45f, 18.61f}, {17.45f, 17.41f}, {17.53f, 17.21f},
+          {17.67f, 17.09f}, {17.84f, 17.02f}, {18.02f, 17.02f}, {18.27f, 17.14f}, {18.4f, 17.34f}, {18.42f, 17.98f},
+          {18.41f, 18.64f}, {18.34f, 18.79f}, {18.15f, 18.94f}, {17.98f, 18.99f}}},
+        {{79, 163, 197},
+         {{4.76f, 19.92f}, {4.58f, 19.73f}, {4.52f, 19.49f}, {4.6f, 19.24f}, {4.72f, 19.11f}, {4.84f, 19.04f},
+          {5.26f, 19.01f}, {6.17f, 19.03f}, {6.27f, 19.07f}, {6.35f, 19.15f}, {6.48f, 19.37f}, {6.49f, 19.54f},
+          {6.42f, 19.77f}, {6.31f, 19.9f}, {6.17f, 19.97f}, {5.21f, 20.0f}, {4.9f, 19.97f}}},
+        {{79, 163, 197},
+         {{14.78f, 19.96f}, {14.65f, 19.88f}, {14.54f, 19.75f}, {14.5f, 19.66f}, {14.47f, 19.47f},
+          {14.49f, 19.36f}, {14.57f, 19.2f}, {14.71f, 19.08f}, {14.84f, 19.01f}, {16.09f, 19.02f}, {16.3f, 19.16f},
+          {16.41f, 19.31f}, {16.44f, 19.49f}, {16.41f, 19.68f}, {16.31f, 19.84f}, {16.16f, 19.96f}, {15.34f, 20.0f}}},
+        {{79, 163, 197},
+         {{8.74f, 20.92f}, {8.54f, 20.7f}, {8.5f, 20.42f}, {8.62f, 20.17f}, {8.88f, 20.0f}, {12.09f, 20.01f},
+          {12.17f, 20.03f}, {12.33f, 20.15f}, {12.46f, 20.39f}, {12.46f, 20.58f}, {12.4f, 20.75f}, {12.29f, 20.89f},
+          {12.11f, 20.99f}, {9.12f, 20.98f}, {8.87f, 20.97f}}},
+    });
+    return clock ? kClock : kTransporter;
+}
+Drawn iconAt(const FilePiece &p, const std::vector<uint8_t> &texels, float x, float y)
+{
+    const std::vector<Layer> &layers = iconOf(p.kind == FilePiece::Clock);
+    const auto top = std::find_if(layers.rbegin(), layers.rend(), [&](const Layer &layer) { return layer.holds(x, y); });
+    if (top == layers.rend())
+    {
+        return std::nullopt;
+    }
+    if (top->kind == Layer::Face && std::hypot((x - 7.99f) / 5.34f, (y - 9.01f) / 6.2f) < 1.0f)
+    {
+        return Rgb{200, 200, 200};
+    }
+    if (top->kind != Layer::Light)
+    {
+        return top->colour;
+    }
+    // From one row's shade to the next, along the rows where the column is the
+    // light's: a line's or a band's.
+    const uint32_t first = top->column == 6u ? 3u : top->column == 1u ? 5u : 6u, last = top->column == 6u ? 13u : 15u;
+    const float row = std::clamp(y - 0.5f, float(first), float(last));
+    const uint32_t above = std::min(uint32_t(row), last - 1u);
+    const auto shade = [&](uint32_t ty) {
+        const uint8_t *t = &texels[(size_t(ty) * p.width + top->column) * 4u];
+        return Rgb{float(t[0]), float(t[1]), float(t[2])};
+    };
+    return mixed(shade(above), shade(above + 1u), row - float(above));
+}
+
 // The rough line between the words of Frog Log's box: the game's own, softened.
-constexpr uint64_t kRough = 0x0266693AE6C0AE77ull;
+constexpr uint64_t kRough = 0x0266693AE6C0AE77ull, kRoughEnds[] = {0x69596E8FC29BE62Eull, 0xF2636659701AB3D6ull};
 
 // Small signs: a shape with a dark line about it, in the game's own shades or,
 // where those are blotched, in two colours of ours from one point to another.
@@ -2124,6 +2359,7 @@ struct Sign
     std::array<Point, 12> shape;
     float from = 0.0f; // the column it starts at, with no line before
     std::optional<Shades> shades{};
+    float lineFrom = 0.0f; // the column the line about it starts at
 };
 constexpr Sign kSigns[] = {
     // Triangles: Strategy's, Battle Recorder's, Revelation's.
@@ -2139,9 +2375,11 @@ constexpr Sign kSigns[] = {
      {{{4.0f, 2.0f}, {16.6f, 8.5f}, {4.0f, 15.0f}, {4.9f, 12.0f}, {4.9f, 5.0f}}}},
     {0x896E7C56B30AE6C4ull, kPanelPalette, 18u, 18u, 5u,
      {{{14.0f, 2.0f}, {1.4f, 8.5f}, {14.0f, 15.0f}, {13.1f, 12.0f}, {13.1f, 5.0f}}}},
-    // The tail of Frog Log's box.
+    // The tail of Frog Log's box: its first two columns lie on the box's
+    // side, whose own dark line goes on in the tail's from the third.
     {0xB6AA33518D55DB17ull, kBrownPalette, 18u, 14u, 7u,
-     {{{1.0f, 1.0f}, {2.2f, 1.2f}, {3.3f, 2.4f}, {15.5f, 6.9f}, {3.6f, 11.6f}, {2.2f, 12.8f}, {1.0f, 13.0f}}}, 1.0f},
+     {{{1.0f, 1.8f}, {2.0f, 1.4f}, {3.0f, 2.3f}, {15.5f, 6.9f}, {3.0f, 11.7f}, {2.0f, 12.6f}, {1.0f, 12.2f}}}, 1.0f,
+     std::nullopt, 2.0f},
     // Battle Recorder's ranks: up, down, the same.
     {0x23E41613533FFCDEull, kRecorderPalette, 22u, 22u, 7u,
      {{{11.1f, 2.3f}, {19.2f, 14.4f}, {15.0f, 13.9f}, {15.0f, 19.5f}, {7.0f, 19.5f}, {7.0f, 13.9f}, {3.0f, 14.4f}}},
@@ -2171,7 +2409,7 @@ Drawn signAt(const Sign &s, const std::vector<uint8_t> &texels, float x, float y
     if (off > 0.0f)
     {
         const float alpha = std::clamp((1.3f - off) / 0.6f, 0.0f, 1.0f);
-        return alpha > 0.0f ? Drawn{Ink{kFrameDark, alpha}} : std::nullopt;
+        return alpha > 0.0f && x >= s.lineFrom ? Drawn{Ink{kFrameDark, alpha}} : std::nullopt;
     }
     if (s.shades)
     {
@@ -3411,25 +3649,77 @@ std::vector<uint8_t> sampled(uint32_t texelsWide, uint32_t texelsHigh, uint32_t 
             to[i] += from[i];
         }
     };
-    // The last lines of samples, a pixel's, summed across each texel's.
-    std::vector<Sum> samples(static_cast<size_t>(across)), lines(size_t(width) * size_t(samplesWide));
-    int made = -1;
-    const auto makeLine = [&](int line) {
-        for (int x = 0; x < across; ++x)
+    // The samples are taken half a pixel's lines at a time, in blocks. One
+    // whose four corners are of one colour, or nearly, is filled in between
+    // them; only the others, where a line passes, are drawn sample by sample.
+    // Over the 286 pieces collected, at 4x: 1.75 times the speed, a texel in
+    // some ten thousand off by 3 or more, 11 the most (19 at 8x).
+    const int half = samplesWide / 2;
+    constexpr float kAlike = 2.0f;
+    const auto drawn = [&](float x, float y) {
+        const Drawn c = at(x, y);
+        return c ? Sum{c->alpha * c->rgb[0], c->alpha * c->rgb[1], c->alpha * c->rgb[2], c->alpha} : Sum{};
+    };
+    const auto corner = [&](int block, int end) {
+        return std::clamp(float(block * half), 0.5f, float(end) - 0.5f) * step;
+    };
+    const auto alike = [&](const Sum &a, const Sum &b) {
+        return a[3] == b[3] && std::abs(a[0] - b[0]) <= kAlike && std::abs(a[1] - b[1]) <= kAlike &&
+               std::abs(a[2] - b[2]) <= kAlike;
+    };
+    const int blocks = across / half, held = samplesWide + half;
+    std::vector<Sum> above(size_t(blocks) + 1u), below(size_t(blocks) + 1u), samples(size_t(across) * half);
+    const auto cornersOf = [&](int band, std::vector<Sum> &to) {
+        for (int b = 0; b <= blocks; ++b)
         {
-            const Drawn c = at((float(x) + 0.5f) * step, (float(line) + 0.5f) * step);
-            samples[size_t(x)] = c ? Sum{c->alpha * c->rgb[0], c->alpha * c->rgb[1], c->alpha * c->rgb[2], c->alpha}
-                                   : Sum{};
+            to[size_t(b)] = drawn(corner(b, across), corner(band, down));
         }
-        Sum *to = &lines[size_t(line % samplesWide) * width];
-        for (uint32_t px = 0; px < width; ++px)
+    };
+    cornersOf(0, below);
+    // The last lines of samples, summed across each texel's.
+    std::vector<Sum> lines(size_t(width) * size_t(held));
+    int made = -1;
+    const auto makeLines = [&] {
+        const int start = made + 1;
+        std::swap(above, below);
+        cornersOf(start / half + 1, below);
+        for (int b = 0; b < blocks; ++b)
         {
-            to[px] = Sum{};
-            for (int s = 0; s < samplesWide; ++s)
+            const Sum &a = above[size_t(b)], &c = above[size_t(b) + 1u], &d = below[size_t(b)], &e = below[size_t(b) + 1u];
+            const bool plain = alike(a, c) && alike(a, d) && alike(a, e) && alike(c, d) && alike(c, e) && alike(d, e);
+            for (int j = 0; j < half; ++j)
             {
-                add(to[px], samples[size_t(std::clamp(first(px) + s, 0, across - 1))]);
+                for (int i = 0; i < half; ++i)
+                {
+                    const int x = b * half + i;
+                    Sum &to = samples[size_t(j) * size_t(across) + size_t(x)];
+                    if (!plain)
+                    {
+                        to = drawn((float(x) + 0.5f) * step, (float(start + j) + 0.5f) * step);
+                        continue;
+                    }
+                    const float u = (float(i) + 0.5f) / half, v = (float(j) + 0.5f) / half;
+                    for (size_t k = 0; k < 4u; ++k)
+                    {
+                        to[k] = (a[k] * (1.0f - u) + c[k] * u) * (1.0f - v) + (d[k] * (1.0f - u) + e[k] * u) * v;
+                    }
+                }
             }
         }
+        for (int j = 0; j < half; ++j)
+        {
+            const Sum *from = &samples[size_t(j) * size_t(across)];
+            Sum *to = &lines[size_t((start + j) % held) * width];
+            for (uint32_t px = 0; px < width; ++px)
+            {
+                to[px] = Sum{};
+                for (int s = 0; s < samplesWide; ++s)
+                {
+                    add(to[px], from[size_t(std::clamp(first(px) + s, 0, across - 1))]);
+                }
+            }
+        }
+        made += half;
     };
     std::vector<uint8_t> rgba(size_t(width) * height * 4u);
     for (uint32_t py = 0; py < height; ++py)
@@ -3437,14 +3727,14 @@ std::vector<uint8_t> sampled(uint32_t texelsWide, uint32_t texelsHigh, uint32_t 
         const int top = first(py);
         while (made < std::min(top + samplesWide, down) - 1)
         {
-            makeLine(++made);
+            makeLines();
         }
         for (uint32_t px = 0; px < width; ++px)
         {
             Sum sum{};
             for (int s = 0; s < samplesWide; ++s)
             {
-                add(sum, lines[size_t(std::clamp(top + s, 0, down - 1) % samplesWide) * width + px]);
+                add(sum, lines[size_t(std::clamp(top + s, 0, down - 1) % held) * width + px]);
             }
             uint8_t *to = &rgba[(size_t(py) * width + px) * 4u];
             for (size_t i = 0; i < 3u; ++i)
@@ -3455,6 +3745,231 @@ std::vector<uint8_t> sampled(uint32_t texelsWide, uint32_t texelsHigh, uint32_t 
         }
     }
     return rgba;
+}
+
+// The Factory's production plan: its boxes with a thin line, the steps' round
+// numbers with the lines and the arrow between them, the materials' rows, the
+// gold oval, and the frame of the item made.
+constexpr uint64_t kPlanPalette = 0xF4316CA59C88B748ull, kPlanBoxPalette = 0x71E92346695A617Eull;
+struct PlanPiece
+{
+    uint64_t texels, palette;
+    uint32_t width, height;
+    enum Kind
+    {
+        Box,      // its line in the game's own colour, and what is in it
+        Fill,     // the light in a box
+        Straight, // the game's own texels
+        Bend,     // a line's, down and to one side
+        Arrow,
+        Oval,
+        Item,
+        Icon,
+    } kind;
+    float left = -kOn, top = 1.0f, right = kOn, bottom = kOn, round = 1.5f;
+    bool word = false; // a word in it, Typeface letters' to draw over this
+    int icon = -1;     // kFactoryIcons', in it or all of it
+};
+constexpr PlanPiece kPlanPieces[] = {
+    {0x31F3295ED355F0E4ull, kPlanBoxPalette, 4u, 26u, PlanPiece::Box, 1.0f, 1.0f, kOn, 25.0f},
+    {0xDAACA966666B1484ull, kPlanBoxPalette, 4u, 26u, PlanPiece::Box, -kOn, 1.0f, 3.0f, 25.0f},
+    {0xFAD73F6C69BDFD30ull, kPlanBoxPalette, 4u, 26u, PlanPiece::Straight},
+    {0x7B8EBCF70D53B724ull, kPlanBoxPalette, 48u, 26u, PlanPiece::Fill, 0.0f, 2.0f, 48.0f, 24.0f},
+    {0x29981417A098FEEAull, kPlanBoxPalette, 128u, 24u, PlanPiece::Box, 1.0f, 1.0f, 127.0f, 23.0f, 1.5f, true},
+    {0x4BC766D11A6CA2C2ull, kPlanBoxPalette, 128u, 24u, PlanPiece::Box, 1.0f, 1.0f, 127.0f, 23.0f, 1.5f, true},
+    // The materials' kinds.
+    {0xD4E75EF905B8CD52ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 1},
+    {0xAF41D600E4C68B46ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 2},
+    {0x500268EE7B8D8496ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 3},
+    {0x14437A0E1A63C885ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 4},
+    {0xB68029ECAFECE018ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 5},
+    {0xD622505A2E2B2CC0ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 0},
+    // The sign in a notice, and the plans not known yet.
+    {0x9AFD304C032B73E3ull, kFactoryPalette, 24u, 24u, PlanPiece::Icon, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, false, 6},
+    {0x68F81C216BD4E701ull, kMaterialPalette, 26u, 42u, PlanPiece::Icon, 0.0f, 0.0f, 26.0f, 42.0f, 0.0f, false, 7},
+    {0x48C5C09C43A82149ull, kPlanPalette, 14u, 28u, PlanPiece::Box, 1.0f, 1.0f, kOn, 27.0f, 13.0f},
+    {0x7E3BCDA1CFA8D534ull, kPlanPalette, 14u, 28u, PlanPiece::Box, -kOn, 1.0f, 13.0f, 27.0f, 13.0f},
+    {0x0169F3D64131EDA5ull, kPlanPalette, 8u, 28u, PlanPiece::Straight},
+    {0x03A2E4DBAE6C6AD3ull, kPlanPalette, 24u, 24u, PlanPiece::Box, 1.0f, 1.0f, 23.0f, 23.0f, 11.0f},
+    {0x199D1D8E309AF8EBull, kPlanPalette, 8u, 8u, PlanPiece::Straight},
+    {0x7670CC2F4742F8EBull, kPlanPalette, 8u, 8u, PlanPiece::Straight},
+    {0xD0884266E8D3872Dull, kPlanPalette, 8u, 8u, PlanPiece::Straight},
+    {0x92233D7FB7A4872Dull, kPlanPalette, 8u, 8u, PlanPiece::Bend, 2.0f, -kOn, kOn, 6.0f},
+    {0xF302749559CEF8EBull, kPlanPalette, 8u, 8u, PlanPiece::Bend, -kOn, -kOn, 6.0f, 6.0f},
+    {0xC046002FA31FC8A9ull, kPlanPalette, 20u, 14u, PlanPiece::Arrow},
+    {0xCE9A48AD7F21A2D7ull, kPlanPalette, 110u, 38u, PlanPiece::Oval, 8.0f, 1.0f, 102.0f, 37.0f, 0.0f, true},
+    {0xFB939E13D67D6231ull, kMaterialPalette, 50u, 56u, PlanPiece::Item, 1.0f, 1.0f, 49.0f, 55.0f, 3.5f},
+};
+const PlanPiece *planPiece(uint64_t texels, uint64_t palette, uint32_t width, uint32_t height)
+{
+    const auto p = std::find_if(std::begin(kPlanPieces), std::end(kPlanPieces), [&](const PlanPiece &d) {
+        return d.texels == texels && d.palette == palette && d.width == width && d.height == height;
+    });
+    return p != std::end(kPlanPieces) ? p : nullptr;
+}
+
+const std::vector<Layer> &factoryIcon(int icon)
+{
+    static const std::vector<Layer> kFactoryIcons[] = {
+#include "factory_icons.inc"
+    };
+    return kFactoryIcons[icon];
+}
+
+std::vector<uint8_t> planPicture(const PlanPiece &p, const std::vector<uint8_t> &texels, uint32_t scale, uint32_t larger = 0u)
+{
+    constexpr Rgb kPlanLine{119, 126, 133}, kPlanFill{60, 67, 76};
+    const auto texel = [&](float x, float y) -> Drawn {
+        const uint8_t *t = &texels[(size_t(y) * p.width + size_t(x)) * 4u];
+        return t[3] < 0x40u ? Drawn{} : Drawn{Rgb{float(t[0]), float(t[1]), float(t[2])}};
+    };
+    const auto out = [&](float x, float y) { return offBox(x, y, p.left, p.top, p.right, p.bottom, p.round).distance; };
+    // The word's columns, by the dark line about it, where `in` it may be.
+    float wordFrom = float(p.width), wordTo = 0.0f;
+    const auto findWord = [&](const auto &in) {
+        for (uint32_t ty = 0; ty < p.height; ++ty)
+        {
+            for (uint32_t tx = 0; tx < p.width; ++tx)
+            {
+                const uint8_t *t = &texels[(size_t(ty) * p.width + tx) * 4u];
+                if (t[0] < 40u && t[1] < 40u && in(float(tx) + 0.5f, float(ty) + 0.5f))
+                {
+                    wordFrom = std::min(wordFrom, float(tx));
+                    wordTo = std::max(wordTo, float(tx + 1u));
+                }
+            }
+        }
+    };
+    const auto picture = [&](const auto &at) { return sampled(p.width, p.height, scale, kFrameDark, false, at, larger); };
+    const auto icon = [&](float x, float y) -> Drawn {
+        const std::vector<Layer> &layers = factoryIcon(p.icon);
+        const auto top = std::find_if(layers.rbegin(), layers.rend(), [&](const Layer &l) { return l.holds(x, y); });
+        if (top == layers.rend() || top->kind == Layer::Clear)
+        {
+            return std::nullopt;
+        }
+        // The shades of the texels clear of the dark line.
+        return top->kind != Layer::Blend ? Drawn{top->colour}
+                                         : blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+                                               const uint8_t *t = &texels[(size_t(ty) * p.width + tx) * 4u];
+                                               return t[3] >= 0x70u && t[1] >= 58u;
+                                           });
+    };
+    if (p.kind == PlanPiece::Icon)
+    {
+        return picture(icon);
+    }
+    if (p.kind == PlanPiece::Arrow)
+    {
+        // Its stem goes on up in the line's.
+        constexpr Point kShape[] = {{8.0f, -9.0f}, {12.0f, -9.0f}, {12.0f, 2.0f}, {18.6f, 2.0f}, {18.9f, 4.7f},
+                                    {10.0f, 13.2f}, {1.1f, 4.7f}, {1.4f, 2.0f}, {8.0f, 2.0f}};
+        return picture([&](float x, float y) -> Drawn {
+            const float off = outOf(kShape, std::size(kShape), x, y);
+            return off > 0.0f ? Drawn{} : Drawn{off > -1.0f ? kPlanLine : kPlanFill};
+        });
+    }
+    if (p.kind == PlanPiece::Bend)
+    {
+        return picture([&](float x, float y) -> Drawn {
+            const float off = out(x, y), inner = p.left > 0.0f ? x - 5.0f : 3.0f - x;
+            return off > 0.0f || (inner > 1.0f && y < 2.0f)          ? Drawn{}
+                   : off > -1.0f || (inner > 0.0f && y < 3.0f) ? Drawn{kPlanLine}
+                                                                     : Drawn{kPlanFill};
+        });
+    }
+    if (p.kind == PlanPiece::Oval)
+    {
+        const BoxPiece oval{p.texels, p.palette, p.width, p.height, p.left, p.top, p.right, p.bottom, BoxKind::Oval};
+        float up = 0.0f;
+        findWord([&](float x, float y) { return ovalDepth(oval, x, y, up) > 4.5f; });
+        // On the dark line about the word or beside it: the German one runs
+        // over the oval's line.
+        const auto nearWord = [&](int x, int y) {
+            for (int ty = std::max(y - 1, 0); ty <= std::min(y + 1, int(p.height) - 1); ++ty)
+            {
+                for (int tx = std::max(x - 1, 0); tx <= std::min(x + 1, int(p.width) - 1); ++tx)
+                {
+                    const uint8_t *t = &texels[(size_t(ty) * p.width + size_t(tx)) * 4u];
+                    if (t[0] < 45u && t[1] < 45u && ovalDepth(oval, float(tx) + 0.5f, float(ty) + 0.5f, up) > 1.3f)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        return picture([&](float x, float y) -> Drawn {
+            const float depth = ovalDepth(oval, x, y, up);
+            if (depth < 3.0f)
+            {
+                return depth < 0.0f                   ? Drawn{}
+                       : depth < 1.0f                 ? Drawn{Rgb{19, 19, 19}}
+                       : nearWord(int(x), int(y)) ? texel(x, y)
+                                                      : Drawn{Rgb{195, 183, 125}};
+            }
+            // The word's texels as they are, the shade about it smooth.
+            return (depth > 4.5f && x >= wordFrom && x < wordTo && y >= 7.0f && y < 29.0f) || nearWord(int(x), int(y))
+                       ? texel(x, y)
+                       : blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+                             return ovalDepth(oval, float(tx) + 0.5f, float(ty) + 0.5f, up) >= 3.4f;
+                         });
+        });
+    }
+    if (p.kind == PlanPiece::Item)
+    {
+        const BoxPiece frame{p.texels, p.palette, p.width, p.height, p.left, p.top, p.right, p.bottom, BoxKind::Frame, p.round, 4.0f};
+        const auto line = [&](float x, float y) { return boxLine(frame, x, y); };
+        Guided guided(texels, p.width, p.height, line);
+        return picture([&](float x, float y) -> Drawn {
+            if (const std::optional<Rgb> at = line(x, y))
+            {
+                return guided.at(*at, x, y);
+            }
+            return out(x, y) > 0.0f ? Drawn{} : blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+                return tx >= 5u && tx < p.width - 5u && ty >= 5u && ty < p.height - 5u;
+            });
+        });
+    }
+    if (p.kind == PlanPiece::Fill)
+    {
+        return picture([&](float x, float y) -> Drawn {
+            return out(x, y) > 0.0f ? Drawn{} : blended(texels, p.width, p.height, x, y, [&](uint32_t, uint32_t ty) {
+                return float(ty) >= p.top && float(ty) < p.bottom;
+            });
+        });
+    }
+    if (p.kind == PlanPiece::Straight)
+    {
+        return picture(texel);
+    }
+    if (p.word)
+    {
+        findWord([&](float x, float y) { return out(x, y) <= -2.0f; });
+    }
+    // The line's colour, from the middle of a side.
+    const Drawn line = texel(p.left > 0.0f ? p.left + 0.5f : p.right - 0.5f, float(p.height / 2u));
+    // And the ground's; by a corner, clear of what is in the box.
+    const Drawn ground = texel(p.left > 0.0f ? p.left + 1.5f : p.right - 1.5f,
+                               p.palette == kPlanPalette ? float(p.height / 2u) : 3.5f);
+    return picture([&](float x, float y) -> Drawn {
+        const float off = out(x, y);
+        if (p.word && off <= -1.0f && (off > -2.5f || x < wordFrom || x >= wordTo || y < 4.0f))
+        {
+            // The shade about the word, smooth.
+            return blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+                return out(float(tx) + 0.5f, float(ty) + 0.5f) <= -1.4f;
+            });
+        }
+        if (const Drawn at = off <= -1.0f && p.icon >= 0 ? icon(x, y) : std::nullopt)
+        {
+            return at;
+        }
+        return off > 0.0f    ? Drawn{}
+               : off > -1.0f ? line
+               : off > -2.5f || p.icon >= 0 || p.palette == kPlanPalette ? ground
+                             : texel(x, y);
+    });
 }
 
 // Where each table's drawings start.
@@ -3469,7 +3984,7 @@ constexpr size_t kFirstSmall = std::size(kPieces), kFirstEdge = kFirstSmall + st
                  kTag = kStraightPanel + 1u,                                    // nor this: isTag
                  kSunk = kTag + 1u,                                             // sunkOf
                  kOkBox = kSunk + 1u, kDash = kOkBox + 1u, kRoughLine = kDash + 1u, kRow = kRoughLine + 1u,
-                 kButton = kRow + 1u, kBoard = kButton + 1u, kFirstRowEnd = kBoard + 1u,
+                 kButton = kRow + 1u, kBoard = kButton + 1u, kPlan = kBoard + 1u, kFirstRowEnd = kPlan + 1u,
                  kFirstRoundSign = kFirstRowEnd + std::size(kRowEnds),
                  kFirstFilePiece = kFirstRoundSign + std::size(kRoundSigns);
 static_assert(kFirstFilePiece + std::size(kFilePieces) <= 256u); // the key's byte
@@ -3546,6 +4061,12 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         return sampled(width, height, scale, kFrameDark, false,
                        [&](float x, float y) { return boardAt(texelsHash, tile, texels, width, height, x, y); });
     }
+    if (index == kPlan)
+    {
+        const auto p = std::find_if(std::begin(kPlanPieces), std::end(kPlanPieces),
+                                    [&](const PlanPiece &d) { return d.texels == texelsHash; });
+        return planPicture(*p, texels, scale);
+    }
     if (index == kButton)
     {
         return sampled(width, height, scale, kFrameDark, false,
@@ -3577,7 +4098,10 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     {
         const FilePiece &piece = kFilePieces[index - kFirstFilePiece];
         return sampled(width, height, scale, kFrameDark, false,
-                       [&](float x, float y) { return filePieceAt(piece, texels, x, y); });
+                       [&](float x, float y) {
+                           return piece.kind >= FilePiece::Clock ? iconAt(piece, texels, x, y)
+                                                                 : filePieceAt(piece, texels, x, y);
+                       });
     }
     if (index >= kFirstRoundSign)
     {
@@ -3685,10 +4209,23 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     if (index >= kFirstSmall)
     {
         const Small &small = kSmall[index - kFirstSmall];
+        // The European sheets' red has its light side pinker.
+        bool european = false;
+        for (size_t i = 0; small.red && i < texels.size(); i += 4u)
+        {
+            european = european || (texels[i] == 187u && texels[i + 1u] == 114u && texels[i + 2u] == 94u);
+        }
         return sampled(small.width, small.height, scale, kFrameDark, false, [&](float x, float y) -> Drawn {
             if (small.shape != Shape::Straight)
             {
-                return smallAt(small, x, y);
+                return smallAt(small, x, y, european);
+            }
+            // The ends of Frog Log's rough line, softened as the line is.
+            const bool left = small.texels == kRoughEnds[0];
+            if (left ? x >= 4.0f : small.texels == kRoughEnds[1] && x < 12.0f)
+            {
+                return blended(texels, small.width, small.height, x, y,
+                               [&](uint32_t tx, uint32_t) { return left ? tx >= 4u : tx < 12u; });
             }
             const uint32_t tx = std::min(uint32_t(x), small.width - 1u);
             const uint32_t ty = std::min(uint32_t(y), small.height - 1u);
@@ -3713,6 +4250,29 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         }
         return std::nullopt;
     });
+}
+
+// The Factory's art is the same in every language, its palettes and the numbers
+// of its colours are not.
+struct Twin
+{
+    uint64_t english, others[4];
+};
+#include "factory_languages.inc"
+
+// The language a palette of the Factory's is of, 1 to 4, `clut` then the
+// English one; or 0.
+int toEnglish(uint64_t &clut)
+{
+    for (const Twin &t : kFactoryPalettes)
+    {
+        if (const auto p = std::find(std::begin(t.others), std::end(t.others), clut); p != std::end(t.others))
+        {
+            clut = t.english;
+            return int(p - std::begin(t.others)) + 1;
+        }
+    }
+    return 0;
 }
 
 // Which drawing a region is, or -1.
@@ -3745,6 +4305,10 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
         isRow(request.full, request.width, request.height))
     {
         return int(kRow);
+    }
+    if (planPiece(request.texels, request.clut, request.width, request.height))
+    {
+        return int(kPlan);
     }
     if (request.clut == kBoardPalette && at < 0)
     {
@@ -3826,28 +4390,43 @@ void drawer()
             std::fprintf(stderr, "[frames] piece %u drawn at %ux in %.1f ms\n", piece, scale,
                          std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
         }
-        std::lock_guard lock(g_mutex);
-        g_ready[job.key] = std::move(picture);
+        rg::pictureCache::Picture kept{job.width * pictureScale(scale), job.height * pictureScale(scale), false,
+                                       std::move(picture)};
+        {
+            std::lock_guard lock(g_mutex);
+            g_ready[job.key] = kept.bytes;
+        }
+        rg::pictureCache::keep(rg::pictureCache::Maker::Frames, job.key, scale, kept);
     }
 }
 
 bool wantedPalette(uint64_t clut)
 {
+    toEnglish(clut);
     return (clut == kPalette || clut == kPanelPalette || clut == kTagPalette || clut == kSilverPalette ||
             clut == kGreenPalette || clut == kRarePalette || clut == kBrownPalette ||
             clut == kSunkPalette || clut == kNumberPalette || clut == kRecorderPalette || clut == kDashPalette ||
             clut == kRowPalette || clut == kFactoryPalette || clut == kMaterialsPalette ||
-            clut == kMaterialPalette || clut == kButtonPalette || clut == kBoardPalette ||
-            clut == kArrows[0].palette || clut == kArrows[1].palette) &&
+            clut == kPlanPalette || clut == kPlanBoxPalette || clut == kMaterialPalette || clut == kButtonPalette || clut == kBoardPalette ||
+            clut == kArrows[0].palette || clut == kArrows[1].palette ||
+            std::find(std::begin(kTransporterPalettes), std::end(kTransporterPalettes), clut) != std::end(kTransporterPalettes)) &&
            g_enabled.load(std::memory_order_relaxed);
 }
 
-int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
+int lookup(const dq8::gfx::RegionRequest &asked, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
-    if (request.whole || request.border || request.shadow || !request.full ||
-        request.scale < 2u || request.scale > 8u || !g_enabled.load(std::memory_order_relaxed))
+    if (asked.whole || asked.border || asked.shadow || !asked.full ||
+        asked.scale < 2u || asked.scale > 8u || !g_enabled.load(std::memory_order_relaxed))
     {
         return dq8::gfx::kRegionNone;
+    }
+    dq8::gfx::RegionRequest request = asked;
+    const int language = toEnglish(request.clut);
+    if (language)
+    {
+        const auto t = std::find_if(std::begin(kFactoryTwins), std::end(kFactoryTwins),
+                                    [&](const Twin &d) { return d.others[language - 1] == asked.texels; });
+        request.texels = t != std::end(kFactoryTwins) ? t->english : asked.texels;
     }
     const int drawing = drawingOf(request);
     if (drawing < 0)
@@ -3868,11 +4447,22 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
             key = dq8::gfx::regionhash::step(key, part);
         }
     }
-    std::lock_guard lock(g_mutex);
-    if (const auto ready = g_ready.find(key); ready != g_ready.end())
+    if (language)
     {
-        width = request.width * pictureScale(request.scale);
-        height = request.height * pictureScale(request.scale);
+        // A piece may hold a word.
+        key = dq8::gfx::regionhash::step(key, uint64_t(language));
+    }
+    width = request.width * pictureScale(request.scale);
+    height = request.height * pictureScale(request.scale);
+    std::lock_guard lock(g_mutex);
+    auto ready = g_ready.find(key);
+    if (rg::pictureCache::Picture kept; ready == g_ready.end() &&
+        rg::pictureCache::find(rg::pictureCache::Maker::Frames, key, kept) && kept.width == width && kept.height == height)
+    {
+        ready = g_ready.emplace(key, std::move(kept.bytes)).first;
+    }
+    if (ready != g_ready.end())
+    {
         rgba = ready->second;
         // Whole: the game mirrors the pieces to close the ring.
         return dq8::gfx::kRegionReady | dq8::gfx::kRegionUnmasked;
@@ -3886,16 +4476,26 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     return dq8::gfx::kRegionPending;
 }
 
-// Under the tag's word and the Factory's and the board's titles, for Typeface
-// letters.
+// Under the tag's word, the Factory's and the board's titles and the plan's
+// words, for Typeface letters.
 void drawTagUnder(uint64_t clut, uint32_t, uint32_t, uint32_t width, uint32_t height, uint32_t scale,
                   const uint8_t *texels, std::vector<uint8_t> &under)
 {
+    toEnglish(clut);
     if (clut == kTagPalette && g_enabled.load(std::memory_order_relaxed) && isTag(texels, width, height) &&
         under.size() == size_t(width) * scale * height * scale * 4u)
     {
         under = sampled(width, height, scale, kFrameDark, false,
                         [&](float x, float y) { return tagAt(texels, x, y); }, scale);
+    }
+    const auto worded = std::find_if(std::begin(kPlanPieces), std::end(kPlanPieces), [&](const PlanPiece &p) {
+        return p.word && p.palette == clut && p.width == width && p.height == height;
+    });
+    if (worded != std::end(kPlanPieces) && g_enabled.load(std::memory_order_relaxed) &&
+        under.size() == size_t(width) * scale * height * scale * 4u)
+    {
+        const std::vector<uint8_t> own(texels, texels + size_t(width) * height * 4u);
+        under = planPicture(*worded, own, scale, scale);
     }
     const auto title = std::find_if(std::begin(kSilvers), std::end(kSilvers), [&](const Silver &s) {
         return s.kind == Silver::Title && s.palette == clut && s.width == width && s.height == height;
@@ -3906,6 +4506,24 @@ void drawTagUnder(uint64_t clut, uint32_t, uint32_t, uint32_t width, uint32_t he
         const std::vector<uint8_t> own(texels, texels + size_t(width) * height * 4u);
         under = silverPicture(*title, own, scale, 1.0f, scale);
     }
+}
+
+// The drawings kept from the runs before, unpacked before a menu asks for
+// them all at once.
+void prepare()
+{
+    static std::atomic<uint32_t> prepared{0u};
+    const uint32_t scale = g_scale.load(std::memory_order_relaxed);
+    if (scale < 2u || !g_enabled.load(std::memory_order_relaxed) || prepared.exchange(scale) == scale)
+    {
+        return;
+    }
+    std::thread([scale] {
+        rg::pictureCache::each(rg::pictureCache::Maker::Frames, scale, [](uint64_t key, rg::pictureCache::Picture &&kept) {
+            std::lock_guard lock(g_mutex);
+            g_ready.emplace(key, std::move(kept.bytes));
+        });
+    }).detach();
 }
 
 } // namespace
@@ -3926,7 +4544,7 @@ void installRenderer()
         std::thread(drawer).detach();
     }
     rg::texturePack::addFirstSource(&lookup, &wantedPalette, false, true);
-    rg::typeface::addKeptArtDrawer(&drawTagUnder);
+    rg::typeface::addKeptArtDrawer(&drawTagUnder, [](uint64_t) { return enabled() ? 1 : 0; });
 }
 
 void setEnabled(bool on)
@@ -3937,6 +4555,7 @@ void setEnabled(bool on)
     }
     if (g_enabled.exchange(on, std::memory_order_relaxed) != on)
     {
+        prepare();
         rg::typeface::keptArtChanged(); // and the drawings here
     }
 }
@@ -3948,7 +4567,10 @@ bool enabled()
 
 void setScale(uint32_t scale)
 {
-    g_scale.store(scale, std::memory_order_relaxed);
+    if (g_scale.exchange(scale, std::memory_order_relaxed) != scale)
+    {
+        prepare();
+    }
 }
 
 bool showing()

@@ -1,0 +1,324 @@
+#include "picture_cache.h"
+
+#include "drawings_stamp.h"
+#include "ui/ui_settings.h"
+
+#include <algorithm>
+#include <atomic>
+#include <condition_variable>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <unordered_map>
+
+namespace rg::pictureCache
+{
+namespace
+{
+
+// A record: this, then `packed` bytes.
+struct Header
+{
+    uint32_t magic;
+    uint8_t maker, scale, coverage, unused;
+    uint64_t key;
+    uint32_t width, height, packed, sum;
+};
+static_assert(sizeof(Header) == 32u);
+constexpr uint32_t kMagic = 0x31504752u; // "RGP1"
+constexpr uint32_t kLargest = 8192u;     // a picture's side
+// The file is not added to past this.
+constexpr size_t kFileBytes = size_t(256u) << 20u;
+// The files kept, of the builds used last.
+constexpr size_t kFiles = 3u;
+
+struct Entry
+{
+    Header header;
+    std::vector<uint8_t> packed;
+};
+
+std::atomic<bool> g_on{false};
+std::mutex g_mutex;
+std::condition_variable g_read;
+bool g_loaded = false;
+std::unordered_map<uint64_t, std::shared_ptr<const Entry>> g_entries[2];
+size_t g_bytes = 0u;
+std::mutex g_fileMutex;
+std::filesystem::path g_path;
+std::FILE *g_file = nullptr;
+
+std::FILE *open(const std::filesystem::path &path, bool append)
+{
+#ifdef _WIN32
+    return _wfopen(path.c_str(), append ? L"ab" : L"rb");
+#else
+    return std::fopen(path.c_str(), append ? "ab" : "rb");
+#endif
+}
+
+// Of the record but its `sum`.
+uint32_t sumOf(Header header, const uint8_t *packed)
+{
+    header.sum = 0u;
+    uint64_t sum = 0xCBF29CE484222325ull;
+    const auto step = [&](const uint8_t *bytes, size_t count) {
+        for (size_t i = 0; i < count; ++i)
+        {
+            sum = (sum ^ bytes[i]) * 0x100000001B3ull;
+        }
+    };
+    step(reinterpret_cast<const uint8_t *>(&header), sizeof(header));
+    step(packed, header.packed);
+    return uint32_t(sum ^ sum >> 32u);
+}
+
+// Texels of `size` bytes packed: a byte n under 128 and a texel shown n + 1
+// times, or n from 128 and n - 127 texels as they are.
+std::vector<uint8_t> pack(const std::vector<uint8_t> &bytes, size_t size)
+{
+    std::vector<uint8_t> out;
+    const size_t count = bytes.size() / size;
+    const auto same = [&](size_t a, size_t b) { return std::memcmp(&bytes[a * size], &bytes[b * size], size) == 0; };
+    const auto runAt = [&](size_t at) {
+        size_t run = 1u;
+        while (run < 128u && at + run < count && same(at, at + run))
+        {
+            ++run;
+        }
+        return run;
+    };
+    for (size_t at = 0; at < count;)
+    {
+        if (const size_t run = runAt(at); run >= 2u)
+        {
+            out.push_back(uint8_t(run - 1u));
+            out.insert(out.end(), &bytes[at * size], &bytes[at * size] + size);
+            at += run;
+            continue;
+        }
+        size_t end = at + 1u;
+        while (end < count && end - at < 128u && (end + 1u >= count || !same(end, end + 1u)))
+        {
+            ++end;
+        }
+        out.push_back(uint8_t(127u + (end - at)));
+        out.insert(out.end(), &bytes[at * size], &bytes[at * size] + (end - at) * size);
+        at = end;
+    }
+    return out;
+}
+
+bool unpack(const Entry &entry, Picture &out)
+{
+    const Header &h = entry.header;
+    const size_t size = h.coverage ? 1u : 4u, whole = size_t(h.width) * h.height * size;
+    out.width = h.width;
+    out.height = h.height;
+    out.coverage = h.coverage != 0u;
+    out.bytes.resize(whole);
+    const uint8_t *from = entry.packed.data(), *const end = from + entry.packed.size();
+    uint8_t *to = out.bytes.data(), *const last = to + whole;
+    while (from != end)
+    {
+        const uint8_t n = *from++;
+        const size_t count = n < 128u ? n + 1u : n - 127u, taken = n < 128u ? size : count * size;
+        if (size_t(end - from) < taken || size_t(last - to) < count * size)
+        {
+            return false;
+        }
+        if (n >= 128u)
+        {
+            std::memcpy(to, from, taken);
+        }
+        else if (size == 1u)
+        {
+            std::memset(to, *from, count);
+        }
+        else
+        {
+            for (size_t i = 0; i < count; ++i)
+            {
+                std::memcpy(to + i * 4u, from, 4u);
+            }
+        }
+        from += taken;
+        to += count * size;
+    }
+    return to == last;
+}
+
+// The other builds' files past the few used last, deleted.
+void dropOld()
+{
+    std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> others;
+    std::error_code error;
+    for (const auto &file : std::filesystem::directory_iterator(g_path.parent_path(), error))
+    {
+        const std::string name = file.path().filename().string();
+        if (name.size() == g_path.filename().string().size() && name.rfind("drawn-", 0) == 0 &&
+            file.path().extension() == ".cache" && file.path().filename() != g_path.filename())
+        {
+            others.emplace_back(file.last_write_time(error), file.path());
+        }
+    }
+    std::sort(others.rbegin(), others.rend());
+    for (size_t i = kFiles - 1u; i < others.size(); ++i)
+    {
+        std::filesystem::remove(others[i].second, error);
+    }
+}
+
+void load()
+{
+    std::vector<uint8_t> bytes;
+    if (std::FILE *file = open(g_path, false))
+    {
+        std::error_code error;
+        const auto size = std::filesystem::file_size(g_path, error);
+        bytes.resize(error ? 0u : size_t(std::min<uintmax_t>(size, kFileBytes * 2u)));
+        bytes.resize(bytes.empty() ? 0u : std::fread(bytes.data(), 1u, bytes.size(), file));
+        std::fclose(file);
+        std::filesystem::last_write_time(g_path, std::filesystem::file_time_type::clock::now(), error);
+    }
+    std::unordered_map<uint64_t, std::shared_ptr<const Entry>> entries[2];
+    // A record cut short (the game killed as it wrote) or two games' mixed is
+    // passed over, to the next that is whole.
+    for (size_t at = 0; at + sizeof(Header) <= bytes.size();)
+    {
+        Header h;
+        std::memcpy(&h, &bytes[at], sizeof(h));
+        const size_t left = bytes.size() - at - sizeof(h);
+        if (h.magic != kMagic || h.maker > 1u || h.width > kLargest || h.height > kLargest || h.packed > left ||
+            sumOf(h, &bytes[at] + sizeof(h)) != h.sum)
+        {
+            ++at;
+            continue;
+        }
+        const uint8_t *packed = &bytes[at] + sizeof(h);
+        entries[h.maker][h.key] = std::make_shared<const Entry>(Entry{h, {packed, packed + h.packed}});
+        at += sizeof(h) + h.packed;
+    }
+    dropOld();
+    std::lock_guard lock(g_mutex);
+    g_bytes += bytes.size();
+    std::printf("[rg] drawn pictures kept: %zu of the menus' frames, %zu of the letters (%.1f MB)\n", entries[0].size(),
+                entries[1].size(), double(bytes.size()) / double(1u << 20u));
+    for (size_t maker = 0; maker < 2u; ++maker)
+    {
+        g_entries[maker].merge(entries[maker]);
+    }
+    g_loaded = true;
+    g_read.notify_all();
+}
+
+} // namespace
+
+void start()
+{
+    if (const char *on = std::getenv("RG_PICTURE_CACHE"); on && *on == '0')
+    {
+        return;
+    }
+    g_path = std::filesystem::absolute(dq8::ui::defaultSettingsPath()).parent_path() /
+             (std::string("drawn-") + kDrawingsStamp + ".cache");
+    g_on = true;
+    std::thread(load).detach();
+}
+
+bool has(Maker maker, uint64_t key)
+{
+    std::lock_guard lock(g_mutex);
+    return g_entries[size_t(maker)].count(key) != 0u;
+}
+
+bool find(Maker maker, uint64_t key, Picture &out)
+{
+    std::shared_ptr<const Entry> entry;
+    {
+        std::lock_guard lock(g_mutex);
+        const auto &entries = g_entries[size_t(maker)];
+        const auto found = entries.find(key);
+        if (found == entries.end())
+        {
+            return false;
+        }
+        entry = found->second;
+    }
+    return unpack(*entry, out);
+}
+
+void keep(Maker maker, uint64_t key, uint32_t scale, const Picture &picture)
+{
+    const size_t size = picture.coverage ? 1u : 4u;
+    if (!g_on || picture.width > kLargest || picture.height > kLargest ||
+        picture.bytes.size() != size_t(picture.width) * picture.height * size)
+    {
+        return;
+    }
+    auto entry = std::make_shared<Entry>();
+    entry->packed = pack(picture.bytes, size);
+    Header &h = entry->header;
+    h = {kMagic, uint8_t(maker), uint8_t(scale), uint8_t(picture.coverage), 0u, key, picture.width, picture.height,
+         uint32_t(entry->packed.size()), 0u};
+    h.sum = sumOf(h, entry->packed.data());
+    // In one write, as another copy of the game may be adding to the file.
+    std::vector<uint8_t> record(sizeof(h) + entry->packed.size());
+    std::memcpy(record.data(), &h, sizeof(h));
+    std::copy(entry->packed.begin(), entry->packed.end(), record.begin() + sizeof(h));
+    {
+        std::lock_guard lock(g_mutex);
+        if (g_bytes + record.size() > kFileBytes || !g_entries[size_t(maker)].emplace(key, std::move(entry)).second)
+        {
+            return;
+        }
+        g_bytes += record.size();
+    }
+    std::lock_guard lock(g_fileMutex);
+    if (!g_file)
+    {
+        g_file = open(g_path, true);
+        if (!g_file)
+        {
+            std::fprintf(stderr, "[rg] drawn pictures: the file cannot be written, they are drawn again next time\n");
+            g_on = false;
+            return;
+        }
+        std::setvbuf(g_file, nullptr, _IONBF, 0u);
+    }
+    std::fwrite(record.data(), 1u, record.size(), g_file);
+}
+
+void each(Maker maker, uint32_t scale, const std::function<void(uint64_t key, Picture &&)> &take)
+{
+    if (!g_on)
+    {
+        return;
+    }
+    std::vector<std::pair<uint64_t, std::shared_ptr<const Entry>>> entries;
+    {
+        std::unique_lock lock(g_mutex);
+        g_read.wait(lock, [] { return g_loaded; });
+        for (const auto &[key, entry] : g_entries[size_t(maker)])
+        {
+            if (entry->header.scale == scale)
+            {
+                entries.emplace_back(key, entry);
+            }
+        }
+    }
+    for (const auto &[key, entry] : entries)
+    {
+        if (Picture picture; unpack(*entry, picture))
+        {
+            take(key, std::move(picture));
+        }
+    }
+}
+
+} // namespace rg::pictureCache
