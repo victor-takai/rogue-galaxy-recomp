@@ -320,7 +320,7 @@ file(GLOB rg_drawn_from CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/*.[ot]tf"
     "${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/tex-gyre/*.[ot]tf")
 list(SORT rg_drawn_from)
-foreach(source menu_frames.cpp picture_cache.cpp typeface_letters.cpp typeface_table.inc)
+foreach(source menu_frames.cpp factory_icons.inc factory_languages.inc picture_cache.cpp typeface_letters.cpp typeface_table.inc)
     list(APPEND rg_drawn_from "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
 endforeach()
 # (By a file: together the paths can pass the 8191 characters of a line of cmd.)
