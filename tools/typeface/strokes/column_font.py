@@ -137,7 +137,8 @@ def reserve_slots(font, chars):
 def build(made, source, out, family, ps_name, what, reserve=""):
     """The font of the letters `made` ({letter: (pathops.Path, advance
     width)}), its other glyphs and metrics `source`'s, written to `out`; with
-    slots kept for the characters of `reserve` (reserve_slots)."""
+    slots kept for the characters of `reserve` (reserve_slots), a made one
+    drawn in its slot and mapped to its character."""
     font = TTFont(str(source), recalcTimestamp=False)
     options = subset.Options()
     options.layout_features = []
@@ -148,6 +149,10 @@ def build(made, source, out, family, ps_name, what, reserve=""):
     sub.subset(font)
     cff = font["CFF "].cff
     top = cff.topDictIndex[0]
+    if reserve:
+        slots = dict(zip(reserve, reserve_slots(font, reserve)))
+        for table in font["cmap"].tables:
+            table.cmap.update({ord(c): name for c, name in slots.items() if c in made})
     glyphs = font.getGlyphSet()
     names = font.getBestCmap()  # a character's glyph name: the letter itself for letters, "one" for 1
     for char, (path, width) in sorted(made.items()):
@@ -158,8 +163,6 @@ def build(made, source, out, family, ps_name, what, reserve=""):
         old = top.CharStrings[name]
         top.CharStrings[name] = pen.getCharString(private=old.private, globalSubrs=old.globalSubrs)
         font["hmtx"][name] = (width, int(round(path.bounds[0])))
-    if reserve:
-        reserve_slots(font, reserve)
     cff.fontNames = [ps_name]
     top.FullName, top.FamilyName = family, family
     text = {1: family, 2: "Regular", 3: ps_name, 4: family, 6: ps_name, 16: family, 17: "Regular"}

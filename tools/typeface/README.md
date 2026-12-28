@@ -792,7 +792,14 @@ source and renames it:
   Log's "Combine List". Rogue Letters Battle is the second: the battle's slanted
   "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
   had a font each, and the small "Miss", its letters upright and leant by
-  each word's `set=`.
+  each word's `set=`; and those words in French, German, Spanish and Italian
+  ("Verfehlt!", "¡PERFECTO!"...). The European words for a miss take a second
+  drawing of the a, e, é and o, as the console does: the glyphs `a.Miss`...
+  at its end, `alternates` in its JSON, named by the word's `a=a.Miss`; the
+  large words a "!" of their own and it turned over as the ¡
+  (`exclam.Straight`, `uni00A1.Straight`), and "¡Pulsa!" the "!" of "Hits!"
+  turned over (`uni00A1.Turned`).
+  "Golpes" has an o, p, e and s of its own too (`o.Hit`...).
   Rogue Letters Main Menu is the
   third: the 41 words of the main menu, the transporter, the slots, the
   Factory's menu and its materials, the Battle Recorder's titles and the
@@ -828,9 +835,9 @@ source and renames it:
   are the fonts' lower-case letters.
   `letters_labels.json`, `letters_battle.json`, `letters_mainmenu.json`,
   `letters_insect.json`, `letters_party.json` and `letters_hooded.json` are
-  the sources. The glyphs' order is fixed, with an empty slot at its
-  end for each accent of the European texts, so that drawing them later
-  moves no glyph's number in the table.
+  the sources. The glyphs' order is fixed, with a slot at its
+  end for each accent of the European texts, empty until its letter is drawn,
+  so that drawing them later moves no glyph's number in the table.
 - `place_letters.py`: the places of those letters in each word, on the
   console's own (the words of `letters_labels.json` and the others, the rows'
   `pens=`), leant where the row's `set=` leans them; `letters_menu.json` holds

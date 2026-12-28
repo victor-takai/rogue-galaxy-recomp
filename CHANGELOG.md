@@ -30,6 +30,8 @@
   Widescreen no dark circle shows at the right edge meanwhile.
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.
+- With the European texts, the small words for a miss and for no damage in
+  battle are no longer cut.
 - What stands behind a transporter's beam no longer disappears.
 - Walls, stairs and floors no longer go missing now and then after a load.
 - The glow the game gives to a transporter's painting and to the flash of a
