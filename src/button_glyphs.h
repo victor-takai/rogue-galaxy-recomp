@@ -52,6 +52,7 @@ enum class Glyph : uint8_t
 
 // Cross, Circle, Square, Triangle, L1, R1, L2, R2.
 constexpr size_t kButtons = 8;
+constexpr size_t kSquareButton = 2, kTriangleButton = 3;
 using Glyphs = std::array<Glyph, kButtons>;
 
 // What a Key glyph shows: a picture, or up to three letters and digits
@@ -76,6 +77,14 @@ struct KeyLabel
     bool operator==(const KeyLabel &) const = default;
 };
 using KeyLabels = std::array<KeyLabel, kButtons>;
+
+// The internal scale in use, each frame.
+void setScale(uint32_t scale);
+
+// The button (0 to 7) shows a keyboard's key in the menus' pictures now
+// (drawn above 1x), not a mouse's button (a narrower drawing) nor a
+// controller's.
+bool squareKeyShown(size_t button);
 
 // After loadELF().
 void install(PS2Runtime &runtime);

@@ -38,8 +38,9 @@ struct Look
     // The dark edge around symbols and letters, in texels (the console's 1).
     float edge = 1.0f;
     // A key narrower than a plate's cell at the cell's right end, a texel in,
-    // where the plate's own end is: in the text, what follows it ("R1 +")
-    // then sits as near as the console's. Centred otherwise.
+    // where the plate's own end is: where the game draws the whole cell (the
+    // text's is as wide as its key, keyCellWidth), what follows it then sits
+    // as near as the console's. Centred otherwise.
     bool keyToRight = false;
 };
 
@@ -75,5 +76,11 @@ bool drawBurning(const Icon &icon, int side, bool sign, uint32_t scale, std::vec
 // A keyboard's key (`icon.label`) in the middle of a box `width` by `height`
 // texels, as draw()'s; made smaller if the box is smaller than a key.
 bool drawKeyIn(const Icon &icon, int width, int height, uint32_t scale, std::vector<uint8_t> &rgba);
+
+// How wide, in texels, a plate's cell showing the key `icon.label` is in the
+// text: the key and kKeyRoom at each side, the room it has in a round
+// button's cell; a plate's width at most, and that if the keys' font cannot
+// be read.
+int keyCellWidth(const Icon &icon);
 
 } // namespace rg::buttons::drawn
