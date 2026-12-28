@@ -1666,15 +1666,25 @@ void fitPicture(uint8_t *rdram, bool fitted)
 // pixels, plain in the frames drawn sharp (src/menu_frames.h), and more so
 // once a wide screen's narrowing has rounded each piece its own way. Put in
 // place, with that option on.
-// A panel's right side, and the round foot some continue in, by their first
-// vertices (alignFrames notes them, joinSides uses them after the fitting).
+// A panel's side, and the piece that continues it (the round foot some have, a
+// tab's, a speech box's tail), by their first vertices (alignFrames notes
+// them, joinSides uses them after the fitting).
 struct PanelSide
 {
     size_t at;
     size_t foot; // SIZE_MAX for none
-    int32_t shift; // the foot's left from the side's, in sixteenths
+    int32_t shift; // the foot's left from the side's
+    int32_t width = 14, footWidth = 14; // the pieces', all in the game's pixels
+    bool right = true; // a panel's right side, whose right edge nothing meets
 };
 std::vector<PanelSide> g_panelSides;
+
+// The light in a chosen box of the Factory's, and the box's two ends.
+struct BoxLight
+{
+    size_t left, right, light;
+};
+std::vector<BoxLight> g_boxLights;
 
 // Narrowed, each x goes to a whole pixel by itself, which moves a side
 // against its foot, and leaves it short of the line of the next panel, drawn
@@ -1689,20 +1699,102 @@ void joinSides(uint8_t *rdram, float scale)
         {
             continue;
         }
-        constexpr int32_t kWidth = 14 * 16;
-        right = std::max(right, left + static_cast<int32_t>(std::lround(kWidth * scale)));
-        writeX(rdram, g_vertices[side.at + 1u], right);
+        if (side.right)
+        {
+            right = std::max(right, left + static_cast<int32_t>(std::lround(side.width * 16 * scale)));
+            writeX(rdram, g_vertices[side.at + 1u], right);
+        }
         if (side.foot < g_vertices.size())
         {
-            const int32_t foot = left + side.shift * (right - left) / kWidth;
+            const int32_t foot = left + side.shift * (right - left) / side.width;
             writeX(rdram, g_vertices[side.foot], foot);
-            writeX(rdram, g_vertices[side.foot + 1u], foot + right - left);
+            writeX(rdram, g_vertices[side.foot + 1u], foot + side.footWidth * (right - left) / side.width);
+        }
+    }
+    // The light goes from the middle of the one end to the middle of the other.
+    for (const BoxLight &box : g_boxLights)
+    {
+        int32_t left = 0, right = 0, from = 0, to = 0;
+        if (readX(rdram, g_vertices[box.left], left) && readX(rdram, g_vertices[box.left + 1u], from) &&
+            readX(rdram, g_vertices[box.right], to) && readX(rdram, g_vertices[box.right + 1u], right))
+        {
+            writeX(rdram, g_vertices[box.light], (left + from) / 2);
+            writeX(rdram, g_vertices[box.light + 1u], (to + right) / 2);
+        }
+    }
+}
+
+// The panel in the Revelation Flow lies on another's frame, 2 pixels short of
+// it on the right and 1 at the bottom: its last line there showed as a second
+// one. Its right side and its foot go onto it; and with the panel's side, the
+// lit tab's that ends on it, the eighth member's.
+constexpr uint32_t kFlowPanel = 0x018Au, kFlowTab = 0x019Bu;
+void joinFlowPanel(uint8_t *rdram, bool tab)
+{
+    constexpr int32_t kEdge = 2268 * 16; // the panel's side
+    constexpr int32_t kRight = 2 * 16, kDown = 16;
+    const auto lower = [&](const Vertex &v) {
+        uint16_t y = 0u;
+        if (load(rdram, v.address + 2u, y))
+        {
+            store(rdram, v.address + 2u, static_cast<uint16_t>(y + kDown));
+        }
+    };
+    int32_t edge = INT32_MIN;
+    for (size_t i = 0; i + 1u < g_vertices.size(); i += 2u)
+    {
+        double u = 0.0;
+        int32_t left = 0;
+        if (readU(rdram, g_vertices[i], u) && u == 112.0 * 16.0 && readX(rdram, g_vertices[i], left))
+        {
+            edge = std::max(edge, left);
+        }
+    }
+    if (tab && edge != kEdge)
+    {
+        return;
+    }
+    for (size_t i = 0; i + 1u < g_vertices.size() && edge != INT32_MIN; i += 2u)
+    {
+        const Vertex &a = g_vertices[i], &b = g_vertices[i + 1u];
+        int32_t left = 0, right = 0;
+        double u = 0.0, uEnd = 0.0;
+        uint16_t v = 0u;
+        if (a.prim != kPrimSprite || a.texKind != Tex::UV || !readX(rdram, a, left) || !readX(rdram, b, right) ||
+            !readU(rdram, a, u) || !readU(rdram, b, uEnd) || !load(rdram, a.tex + 2u, v))
+        {
+            continue;
+        }
+        if (left == edge || (tab && u == 142.0 * 16.0)) // the tab's foot
+        {
+            writeX(rdram, a, left + kRight);
+            writeX(rdram, b, right + kRight);
+        }
+        else if (right >= edge)
+        {
+            // The runs, stretched, and the ground, as it is.
+            writeX(rdram, b, right + kRight);
+            writeU(rdram, b, u >= 192.0 * 16.0 ? uEnd + kRight : uEnd);
+        }
+        if (!tab && u < 192.0 * 16.0 && v >= 94u * 16u)
+        {
+            lower(b);
+            if (v >= 102u * 16u)
+            {
+                lower(a);
+            }
         }
     }
 }
 
 void alignFrames(uint8_t *rdram)
 {
+    const uint32_t id = half(rdram, g_widget + kWidgetId);
+    const bool ofMenu = g_list == kMainMenuList;
+    if (ofMenu && (id == kFlowPanel || id == kFlowTab))
+    {
+        joinFlowPanel(rdram, id == kFlowTab);
+    }
     struct Piece
     {
         size_t at; // its first vertex
@@ -1727,6 +1819,10 @@ void alignFrames(uint8_t *rdram)
         writeX(rdram, g_vertices[p.at + 1u], right * 16);
     };
     const auto any = [&](const auto &is) { return std::any_of(pieces.begin(), pieces.end(), is); };
+    const auto below = [&](const Piece &side, const Piece &p) {
+        float end = 0.0f, top = 0.0f;
+        return readY(rdram, g_vertices[side.at + 1u], end) && readY(rdram, g_vertices[p.at], top) && top == end;
+    };
     for (const Piece &side : pieces)
     {
         if (side.u != 112 || side.uEnd != 126 || side.right - side.left != 14)
@@ -1741,13 +1837,74 @@ void alignFrames(uint8_t *rdram)
         }
         // The game draws each piece twice: both copies of the foot.
         g_panelSides.push_back({side.at, SIZE_MAX, 0});
-        float end = 0.0f, top = 0.0f;
         for (const Piece &p : pieces)
         {
-            if (p.u == 90 && p.uEnd == 104 && p.right - p.left == 14 && p.left == side.left + 5 && whole(p) &&
-                readY(rdram, g_vertices[side.at + 1u], end) && readY(rdram, g_vertices[p.at], top) && top == end)
+            // A lit tab's has a picture of its own.
+            const bool ofTab = p.u == 142 && p.uEnd == 156 && p.left == side.left + 6;
+            if ((ofTab || (p.u == 90 && p.uEnd == 104 && p.left == side.left + 5)) && p.right - p.left == 14 &&
+                whole(p) && below(side, p))
             {
-                g_panelSides.push_back({side.at, p.at, 5 * 16});
+                g_panelSides.push_back({side.at, p.at, p.left - side.left});
+            }
+        }
+    }
+    // A lit tab's left side, and its foot.
+    for (const Piece &side : pieces)
+    {
+        for (const Piece &p : pieces)
+        {
+            if (side.u == 90 && side.uEnd == 104 && side.right - side.left == 14 && p.u == 128 && p.uEnd == 142 &&
+                p.right - p.left == 14 && p.left == side.left - 6 && below(side, p))
+            {
+                g_panelSides.push_back({side.at, p.at, -6, 14, 14, false});
+            }
+        }
+    }
+    // The tail of the frog's speech, over its box's right side: two columns on
+    // it, where Frog Log's box has four.
+    for (const Piece &tail : pieces)
+    {
+        const auto box = std::find_if(pieces.begin(), pieces.end(), [&](const Piece &p) {
+            return p.u == 112 && p.uEnd == 128 && p.right - p.left == 16 && p.at < tail.at && tail.left > p.left + 8 &&
+                   tail.left < p.right;
+        });
+        if (tail.u == 110 && tail.uEnd == 128 && box != pieces.end())
+        {
+            constexpr int32_t kOn = 12;
+            place(tail, box->left + kOn, box->left + kOn + tail.right - tail.left);
+            g_panelSides.push_back({box->at, tail.at, kOn, 16, tail.right - tail.left, false});
+        }
+    }
+    // The arrow under the lines of the Factory's production plan, a pixel left
+    // of the line it ends.
+    for (const Piece &arrow : pieces)
+    {
+        const auto line = std::find_if(pieces.begin(), pieces.end(), [&](const Piece &p) {
+            return p.u == 344 && p.uEnd == 352 && p.left == arrow.left + 7 && below(p, arrow);
+        });
+        if (arrow.u == 362 && arrow.uEnd == 382 && arrow.right - arrow.left == 20 && line != pieces.end())
+        {
+            place(arrow, arrow.left + 1, arrow.right + 1);
+            g_panelSides.push_back({line->at, arrow.at, -6, 8, 20, false});
+        }
+    }
+    // The light in a chosen box there, 2 pixels inside its ends.
+    for (const Piece &light : pieces)
+    {
+        const auto end = [&](int32_t u, bool onRight) {
+            const auto p = std::find_if(pieces.begin(), pieces.end(), [&](const Piece &o) {
+                float ofLight = 0.0f, ofEnd = 0.0f;
+                return o.u == u && o.uEnd == u + 4 && (onRight ? o.right == light.right + 2 : o.left == light.left - 2) &&
+                       readY(rdram, g_vertices[light.at], ofLight) && readY(rdram, g_vertices[o.at], ofEnd) &&
+                       ofLight == ofEnd;
+            });
+            return p != pieces.end() ? p->at : SIZE_MAX;
+        };
+        if (light.u == 38 && light.uEnd == 86)
+        {
+            if (const size_t left = end(24, false), right = end(32, true); left != SIZE_MAX && right != SIZE_MAX)
+            {
+                g_boxLights.push_back({left, right, light.at});
             }
         }
     }
@@ -1823,8 +1980,6 @@ void alignFrames(uint8_t *rdram)
     // The gauges of a member's card: HP, AP and EXP, their frames (a cap, a
     // run, a cap) and what fills them. They end on the card's line.
     constexpr int32_t kOver = 2;
-    const uint32_t id = half(rdram, g_widget + kWidgetId);
-    const bool ofMenu = g_list == kMainMenuList;
     const bool frames = ofMenu && id >= 0x00E9u && id <= 0x00EBu, fills = ofMenu && id >= 0x00EFu && id <= 0x00F1u;
     for (const Piece &p : pieces)
     {
@@ -1918,6 +2073,7 @@ void closeGroup(uint8_t *rdram)
     }
     g_vertices.clear();
     g_panelSides.clear();
+    g_boxLights.clear();
     g_scissors.clear();
     g_runStart = 0u;
     g_uncut = false;
