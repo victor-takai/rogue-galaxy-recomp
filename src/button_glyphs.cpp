@@ -1116,11 +1116,10 @@ constexpr int16_t kSkipEuropeanWidth = 17;
 // The dark band behind the row, made for the longer words: three sprites, its
 // left end, its middle, stretched from 4 before the widget's x, and its right
 // end. Where the right end begins (the game's, 122): after the stick, or
-// after the key, whose middle is at 46, by as much as "SKIP:" is after the
-// left one.
+// about where the key, whose middle is at 46, ends.
 constexpr size_t kSkipStick = kButtons;
 constexpr int16_t kSkipBandLeft = -4;
-constexpr int16_t kSkipBandStick = 80, kSkipBandKey = 40;
+constexpr int16_t kSkipBandStick = 80, kSkipBandKey = 45;
 
 void uiDrawSprite(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
@@ -1618,7 +1617,17 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
         }
         else if (ps != kStartWord && ps != kStickButtonWord && ps != kStickWord)
         {
-            drawn = drawn::drawKeyIn(over.icon, int(w), int(h), scale, button);
+            // In the row's band, 20 texels high: a letter's key in 16, or it
+            // filled the band. Shift's and the other low ones fit as they are.
+            constexpr uint32_t kHigh = 16u;
+            std::vector<uint8_t> low;
+            if (drawn::drawKeyIn(over.icon, int(w), int(kHigh), scale, low))
+            {
+                button.assign(size_t(w) * scale * h * scale * 4u, 0u);
+                std::copy(low.begin(), low.end(),
+                          button.begin() + std::ptrdiff_t(size_t(w) * scale * ((h - kHigh) / 2u) * scale * 4u));
+                drawn = true;
+            }
         }
         else if (ps == kStartWord)
         {
