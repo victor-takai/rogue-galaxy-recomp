@@ -376,7 +376,7 @@ SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRe
     request.overBlack = overBlack;
     uint32_t width = 0u, height = 0u;
     const int reply = m_regionLookup(request, width, height, m_regionPixels);
-    const int answer = reply & ~kRegionNearest;
+    const int answer = reply & ~(kRegionNearest | kRegionUnmasked);
     if (answer == kRegionPending)
         return nullptr;
     const uint32_t margin = border || shadow ? 2u * kRegionBorderMargin : 0u;
@@ -391,7 +391,7 @@ SDL_GPUTexture *GsTextureCache::replacement(const GSDrawState &state, const GsRe
     // The texels this draw never shows go transparent in the host's picture
     // as they did in what it was shown (a pack's picture is of the whole
     // region): no tap past the shown ones brings in the next piece of art.
-    if (!border && !shadow) {
+    if (!border && !shadow && (reply & kRegionUnmasked) == 0) {
         for (uint32_t y = 0u; y < height; ++y)
             for (uint32_t x = 0u; x < width; ++x) {
                 const uint32_t tx = region.x0 + x / factor, ty = region.y0 + y / factor;

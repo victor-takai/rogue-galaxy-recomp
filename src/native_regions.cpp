@@ -56,6 +56,8 @@ struct Part
     Made made;
     Rect region;
     bool margin = false; // a border or shadow version, with its margin
+    bool sheet = false;  // from a sheet, only the texels it samples
+    Rect sampled;        // those
 };
 
 struct State
@@ -65,6 +67,7 @@ struct State
     std::unordered_set<uint64_t> missing;
     std::unordered_map<uint64_t, uint64_t> clutHash; // by palette record, CPSM and CSM
     std::unordered_map<uint64_t, bool> wanted;       // by that hash
+    std::unordered_map<uint64_t, Rect> sheets;       // by that hash too: a pack's sheet, or empty
     // A glyph's border copies, marked: how many have come since the last
     // other primitive, the first one's texels, whether a picture stands for
     // them, and their marks (SdlGpuBackend's border* members).
@@ -200,6 +203,23 @@ uint64_t clutHashOf(State &s, const Source &t)
     return h;
 }
 
+// The whole of a picture a pack has as a sheet, or empty: a sprite that shows
+// part of it is drawn from the one picture, made once, whatever the part (a
+// help card slides in from past the screen's edge).
+Rect sheetOf(State &s, const Source &t)
+{
+    const uint64_t clut = clutHashOf(s, t);
+    auto known = s.sheets.find(clut);
+    if (known == s.sheets.end())
+    {
+        Rect sheet;
+        if (!rg::texturePack::sheetSize(clut, sheet.x1, sheet.y1))
+            sheet = {};
+        known = s.sheets.emplace(clut, sheet).first;
+    }
+    return known->second;
+}
+
 // A region's texels as the GS backend hashes them (GsTextureCache::expand).
 uint64_t texelHash(const Source &t, const Rect &region)
 {
@@ -223,6 +243,26 @@ uint64_t texelHash(const Source &t, const Rect &region)
         h = hash::bytes(h, row.data(), row.size());
     }
     return h;
+}
+
+// The picture in s.pixels, given to the renderer and kept by `id`.
+Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t factor, int reply, native::Id &nextTexture)
+{
+    Made out;
+    out.id = nextTexture++;
+    out.factor = factor;
+    out.nearest = (reply & dq8::gfx::kRegionNearest) != 0;
+    s.made[id] = out;
+    ++s.counts.made;
+    native::Texture record;
+    record.id = out.id;
+    record.width = static_cast<uint16_t>(width);
+    record.height = static_cast<uint16_t>(height);
+    record.format = native::PixelFormat::Rgba8;
+    record.texels = std::make_shared<std::vector<uint8_t>>(std::move(s.pixels));
+    s.pixels.clear();
+    native::push(std::move(record));
+    return out;
 }
 
 // The picture of a region, or its border or shadow version: kept, or asked
@@ -290,7 +330,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     request.overBlack = overBlack;
     uint32_t width = 0, height = 0;
     const int reply = rg::texturePack::lookupRegion(request, width, height, s.pixels);
-    const int answer = reply & ~dq8::gfx::kRegionNearest;
+    const int answer = reply & ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionUnmasked);
     if (answer == dq8::gfx::kRegionPending)
         return false;
     const uint32_t margin = border || shadow ? 2u * kRegionBorderMargin : 0u;
@@ -304,7 +344,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     // What this draw never shows is clear in the picture too, and so is the
     // last column or row, shown again across a sprite's run past its
     // texture's edge, where the console's is clear.
-    if (margin == 0u)
+    if (margin == 0u && (reply & dq8::gfx::kRegionUnmasked) == 0)
     {
         for (uint32_t y = 0; y < height; ++y)
             for (uint32_t x = 0; x < width; ++x)
@@ -323,19 +363,26 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
         if (sampled.y1 > region.y1)
             clearLast(false);
     }
-    out.id = nextTexture++;
-    out.factor = factor;
-    out.nearest = (reply & dq8::gfx::kRegionNearest) != 0;
-    s.made[id] = out;
-    ++s.counts.made;
-    native::Texture record;
-    record.id = out.id;
-    record.width = static_cast<uint16_t>(width);
-    record.height = static_cast<uint16_t>(height);
-    record.format = native::PixelFormat::Rgba8;
-    record.texels = std::make_shared<std::vector<uint8_t>>(std::move(s.pixels));
-    s.pixels.clear();
-    native::push(std::move(record));
+    out = keep(s, id, width, height, factor, reply, nextTexture);
+    return true;
+}
+
+// A sheet's picture, made once for whatever part of it is drawn.
+bool sheetPicture(State &s, const Source &t, const Rect &sheet, native::Id &nextTexture, Made &out)
+{
+    const uint64_t clut = clutHashOf(s, t);
+    const uint64_t id = dq8::gfx::regionhash::step(dq8::gfx::regionhash::step(dq8::gfx::regionhash::kSeed, clut),
+                                                   0x73686565u); // no region's: "shee"
+    if (const auto made = s.made.find(id); made != s.made.end())
+    {
+        out = made->second;
+        return true;
+    }
+    uint32_t width = 0, height = 0;
+    const int reply = rg::texturePack::sheetPicture(clut, width, height, s.pixels);
+    if ((reply & ~dq8::gfx::kRegionNearest) != dq8::gfx::kRegionReady)
+        return false; // being read, or not a picture for it (its reader says so)
+    out = keep(s, id, width, height, width / sheet.x1, reply, nextTexture);
     return true;
 }
 
@@ -395,6 +442,23 @@ void emit(native::MeshDraw &draw, const std::vector<native::Vertex> &vertices, c
                 v.uv[0] += outU;
                 v.uv[1] += outV;
             }
+            // The picture holds the image's other parts too: the sprite ends
+            // where the texels the GS samples do, not in the next part.
+            else if (part.sheet)
+            {
+                const auto within = [](float &position, float &uv, float p0, float p1, float t0, float t1, float lo,
+                                       float hi) {
+                    const float to = std::clamp(uv, lo, hi);
+                    if (to == uv || t0 == t1)
+                        return;
+                    position += (to - uv) * (p1 - p0) / (t1 - t0);
+                    uv = to;
+                };
+                within(v.position[0], v.uv[0], a.position[0], b.position[0], a.uv[0], b.uv[0],
+                       float(part.sampled.x0), float(part.sampled.x1));
+                within(v.position[1], v.uv[1], a.position[1], b.position[1], a.uv[1], b.uv[1],
+                       float(part.sampled.y0), float(part.sampled.y1));
+            }
             v.uv[0] = (v.uv[0] - float(part.region.x0) + float(margin)) / w;
             v.uv[1] = (v.uv[1] - float(part.region.y0) + float(margin)) / h;
             d.vertices.push_back(v);
@@ -429,6 +493,7 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
         s.made.clear();
         s.missing.clear();
         s.wanted.clear();
+        s.sheets.clear();
     }
     const bool larger = frame && scale > 1u && source.indices && source.colors && source.entries != 0u;
     static thread_local std::vector<Part> parts;
@@ -450,8 +515,22 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
             if (!p.sprite || !sampledTexels(p, sampled))
                 sampled = part.region;
             const bool overBlack = s.borderBefore == 1 && part.region == s.borderGlyph;
-            part.larger = picture(s, source, part.region, sampled, scale, false, false, bold, overBlack, nextTexture,
-                                  part.made);
+            const Rect sheet = p.sprite ? sheetOf(s, source) : Rect{};
+            const Rect &r = part.region;
+            part.sheet = !sheet.empty() && r.x1 <= source.heldWidth && r.y1 <= source.heldHeight &&
+                         sampled.x0 >= r.x0 && sampled.y0 >= r.y0 && sampled.x1 <= std::min(r.x1, sheet.x1) &&
+                         sampled.y1 <= std::min(r.y1, sheet.y1) &&
+                         rg::texturePack::sheetAnswers(texelHash(source, r), clutHashOf(s, source), r.x0, r.y0,
+                                                       r.width(), r.height());
+            if (part.sheet)
+            {
+                part.region = sheet;
+                part.sampled = sampled;
+                part.larger = sheetPicture(s, source, sheet, nextTexture, part.made);
+            }
+            else
+                part.larger = picture(s, source, part.region, sampled, scale, false, false, bold, overBlack,
+                                      nextTexture, part.made);
         }
         any = any || part.larger;
         parts.push_back(part);

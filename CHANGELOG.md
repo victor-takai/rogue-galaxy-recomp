@@ -18,7 +18,12 @@
   in Zerard and at the boss gate, where it showed about 40 and 47.
 - On Windows, the game keeps its frame rate when other programs keep the
   processor busy: it runs ahead of them while its window has the focus.
+- A texture pack can replace a whole picture that slides in, such as a help
+  card, with one file (`any_CLUT_WxH.png` in
+  [docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
 - The picture in the main menu's circle no longer has a blue tone.
+- The main menu no longer freezes for a moment as it opens, and with Menus on
+  Widescreen no dark circle shows at the right edge meanwhile.
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.
 - What stands behind a transporter's beam no longer disappears.
@@ -63,6 +68,8 @@
   drawn sharp from free typefaces made to look like them, instead of
   enlarged blocks; the battle's team command panels too. F8 turns them on
   or off.
+- Sharp menu frames in F1 > Settings > Game: above 1x, the menus' frames,
+  boxes, arrows and round icons are drawn sharp instead of enlarged as blocks.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).

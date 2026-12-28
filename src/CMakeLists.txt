@@ -87,6 +87,7 @@ add_executable(roguegalaxy
     movie_audio.cpp
     quick_scenes.cpp
     return_hook.cpp
+    revelation_refresh.cpp
     instant_text.cpp
     quick_combine.cpp
     libc_rand.cpp
@@ -112,6 +113,7 @@ add_executable(roguegalaxy
     stick_response.cpp
     texture_pack.cpp
     team_command.cpp
+    menu_frames.cpp
     typeface_letters.cpp
     vif1_thread.cpp
     vu1_native.cpp
