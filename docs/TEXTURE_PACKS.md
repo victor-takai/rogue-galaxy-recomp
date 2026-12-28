@@ -64,6 +64,15 @@ RGBA, its first level only; it is decoded when read, so it saves disk, not
 memory (a PCSX2 pack's are kept compressed: see below). In the file name CLUT may be `any`: the picture answers for the
 content with every palette (a file for the exact palette wins over it).
 
+TEXELS may be `any` instead (`any_CLUT_WxH.png`): one picture for a whole
+image the game draws with a palette of its own, WxH being the image's size,
+whatever part of it is on the screen. The help cards are such images: a card
+slides in from past the screen's edge, and each width shown on the way is a
+region of its own, which would want a file each. The game shows the part it
+needs of the one picture. A file of the same pack named for a region, or its
+`ignore`, wins over it there. It must not be used for a palette that other
+images share: each would be drawn with this picture.
+
 An optional `pack.json` beside them:
 
 ```json
@@ -92,7 +101,7 @@ An optional `pack.json` beside them:
   made at a whole multiple of the original (a 4x nearest copy of a region then
   looks exactly as the game draws it, only finer).
 - `ignore`: regions left as the game draws them, whatever the packs before
-  this one gave.
+  this one gave; `any_CLUT_WxH` takes away their picture of a whole image.
 
 A picture is read on a thread of its own the first time its region shows;
 the game draws the original until it is ready.
