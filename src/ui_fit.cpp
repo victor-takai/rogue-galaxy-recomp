@@ -63,6 +63,13 @@ constexpr uint32_t kUiDrawWidgetsTexts = 0x00291F2Cu;
 constexpr uint32_t kWidgetId = 0x00u;
 constexpr uint32_t kWidgetParent = 0x02u;
 
+// A script's window over the scene (MenuWinDraw(window), the window in s3).
+// One that shows a copy of the screen (the scene darkened behind a help card
+// that comes up in play, a scene's frozen picture) is left as drawn, wherever
+// it is: the copy is of the wide frame.
+constexpr Range kMenuWinDraw{0x0026B840u, 0x0026BFE0u};
+constexpr uint32_t kMenuWinCapture = 0xB8u; // MenuWinSetUseCaptureTex's
+
 // What of a screen was made for the 4:3 frame's left or right edge stays at
 // the wide one's: a menu's frame (the rail with its buttons and the strip
 // along the top) at the left, the bars under the strip at the right, a
@@ -252,7 +259,7 @@ constexpr Owner kOwners[] = {
     {{0x002B3BB0u, 0x002B3EF8u}, Fit::Screen}, // ItemSpriteSpinDrawCb
     {{0x0033DDC0u, 0x0033DE0Cu}, Fit::Screen}, // UiPanelDraw
     // Message windows.
-    {{0x0026B840u, 0x0026BFE0u}, Fit::Screen}, // MenuWinDraw
+    {kMenuWinDraw, Fit::Screen},
     {{0x00270CB0u, 0x002710B0u}, Fit::Screen}, // MesWinDraw
     {{0x00271220u, 0x002712B4u}, Fit::Screen}, // MesWinDrawName
     {{0x002713F0u, 0x002715E4u}, Fit::Screen}, // MesWinDrawPageIcon
@@ -445,6 +452,7 @@ size_t g_runStart = 0u;           // the first vertex of the run open
 bool g_textGroup = false;         // the group is a text of FontDrawText's
 bool g_uncut = false;             // the group is the board's background
 bool g_sky = false;               // or the Galaxy Map's, extended
+bool g_capture = false;           // the group is a window showing a copy of the screen
 bool g_asked = false;             // the Galaxy Map's question was drawn this frame
 int32_t g_centre = kFrameCentre;  // what the group is narrowed about
 
@@ -1119,6 +1127,10 @@ Side sideOf(uint8_t *rdram)
     {
         return Side::Galaxy;
     }
+    if (g_capture)
+    {
+        return Side::Whole;
+    }
     const Placed *p = placed(rdram);
     return p ? p->side : band(rdram) ? Side::Whole : Side::Centre;
 }
@@ -1462,6 +1474,14 @@ void noteCorner(uint8_t *rdram, float scale)
     }
 }
 
+// The sprite lies wholly outside the 4:3 frame's sides.
+bool outsideFrame(uint8_t *rdram, const Vertex &a, const Vertex &b)
+{
+    int32_t xa = 0, xb = 0;
+    return readX(rdram, a, xa) && readX(rdram, b, xb) &&
+           (std::max(xa, xb) <= kFrameLeft || std::min(xa, xb) >= kFrameRight);
+}
+
 void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
 {
     const float scale = (4.0f / 3.0f) / rg::widescreen::aspect();
@@ -1480,6 +1500,15 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
         {
             return;
         }
+        // The main menu's panels come in from past the right edge, and leave
+        // by it: cut to the 4:3 frame they came out of nothing, short of the
+        // wide one's edge. At rest only the Revelation Flow's pieces pass it,
+        // and those are not cut either way.
+        // So do a script's windows: the help cards that come up in play cross
+        // the whole screen. Those are parked just outside the 4:3 frame, with
+        // no fade: there they stay cut, or a strip would show at the side.
+        const bool window = g_backgrounds && inside(kMenuWinDraw, g_owner);
+        const bool slides = window || (g_backgrounds && g_widget != 0u && g_list == kMainMenuList);
         const Placed *strip = placed(rdram);
         if (strip && strip->strip && menusFitted())
         {
@@ -1498,7 +1527,8 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
                     // extendStrip's pieces are there instead.
                     writeX(rdram, g_vertices[i + 1], x);
                 }
-                else if (uncut || (g_backgrounds && wideSprite(rdram, v, g_vertices[i + 1])))
+                else if (uncut || (slides && !(window && outsideFrame(rdram, v, g_vertices[i + 1]))) ||
+                         (g_backgrounds && wideSprite(rdram, v, g_vertices[i + 1])))
                 {
                     const bool toEdge = strip && strip->reach && readX(rdram, g_vertices[i + 1], x) && x >= kFrameRight;
                     narrowWhole(rdram, v, g_vertices[i + 1], scale, g_centre);
@@ -2078,6 +2108,7 @@ void closeGroup(uint8_t *rdram)
     g_runStart = 0u;
     g_uncut = false;
     g_sky = false;
+    g_capture = false;
     g_pendingTex = 0u;
     g_pendingTexKind = Tex::None;
 }
@@ -2106,6 +2137,7 @@ void beginPrim(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         });
     }
     g_fit = fitting() ? fitOf(g_owner) : Fit::None;
+    g_capture = inside(kMenuWinDraw, ra) && word(rdram, getRegU32(ctx, 19) + kMenuWinCapture) != 0u;
     g_picture = inside(kUiDrawWidgets, ra) && (g_list == kMainMenuList || g_list == kMenuOpeningList) &&
                 rg::widescreen::enabled() && rg::widescreen::shownWide() && half(rdram, g_widget + kWidgetId) == kFieldPicture;
     // Only the groups to fit or to align keep their vertices, unless traced.
