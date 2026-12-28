@@ -3889,6 +3889,10 @@ void setCornerStretch(bool shadow, float stretch)
     const int steps = std::clamp(int(std::lround((stretch - 1.0f) * kStretchSteps)), -127, 127);
     if (g_stretch[shadow].exchange(steps, std::memory_order_relaxed) != steps && g_enabled.load(std::memory_order_relaxed))
     {
+        if (g_trace)
+        {
+            std::fprintf(stderr, "[frames] %s corner's stretch %d\n", shadow ? "shadow" : "frame", steps);
+        }
         rg::texturePack::refresh();
     }
 }

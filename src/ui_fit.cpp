@@ -492,6 +492,13 @@ bool fitting()
     return rg::widescreen::wide() && rg::widescreen::shownWide();
 }
 
+// The menus are set to be fitted to a wide screen: by the settings alone, not
+// by what is on the screen, which changes as a menu opens or an area loads.
+bool menusFitted()
+{
+    return rg::widescreen::enabled() && rg::widescreen::shownWide() && !menusInFourThree();
+}
+
 bool titleResident()
 {
     return std::strcmp(rg::overlay::residentName(), "title") == 0;
@@ -1472,7 +1479,7 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
             return;
         }
         const Placed *strip = placed(rdram);
-        if (strip && strip->strip)
+        if (strip && strip->strip && menusFitted())
         {
             noteCorner(rdram, scale);
         }
@@ -2118,7 +2125,7 @@ void gfxEndFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_clears.clear();
     g_sheets.clear();
     g_strips.clear();
-    if (!fitting())
+    if (!menusFitted())
     {
         rg::menuframes::setCornerStretch(false, 1.0f);
         rg::menuframes::setCornerStretch(true, 1.0f);
