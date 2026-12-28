@@ -1666,8 +1666,13 @@ icons are sized by the view, already right in a wide one, and left alone. The
 insect cage and the Insectron's board are scenes: with Menus on 4:3 they stay
 wide.
 
-The field in the main menu's circle is a copy of a wide frame,
-drawn as wide as that takes to keep its shape (`fitPicture`).
+The field in the main menu's circle is a copy of a wide frame. Drawn as wide
+as that takes to keep its shape, it changed width as the menu's own list took
+over from the panel it opens with, and showed everyone twice while that faded
+in. It is now as wide as its hole and takes the part of the copy that lies
+where the field is (`fitPicture`), in both lists. The window System opens
+(Settings, Help) and its arrow are at the left, by their button, and the
+shop's cursor goes with its button.
 
 Found on the way, in main as well (its game of 2026-12-26, seen in the window
 at 2x, 16:9 window): with the Native renderer off the title's movie is garbage
