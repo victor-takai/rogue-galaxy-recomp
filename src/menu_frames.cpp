@@ -382,13 +382,19 @@ Drawn cornerAt(const Small &s, const Metal &m, float x, float y)
     return std::nullopt;
 }
 
-Drawn thinAt(const Small &s, float x, float y)
+// `a` and `b`: in from the metal's outer edges, a wall two texels wide and a
+// bar three.
+struct Thin
+{
+    Rgb bar[3], wall[2];
+    float side; // the dark line beside the wall
+};
+constexpr Thin kThinGold{{{210, 195, 166}, {191, 170, 126}, {114, 100, 75}}, {{201, 183, 145}, {143, 126, 94}}, 2.0f};
+constexpr Thin kThinSilver{{{205, 204, 220}, {184, 183, 205}, {109, 108, 120}}, {{196, 195, 212}, {137, 136, 152}}, 1.0f};
+Drawn thinAt(const Thin &metal, bool right, bool top, float a, float b)
 {
     constexpr Rgb kInside{29, 32, 37};
-    constexpr Rgb kBar[] = {{210, 195, 166}, {191, 170, 126}, {114, 100, 75}}, kWall[] = {{201, 183, 145}, {143, 126, 94}};
-    // In from the gold's outer edges: a wall two texels wide, a bar three.
-    const float a = s.right ? 13.0f - x : x - 3.0f, b = s.top ? y - 2.0f : 14.0f - y;
-    if (!inCorner(a + 2.0f, b + 1.0f, 3.5f))
+    if (!inCorner(a + metal.side, b + 1.0f, metal.side + 1.5f))
     {
         return std::nullopt;
     }
@@ -402,9 +408,9 @@ Drawn thinAt(const Small &s, float x, float y)
     }
     if (a < 2.0f && (b >= 3.0f || a * 3.0f < b * 2.0f))
     {
-        return kWall[(s.right ? 2.0f - a : a) < 1.0f ? 0 : 1];
+        return metal.wall[(right ? 2.0f - a : a) < 1.0f ? 0 : 1];
     }
-    return kBar[size_t(std::clamp(s.top ? b : 3.0f - b, 0.0f, 2.9f))];
+    return metal.bar[size_t(std::clamp(top ? b : 3.0f - b, 0.0f, 2.9f))];
 }
 
 Drawn smallAt(const Small &s, float x, float y)
@@ -414,7 +420,8 @@ Drawn smallAt(const Small &s, float x, float y)
     {
     case Shape::EndTop: return y < float(s.rows) ? std::nullopt : endAt(m, x, y - float(s.rows));
     case Shape::EndBottom: return endAt(m, x, y + 16.0f - float(s.rows));
-    case Shape::Thin: return thinAt(s, x, y);
+    case Shape::Thin:
+        return thinAt(kThinGold, s.right, s.top, s.right ? 13.0f - x : x - 3.0f, s.top ? y - 2.0f : 14.0f - y);
     case Shape::Corner:
     case Shape::Straight: break;
     }
@@ -2040,6 +2047,63 @@ Drawn rowEndAt(const RowEnd &r, const std::vector<uint8_t> &texels, float x, flo
     return mixed(side, line(off.y < 0.0f ? 2u : 4u), std::abs(off.y));
 }
 
+// The files' screens: a memory card slot's frame, whole and as it is cut; the
+// mark before a file's chapter, dark on the left and light on the right, as
+// the rows' lines are; the shade under a level; and the buttons of a question,
+// their line closed at the corners.
+struct FilePiece
+{
+    uint64_t texels, palette;
+    uint32_t width, height;
+    enum Kind { Slot, Mark, Shade, Button } kind;
+};
+constexpr FilePiece kFilePieces[] = {
+    {0x3675ED52B69A83C7ull, kSilverPalette, 70u, 34u, FilePiece::Slot},
+    {0x4FE19C508C6A2780ull, kSilverPalette, 52u, 34u, FilePiece::Slot},
+    {0x6FB643CE59F77F20ull, kSilverPalette, 26u, 34u, FilePiece::Slot},
+    {0x2A5E6F5C9E9BE7D1ull, kRowPalette, 6u, 24u, FilePiece::Mark},
+    {0xCC66319913CA6ED0ull, kSilverPalette, 42u, 16u, FilePiece::Shade},
+    {0x1A69F5B85A2D4E28ull, kSilverPalette, 52u, 26u, FilePiece::Button},
+    {0x8F8634A407E27508ull, kSilverPalette, 52u, 26u, FilePiece::Button},
+};
+Drawn filePieceAt(const FilePiece &p, const std::vector<uint8_t> &texels, float x, float y)
+{
+    const float right = float(p.width) - 1.0f, bottom = float(p.height) - 1.0f;
+    if (p.kind == FilePiece::Slot)
+    {
+        const bool onRight = p.width == 70u && x > right * 0.5f, top = y < 17.0f;
+        return thinAt(kThinSilver, onRight, top, onRight ? 68.0f - x : x - 2.0f, top ? y - 2.0f : 32.0f - y);
+    }
+    if (p.kind == FilePiece::Mark)
+    {
+        const float distance = offBox(x, y, 1.0f, 1.0f, 5.0f, 22.0f, 1.5f).distance;
+        if (distance > 0.0f || distance <= -1.0f)
+        {
+            return std::nullopt;
+        }
+        // Dark over the top too, light under the bottom, from one to the other
+        // about the two corners between.
+        const float along = (y - 11.5f) / 10.5f;
+        return mixed({0, 0, 0}, {180, 180, 180}, std::clamp(0.5f + (x - 3.0f) * 0.5f + 0.7f * std::pow(along, 9.0f), 0.0f, 1.0f));
+    }
+    const float distance = offBox(x, y, 1.0f, 1.0f, right, bottom, 2.0f).distance;
+    if (distance > 0.0f)
+    {
+        return std::nullopt;
+    }
+    if (p.kind == FilePiece::Shade)
+    {
+        return Rgb{0, 0, 0};
+    }
+    if (distance > -1.0f)
+    {
+        return Rgb{117, 122, 131};
+    }
+    return blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+        return tx >= 2u && ty >= 2u && tx < p.width - 2u && ty < p.height - 2u;
+    });
+}
+
 // The rough line between the words of Frog Log's box: the game's own, softened.
 constexpr uint64_t kRough = 0x0266693AE6C0AE77ull;
 
@@ -3406,8 +3470,9 @@ constexpr size_t kFirstSmall = std::size(kPieces), kFirstEdge = kFirstSmall + st
                  kSunk = kTag + 1u,                                             // sunkOf
                  kOkBox = kSunk + 1u, kDash = kOkBox + 1u, kRoughLine = kDash + 1u, kRow = kRoughLine + 1u,
                  kButton = kRow + 1u, kBoard = kButton + 1u, kFirstRowEnd = kBoard + 1u,
-                 kFirstRoundSign = kFirstRowEnd + std::size(kRowEnds);
-static_assert(kFirstRoundSign + std::size(kRoundSigns) <= 256u); // the key's byte
+                 kFirstRoundSign = kFirstRowEnd + std::size(kRowEnds),
+                 kFirstFilePiece = kFirstRoundSign + std::size(kRoundSigns);
+static_assert(kFirstFilePiece + std::size(kFilePieces) <= 256u); // the key's byte
 
 // A piece of the save menu's or the Factory's edge; `larger` as sampled's.
 std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8_t> &texels, uint32_t scale, float stretch,
@@ -3507,6 +3572,12 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         return sampled(width, height, scale, kFrameDark, false, [&](float x, float y) {
             return blended(texels, width, height, x, y, [](uint32_t, uint32_t) { return true; });
         });
+    }
+    if (index >= kFirstFilePiece)
+    {
+        const FilePiece &piece = kFilePieces[index - kFirstFilePiece];
+        return sampled(width, height, scale, kFrameDark, false,
+                       [&](float x, float y) { return filePieceAt(piece, texels, x, y); });
     }
     if (index >= kFirstRoundSign)
     {
@@ -3669,6 +3740,7 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
     at = at < 0 ? in(kSigns, kFirstSign, own) : at;
     at = at < 0 ? in(kRowEnds, kFirstRowEnd, own) : at;
     at = at < 0 ? in(kRoundSigns, kFirstRoundSign, own) : at;
+    at = at < 0 ? in(kFilePieces, kFirstFilePiece, own) : at;
     if (at < 0 && (request.clut == kRowPalette || request.clut == kPanelPalette || request.clut == kMaterialsPalette) &&
         isRow(request.full, request.width, request.height))
     {
