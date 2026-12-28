@@ -886,7 +886,7 @@ EUR_WORDS = [
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
         ("Exp", 216, 0, 36, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0")]),
     ("ES", "chn\\common.pac", "common.img", 1, [
-        ("Golpes", 0, 0, 55, 26, "i shadow edge type=battle grow=-1 set=21.13,23.12,0.09 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("Golpes", 0, 0, 55, 26, "i shadow edge o=o.Hit p=p.Hit e=e.Hit s=s.Hit type=battle grow=-1 set=21.13,23.12,0.09 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("Daño", 0, 26, 45, 23, "i shadow edge type=battle grow=-1 set=23.33,21.42,0.15 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("ES", "chn\\common.pac", "common.img", 0, [
         ("¡Pulsa!", 24, 34, 58, 20, "i shadow edge bevel ¡=uni00A1.Turned type=battle grow=-2 set=18.3,16.9,0.3 pens=battle shade=0.7")]),

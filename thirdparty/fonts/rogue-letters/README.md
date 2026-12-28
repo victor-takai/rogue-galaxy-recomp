@@ -96,8 +96,8 @@ made for this project after the console's (`tools/typeface/strokes`):
   "Raté !", "Mancato!", "¡Fallo!", "Verfehlt!" and the small "Raté", which
   the console draws in another design, and the "!" turned over as the ¡ of
   "¡Pulsa!" (`uni00A1.Turned`); another "!" Gemini drew of the console's, also
-  turned over, for the large words (`exclam.Straight`, `uni00A1.Straight`;
-  `family_font.py`,
+  turned over, for the large words (`exclam.Straight`, `uni00A1.Straight`),
+  and an o, p, e and s for "Golpes" (`o.Hit`...; `family_font.py`,
   `letters_battle.json`).
 - `RogueLettersGameOver-Regular.otf` (the defeat's "GAME OVER"): TeX Gyre
   Heros Regular with the word's letters traced from Gemini's drawing of the

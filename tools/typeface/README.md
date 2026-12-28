@@ -799,6 +799,7 @@ source and renames it:
   large words a "!" of their own and it turned over as the ¡
   (`exclam.Straight`, `uni00A1.Straight`), and "¡Pulsa!" the "!" of "Hits!"
   turned over (`uni00A1.Turned`).
+  "Golpes" has an o, p, e and s of its own too (`o.Hit`...).
   Rogue Letters Main Menu is the
   third: the 41 words of the main menu, the transporter, the slots, the
   Factory's menu and its materials, the Battle Recorder's titles and the

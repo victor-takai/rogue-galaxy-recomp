@@ -69,6 +69,10 @@ writes in one design drawn with the same letters, each letter drawn once
   it turned over as their ¡ (exclam.Straight, uni00A1.Straight): an almost
   even bar over a square dot, where "Hits!"'s narrows downwards and
   ATTACK!'s, tried first, has too flat a dot (the user, the same day).
+  "Golpes" takes an o, p, e and s of its own (o.Hit...): the console's e
+  there ends in a block, where the e of "Damage" ends in a point; all four
+  from one drawing by Gemini (the user, the same day, over the e of "Raté",
+  whose bar rises more than the console's here).
   The other glyphs are TeX Gyre Heros Condensed Bold's.
 - mainmenu: Rogue Letters Main Menu, the menus' own words in a squeezed
   heavy grotesque: the main menu's ("Items", "Allies", "Strategy"...), the
