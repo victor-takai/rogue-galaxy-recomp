@@ -98,7 +98,7 @@ struct Placed
 constexpr uint32_t kMainMenuList = 0x004DB1B0u;     // MenuMainDraw's
 constexpr uint32_t kMenuOpeningList = 0x004DB190u; // the panel it opens with, until its data is in
 constexpr uint32_t kFactoryList = 0x0050FD00u;      // the factory overlay's
-constexpr uint32_t kFactoryMenuLast = 0x001Eu;      // its menu's last number
+constexpr uint32_t kFactoryMenuLast = 0x0019u;      // its menu's last number, but the hand's
 constexpr uint32_t kShopList = 0x00527C40u;         // the normal overlay's, as the next two
 constexpr uint32_t kBattleWeaponList = 0x00527C00u; // the weapon's gauge
 constexpr uint32_t kBattleList = 0x00527020u;
@@ -129,7 +129,9 @@ constexpr Placed kPlaced[] = {
     // The factory's menu, over its scene.
     {kFactoryList, 0x0002u, 0x0002u, Side::Left, true},
     {kFactoryList, 0x0017u, 0x0017u, Side::Left, true},
+    // Its notices and its question, 0x1A to 0x1D, are about the centre.
     {kFactoryList, 0x0001u, kFactoryMenuLast, Side::Left},
+    {kFactoryList, 0x001Eu, 0x001Eu, Side::Left}, // the hand
     // A shop.
     {kShopList, 0x0005u, 0x0005u, Side::Left, true},
     {kShopList, 0x0018u, 0x0018u, Side::Left, true},
