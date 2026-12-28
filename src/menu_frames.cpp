@@ -2050,12 +2050,18 @@ Drawn rowEndAt(const RowEnd &r, const std::vector<uint8_t> &texels, float x, flo
 // The files' screens: a memory card slot's frame, whole and as it is cut; the
 // mark before a file's chapter, dark on the left and light on the right, as
 // the rows' lines are; the shade under a level; and the buttons of a question,
-// their line closed at the corners.
+// their line closed at the corners; and the two icons (iconAt).
+// The transporter's picture has a palette of its own in each language, and two
+// more in the Insectron's menus: English, German, French, Spanish, Italian,
+// the Insectron's load and password.
+constexpr uint64_t kTransporterPalettes[] = {0x1B48DC696D8B3CB6ull, 0x0F76E0D0DF0E0308ull, 0xBAD97F18E00D1F23ull,
+                                             0xA8F8834343358334ull, 0x66AD50140FB77E3Eull, 0x34549CCD4568E276ull,
+                                             0xA009A55F5E2CED16ull};
 struct FilePiece
 {
     uint64_t texels, palette;
     uint32_t width, height;
-    enum Kind { Slot, Mark, Shade, Button } kind;
+    enum Kind { Slot, Mark, Shade, Button, Clock, Transporter } kind;
 };
 constexpr FilePiece kFilePieces[] = {
     {0x3675ED52B69A83C7ull, kSilverPalette, 70u, 34u, FilePiece::Slot},
@@ -2065,6 +2071,14 @@ constexpr FilePiece kFilePieces[] = {
     {0xCC66319913CA6ED0ull, kSilverPalette, 42u, 16u, FilePiece::Shade},
     {0x1A69F5B85A2D4E28ull, kSilverPalette, 52u, 26u, FilePiece::Button},
     {0x8F8634A407E27508ull, kSilverPalette, 52u, 26u, FilePiece::Button},
+    {0x28A4047C8A07F78Eull, kSilverPalette, 16u, 18u, FilePiece::Clock},
+    {0xC04ED60764EF8F1Cull, kTransporterPalettes[0], 22u, 24u, FilePiece::Transporter},
+    {0xBD3E84A14C00B220ull, kTransporterPalettes[1], 22u, 24u, FilePiece::Transporter},
+    {0x9A505149C950964Eull, kTransporterPalettes[2], 22u, 24u, FilePiece::Transporter},
+    {0x3C88C8E7695CF3D5ull, kTransporterPalettes[3], 22u, 24u, FilePiece::Transporter},
+    {0x60EEBDD9BC882D99ull, kTransporterPalettes[4], 22u, 24u, FilePiece::Transporter},
+    {0xFB8A0D9ADA104526ull, kTransporterPalettes[5], 22u, 24u, FilePiece::Transporter},
+    {0x90449E980545753Eull, kTransporterPalettes[6], 22u, 24u, FilePiece::Transporter},
 };
 Drawn filePieceAt(const FilePiece &p, const std::vector<uint8_t> &texels, float x, float y)
 {
@@ -2102,6 +2116,209 @@ Drawn filePieceAt(const FilePiece &p, const std::vector<uint8_t> &texels, float 
     return blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
         return tx >= 2u && ty >= 2u && tx < p.width - 2u && ty < p.height - 2u;
     });
+}
+
+// The files' two icons, the clock by the time played and the transporter by the
+// place, traced from drawings Gemini made of the game's: flat shapes, each over
+// the ones before.
+struct Layer
+{
+    enum Kind { Flat, Face, Light };
+    Rgb colour;
+    std::vector<Point> shape;
+    Kind kind = Flat;      // Face: the clock's, its middle lighter; Light: the game's
+    uint32_t column = 0u;  // shades, down this column of its texels
+    Point least{}, most{}; // the box it lies in
+
+    bool holds(float x, float y) const
+    {
+        if (x < least.x || x > most.x || y < least.y || y > most.y)
+        {
+            return false;
+        }
+        bool inside = false;
+        for (size_t i = 0, j = shape.size() - 1u; i < shape.size(); j = i++)
+        {
+            const Point &a = shape[i], &b = shape[j];
+            inside ^= (a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x;
+        }
+        return inside;
+    }
+};
+std::vector<Layer> laid(std::vector<Layer> layers)
+{
+    for (Layer &layer : layers)
+    {
+        layer.least = layer.most = layer.shape.front();
+        for (const Point &p : layer.shape)
+        {
+            layer.least = {std::min(layer.least.x, p.x), std::min(layer.least.y, p.y)};
+            layer.most = {std::max(layer.most.x, p.x), std::max(layer.most.y, p.y)};
+        }
+    }
+    return layers;
+}
+const std::vector<Layer> &iconOf(bool clock)
+{
+    static const std::vector<Layer> kClock = laid({
+        {{16, 16, 16},
+         {{7.13f, 16.89f}, {6.72f, 16.82f}, {5.94f, 16.6f}, {5.2f, 16.29f}, {4.5f, 15.88f}, {3.83f, 15.39f},
+          {3.52f, 15.1f}, {3.22f, 14.8f}, {2.61f, 14.06f}, {2.11f, 13.27f}, {1.69f, 12.43f}, {1.37f, 11.55f},
+          {1.15f, 10.64f}, {1.03f, 9.71f}, {1.0f, 8.77f}, {1.07f, 7.83f}, {1.25f, 6.9f}, {1.52f, 5.99f},
+          {1.9f, 5.11f}, {2.37f, 4.27f}, {2.66f, 3.86f}, {2.97f, 3.47f}, {3.65f, 2.77f}, {4.02f, 2.46f},
+          {4.82f, 1.92f}, {5.66f, 1.51f}, {6.11f, 1.35f}, {6.56f, 1.22f}, {7.25f, 1.1f}, {7.73f, 1.06f},
+          {8.44f, 1.07f}, {9.15f, 1.17f}, {9.85f, 1.35f}, {10.78f, 1.73f}, {11.37f, 2.05f}, {11.92f, 2.44f},
+          {12.43f, 2.89f}, {12.92f, 3.39f}, {13.5f, 4.14f}, {13.81f, 4.65f}, {14.09f, 5.17f}, {14.33f, 5.72f},
+          {14.54f, 6.29f}, {14.7f, 6.87f}, {14.83f, 7.46f}, {14.91f, 8.06f}, {14.95f, 8.67f}, {14.95f, 9.29f},
+          {14.91f, 9.91f}, {14.83f, 10.53f}, {14.64f, 11.36f}, {14.38f, 12.16f}, {14.05f, 12.91f}, {13.65f, 13.62f},
+          {13.2f, 14.27f}, {12.68f, 14.86f}, {12.12f, 15.39f}, {11.51f, 15.85f}, {10.85f, 16.24f}, {10.16f, 16.54f},
+          {9.44f, 16.77f}, {8.43f, 16.93f}, {7.69f, 16.94f}}},
+        {{188, 187, 199},
+         {{7.0f, 15.86f}, {6.47f, 15.73f}, {5.85f, 15.5f}, {5.36f, 15.25f}, {4.89f, 14.95f}, {4.45f, 14.61f},
+          {4.04f, 14.22f}, {3.65f, 13.79f}, {3.31f, 13.33f}, {2.99f, 12.84f}, {2.72f, 12.31f}, {2.49f, 11.76f},
+          {2.29f, 11.19f}, {2.15f, 10.6f}, {2.01f, 9.58f}, {2.04f, 9.51f}, {2.58f, 9.48f}, {2.77f, 9.42f},
+          {2.96f, 9.17f}, {2.99f, 9.06f}, {2.98f, 8.89f}, {2.9f, 8.73f}, {2.71f, 8.55f}, {2.02f, 8.48f},
+          {2.05f, 8.0f}, {2.14f, 7.44f}, {2.3f, 6.78f}, {2.52f, 6.14f}, {2.79f, 5.54f}, {3.11f, 4.97f},
+          {3.47f, 4.44f}, {3.87f, 3.95f}, {4.3f, 3.51f}, {4.78f, 3.13f}, {5.28f, 2.79f}, {5.81f, 2.51f},
+          {6.37f, 2.3f}, {7.26f, 2.09f}, {7.47f, 2.07f}, {7.49f, 2.64f}, {7.61f, 2.87f}, {7.81f, 3.0f},
+          {7.96f, 3.03f}, {8.12f, 3.01f}, {8.26f, 2.94f}, {8.44f, 2.75f}, {8.49f, 2.09f}, {8.73f, 2.09f},
+          {9.53f, 2.28f}, {10.15f, 2.52f}, {10.65f, 2.78f}, {11.13f, 3.09f}, {11.57f, 3.44f}, {11.99f, 3.84f},
+          {12.37f, 4.27f}, {12.71f, 4.75f}, {13.02f, 5.26f}, {13.3f, 5.8f}, {13.53f, 6.37f}, {13.71f, 6.97f},
+          {13.85f, 7.59f}, {13.94f, 8.27f}, {13.94f, 8.5f}, {13.35f, 8.52f}, {13.14f, 8.63f}, {13.05f, 8.73f},
+          {13.0f, 8.85f}, {13.0f, 9.15f}, {13.1f, 9.34f}, {13.32f, 9.47f}, {13.94f, 9.51f}, {13.91f, 9.99f},
+          {13.8f, 10.67f}, {13.61f, 11.36f}, {13.37f, 12.02f}, {13.08f, 12.64f}, {12.74f, 13.22f}, {12.35f, 13.75f},
+          {11.93f, 14.23f}, {11.46f, 14.66f}, {10.97f, 15.03f}, {10.43f, 15.34f}, {9.88f, 15.6f}, {9.29f, 15.79f},
+          {8.59f, 15.92f}, {8.51f, 15.91f}, {8.49f, 15.88f}, {8.46f, 15.36f}, {8.38f, 15.17f}, {8.15f, 15.0f},
+          {7.99f, 14.98f}, {7.84f, 15.0f}, {7.64f, 15.11f}, {7.52f, 15.28f}, {7.48f, 15.91f}},
+         Layer::Face},
+        {{16, 16, 16},
+         {{8.27f, 11.18f}, {8.43f, 11.09f}, {8.74f, 10.79f}, {12.04f, 7.46f}, {12.17f, 7.27f}, {12.22f, 6.96f},
+          {12.17f, 6.75f}, {12.07f, 6.56f}, {11.82f, 6.32f}, {11.66f, 6.23f}, {11.49f, 6.18f}, {11.24f, 6.19f},
+          {11.06f, 6.24f}, {10.67f, 6.57f}, {8.8f, 8.42f}, {8.77f, 4.3f}, {8.7f, 4.1f}, {8.52f, 3.88f},
+          {8.24f, 3.75f}, {7.89f, 3.72f}, {7.65f, 3.76f}, {7.45f, 3.86f}, {7.3f, 4.02f}, {7.19f, 4.24f},
+          {7.19f, 10.38f}, {7.21f, 10.66f}, {7.25f, 10.78f}, {7.5f, 11.07f}, {7.65f, 11.16f}, {7.91f, 11.23f},
+          {8.08f, 11.23f}}},
+    });
+    static const std::vector<Layer> kTransporter = laid({
+        {{87, 130, 149},
+         {{19.7f, 17.89f}, {19.52f, 17.53f}, {19.26f, 17.16f}, {18.94f, 16.82f}, {18.7f, 16.61f}, {18.28f, 16.32f},
+          {17.77f, 16.04f}, {16.48f, 15.48f}, {15.45f, 15.15f}, {14.88f, 15.01f}, {13.66f, 14.79f},
+          {12.35f, 14.64f}, {11.67f, 14.6f}, {10.29f, 14.56f}, {8.68f, 14.63f}, {7.45f, 14.77f}, {5.73f, 15.1f},
+          {4.98f, 15.3f}, {4.52f, 15.46f}, {3.06f, 16.11f}, {2.31f, 16.6f}, {1.89f, 16.97f}, {1.58f, 17.34f},
+          {1.35f, 17.72f}, {1.2f, 18.09f}, {1.19f, 5.46f}, {1.29f, 5.28f}, {1.39f, 5.18f}, {1.51f, 5.12f},
+          {1.65f, 5.1f}, {1.82f, 5.12f}, {5.23f, 6.32f}, {5.27f, 2.52f}, {5.29f, 2.39f}, {5.38f, 2.26f},
+          {5.5f, 2.16f}, {5.63f, 2.12f}, {5.81f, 2.11f}, {5.95f, 2.16f}, {7.07f, 2.96f}, {7.96f, 3.45f},
+          {8.4f, 3.65f}, {9.27f, 3.92f}, {9.71f, 4.0f}, {10.58f, 4.06f}, {11.45f, 3.97f}, {12.0f, 3.84f},
+          {12.56f, 3.65f}, {13.13f, 3.4f}, {13.68f, 3.1f}, {14.24f, 2.74f}, {15.06f, 2.14f}, {15.27f, 2.11f},
+          {15.5f, 2.17f}, {15.67f, 2.34f}, {15.71f, 2.56f}, {15.74f, 6.32f}, {16.19f, 6.18f}, {19.15f, 5.12f},
+          {19.32f, 5.1f}, {19.48f, 5.12f}, {19.61f, 5.2f}, {19.74f, 5.33f}, {19.78f, 5.91f}, {19.79f, 6.97f},
+          {19.79f, 18.18f}}, Layer::Light, 1u},
+        {{80, 150, 175},
+         {{1.64f, 16.04f}, {1.66f, 5.82f}, {1.67f, 5.6f}, {1.7f, 5.57f}, {5.23f, 6.84f}, {5.26f, 15.21f},
+          {4.11f, 15.63f}, {3.0f, 16.14f}, {2.27f, 16.64f}, {1.89f, 16.97f}, {1.66f, 17.21f}}, Layer::Light, 2u},
+        {{80, 150, 175},
+         {{5.7f, 8.93f}, {5.73f, 2.59f}, {7.06f, 3.51f}, {7.74f, 3.87f}, {8.29f, 4.11f}, {8.66f, 4.24f},
+          {9.41f, 4.43f}, {9.78f, 4.49f}, {10.54f, 4.53f}, {11.3f, 4.47f}, {11.68f, 4.4f}, {12.45f, 4.2f},
+          {12.84f, 4.05f}, {13.48f, 3.75f}, {14.12f, 3.39f}, {15.25f, 2.58f}, {15.27f, 15.09f}, {14.02f, 14.85f},
+          {12.65f, 14.67f}, {11.73f, 14.6f}, {10.33f, 14.56f}, {8.91f, 14.62f}, {7.82f, 14.71f}, {5.69f, 15.11f}},
+         Layer::Light, 6u},
+        {{80, 150, 175},
+         {{19.2f, 17.08f}, {18.7f, 16.62f}, {18.2f, 16.28f}, {17.82f, 16.06f}, {16.69f, 15.56f}, {15.72f, 15.22f},
+          {15.75f, 7.39f}, {15.77f, 6.84f}, {19.32f, 5.57f}, {19.35f, 17.04f}, {19.35f, 17.26f}}, Layer::Light, 2u},
+        {{20, 20, 21},
+         {{8.75f, 22.91f}, {7.65f, 22.8f}, {6.61f, 22.63f}, {5.63f, 22.41f}, {4.73f, 22.15f}, {3.91f, 21.84f},
+          {3.19f, 21.5f}, {2.56f, 21.12f}, {2.04f, 20.71f}, {1.63f, 20.27f}, {1.35f, 19.81f}, {1.2f, 19.32f},
+          {1.19f, 17.63f}, {1.4f, 17.1f}, {1.72f, 16.63f}, {2.32f, 16.07f}, {2.97f, 15.64f}, {4.04f, 15.13f},
+          {5.09f, 14.75f}, {5.92f, 14.53f}, {7.35f, 14.27f}, {8.08f, 14.17f}, {9.55f, 14.06f}, {11.02f, 14.04f},
+          {12.49f, 14.13f}, {13.93f, 14.31f}, {15.08f, 14.54f}, {15.97f, 14.78f}, {16.94f, 15.13f},
+          {17.83f, 15.54f}, {18.51f, 15.96f}, {18.88f, 16.25f}, {19.19f, 16.55f}, {19.53f, 17.02f},
+          {19.69f, 17.34f}, {19.79f, 17.69f}, {19.78f, 19.17f}, {19.75f, 19.48f}, {19.64f, 19.77f},
+          {19.49f, 20.06f}, {19.29f, 20.33f}, {18.77f, 20.86f}, {18.07f, 21.34f}, {17.2f, 21.78f}, {16.18f, 22.17f},
+          {14.95f, 22.5f}, {13.88f, 22.71f}, {12.74f, 22.86f}, {11.59f, 22.95f}, {10.24f, 22.98f}}},
+        {{102, 72, 61},
+         {{12.68f, 21.36f}, {13.6f, 21.24f}, {14.48f, 21.09f}, {15.3f, 20.9f}, {16.06f, 20.67f}, {16.76f, 20.42f},
+          {17.38f, 20.14f}, {17.93f, 19.84f}, {18.4f, 19.51f}, {18.77f, 19.17f}, {19.06f, 18.8f}, {19.24f, 18.42f},
+          {19.31f, 18.03f}, {19.26f, 17.64f}, {19.19f, 17.44f}, {18.96f, 17.06f}, {18.62f, 16.68f}, {18.41f, 16.5f},
+          {17.9f, 16.14f}, {17.36f, 15.85f}, {16.38f, 15.44f}, {15.27f, 15.1f}, {14.47f, 14.91f}, {13.55f, 14.75f},
+          {12.09f, 14.58f}, {11.14f, 14.54f}, {9.59f, 14.54f}, {8.65f, 14.6f}, {7.85f, 14.69f}, {6.68f, 14.88f},
+          {5.58f, 15.13f}, {4.67f, 15.41f}, {3.83f, 15.75f}, {3.12f, 16.12f}, {2.5f, 16.55f}, {2.04f, 17.04f},
+          {1.87f, 17.28f}, {1.76f, 17.51f}, {1.68f, 17.94f}, {1.72f, 18.35f}, {1.9f, 18.75f}, {2.19f, 19.14f},
+          {2.6f, 19.52f}, {3.08f, 19.86f}, {3.65f, 20.17f}, {4.68f, 20.59f}, {5.46f, 20.84f}, {6.3f, 21.04f},
+          {7.48f, 21.26f}, {8.46f, 21.38f}, {10.23f, 21.48f}, {11.6f, 21.45f}}},
+        {{78, 51, 43},
+         {{9.79f, 19.57f}, {8.74f, 19.44f}, {7.77f, 19.17f}, {7.42f, 19.02f}, {7.13f, 18.85f}, {6.89f, 18.65f},
+          {6.71f, 18.46f}, {6.64f, 18.34f}, {6.56f, 18.09f}, {6.57f, 17.85f}, {6.67f, 17.6f}, {7.0f, 17.25f},
+          {7.28f, 17.06f}, {7.62f, 16.89f}, {8.45f, 16.64f}, {8.84f, 16.55f}, {9.71f, 16.44f}, {11.02f, 16.42f},
+          {11.88f, 16.51f}, {12.67f, 16.66f}, {13.52f, 16.97f}, {13.79f, 17.11f}, {14.12f, 17.35f},
+          {14.26f, 17.52f}, {14.38f, 17.71f}, {14.42f, 17.9f}, {14.41f, 18.17f}, {14.38f, 18.31f}, {14.24f, 18.51f},
+          {14.06f, 18.7f}, {13.79f, 18.89f}, {13.26f, 19.16f}, {12.41f, 19.41f}, {11.58f, 19.54f}, {10.63f, 19.59f}}},
+        {{102, 72, 61},
+         {{11.1f, 19.2f}, {12.14f, 19.08f}, {12.93f, 18.87f}, {13.55f, 18.6f}, {13.84f, 18.4f}, {13.95f, 18.29f},
+          {14.02f, 18.15f}, {14.04f, 17.96f}, {14.01f, 17.81f}, {13.89f, 17.65f}, {13.46f, 17.35f},
+          {12.81f, 17.09f}, {12.0f, 16.9f}, {11.1f, 16.8f}, {10.17f, 16.78f}, {9.27f, 16.86f}, {8.43f, 17.02f},
+          {7.72f, 17.26f}, {7.22f, 17.54f}, {7.06f, 17.69f}, {6.97f, 17.84f}, {6.94f, 18.0f}, {6.96f, 18.12f},
+          {7.1f, 18.36f}, {7.38f, 18.57f}, {8.04f, 18.86f}, {8.6f, 19.02f}, {9.43f, 19.17f}, {10.26f, 19.22f}}},
+        {{79, 163, 197},
+         {{8.81f, 15.97f}, {8.72f, 15.92f}, {8.58f, 15.77f}, {8.5f, 15.49f}, {8.55f, 15.29f}, {8.61f, 15.2f},
+          {8.69f, 15.13f}, {8.88f, 15.02f}, {12.12f, 15.03f}, {12.26f, 15.1f}, {12.37f, 15.19f}, {12.46f, 15.43f},
+          {12.46f, 15.64f}, {12.4f, 15.77f}, {12.26f, 15.92f}, {12.09f, 16.01f}, {9.19f, 16.01f}}},
+        {{79, 163, 197},
+         {{14.79f, 16.96f}, {14.57f, 16.8f}, {14.48f, 16.54f}, {14.54f, 16.28f}, {14.65f, 16.13f},
+          {14.78f, 16.05f}, {15.09f, 16.02f}, {16.11f, 16.04f}, {16.27f, 16.12f}, {16.42f, 16.34f},
+          {16.45f, 16.52f}, {16.41f, 16.69f}, {16.31f, 16.84f}, {16.12f, 16.98f}, {15.22f, 17.0f}}},
+        {{79, 163, 197},
+         {{4.88f, 16.97f}, {4.64f, 16.82f}, {4.55f, 16.67f}, {4.52f, 16.5f}, {4.61f, 16.24f}, {4.73f, 16.12f},
+          {4.92f, 16.02f}, {6.15f, 16.03f}, {6.39f, 16.2f}, {6.48f, 16.35f}, {6.49f, 16.61f}, {6.42f, 16.77f},
+          {6.3f, 16.9f}, {6.12f, 17.0f}, {5.14f, 17.0f}}},
+        {{79, 163, 197},
+         {{2.85f, 18.95f}, {2.66f, 18.81f}, {2.56f, 18.62f}, {2.56f, 17.4f}, {2.64f, 17.22f}, {2.78f, 17.09f},
+          {2.95f, 17.02f}, {3.13f, 17.02f}, {3.37f, 17.15f}, {3.52f, 17.38f}, {3.53f, 18.57f}, {3.47f, 18.75f},
+          {3.31f, 18.91f}, {3.1f, 18.98f}}},
+        {{79, 163, 197},
+         {{17.77f, 18.97f}, {17.56f, 18.82f}, {17.45f, 18.61f}, {17.45f, 17.41f}, {17.53f, 17.21f},
+          {17.67f, 17.09f}, {17.84f, 17.02f}, {18.02f, 17.02f}, {18.27f, 17.14f}, {18.4f, 17.34f}, {18.42f, 17.98f},
+          {18.41f, 18.64f}, {18.34f, 18.79f}, {18.15f, 18.94f}, {17.98f, 18.99f}}},
+        {{79, 163, 197},
+         {{4.76f, 19.92f}, {4.58f, 19.73f}, {4.52f, 19.49f}, {4.6f, 19.24f}, {4.72f, 19.11f}, {4.84f, 19.04f},
+          {5.26f, 19.01f}, {6.17f, 19.03f}, {6.27f, 19.07f}, {6.35f, 19.15f}, {6.48f, 19.37f}, {6.49f, 19.54f},
+          {6.42f, 19.77f}, {6.31f, 19.9f}, {6.17f, 19.97f}, {5.21f, 20.0f}, {4.9f, 19.97f}}},
+        {{79, 163, 197},
+         {{14.78f, 19.96f}, {14.65f, 19.88f}, {14.54f, 19.75f}, {14.5f, 19.66f}, {14.47f, 19.47f},
+          {14.49f, 19.36f}, {14.57f, 19.2f}, {14.71f, 19.08f}, {14.84f, 19.01f}, {16.09f, 19.02f}, {16.3f, 19.16f},
+          {16.41f, 19.31f}, {16.44f, 19.49f}, {16.41f, 19.68f}, {16.31f, 19.84f}, {16.16f, 19.96f}, {15.34f, 20.0f}}},
+        {{79, 163, 197},
+         {{8.74f, 20.92f}, {8.54f, 20.7f}, {8.5f, 20.42f}, {8.62f, 20.17f}, {8.88f, 20.0f}, {12.09f, 20.01f},
+          {12.17f, 20.03f}, {12.33f, 20.15f}, {12.46f, 20.39f}, {12.46f, 20.58f}, {12.4f, 20.75f}, {12.29f, 20.89f},
+          {12.11f, 20.99f}, {9.12f, 20.98f}, {8.87f, 20.97f}}},
+    });
+    return clock ? kClock : kTransporter;
+}
+Drawn iconAt(const FilePiece &p, const std::vector<uint8_t> &texels, float x, float y)
+{
+    const std::vector<Layer> &layers = iconOf(p.kind == FilePiece::Clock);
+    const auto top = std::find_if(layers.rbegin(), layers.rend(), [&](const Layer &layer) { return layer.holds(x, y); });
+    if (top == layers.rend())
+    {
+        return std::nullopt;
+    }
+    if (top->kind == Layer::Face && std::hypot((x - 7.99f) / 5.34f, (y - 9.01f) / 6.2f) < 1.0f)
+    {
+        return Rgb{200, 200, 200};
+    }
+    if (top->kind != Layer::Light)
+    {
+        return top->colour;
+    }
+    // From one row's shade to the next, along the rows where the column is the
+    // light's: a line's or a band's.
+    const uint32_t first = top->column == 6u ? 3u : top->column == 1u ? 5u : 6u, last = top->column == 6u ? 13u : 15u;
+    const float row = std::clamp(y - 0.5f, float(first), float(last));
+    const uint32_t above = std::min(uint32_t(row), last - 1u);
+    const auto shade = [&](uint32_t ty) {
+        const uint8_t *t = &texels[(size_t(ty) * p.width + top->column) * 4u];
+        return Rgb{float(t[0]), float(t[1]), float(t[2])};
+    };
+    return mixed(shade(above), shade(above + 1u), row - float(above));
 }
 
 // The rough line between the words of Frog Log's box: the game's own, softened.
@@ -3577,7 +3794,10 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     {
         const FilePiece &piece = kFilePieces[index - kFirstFilePiece];
         return sampled(width, height, scale, kFrameDark, false,
-                       [&](float x, float y) { return filePieceAt(piece, texels, x, y); });
+                       [&](float x, float y) {
+                           return piece.kind >= FilePiece::Clock ? iconAt(piece, texels, x, y)
+                                                                 : filePieceAt(piece, texels, x, y);
+                       });
     }
     if (index >= kFirstRoundSign)
     {
@@ -3838,7 +4058,8 @@ bool wantedPalette(uint64_t clut)
             clut == kSunkPalette || clut == kNumberPalette || clut == kRecorderPalette || clut == kDashPalette ||
             clut == kRowPalette || clut == kFactoryPalette || clut == kMaterialsPalette ||
             clut == kMaterialPalette || clut == kButtonPalette || clut == kBoardPalette ||
-            clut == kArrows[0].palette || clut == kArrows[1].palette) &&
+            clut == kArrows[0].palette || clut == kArrows[1].palette ||
+            std::find(std::begin(kTransporterPalettes), std::end(kTransporterPalettes), clut) != std::end(kTransporterPalettes)) &&
            g_enabled.load(std::memory_order_relaxed);
 }
 
