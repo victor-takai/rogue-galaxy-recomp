@@ -88,7 +88,10 @@ face (`type=` or `face=`): `words=` and `words_menu=` still name Andika,
 which the game no longer holds, and a word without a face is refused.
 
 It needs the disc extracted (`disc/`), the European text built
-(`setup.py extract-european`, `disc/EU/`) for the `_eur` fonts, Pillow and
+(`setup.py extract-european`, `disc/EU/`) for the `_eur` fonts and the
+European words (`pieces.EUR_WORDS`: words of the battle's pictures in French,
+German, Spanish and Italian, a list apart, numbered after `pieces.WORDS`;
+those with a letter none of the fonts here holds are not in it), Pillow and
 fontTools (`pip install pillow fonttools`). The
 console's glyphs are read from the disc into memory; the table holds only
 numbers, hashes and glyph indices.

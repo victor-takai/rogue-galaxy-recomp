@@ -99,11 +99,11 @@ def fit_word(n, word, path):
 def sheet_name(n, text):
     """The start of the word's sheet's name, as the game writes it
     (typeface_letters.cpp's writePieceSheet): the text with a '-' for each
-    character that is no letter or digit, and the word's place in its
+    byte (two in an accented letter) that is no letter or digit, and the word's place in its
     picture, from its row of the table."""
     row = next(l for l in TABLE.read_text(encoding="utf-8").split("\n") if f"&kWord{n}Font," in l)
     x, y = re.match(r"\s*\{0x\w+ull, 0x\w+ull, (\d+), (\d+),", row).groups()
-    return "piece_word_" + "".join(c if c.isascii() and c.isalnum() else "-" for c in text) + f"_{x}-{y}_"
+    return "piece_word_" + re.sub(rb"[^0-9A-Za-z]", b"-", text.encode("utf-8")).decode() + f"_{x}-{y}_"
 
 
 def run_game(a, sheet, name):
