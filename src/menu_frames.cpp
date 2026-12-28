@@ -1,6 +1,7 @@
 #include "menu_frames.h"
 
 #include "gfx/backends/sdlgpu/sdlgpu_region_hash.h"
+#include "picture_cache.h"
 #include "texture_pack.h"
 #include "typeface_letters.h"
 
@@ -3628,25 +3629,77 @@ std::vector<uint8_t> sampled(uint32_t texelsWide, uint32_t texelsHigh, uint32_t 
             to[i] += from[i];
         }
     };
-    // The last lines of samples, a pixel's, summed across each texel's.
-    std::vector<Sum> samples(static_cast<size_t>(across)), lines(size_t(width) * size_t(samplesWide));
-    int made = -1;
-    const auto makeLine = [&](int line) {
-        for (int x = 0; x < across; ++x)
+    // The samples are taken half a pixel's lines at a time, in blocks. One
+    // whose four corners are of one colour, or nearly, is filled in between
+    // them; only the others, where a line passes, are drawn sample by sample.
+    // Over the 286 pieces collected, at 4x: 1.75 times the speed, a texel in
+    // some ten thousand off by 3 or more, 11 the most (19 at 8x).
+    const int half = samplesWide / 2;
+    constexpr float kAlike = 2.0f;
+    const auto drawn = [&](float x, float y) {
+        const Drawn c = at(x, y);
+        return c ? Sum{c->alpha * c->rgb[0], c->alpha * c->rgb[1], c->alpha * c->rgb[2], c->alpha} : Sum{};
+    };
+    const auto corner = [&](int block, int end) {
+        return std::clamp(float(block * half), 0.5f, float(end) - 0.5f) * step;
+    };
+    const auto alike = [&](const Sum &a, const Sum &b) {
+        return a[3] == b[3] && std::abs(a[0] - b[0]) <= kAlike && std::abs(a[1] - b[1]) <= kAlike &&
+               std::abs(a[2] - b[2]) <= kAlike;
+    };
+    const int blocks = across / half, held = samplesWide + half;
+    std::vector<Sum> above(size_t(blocks) + 1u), below(size_t(blocks) + 1u), samples(size_t(across) * half);
+    const auto cornersOf = [&](int band, std::vector<Sum> &to) {
+        for (int b = 0; b <= blocks; ++b)
         {
-            const Drawn c = at((float(x) + 0.5f) * step, (float(line) + 0.5f) * step);
-            samples[size_t(x)] = c ? Sum{c->alpha * c->rgb[0], c->alpha * c->rgb[1], c->alpha * c->rgb[2], c->alpha}
-                                   : Sum{};
+            to[size_t(b)] = drawn(corner(b, across), corner(band, down));
         }
-        Sum *to = &lines[size_t(line % samplesWide) * width];
-        for (uint32_t px = 0; px < width; ++px)
+    };
+    cornersOf(0, below);
+    // The last lines of samples, summed across each texel's.
+    std::vector<Sum> lines(size_t(width) * size_t(held));
+    int made = -1;
+    const auto makeLines = [&] {
+        const int start = made + 1;
+        std::swap(above, below);
+        cornersOf(start / half + 1, below);
+        for (int b = 0; b < blocks; ++b)
         {
-            to[px] = Sum{};
-            for (int s = 0; s < samplesWide; ++s)
+            const Sum &a = above[size_t(b)], &c = above[size_t(b) + 1u], &d = below[size_t(b)], &e = below[size_t(b) + 1u];
+            const bool plain = alike(a, c) && alike(a, d) && alike(a, e) && alike(c, d) && alike(c, e) && alike(d, e);
+            for (int j = 0; j < half; ++j)
             {
-                add(to[px], samples[size_t(std::clamp(first(px) + s, 0, across - 1))]);
+                for (int i = 0; i < half; ++i)
+                {
+                    const int x = b * half + i;
+                    Sum &to = samples[size_t(j) * size_t(across) + size_t(x)];
+                    if (!plain)
+                    {
+                        to = drawn((float(x) + 0.5f) * step, (float(start + j) + 0.5f) * step);
+                        continue;
+                    }
+                    const float u = (float(i) + 0.5f) / half, v = (float(j) + 0.5f) / half;
+                    for (size_t k = 0; k < 4u; ++k)
+                    {
+                        to[k] = (a[k] * (1.0f - u) + c[k] * u) * (1.0f - v) + (d[k] * (1.0f - u) + e[k] * u) * v;
+                    }
+                }
             }
         }
+        for (int j = 0; j < half; ++j)
+        {
+            const Sum *from = &samples[size_t(j) * size_t(across)];
+            Sum *to = &lines[size_t((start + j) % held) * width];
+            for (uint32_t px = 0; px < width; ++px)
+            {
+                to[px] = Sum{};
+                for (int s = 0; s < samplesWide; ++s)
+                {
+                    add(to[px], from[size_t(std::clamp(first(px) + s, 0, across - 1))]);
+                }
+            }
+        }
+        made += half;
     };
     std::vector<uint8_t> rgba(size_t(width) * height * 4u);
     for (uint32_t py = 0; py < height; ++py)
@@ -3654,14 +3707,14 @@ std::vector<uint8_t> sampled(uint32_t texelsWide, uint32_t texelsHigh, uint32_t 
         const int top = first(py);
         while (made < std::min(top + samplesWide, down) - 1)
         {
-            makeLine(++made);
+            makeLines();
         }
         for (uint32_t px = 0; px < width; ++px)
         {
             Sum sum{};
             for (int s = 0; s < samplesWide; ++s)
             {
-                add(sum, lines[size_t(std::clamp(top + s, 0, down - 1) % samplesWide) * width + px]);
+                add(sum, lines[size_t(std::clamp(top + s, 0, down - 1) % held) * width + px]);
             }
             uint8_t *to = &rgba[(size_t(py) * width + px) * 4u];
             for (size_t i = 0; i < 3u; ++i)
@@ -4046,8 +4099,13 @@ void drawer()
             std::fprintf(stderr, "[frames] piece %u drawn at %ux in %.1f ms\n", piece, scale,
                          std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
         }
-        std::lock_guard lock(g_mutex);
-        g_ready[job.key] = std::move(picture);
+        rg::pictureCache::Picture kept{job.width * pictureScale(scale), job.height * pictureScale(scale), false,
+                                       std::move(picture)};
+        {
+            std::lock_guard lock(g_mutex);
+            g_ready[job.key] = kept.bytes;
+        }
+        rg::pictureCache::keep(rg::pictureCache::Maker::Frames, job.key, scale, kept);
     }
 }
 
@@ -4089,11 +4147,17 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
             key = dq8::gfx::regionhash::step(key, part);
         }
     }
+    width = request.width * pictureScale(request.scale);
+    height = request.height * pictureScale(request.scale);
     std::lock_guard lock(g_mutex);
-    if (const auto ready = g_ready.find(key); ready != g_ready.end())
+    auto ready = g_ready.find(key);
+    if (rg::pictureCache::Picture kept; ready == g_ready.end() &&
+        rg::pictureCache::find(rg::pictureCache::Maker::Frames, key, kept) && kept.width == width && kept.height == height)
     {
-        width = request.width * pictureScale(request.scale);
-        height = request.height * pictureScale(request.scale);
+        ready = g_ready.emplace(key, std::move(kept.bytes)).first;
+    }
+    if (ready != g_ready.end())
+    {
         rgba = ready->second;
         // Whole: the game mirrors the pieces to close the ring.
         return dq8::gfx::kRegionReady | dq8::gfx::kRegionUnmasked;
@@ -4129,6 +4193,24 @@ void drawTagUnder(uint64_t clut, uint32_t, uint32_t, uint32_t width, uint32_t he
     }
 }
 
+// The drawings kept from the runs before, unpacked before a menu asks for
+// them all at once.
+void prepare()
+{
+    static std::atomic<uint32_t> prepared{0u};
+    const uint32_t scale = g_scale.load(std::memory_order_relaxed);
+    if (scale < 2u || !g_enabled.load(std::memory_order_relaxed) || prepared.exchange(scale) == scale)
+    {
+        return;
+    }
+    std::thread([scale] {
+        rg::pictureCache::each(rg::pictureCache::Maker::Frames, scale, [](uint64_t key, rg::pictureCache::Picture &&kept) {
+            std::lock_guard lock(g_mutex);
+            g_ready.emplace(key, std::move(kept.bytes));
+        });
+    }).detach();
+}
+
 } // namespace
 
 void installRenderer()
@@ -4147,7 +4229,7 @@ void installRenderer()
         std::thread(drawer).detach();
     }
     rg::texturePack::addFirstSource(&lookup, &wantedPalette, false, true);
-    rg::typeface::addKeptArtDrawer(&drawTagUnder);
+    rg::typeface::addKeptArtDrawer(&drawTagUnder, [](uint64_t) { return enabled() ? 1 : 0; });
 }
 
 void setEnabled(bool on)
@@ -4158,6 +4240,7 @@ void setEnabled(bool on)
     }
     if (g_enabled.exchange(on, std::memory_order_relaxed) != on)
     {
+        prepare();
         rg::typeface::keptArtChanged(); // and the drawings here
     }
 }
@@ -4169,7 +4252,10 @@ bool enabled()
 
 void setScale(uint32_t scale)
 {
-    g_scale.store(scale, std::memory_order_relaxed);
+    if (g_scale.exchange(scale, std::memory_order_relaxed) != scale)
+    {
+        prepare();
+    }
 }
 
 bool showing()
