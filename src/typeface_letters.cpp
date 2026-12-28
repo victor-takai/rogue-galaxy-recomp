@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "gfx/backends/sdlgpu/sdlgpu_backend.h"
+#include "picture_cache.h"
 #include "return_hook.h"
 #include "runtime/ps2_memory.h"
 #include "scene_timing.h"
@@ -927,6 +928,7 @@ std::atomic<int> g_forced{-1};
 std::atomic<bool> g_trace{false};
 // addKeptArtDrawer's.
 std::atomic<KeptArtDrawer> g_keptArtDrawers[2]{};
+std::atomic<KeptArtState> g_keptArtStates[2]{};
 // setPieceClaim's.
 std::atomic<PieceClaim> g_pieceClaim{nullptr};
 // RG_TYPEFACE_TRACE=palettes: every palette a glyph is drawn with is logged,
@@ -1671,6 +1673,65 @@ void keepWithinBudget(size_t adding)
     // Some styles lost pictures: drawn ahead again when next asked
     // (drawAhead passes over the pictures still kept, and those never shown).
     g_aheadStyles.clear();
+}
+
+// The drawings' own traces, sheets and trials draw every picture (install).
+bool g_keepPictures = true;
+
+// The key a job's picture is kept by between runs, or 0: the job's, and the
+// state of the makers of the art it keeps.
+uint64_t keptKey(const Job &job)
+{
+    if (!g_keepPictures)
+    {
+        return 0u;
+    }
+    uint64_t key = job.key;
+    for (size_t i = 0; job.keep && i < std::size(g_keptArtStates); ++i)
+    {
+        const KeptArtState state = g_keptArtStates[i].load(std::memory_order_relaxed);
+        const int now = state ? state(job.clut) : 0;
+        if (now == kArtNotKept)
+        {
+            return 0u;
+        }
+        key ^= uint64_t(now) * (0x9E3779B97F4A7C15ull << i);
+    }
+    return key;
+}
+
+bool isKept(const Job &job)
+{
+    const uint64_t key = keptKey(job);
+    return key != 0u && rg::pictureCache::has(rg::pictureCache::Maker::Letters, key);
+}
+
+// A word's box made to be handed over with its whole picture (Picture::screen).
+void putOnScreen(Picture &picture, const Job &job, std::vector<uint8_t> screen)
+{
+    if (job.screenWidth && !picture.rgba.empty() && picture.width == uint32_t(job.regionWidth) * job.scale &&
+        picture.height == uint32_t(job.regionHeight) * job.scale &&
+        screen.size() == size_t(job.screenWidth) * job.screenHeight * 4u)
+    {
+        picture.screen = std::move(screen);
+        picture.screenWidth = job.screenWidth;
+        picture.screenHeight = job.screenHeight;
+        picture.screenX = job.screenX;
+        picture.screenY = job.screenY;
+        picture.scale = job.scale;
+    }
+}
+
+// Under g_jobsMutex.
+std::unordered_map<uint64_t, Picture>::iterator makeReady(uint64_t key, Picture &&picture)
+{
+    keepWithinBudget(picture.bytes());
+    picture.used = ++g_readyClock;
+    const auto at = g_ready.try_emplace(key).first;
+    g_readyBytes -= at->second.bytes();
+    g_readyBytes += picture.bytes();
+    at->second = std::move(picture);
+    return at;
 }
 
 void forgetPictures()
@@ -3284,6 +3345,7 @@ void drawer()
             }
         }
         const auto started = g_traceTiming ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        const uint64_t keptAs = keptKey(job);
         Picture picture = job.parts.empty() ? draw(job) : drawCard(job);
         if (job.keep && job.word && !picture.rgba.empty() &&
             job.console.size() == size_t(job.regionWidth) * job.regionHeight * 4u)
@@ -3387,19 +3449,6 @@ void drawer()
         {
             writePieceSheet(job, picture);
         }
-        if (job.screenWidth && !picture.rgba.empty() && picture.width == uint32_t(job.regionWidth) * job.scale &&
-            picture.height == uint32_t(job.regionHeight) * job.scale &&
-            job.screen.size() == size_t(job.screenWidth) * job.screenHeight * 4u)
-        {
-            // The word's box drawn: kept with the whole picture's texels, put
-            // together when handed over (Picture::screen).
-            picture.screen = std::move(job.screen);
-            picture.screenWidth = job.screenWidth;
-            picture.screenHeight = job.screenHeight;
-            picture.screenX = job.screenX;
-            picture.screenY = job.screenY;
-            picture.scale = job.scale;
-        }
         if (g_trace)
         {
             const TypefaceFont &font = *job.font;
@@ -3433,7 +3482,13 @@ void drawer()
             picture.rgba.shrink_to_fit();
             picture.coverage = true;
         }
-        std::lock_guard<std::mutex> lock(g_jobsMutex);
+        rg::pictureCache::Picture kept;
+        if (keptAs != 0u)
+        {
+            kept = {picture.width, picture.height, picture.coverage, picture.rgba};
+        }
+        putOnScreen(picture, job, std::move(job.screen));
+        std::unique_lock<std::mutex> lock(g_jobsMutex);
         if (job.generation != g_generation)
         {
             // The pictures were forgotten while it was drawn (the letters
@@ -3456,12 +3511,18 @@ void drawer()
             reportTiming(now);
         }
         g_asked.erase(job.key);
-        keepWithinBudget(picture.bytes());
-        picture.used = ++g_readyClock;
-        Picture &kept = g_ready[job.key];
-        g_readyBytes -= kept.bytes();
-        g_readyBytes += picture.bytes();
-        kept = std::move(picture);
+        makeReady(job.key, std::move(picture));
+        lock.unlock();
+        // (The art's state changed meanwhile: which of the two it shows is
+        // not known.)
+        if (keptAs != 0u && keptAs == keptKey(job))
+        {
+            if (kept.bytes.empty())
+            {
+                kept.width = kept.height = 0u;
+            }
+            rg::pictureCache::keep(rg::pictureCache::Maker::Letters, keptAs, job.scale, kept);
+        }
     }
 }
 
@@ -3501,7 +3562,24 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
         return dq8::gfx::kRegionPending;
     }
     const auto now = g_traceTiming ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-    if (const auto ready = g_ready.find(job.key); ready != g_ready.end())
+    auto ready = g_ready.find(job.key);
+    if (ready == g_ready.end())
+    {
+        // From the runs before, or let go by the budget.
+        const uint64_t keptAs = keptKey(job);
+        if (rg::pictureCache::Picture kept;
+            keptAs != 0u && rg::pictureCache::find(rg::pictureCache::Maker::Letters, keptAs, kept))
+        {
+            Picture picture;
+            picture.width = kept.width;
+            picture.height = kept.height;
+            picture.coverage = kept.coverage;
+            picture.rgba = std::move(kept.bytes);
+            putOnScreen(picture, job, job.screen);
+            ready = makeReady(job.key, std::move(picture));
+        }
+    }
+    if (ready != g_ready.end())
     {
         Picture &picture = ready->second;
         picture.used = ++g_readyClock;
@@ -3680,7 +3758,8 @@ void drawAhead(const Cell &asked, uint32_t scale, Version version, bool bold, bo
     queued.reserve(jobs.size());
     for (Job &job : jobs)
     {
-        if (g_ready.count(job.key) == 0u && g_notAhead.count(job.key) == 0u && g_asked.insert(job.key).second)
+        if (g_ready.count(job.key) == 0u && g_notAhead.count(job.key) == 0u && !isKept(job) &&
+            g_asked.insert(job.key).second)
         {
             g_aheadKeys.insert(job.key);
             job.generation = generation;
@@ -4227,7 +4306,7 @@ void queueAwaitedCard()
         return;
     }
     Job job = cardJob(*g_awaitedCard, scale);
-    if (g_ready.count(job.key) == 0u && g_asked.insert(job.key).second)
+    if (g_ready.count(job.key) == 0u && !isKept(job) && g_asked.insert(job.key).second)
     {
         g_aheadKeys.insert(job.key);
         job.generation = g_generation;
@@ -5823,6 +5902,7 @@ void install(PS2Runtime &runtime)
     {
         g_gapOpening = std::clamp(int(std::strtol(gap, nullptr, 10)), 0, 40);
     }
+    g_keepPictures = !g_trace && g_sheetDirectory.empty() && g_gapOpening == kGapOpening;
     if (const char *enabled = std::getenv("RG_TYPEFACE_LETTERS"); enabled && *enabled)
     {
         g_forced = *enabled != '0' ? 1 : 0;
@@ -5903,13 +5983,14 @@ void notePaletteAlias(uint64_t changed, uint64_t original)
     g_aliases.emplace_back(changed, original);
 }
 
-void addKeptArtDrawer(KeptArtDrawer drawer)
+void addKeptArtDrawer(KeptArtDrawer drawer, KeptArtState state)
 {
-    for (auto &place : g_keptArtDrawers)
+    for (size_t i = 0; i < std::size(g_keptArtDrawers); ++i)
     {
         KeptArtDrawer none = nullptr;
-        if (place.compare_exchange_strong(none, drawer))
+        if (g_keptArtDrawers[i].compare_exchange_strong(none, drawer))
         {
+            g_keptArtStates[i].store(state, std::memory_order_relaxed);
             return;
         }
     }

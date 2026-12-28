@@ -83,7 +83,12 @@ void notePaletteAlias(uint64_t changed, uint64_t original);
 // most; called on the typeface's own thread.
 using KeptArtDrawer = void (*)(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                                uint32_t scale, const uint8_t *texels, std::vector<uint8_t> &under);
-void addKeptArtDrawer(KeptArtDrawer drawer);
+// `state`: what the drawer would paint over a palette's piece now, 0 when
+// nothing, or kArtNotKept when more than the option decides it (the controller
+// in use): such a piece is drawn anew in each run (picture_cache.h).
+constexpr int kArtNotKept = -1;
+using KeptArtState = int (*)(uint64_t clut);
+void addKeptArtDrawer(KeptArtDrawer drawer, KeptArtState state);
 // What a drawer paints has changed: the pieces are drawn again.
 void keptArtChanged();
 

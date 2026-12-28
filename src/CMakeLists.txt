@@ -114,6 +114,7 @@ add_executable(roguegalaxy
     texture_pack.cpp
     team_command.cpp
     menu_frames.cpp
+    picture_cache.cpp
     typeface_letters.cpp
     vif1_thread.cpp
     vu1_native.cpp
@@ -313,7 +314,25 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sell_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_damage_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_versus_regular.cpp")
-target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/drawings")
+# What the pictures kept between runs are drawn from (picture_cache.h).
+file(GLOB rg_drawn_from CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/*.[ot]tf"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/tex-gyre/*.[ot]tf")
+list(SORT rg_drawn_from)
+foreach(source menu_frames.cpp picture_cache.cpp typeface_letters.cpp typeface_table.inc)
+    list(APPEND rg_drawn_from "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
+endforeach()
+# (By a file: together the paths can pass the 8191 characters of a line of cmd.)
+string(REPLACE ";" "\n" rg_drawn_files "${rg_drawn_from}")
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/drawings/files.txt" CONTENT "${rg_drawn_files}\n" @ONLY)
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/drawings/drawings_stamp.h"
+    COMMAND "${CMAKE_COMMAND}" "-DOUT=${CMAKE_CURRENT_BINARY_DIR}/drawings/drawings_stamp.h"
+            "-DLIST=${CMAKE_CURRENT_BINARY_DIR}/drawings/files.txt" -P "${CMAKE_CURRENT_SOURCE_DIR}/../cmake/drawings_stamp.cmake"
+    DEPENDS ${rg_drawn_from} "${CMAKE_CURRENT_BINARY_DIR}/drawings/files.txt"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../cmake/drawings_stamp.cmake"
+    COMMENT "Stamping the drawings' sources" VERBATIM)
+target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/drawings/drawings_stamp.h")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # GNU ld reads each archive once, in order: the function table defined in
     # rg_generated_main is first needed by ps2_runtime, listed after it, so the
