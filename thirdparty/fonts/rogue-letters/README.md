@@ -86,11 +86,19 @@ made for this project after the console's (`tools/typeface/strokes`):
   with the 2 redrawn after the console's (`battle_font.py`).
 - `RogueLettersBattle-Regular.otf` (the battle's slanted words, one font for
   them all: the Burning Strike's "Hits!", "Miss!", "Damage" and "PERFECT!",
-  the battle's "No Damage", the attack chain's "PUSH!!"): TeX Gyre Heros
-  Condensed Bold's printable ASCII with 21 letters traced from sharp drawings
-  that Gemini (Google's Antigravity) made of the console's words, the
-  drawings not kept here, and stood upright, the exclamation mark from a
-  later drawing of "Hits!" (`family_font.py`, `letters_battle.json`).
+  the battle's "No Damage", the attack chain's "PUSH!!", and the same words in
+  French, German, Spanish and Italian): TeX Gyre Heros Condensed Bold's
+  printable ASCII with 44 letters, five of them accented or a Spanish mark,
+  traced from sharp drawings that Gemini (Google's Antigravity, and its
+  website for the European words) made of the console's words, the drawings
+  not kept here, and stood upright, the exclamation mark from a later drawing
+  of "Hits!"; a second a, e, é and o (`a.Miss`..., the feature cv01) for
+  "Raté !", "Mancato!", "¡Fallo!", "Verfehlt!" and the small "Raté", which
+  the console draws in another design, and the "!" turned over as the ¡ of
+  "¡Pulsa!" (`uni00A1.Turned`); another "!" Gemini drew of the console's, also
+  turned over, for the large words (`exclam.Straight`, `uni00A1.Straight`;
+  `family_font.py`,
+  `letters_battle.json`).
 - `RogueLettersGameOver-Regular.otf` (the defeat's "GAME OVER"): TeX Gyre
   Heros Regular with the word's letters traced from Gemini's drawing of the
   console's (`trace_word.py`, `battle_font.py`, `letters_gameover.json`).

@@ -453,7 +453,7 @@ def word_table(word, path: Path, menu):
         # check_table.py and the other tools: a file would be written by one
         # while another reads it).
         copy = io.BytesIO()
-        table = alternates.drawable_copy(path, copy)
+        table = alternates.drawable_copy(path, copy, word.text)
         if table:
             # (No copy is written for a typeface without alternates.)
             render_inst = fit.Instance(copy.getvalue())

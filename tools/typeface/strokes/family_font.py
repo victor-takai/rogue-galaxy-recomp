@@ -41,8 +41,9 @@ writes in one design drawn with the same letters, each letter drawn once
   The other glyphs are TeX Gyre Heros Bold's.
 - battle: Rogue Letters Battle, the battle's slanted words: the Burning
   Strike's "Hits!", "Miss!", "Damage" and "PERFECT!", the battle's "No
-  Damage", the attack chain's "PUSH!!". Its 21 letters were traced from
-  drawings Gemini made of those words, stood upright (each word leans its
+  Damage", the attack chain's "PUSH!!", and the same words in French,
+  German, Spanish and Italian. The 21 letters of the English words were
+  traced from drawings Gemini made of them, stood upright (each word leans its
   own way: pieces.py's set=), cleaned and levelled the same way; the capital
   S is "Miss!"'s s at the capitals' height (the user, 2026-12-12, of the
   drawing's cut corners: "porque o S do PUSH!! é tao diferente?"; of the
@@ -51,6 +52,23 @@ writes in one design drawn with the same letters, each letter drawn once
   that mark alone: "! do hits - concordo com o que vc disse"). Each word had a font of its own before, the same
   letter drawn anew in each; measured on the console's edges the one family
   is as near as they were (0.19 to 0.28 texels a word against 0.18 to 0.25).
+  The 23 letters only the European words have (A G I K O V c d f h k l n p r
+  u y z ¡ â é ñ ü) were traced from two later drawings (2026-12-28), their
+  stems levelled to the first ones'; é, â, ñ and ü are the family's own e, a,
+  n and u under the drawings' marks. The console draws the a, e and o of the
+  words for a miss ("Raté !", "Mancato!", "¡Fallo!", "Verfehlt!" and the
+  small "Raté") in another design, the e's bar rising and the holes leaning:
+  those words take a second drawing of them, from a third drawing Gemini made
+  (a.Miss, e.Miss, o.Miss and é's; the user, 2026-12-28, from a sheet of both:
+  "o "e" do Raté também na ta inclinado").
+  "¡Pulsa!", whose ¡ the console stands higher and taller than in "¡Fallo!"
+  and "¡PERFECTO!", takes the family's ! turned over (uni00A1.Turned; the
+  user, the same day, from a sheet of it and the other ¡ raised).
+  The large words ("Miss!", "PERFECT!" and the European ones for them) take
+  a ! of their own, traced from Gemini's drawing of the console's marks, and
+  it turned over as their ¡ (exclam.Straight, uni00A1.Straight): an almost
+  even bar over a square dot, where "Hits!"'s narrows downwards and
+  ATTACK!'s, tried first, has too flat a dot (the user, the same day).
   The other glyphs are TeX Gyre Heros Condensed Bold's.
 - mainmenu: Rogue Letters Main Menu, the menus' own words in a squeezed
   heavy grotesque: the main menu's ("Items", "Allies", "Strategy"...), the
@@ -111,14 +129,16 @@ writes in one design drawn with the same letters, each letter drawn once
 
 A family's file, letters_NAME.json, is the source: "letters", each one's
 "width" (its advance) and "contours" (M, L and C commands, a thousandth of an
-em, a hole run the other way), and "words", where place_letters.py keeps the
+em, a hole run the other way), "alternates", the letters some words have in a
+second drawing (each a glyph at the font's end, a.Miss, that a word's
+"a=a.Miss" names), and "words", where place_letters.py keeps the
 letters' places in each word for the table (make_table.py's pens=).
 
 The glyphs' order is fixed: the printable ASCII by glyph name, then an empty
 slot for each accent and mark of the European texts (pages.EUR_ACCENTS), so
 that drawing them later moves no glyph's number in the table. No character
-maps to a slot: a word that needs one stops the table, and is not drawn
-blank.
+maps to an empty slot: a word that needs one stops the table, and is not drawn
+blank. An accent the family's file has is drawn in its slot.
 
     python -I tools/typeface/strokes/family_font.py labels [--out FILE]
 
@@ -264,13 +284,23 @@ def borrowed_marks(letters, family):
             for c, (suffix, file, across) in sorted(BORROWED.get(family, {}).items())]
 
 
+def second_drawings(data):
+    """(character, suffix, outline, width) of each letter the family's file
+    draws a second time ("alternates": suffix -> its letters)."""
+    out = []
+    for suffix, letters in sorted(data.get("alternates", {}).items()):
+        check_holes(letters)
+        out += [(c, suffix, path_of(g), g["width"]) for c, g in sorted(letters.items())]
+    return out
+
+
 def add_alternates(out, letters, family, marks):
-    """The family's LOWERED letters and `marks` (borrowed_marks), at the end of the
-    font's order, and the feature cv01 that names each its character's
-    alternate."""
+    """The family's LOWERED letters and `marks` (borrowed_marks,
+    second_drawings), at the end of the font's order, and the feature cv01
+    that names each its character's alternate."""
     font = TTFont(str(out), recalcTimestamp=False)
     top = font["CFF "].cff.topDictIndex[0]
-    strings, names, rules = top.CharStrings, font.getBestCmap(), []
+    strings, names, others = top.CharStrings, font.getBestCmap(), {}
     added = []
     for c, down in sorted(LOWERED.get(family, {}).items()):
         letter = lowered(letters[c], down, c in LEVELLED.get(family, ()))
@@ -285,8 +315,11 @@ def add_alternates(out, letters, family, marks):
         strings.charStringsIndex.append(pen.getCharString(private=old.private, globalSubrs=old.globalSubrs))
         top.charset.append(name)
         font["hmtx"][name] = (width, int(round(path.bounds[0])))
-        rules.append(f"sub {base} by {name};")
+        others.setdefault(base, []).append(name)
     font.setGlyphOrder(list(top.charset))
+    # (A glyph with several, the battle's ¡, is an alternate substitution.)
+    rules = [f"sub {base} by {given[0]};" if len(given) == 1 else f"sub {base} from [{' '.join(given)}];"
+             for base, given in others.items()]
     addOpenTypeFeaturesFromString(font, f"feature cv01 {{ {' '.join(rules)} }} cv01;")
     font.save(str(out))
 
@@ -298,15 +331,22 @@ def write_words(file, words):
     file.write_text(f'{letters}\n "words": {{\n{rows}\n }}\n}}\n', encoding="utf-8", newline="\n")
 
 
-def check_order(path, family):
+def check_order(path, family, drawn="", second=()):
     """The order a family's font must have: a source whose ASCII comes in
-    another would move every glyph's number in the table."""
+    another would move every glyph's number in the table. `drawn`: the
+    accents' slots with a letter in them, the only ones a character maps to;
+    `second`: the family's second_drawings."""
     font = TTFont(str(path))
     order, names = font.getGlyphOrder(), font.getBestCmap()
+    if {c for c in names if c > 0x7E} != {ord(c) for c in drawn}:
+        raise SystemExit(f"{path}: its accents are not the ones drawn")
+    drawn_twice = [f"{names[ord(c)]}.{suffix}" for c, suffix, _, _ in second]
+    names = {c: name for c, name in names.items() if c <= 0x7E}
     added = ([f"{names[ord(c)]}.Low" for c in sorted(LOWERED.get(family, {}))]
-             + [f"{names[ord(c)]}.{mark[0]}" for c, mark in sorted(BORROWED.get(family, {}).items())])
+             + [f"{names[ord(c)]}.{mark[0]}" for c, mark in sorted(BORROWED.get(family, {}).items())]
+             + drawn_twice)
     if order[len(order) - len(added):] != added:
-        raise SystemExit(f"{path}: its lowered letters and borrowed marks are not at its end")
+        raise SystemExit(f"{path}: its lowered letters, borrowed marks and second drawings are not at its end")
     order = order[:len(order) - len(added)]
     marks = [f"uni{ord(c):04X}" for c in pages.EUR_ACCENTS]
     ascii_ = order[1:-len(marks)]
@@ -322,17 +362,19 @@ def main():
     a = ap.parse_args()
     source, family, ps_name, what = FAMILIES[a.family]
     out = Path(a.out or column_font.OUT.with_name(f"{ps_name}.otf"))
-    letters = json.loads((HERE / f"letters_{a.family}.json").read_text(encoding="utf-8"))["letters"]
+    data = json.loads((HERE / f"letters_{a.family}.json").read_text(encoding="utf-8"))
+    letters = data["letters"]
     check_holes(letters)
     # Read before the font is written: without them it would stay half made.
     marks = borrowed_marks(letters, a.family)
+    second = second_drawings(data)
     column_font.build({c: (path_of(g), g["width"]) for c, g in letters.items()}, source, out, family, ps_name, what,
                       reserve=pages.EUR_ACCENTS)
-    if a.family in LOWERED or a.family in BORROWED:
-        add_alternates(out, letters, a.family, marks)
-    check_order(out, a.family)
+    if a.family in LOWERED or marks or second:
+        add_alternates(out, letters, a.family, marks + second)
+    check_order(out, a.family, [c for c in letters if c in pages.EUR_ACCENTS], second)
     print(f"{out}: {len(letters)} letters drawn, {len(pages.EUR_ACCENTS)} slots kept, "
-          f"{len(LOWERED.get(a.family, {}))} lowered, {len(BORROWED.get(a.family, {}))} borrowed")
+          f"{len(LOWERED.get(a.family, {}))} lowered, {len(BORROWED.get(a.family, {}))} borrowed, {len(second)} drawn twice")
 
 
 if __name__ == "__main__":
