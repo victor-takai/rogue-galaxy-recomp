@@ -93,6 +93,11 @@ Windows, `install.sh` on Linux and the Steam Deck;
     pictures are still to be seen in the game. Held back from 0.4.0
     ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107))
     and back in the menu and on F8 after it, off by default.
+  - Sharp menu frames (`src/menu_frames.cpp`): above 1x, the menus' frames,
+    boxes and arrows drawn by code at the internal scale, and their round
+    icons traced from drawings made with Gemini, off by default. Backgrounds,
+    items and faces stay the game's. In 4:3 the line under a medal of the
+    Revelation Flow's board is half a texel off the medal's.
 - Taken out at the user's request: the quick battle starts and ends, the
   quick map changes and Fast chests (2026-10-25 and 26), the menus in 4:3
   on a wide screen (2026-10-28, never committed), Save anywhere and Sharp

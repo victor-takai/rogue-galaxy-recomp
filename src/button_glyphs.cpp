@@ -1672,7 +1672,7 @@ bool placesIn(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t he
     return !overs.empty();
 }
 
-// Typeface letters' piece with art it keeps (rg::typeface::setKeptArtDrawer):
+// Typeface letters' piece with art it keeps (rg::typeface::addKeptArtDrawer):
 // the loading screen's button beside "Press", or a menu's picture's buttons,
 // drawn over the piece.
 void drawKeptArt(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height, uint32_t scale,
@@ -1943,7 +1943,7 @@ void installRenderer()
     // The menus' pictures' buttons the same: after Typeface letters, which
     // draws a piece's word and hands its buttons to drawKeptArt.
     rg::texturePack::addFirstSource(&lookupPlaces, &wantedPlaces, false, true);
-    rg::typeface::setKeptArtDrawer(&drawKeptArt);
+    rg::typeface::addKeptArtDrawer(&drawKeptArt);
     rg::typeface::setPieceClaim(&claimPiece);
 }
 

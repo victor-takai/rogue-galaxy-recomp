@@ -290,7 +290,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     request.overBlack = overBlack;
     uint32_t width = 0, height = 0;
     const int reply = rg::texturePack::lookupRegion(request, width, height, s.pixels);
-    const int answer = reply & ~dq8::gfx::kRegionNearest;
+    const int answer = reply & ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionUnmasked);
     if (answer == dq8::gfx::kRegionPending)
         return false;
     const uint32_t margin = border || shadow ? 2u * kRegionBorderMargin : 0u;
@@ -304,7 +304,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     // What this draw never shows is clear in the picture too, and so is the
     // last column or row, shown again across a sprite's run past its
     // texture's edge, where the console's is clear.
-    if (margin == 0u)
+    if (margin == 0u && (reply & dq8::gfx::kRegionUnmasked) == 0)
     {
         for (uint32_t y = 0; y < height; ++y)
             for (uint32_t x = 0; x < width; ++x)
