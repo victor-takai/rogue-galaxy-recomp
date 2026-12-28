@@ -79,11 +79,13 @@ void notePaletteAlias(uint64_t changed, uint64_t original);
 // `scale` times as the game shows it (each texel a block, alpha 0x80
 // opaque), `x`, `y` are its place in its picture, `clut` its palette and
 // `texels` the piece as the renderer has it (width x height, RGBA); the
-// drawer paints what it knows over `under`. Set once before the game runs;
-// called on the typeface's own thread.
+// drawer paints what it knows over `under`. Added before the game runs, two at
+// most; called on the typeface's own thread.
 using KeptArtDrawer = void (*)(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                                uint32_t scale, const uint8_t *texels, std::vector<uint8_t> &under);
-void setKeptArtDrawer(KeptArtDrawer drawer);
+void addKeptArtDrawer(KeptArtDrawer drawer);
+// What a drawer paints has changed: the pieces are drawn again.
+void keptArtChanged();
 
 // A piece of a menu's picture another maker draws whole in place of its
 // word (the battle's "L3" when a key is shown there): asked for every piece

@@ -65,6 +65,8 @@
   drawn sharp from free typefaces made to look like them, instead of
   enlarged blocks; the battle's team command panels too. F8 turns them on
   or off.
+- Sharp menu frames in F1 > Settings > Game: above 1x, the menus' frames,
+  boxes, arrows and round icons are drawn sharp instead of enlarged as blocks.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
