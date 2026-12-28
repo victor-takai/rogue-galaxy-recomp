@@ -52,6 +52,7 @@
 #include "native_renderer.h"
 #include "hud_size.h"
 #include "inventory.h"
+#include "efl.h"
 #include "opening.h"
 #include "pcm_mixer.h"
 #include "ui_fit.h"
@@ -207,6 +208,7 @@ int run(int argc, char **argv)
     rg::hudsize::install(runtime);
     rg::uifit::install(runtime);
     rg::inventory::install(runtime);
+    rg::efl::install(runtime);
     rg::buttons::install(runtime);
     rg::artfix::install(runtime);
     rg::opening::install(runtime);
