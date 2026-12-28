@@ -15,6 +15,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "button_glyphs.h"
 #include "return_hook.h"
 #include "scene_timing.h"
 #include "widescreen.h"
@@ -826,11 +827,50 @@ void patchPauseLists(uint8_t *rdram)
     }
 }
 
+// In the US lists a face button's picture (22x22 at u 108, Square, or 130,
+// Triangle, v 44 of btl_st01) stands 24 pixels before its words (":Skip"). A
+// keyboard's key there, square and lighter than the console's circle, looked
+// stuck to the colon: it stands as far from it as START's key does from
+// ":Continue" above, 3 pixels more (the PAL lists have those 3 already).
+// Written at each draw: the player may change device with the hint up.
+constexpr int32_t kPauseIconGap = 24, kPauseKeyGap = 27;
+
+void placePauseKeys(uint8_t *rdram)
+{
+    for (uint32_t index = 0; index < 8u; ++index)
+    {
+        uint32_t piece = readWord(rdram, kPauseLists + 4u * index);
+        for (int guard = 0; piece != 0u && readWord(rdram, piece) != 0u && guard < 16; ++guard, piece += 28u)
+        {
+            const uint32_t next = piece + 28u;
+            const uint32_t u = readWord(rdram, piece + 12u);
+            if ((u != 108u && u != 130u) || readWord(rdram, piece + 16u) != 44u ||
+                readWord(rdram, piece + 20u) != 22u || readWord(rdram, next) == 0u)
+            {
+                continue;
+            }
+            const int32_t words = static_cast<int32_t>(readWord(rdram, next + 4u));
+            const int32_t gap = words - static_cast<int32_t>(readWord(rdram, piece + 4u));
+            if (gap == kPauseIconGap || gap == kPauseKeyGap)
+            {
+                const bool key = rg::buttons::squareKeyShown(u == 108u ? rg::buttons::kSquareButton
+                                                                       : rg::buttons::kTriangleButton);
+                writeWord(rdram, piece + 4u,
+                          static_cast<uint32_t>(words - (key ? kPauseKeyGap : kPauseIconGap)));
+            }
+        }
+    }
+}
+
 void pauseReasonDraw(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     if (g_active && !g_pausePatched)
     {
         patchPauseLists(rdram);
+    }
+    if (!g_active)
+    {
+        placePauseKeys(rdram);
     }
     g_originalPauseDraw(rdram, ctx, runtime);
 }
