@@ -1009,6 +1009,10 @@ def main():
             # The words take the menu font's glyph choices and indices.
             raise SystemExit(f"words={path.name}: the words are drawn with the menu font's typeface "
                              f"({menu['file']})")
+        if not (Path(a.disc) / "EU").is_dir():
+            # Without them the table would lose the European words.
+            raise SystemExit(f"{Path(a.disc) / 'EU'} is missing: the European words' pictures come from it "
+                             f"(python setup.py extract-european)")
         for n, word in enumerate(pieces.load_words(Path(a.disc))):
             own = word.face or word.type
             if own and own not in faces:
@@ -1027,10 +1031,10 @@ def main():
     # with an English one's palette could have an English word redrawn among
     # its own, which stay the game's (half redrawn).
     eur_pictures = {p: "a European copy of a digit set's picture" for p in eur_palettes}
-    if words and (Path(a.disc) / "EU").is_dir():
+    if words:
         for lang in pieces.EUR_LANGS:
             eur_pictures.update(pieces.word_picture_palettes(Path(a.disc), lang))
-    shared = sorted(set(eur_pictures) & {w["word"].palette for w in words})
+    shared = sorted(set(eur_pictures) & {w["word"].palette for w in words if not w["word"].lang})
     if shared:
         raise SystemExit("a European picture has an English word's palette: "
                          + ", ".join(f"{p:016X} ({eur_pictures[p]})" for p in shared))

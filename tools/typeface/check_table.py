@@ -266,7 +266,7 @@ def main() -> int:
         from multiprocessing import Pool
         import make_table
         import pieces
-        listed = [text for *_, ws in pieces.WORDS for text, *_ in ws]
+        listed = [text for *_, ws in pieces.all_words() for text, *_ in ws]
         faces = {k[len("words_"):]: v.split("+")[0] for k, v in made_by.items() if k.startswith("words_")}
         t1 = time.time()
         with Pool(a.jobs) as pool:

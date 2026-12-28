@@ -1089,8 +1089,9 @@ uint64_t hashRgba(const uint8_t *rgba, uint32_t texels)
 
 // A palette of the menus' pictures the table knows. The European text's
 // pictures hold the same digits in palettes of their own (each language's)
-// and a menu font of their own, which the table has apart; its picture words
-// match no English one and stay the game's.
+// and a menu font of their own, which the table has apart. Of its picture
+// words the table has some of the battle's (pieces.py's EUR_WORDS); the
+// others stay the game's.
 bool piecePalette(uint64_t clut)
 {
     return std::find(std::begin(kPiecePalettes), std::end(kPiecePalettes), clut) != std::end(kPiecePalettes);
@@ -4365,6 +4366,40 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             word.backing == kOnPanel
                 ? panelFrame(request.full, request.width, request.height, ox, oy, word.width, word.height)
                 : std::vector<uint8_t>();
+        // The panel's colour: the commonest of its see-through dark texels in
+        // the box, or, on an opaque panel (Team Command's, in every
+        // language), of all its dark ones.
+        uint32_t panelColour = 0u;
+        bool panelFound = false, panelOpaque = false;
+        for (int pass = 0; word.backing == kOnPanel && pass < 2 && !panelFound; ++pass)
+        {
+            std::vector<std::pair<uint32_t, uint32_t>> seen;
+            for (size_t i = 0; i < box.size(); i += 4u)
+            {
+                const uint8_t *t = &box[i];
+                if (t[3] == 0u || (pass == 0 && t[3] >= 0x78u) || panelLight(t))
+                {
+                    continue;
+                }
+                uint32_t colour;
+                std::memcpy(&colour, t, 4u);
+                auto at = std::find_if(seen.begin(), seen.end(), [&](const auto &s) { return s.first == colour; });
+                if (at == seen.end())
+                {
+                    seen.emplace_back(colour, 0u);
+                    at = seen.end() - 1;
+                }
+                ++at->second;
+            }
+            const auto most =
+                std::max_element(seen.begin(), seen.end(), [](const auto &a, const auto &b) { return a.second < b.second; });
+            if (most != seen.end())
+            {
+                panelColour = most->first;
+                panelFound = true;
+                panelOpaque = pass == 1;
+            }
+        }
         // On a screen: the fill is the box's commonest colour.
         uint32_t fill = 0u;
         if (word.backing == kOnScreen)
@@ -4406,8 +4441,8 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             }
             return word.backing != kOnPanel ? backingKind(word.backing, t)
                    : panelLight(t)          ? ButtonTexel::Core
-                   : t[3] >= 0x78u          ? ButtonTexel::Edge
-                                            : ButtonTexel::Fill;
+                   : t[3] >= 0x78u && !(panelOpaque && std::memcmp(t, &panelColour, 4u) == 0) ? ButtonTexel::Edge
+                                                                                              : ButtonTexel::Fill;
         };
         const auto backingHere = [&](uint32_t x, uint32_t y) {
             const uint8_t *row = &box[size_t(y) * word.width * 4u];
@@ -5078,31 +5113,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             // The kept art's box: the panel put back over the console word
             // (its light texels, its edge and its soft shadow), in the
-            // panel's colour: the commonest of its see-through dark texels
-            // in the box. The frame's texels stay, and so do the opaque dark
+            // panel's colour (panelColour, above). The frame's texels stay, and so do the opaque dark
             // texels no texel of the word touches (the frame's outline: the
             // curl's inner side) and the rows the panel is not in (the line
             // under the frame's top).
-            std::vector<std::pair<uint32_t, uint32_t>> seen;
-            for (size_t i = 0; i < box.size(); i += 4u)
-            {
-                const uint8_t *t = &box[i];
-                if (t[3] == 0u || t[3] >= 0x78u || panelLight(t))
-                {
-                    continue;
-                }
-                uint32_t colour;
-                std::memcpy(&colour, t, 4u);
-                auto at = std::find_if(seen.begin(), seen.end(), [&](const auto &s) { return s.first == colour; });
-                if (at == seen.end())
-                {
-                    seen.emplace_back(colour, 0u);
-                    at = seen.end() - 1;
-                }
-                ++at->second;
-            }
-            const auto most =
-                std::max_element(seen.begin(), seen.end(), [](const auto &a, const auto &b) { return a.second < b.second; });
             const auto wordAt = [&](int x, int y) {
                 return x >= 0 && y >= 0 && x < int(word.width) && y < int(word.height) &&
                        panelLight(&box[(size_t(y) * word.width + uint32_t(x)) * 4u]) &&
@@ -5113,14 +5127,14 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             const auto panelRow = [&](int y) {
                 for (uint32_t x = 0; x < word.width; ++x)
                 {
-                    if (std::memcmp(&box[(size_t(y) * word.width + x) * 4u], &most->first, 4u) == 0)
+                    if (std::memcmp(&box[(size_t(y) * word.width + x) * 4u], &panelColour, 4u) == 0)
                     {
                         return true;
                     }
                 }
                 return false;
             };
-            for (int y = 0; y < int(word.height) && most != seen.end(); ++y)
+            for (int y = 0; y < int(word.height) && panelFound; ++y)
             {
                 if (!panelRow(y))
                 {
@@ -5146,7 +5160,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                         continue;
                     }
                     std::memcpy(&job.console[(size_t(oy + uint32_t(y)) * request.width + ox + uint32_t(x)) * 4u],
-                                &most->first, 4u);
+                                &panelColour, 4u);
                 }
             }
         }

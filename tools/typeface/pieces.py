@@ -17,6 +17,7 @@ with the
 hash of the picture's palette as dq8-gfx makes it. Everything is read into
 memory; only numbers go into the table.
 """
+import multiprocessing
 import re
 import struct
 import sys
@@ -787,7 +788,93 @@ WORDS = [
         ("Now thinking...", 4, 99, 110, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"), ("Now thinking...", 4, 297, 110, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 0, [
         ("Combine List", 0, 112, 122, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7")]),
+    # The battle's BOSS, under its life bar: its window without the ring's
+    # last column, at its left (2026-12-27).
+    ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu")]),
 ]
+
+# The European languages' own words (2026-12-27): the same pictures of each
+# language's copy (disc/EU), a language apart since the words, their places and
+# their palettes differ: (language, pack, picture file, the TIM2 in it, words)
+# as in WORDS, the pack and the file by their US names. They follow WORDS in
+# the table. Only words whose every letter one of our fonts holds.
+# Their labels are not grown (grow=0): a step bolder they fitted the console
+# closer, and looked heavier than it (the user, from a sheet, 2026-12-27);
+# VISUALE: a step thinner still, its stems then the console's. The first A of
+# KAMERA: stands a texel right of the console's, whose K touches it (its place
+# in strokes/letters_labels.json, put there by hand: place_letters.py would
+# move it back), and so do the t and the a of Saltar:, which touched.
+EUR_WORDS = [
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        (": Retour écran-titre", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
+        ("Passer:", 216, 210, 40, 16, "flat type=labels grow=0 set=9.8,14.8,0 pens=labels"),
+        ("Suggestions", 52, 177, 60, 17, "panel type=suggestions grow=0 pens=suggestions set=17.334,17.334,0"),
+        ("Verroullage auto", 80, 280, 114, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=12.85,13.4,0 pens=labels"),
+        ("Basse", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=11.6,13.4,0 pens=labels"),
+        ("Ordre équipe", 11, 258, 88, 17, "panel type=rogue grow=1 set=13.6,18.0,0 pens=message"),
+        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
+        (": Passer", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
+        ("MAITRISE", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.8,0 pens=mainmenu"),
+        ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
+        ("Exp", 216, 0, 36, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        (":Weiterspielen", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        (":Zurück zum Titel", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
+        ("KAMERA:", 80, 296, 76, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=13.8,16.9,0 pens=labels"),
+        ("Hoch", 156, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=10.85,17.3,0 pens=labels"),
+        ("Niedrig", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=10.0,16.8,0 pens=labels"),
+        ("Teambefehl", 16, 258, 76, 17, "panel type=rogue grow=1 set=13.6,17.6,0 pens=message"),
+        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
+        (":Überspringen", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
+        ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7")]),
+    ("DE", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
+        ("GEMEISTERT", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=12.05,16.0,0 pens=mainmenu"),
+        ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        (":Continuar jugando", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        (":Volver al inicio", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        ("PAUSA", 188, 236, 68, 20, "type=pause grow=0 set=20,20.9,0"),
+        ("Saltar:", 216, 210, 40, 16, "flat type=labels grow=0 set=11.0,15.2,0 pens=labels"),
+        ("ALTA", 156, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=12.6,15.2,0 pens=labels"),
+        ("Orden de equipo", 9, 258, 110, 17, "panel type=rogue grow=1 set=12.6,18.4,0 pens=message"),
+        ("JEFE", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=14.3,14.5,0.198 pens=mainmenu")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
+        (":Saltar", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
+        ("DOMINADO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=13.7,16.6,0 pens=mainmenu"),
+        ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
+        ("Exp", 216, 0, 36, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        (":Continua", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        (":Torna al titolo", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        ("PAUSA", 188, 236, 68, 20, "type=pause grow=0 set=20,20.9,0"),
+        ("Salta:", 216, 210, 40, 16, "flat type=labels grow=0 set=11.5,15.2,0 pens=labels"),
+        ("VISUALE:", 80, 296, 76, 16, "band=1,1,0.30,4.0 type=labels grow=-1 set=14.3,17.7,0 pens=labels"),
+        ("Comandi team", 10, 258, 97, 17, "panel type=rogue grow=1 set=12.6,18.4,0 pens=message"),
+        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
+        (":Salta", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
+        ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
+        ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7")]),
+    ("IT", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
+        ("MAESTRO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.4,0 pens=mainmenu"),
+        ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
+]
+
+
+def all_words():
+    """WORDS, then EUR_WORDS: (language or None, pack, entry, TIM2, words)."""
+    return [(None, *row) for row in WORDS] + EUR_WORDS
 
 
 @dataclass
@@ -969,6 +1056,7 @@ class Word:
     # flat shape the word covers in part (2026-12-22; tag_word, shape_word).
     tag: bool = False
     shape: bool = False
+    lang: str | None = None  # of a European language's copy of the picture (EUR_WORDS)
 
 
 def unswizzle8(buf: bytes, width: int, height: int) -> bytearray:
@@ -1488,19 +1576,31 @@ def name_card(entry: str, files: tuple, rgba, w: int, h: int, boxes) -> Card:
 
 
 def load_words(disc_folder: Path = ROOT / "disc"):
-    """[Word] of WORDS: each word's box (the texels with ink in its window),
+    """[Word] of WORDS and EUR_WORDS: each word's box (the texels with ink in its window),
     the hash of the box's texels, its core (as core_cells takes it, from the
-    word's own edge and rows) and the picture's palette hash."""
+    word's own edge and rows) and the picture's palette hash. Without the
+    European text's files (disc/EU) only WORDS, which come first: their
+    numbers are the table's all the same."""
     disc = european.disc_from_folder(disc_folder)
+    rows = all_words()
+    if not (disc_folder / "EU").is_dir():
+        rows = [row for row in rows if row[0] is None]
+        if multiprocessing.current_process().name == "MainProcess":
+            print(f"{disc_folder / 'EU'} is missing: the European words are left out "
+                  f"(python setup.py extract-european)", file=sys.stderr)
     packs = {}
     out = []
-    for pack, entry, tim, words in WORDS:
-        if pack not in packs and pack.lower().endswith(".img"):
-            # A loose picture file (an IM3), its entry its own name.
-            packs[pack] = {entry: disc.read(pack)}
-        elif pack not in packs:
-            packs[pack] = {e.name: e.data for e in european.pac_read(disc.read(pack))}
-        d = packs[pack][entry]
+    for lang, pack, us_entry, tim, words in rows:
+        entry = re.sub(r"_EN(?=\.img$)", f"_{lang}", us_entry) if lang else us_entry
+        if (lang, pack) not in packs:
+            if lang:
+                packs[lang, pack] = pack_reader(disc_folder, lang)(pack)
+            elif pack.lower().endswith(".img"):
+                # A loose picture file (an IM3), its entry its own name.
+                packs[lang, pack] = {entry: disc.read(pack)}
+            else:
+                packs[lang, pack] = {e.name: e.data for e in european.pac_read(disc.read(pack))}
+        d = packs[lang, pack][us_entry]
         at = d.find(b"TIM2")
         for _ in range(tim):
             at = d.find(b"TIM2", at + 4)
@@ -1716,7 +1816,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             tag="tag" in flags, shape="shape" in flags, block="block" in flags,
                             relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags,
                             halo="halo" in flags, foot="foot" in flags,
-                            boxed="boxed" in flags))
+                            boxed="boxed" in flags, lang=lang))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:

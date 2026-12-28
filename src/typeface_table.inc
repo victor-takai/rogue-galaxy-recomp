@@ -1527,7 +1527,7 @@ constexpr TypefaceFont kWord59Font{"Ability List", 76, 15, "RogueLettersLabels-R
 constexpr WordGlyph kWord60Glyphs[] = {{23, 0.000f}, {65, 7.000f}, {83, 16.250f}, {40, 24.000f}, {58, 28.375f}, {58, 36.625f}, {24, 45.000f}, {21, 52.625f}};
 constexpr TypefaceFont kWord60Font{"Equipped", 63, 15, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1356f, 0, 0.8260f, 0.7480f, 0.0000f, nullptr, 0};
 
-// word 'Suggestion Settings' (menu_tac_a_EN.img#0, error 0.22)
+// word 'Suggestion Settings' (menu_tac_a_EN.img#0, error 0.23)
 constexpr WordGlyph kWord61Glyphs[] = {{71, 0.000f}, {83, 8.375f}, {33, 16.250f}, {33, 23.750f}, {24, 31.125f}, {72, 38.125f}, {79, 44.750f}, {40, 49.250f}, {55, 53.500f}, {51, 61.125f}, {71, 73.375f}, {24, 81.625f}, {79, 88.750f}, {79, 93.750f}, {40, 98.125f}, {51, 102.125f}, {33, 110.250f}, {72, 117.750f}};
 constexpr TypefaceFont kWord61Font{"Suggestion Settings", 127, 15, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.0180f, 0, 0.8260f, 0.7480f, 0.0000f, nullptr, 0};
 
@@ -1655,7 +1655,7 @@ constexpr TypefaceFont kWord91Font{"MASTERED", 53, 13, "RogueLettersMainMenu-Reg
 constexpr WordGlyph kWord92Glyphs[] = {{69, 0.000f}, {2, 9.000f}, {70, 17.000f}, {24, 22.625f}, {39, 34.500f}, {79, 39.250f}, {24, 44.625f}, {49, 52.250f}, {72, 63.750f}};
 constexpr TypefaceFont kWord92Font{"Rare Items", 73, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
 
-// word 'Ancient Key Pieces' (menu_item_sp_EN.img#0, error 0.15)
+// word 'Ancient Key Pieces' (menu_item_sp_EN.img#0, error 0.16)
 constexpr WordGlyph kWord93Glyphs[] = {{1, 0.000f}, {51, 9.750f}, {17, 17.875f}, {40, 25.125f}, {24, 29.375f}, {51, 37.125f}, {79, 45.000f}, {43, 56.250f}, {24, 64.375f}, {92, 72.125f}, {57, 84.750f}, {40, 94.125f}, {24, 98.375f}, {17, 105.875f}, {24, 113.375f}, {72, 121.125f}};
 constexpr TypefaceFont kWord93Font{"Ancient Key Pieces", 130, 15, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.0180f, 0, 0.8260f, 0.7480f, 0.0000f, nullptr, 0};
 
@@ -1731,7 +1731,7 @@ constexpr TypefaceFont kWord110Font{"AP", 18, 11, "texgyreheros-bold.otf", 11.36
 constexpr WordGlyph kWord111Glyphs[] = {{63, 0.000f}, {84, 8.186f}};
 constexpr TypefaceFont kWord111Font{"HP", 17, 11, "texgyreheros-bold.otf", 11.3252f, 12.2838f, 10.0000f, 0, 0.8970f, 0.9730f, 0.0000f, nullptr, 0};
 
-// word 'SKIP:' (battle_menu_fix_b_EN.img#0, error 0.17)
+// word 'SKIP:' (battle_menu_fix_b_EN.img#0, error 0.19)
 constexpr WordGlyph kWord112Glyphs[] = {{71, 0.000f}, {43, 9.625f}, {39, 17.750f}, {57, 22.500f}, {18, 33.625f}};
 constexpr TypefaceFont kWord112Font{"SKIP:", 38, 13, "RogueLettersLabels-Regular.otf", 12.5000f, 15.2000f, 12.2500f, 0, 0.8130f, 0.9886f, 0.0000f, nullptr, 0};
 
@@ -1931,9 +1931,9 @@ constexpr TypefaceFont kWord160Font{"Sell", 27, 18, "RogueLettersMainMenu-Regula
 constexpr WordGlyph kWord161Glyphs[] = {{59, 0.000f}, {8, 5.750f}, {83, 18.000f}, {92, 27.625f}, {60, 37.750f}};
 constexpr TypefaceFont kWord161Font{"(Buy)", 47, 23, "RogueLettersLabels-Regular.otf", 17.4000f, 20.0000f, 16.6528f, 0, 0.6535f, 0.7512f, 0.0000f, nullptr, 0};
 
-// word '(Sell)' (shop_menu_EN.img#0, error 0.12)
+// word '(Sell)' (shop_menu_EN.img#0, error 0.15)
 constexpr WordGlyph kWord162Glyphs[] = {{59, 0.000f}, {71, 5.750f}, {24, 16.875f}, {161, 26.875f}, {161, 31.750f}, {60, 36.375f}};
-constexpr TypefaceFont kWord162Font{"(Sell)", 46, 22, "RogueLettersLabels-Regular.otf", 17.4000f, 20.0000f, 16.4882f, 0, 0.6891f, 0.7921f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord162Font{"(Sell)", 46, 22, "RogueLettersLabels-Regular.otf", 17.4000f, 20.0000f, 16.3632f, 0, 0.6891f, 0.7921f, 0.0000f, nullptr, 0};
 
 // word 'Sell' (shop_menu_EN.img#0, error 0.14)
 constexpr WordGlyph kWord163Glyphs[] = {{71, 0.000f}, {24, 9.916f}, {46, 18.209f}, {46, 22.014f}};
@@ -1943,11 +1943,11 @@ constexpr TypefaceFont kWord163Font{"Sell", 26, 14, "RogueLettersSell-Regular.ot
 constexpr WordGlyph kWord164Glyphs[] = {{39, 0.000f}, {79, 3.875f}, {24, 9.500f}, {49, 17.750f}, {45, 33.500f}, {40, 42.250f}, {72, 46.250f}, {79, 52.750f}};
 constexpr TypefaceFont kWord164Font{"Item List", 60, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
 
-// word 'Stock' (shop_menu_EN.img#0, error 0.14)
+// word 'Stock' (shop_menu_EN.img#0, error 0.17)
 constexpr WordGlyph kWord165Glyphs[] = {{71, 0.000f}, {79, 9.000f}, {55, 14.375f}, {17, 22.750f}, {44, 30.000f}};
 constexpr TypefaceFont kWord165Font{"Stock", 40, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
 
-// word 'Price' (shop_menu_EN.img#0, error 0.16)
+// word 'Price' (shop_menu_EN.img#0, error 0.18)
 constexpr WordGlyph kWord166Glyphs[] = {{57, 0.000f}, {70, 9.250f}, {40, 14.625f}, {17, 19.000f}, {24, 26.500f}};
 constexpr TypefaceFont kWord166Font{"Price", 36, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
 
@@ -1955,7 +1955,7 @@ constexpr TypefaceFont kWord166Font{"Price", 36, 13, "RogueLettersLabels-Regular
 constexpr WordGlyph kWord167Glyphs[] = {{20, 0.000f}, {55, 15.934f}, {88, 28.263f}, {51, 41.458f}, {62, 55.301f}, {62, 61.285f}, {62, 67.342f}};
 constexpr TypefaceFont kWord167Font{"Down...", 74, 25, "RogueLettersDown-Regular.otf", 31.0432f, 31.0432f, 23.2812f, 0, 0.9626f, 0.9626f, 0.0000f, nullptr, 0};
 
-// word 'Shop' (shop_menu_EN.img#0, error 0.14)
+// word 'Shop' (shop_menu_EN.img#0, error 0.17)
 constexpr WordGlyph kWord168Glyphs[] = {{71, 0.000f}, {160, 10.750f}, {55, 22.000f}, {58, 32.125f}};
 constexpr TypefaceFont kWord168Font{"Shop", 43, 20, "RogueLettersLabels-Regular.otf", 17.4000f, 20.0000f, 15.5885f, 0, 0.6535f, 0.7512f, 0.0000f, nullptr, 0};
 
@@ -1979,7 +1979,7 @@ constexpr TypefaceFont kWord172Font{"HIGH", 40, 15, "RogueLettersLabels-Regular.
 constexpr WordGlyph kWord173Glyphs[] = {{45, 0.000f}, {54, 9.875f}, {87, 22.500f}};
 constexpr TypefaceFont kWord173Font{"LOW", 38, 15, "RogueLettersLabels-Regular.otf", 13.8000f, 16.9000f, 13.1250f, 1, 0.8239f, 1.0090f, 0.0000f, nullptr, 0};
 
-// word 'AUTO Lock-On' (battle_menu_fix_b_EN.img#0, error 0.15)
+// word 'AUTO Lock-On' (battle_menu_fix_b_EN.img#0, error 0.16)
 constexpr WordGlyph kWord174Glyphs[] = {{1, 0.000f}, {82, 10.500f}, {78, 21.000f}, {54, 29.750f}, {45, 46.875f}, {55, 55.250f}, {17, 63.750f}, {44, 72.000f}, {38, 79.125f}, {54, 84.750f}, {51, 96.375f}};
 constexpr TypefaceFont kWord174Font{"AUTO Lock-On", 107, 15, "RogueLettersLabels-Regular.otf", 13.8000f, 15.9000f, 13.5000f, 0, 0.7562f, 0.8712f, 0.0000f, nullptr, 0};
 
@@ -2543,7 +2543,7 @@ constexpr TypefaceFont kWord313Font{"Str", 22, 14, "RogueLettersInsect-Regular.o
 constexpr WordGlyph kWord314Glyphs[] = {{20, 0.000f}, {24, 9.375f}, {29, 17.875f}};
 constexpr TypefaceFont kWord314Font{"Def", 25, 15, "RogueLettersInsect-Regular.otf", 15.9400f, 17.2700f, 14.0000f, -1, 0.8734f, 0.9463f, 0.0000f, nullptr, 0};
 
-// word 'Resistance' (ins_cap_EN.img#1, error 0.13)
+// word 'Resistance' (ins_cap_EN.img#1, error 0.14)
 constexpr WordGlyph kWord315Glyphs[] = {{69, 0.000f}, {24, 8.875f}, {72, 16.875f}, {40, 23.500f}, {72, 27.500f}, {79, 34.250f}, {2, 40.000f}, {51, 47.375f}, {17, 55.875f}, {24, 62.875f}};
 constexpr TypefaceFont kWord315Font{"Resistance", 73, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
 
@@ -2598,6 +2598,214 @@ constexpr TypefaceFont kWord327Font{"Now thinking...", 103, 20, "RogueLetters-Re
 // word 'Combine List' (menu_sys_EN.img#0, error 0.15)
 constexpr WordGlyph kWord328Glyphs[] = {{16, 0.000f}, {55, 10.875f}, {49, 18.625f}, {9, 30.500f}, {40, 37.875f}, {51, 42.500f}, {24, 51.000f}, {45, 63.375f}, {40, 71.750f}, {72, 75.750f}, {79, 82.625f}};
 constexpr TypefaceFont kWord328Font{"Combine List", 90, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'BOSS' (battle_menu_fix_b_EN.img#0, error 0.16)
+constexpr WordGlyph kWord329Glyphs[] = {{8, 0.000f}, {54, 6.875f}, {71, 14.875f}, {71, 22.250f}};
+constexpr TypefaceFont kWord329Font{"BOSS", 31, 12, "RogueLettersMainMenu-Regular.otf", 13.6000f, 14.4000f, 10.9167f, 0, 0.8846f, 0.9366f, 0.1200f, nullptr, 0};
+
+// word ': Continuer à jouer' (battle_menu_fix_b_FR.img#0, error 0.21)
+constexpr WordGlyph kWord330Glyphs[] = {{22, 0.000f}, {31, 9.250f}, {70, 18.625f}, {69, 25.375f}, {75, 32.500f}, {65, 38.125f}, {69, 42.375f}, {76, 49.375f}, {61, 56.625f}, {73, 63.500f}, {144, 74.750f}, {66, 88.625f}, {70, 92.625f}, {76, 100.375f}, {61, 107.625f}, {73, 114.500f}};
+constexpr TypefaceFont kWord330Font{": Continuer à jouer", 121, 19, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 14.9414f, 1, 0.5053f, 0.7453f, 0.0000f, nullptr, 0};
+
+// word ': Retour écran-titre' (battle_menu_fix_b_FR.img#0, error 0.18)
+constexpr WordGlyph kWord331Glyphs[] = {{22, 0.000f}, {45, 8.000f}, {61, 16.625f}, {75, 23.500f}, {70, 29.625f}, {76, 37.375f}, {73, 44.500f}, {90, 55.500f}, {59, 62.875f}, {73, 69.500f}, {57, 75.750f}, {69, 83.375f}, {12, 91.125f}, {75, 97.375f}, {65, 103.125f}, {75, 107.375f}, {73, 113.625f}, {61, 118.500f}};
+constexpr TypefaceFont kWord331Font{": Retour écran-titre", 126, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8955f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word 'PAUSE' (battle_menu_fix_b_FR.img#0, error 0.21)
+constexpr WordGlyph kWord332Glyphs[] = {{57, 0.000f}, {1, 10.668f}, {82, 25.696f}, {71, 39.571f}, {23, 53.486f}};
+constexpr TypefaceFont kWord332Font{"PAUSE", 66, 18, "RogueLettersPause-Regular.otf", 21.7320f, 21.7320f, 16.3938f, 0, 0.9713f, 0.9713f, 0.0000f, nullptr, 0};
+
+// word 'Passer:' (battle_menu_fix_b_FR.img#0, error 0.24)
+constexpr WordGlyph kWord333Glyphs[] = {{57, 0.000f}, {2, 6.000f}, {72, 11.625f}, {72, 16.625f}, {24, 22.000f}, {70, 28.000f}, {18, 34.125f}};
+constexpr TypefaceFont kWord333Font{"Passer:", 38, 14, "RogueLettersLabels-Regular.otf", 9.8000f, 14.8000f, 12.0000f, 0, 0.6374f, 0.9626f, 0.0000f, nullptr, 0};
+
+// word 'Suggestions' (battle_menu_fix_b_FR.img#0, error 0.21)
+constexpr WordGlyph kWord334Glyphs[] = {{71, 0.000f}, {83, 7.441f}, {33, 12.597f}, {33, 18.574f}, {24, 24.609f}, {72, 30.351f}, {79, 34.570f}, {40, 39.199f}, {55, 41.719f}, {51, 48.398f}, {72, 53.496f}};
+constexpr TypefaceFont kWord334Font{"Suggestions", 60, 17, "RogueLettersSuggestions-Regular.otf", 17.3340f, 17.3340f, 14.4315f, 0, 0.8254f, 0.8254f, 0.0000f, nullptr, 0};
+
+// word 'Verroullage auto' (battle_menu_fix_b_FR.img#0, error 0.18)
+constexpr WordGlyph kWord335Glyphs[] = {{85, 0.000f}, {24, 9.000f}, {70, 16.625f}, {70, 22.625f}, {55, 28.000f}, {83, 35.250f}, {46, 43.375f}, {46, 47.375f}, {2, 51.625f}, {33, 59.625f}, {24, 67.250f}, {2, 79.625f}, {83, 87.250f}, {79, 95.750f}, {55, 101.125f}};
+constexpr TypefaceFont kWord335Font{"Verroullage auto", 112, 15, "RogueLettersLabels-Regular.otf", 12.8500f, 13.4000f, 10.2606f, 0, 0.8358f, 0.8715f, 0.0000f, nullptr, 0};
+
+// word 'Basse' (battle_menu_fix_b_FR.img#0, error 0.20)
+constexpr WordGlyph kWord336Glyphs[] = {{8, 0.000f}, {2, 8.500f}, {72, 16.125f}, {72, 22.875f}, {24, 29.625f}};
+constexpr TypefaceFont kWord336Font{"Basse", 39, 12, "RogueLettersLabels-Regular.otf", 11.6000f, 13.4000f, 11.1250f, 0, 0.8286f, 0.9571f, 0.0000f, nullptr, 0};
+
+// word 'Ordre équipe' (battle_menu_fix_b_FR.img#0, error 0.21)
+constexpr WordGlyph kWord337Glyphs[] = {{43, 0.000f}, {73, 10.250f}, {60, 15.500f}, {73, 23.875f}, {61, 28.875f}, {90, 41.375f}, {72, 48.875f}, {76, 56.750f}, {65, 64.750f}, {71, 68.250f}, {61, 75.750f}};
+constexpr TypefaceFont kWord337Font{"Ordre équipe", 88, 17, "RogueLetters-Regular.ttf", 13.6000f, 18.0000f, 13.7508f, 1, 0.6078f, 0.8045f, 0.0000f, nullptr, 0};
+
+// word 'BOSS' (battle_menu_fix_b_FR.img#0, error 0.15)
+constexpr WordGlyph kWord338Glyphs[] = {{8, 0.000f}, {54, 6.875f}, {71, 14.875f}, {71, 22.250f}};
+constexpr TypefaceFont kWord338Font{"BOSS", 31, 12, "RogueLettersMainMenu-Regular.otf", 13.6000f, 14.4000f, 10.9167f, 0, 0.8846f, 0.9366f, 0.1200f, nullptr, 0};
+
+// word ': Passer' (battle_menu_fix_b_FR.img#4, error 0.20)
+constexpr WordGlyph kWord339Glyphs[] = {{22, 0.000f}, {44, 8.000f}, {57, 16.750f}, {74, 24.500f}, {74, 31.500f}, {61, 38.625f}, {73, 45.500f}};
+constexpr TypefaceFont kWord339Font{": Passer", 52, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8955f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word 'START' (battle_menu_fix_b_FR.img#4, error 0.19)
+constexpr WordGlyph kWord340Glyphs[] = {{71, 0.000f}, {78, 6.000f}, {1, 10.875f}, {69, 17.750f}, {78, 24.000f}};
+constexpr TypefaceFont kWord340Font{"START", 30, 8, "RogueLettersMainMenu-Regular.otf", 10.0000f, 8.0000f, 7.0318f, 0, 1.1940f, 0.9552f, 0.0000f, nullptr, 0};
+
+// word 'MAITRISE' (battle_menu_ed_FR.img#0, error 0.12)
+constexpr WordGlyph kWord341Glyphs[] = {{48, 0.000f}, {1, 11.500f}, {39, 21.250f}, {78, 25.625f}, {69, 34.250f}, {39, 42.375f}, {71, 46.500f}, {23, 56.875f}};
+constexpr TypefaceFont kWord341Font{"MAITRISE", 66, 15, "RogueLettersMainMenu-Regular.otf", 16.0000f, 16.8000f, 13.6667f, 0, 0.8767f, 0.9205f, 0.0000f, nullptr, 0};
+
+// word 'Lv UP!' (battle_menu_ed_FR.img#0, error 0.15)
+constexpr WordGlyph kWord342Glyphs[] = {{45, 0.000f}, {86, 7.554f}, {82, 17.214f}, {161, 26.076f}, {160, 34.104f}};
+constexpr TypefaceFont kWord342Font{"Lv UP!", 38, 12, "RogueLettersMainMenu-Regular.otf", 14.2800f, 11.7300f, 9.8972f, 1, 1.1311f, 0.9291f, 0.0000f, nullptr, 0};
+
+// word 'Exp' (battle_menu_ed_FR.img#0, error 0.10)
+constexpr WordGlyph kWord343Glyphs[] = {{23, 0.000f}, {90, 8.728f}, {58, 17.041f}};
+constexpr TypefaceFont kWord343Font{"Exp", 33, 22, "RogueLettersEndExp-Regular.otf", 16.2463f, 16.2463f, 14.8824f, 0, 0.8278f, 0.8278f, 0.0000f, nullptr, 0};
+
+// word ':Weiterspielen' (battle_menu_fix_b_DE.img#0, error 0.16)
+constexpr WordGlyph kWord344Glyphs[] = {{22, 0.000f}, {50, 4.625f}, {61, 14.625f}, {65, 21.125f}, {75, 25.500f}, {61, 31.625f}, {73, 38.500f}, {74, 44.500f}, {71, 51.250f}, {65, 58.125f}, {61, 61.625f}, {150, 68.250f}, {61, 72.625f}, {69, 79.375f}};
+constexpr TypefaceFont kWord344Font{":Weiterspielen", 87, 18, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8448f, 1, 0.5363f, 0.7911f, 0.0000f, nullptr, 0};
+
+// word ':Zurück zum Titel' (battle_menu_fix_b_DE.img#0, error 0.16)
+constexpr WordGlyph kWord345Glyphs[] = {{22, 0.000f}, {53, 6.625f}, {76, 14.375f}, {73, 22.500f}, {107, 28.375f}, {59, 35.875f}, {67, 42.250f}, {80, 53.875f}, {76, 60.375f}, {68, 68.000f}, {47, 83.125f}, {65, 91.125f}, {75, 95.375f}, {61, 101.625f}, {150, 108.250f}};
+constexpr TypefaceFont kWord345Font{":Zurück zum Titel", 113, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8986f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word 'PAUSE' (battle_menu_fix_b_DE.img#0, error 0.22)
+constexpr WordGlyph kWord346Glyphs[] = {{57, 0.000f}, {1, 10.668f}, {82, 25.759f}, {71, 39.634f}, {23, 53.548f}};
+constexpr TypefaceFont kWord346Font{"PAUSE", 66, 18, "RogueLettersPause-Regular.otf", 21.7320f, 21.7320f, 16.3938f, 0, 0.9713f, 0.9713f, 0.0000f, nullptr, 0};
+
+// word 'KAMERA:' (battle_menu_fix_b_DE.img#0, error 0.28)
+constexpr WordGlyph kWord347Glyphs[] = {{43, 0.000f}, {1, 9.625f}, {48, 20.500f}, {23, 35.000f}, {69, 44.500f}, {1, 54.625f}, {18, 66.375f}};
+constexpr TypefaceFont kWord347Font{"KAMERA:", 73, 15, "RogueLettersLabels-Regular.otf", 13.8000f, 16.9000f, 13.2500f, 0, 0.7562f, 0.9260f, 0.0000f, nullptr, 0};
+
+// word 'Hoch' (battle_menu_fix_b_DE.img#0, error 0.24)
+constexpr WordGlyph kWord348Glyphs[] = {{36, 0.000f}, {55, 9.000f}, {17, 15.625f}, {37, 21.625f}};
+constexpr TypefaceFont kWord348Font{"Hoch", 31, 16, "RogueLettersLabels-Regular.otf", 10.8500f, 17.3000f, 14.5000f, 0, 0.5529f, 0.8815f, 0.0000f, nullptr, 0};
+
+// word 'Niedrig' (battle_menu_fix_b_DE.img#0, error 0.25)
+constexpr WordGlyph kWord349Glyphs[] = {{50, 0.000f}, {40, 8.875f}, {24, 11.875f}, {21, 18.375f}, {70, 25.125f}, {40, 29.000f}, {33, 32.250f}};
+constexpr TypefaceFont kWord349Font{"Niedrig", 41, 16, "RogueLettersLabels-Regular.otf", 10.0000f, 16.8000f, 14.3438f, 0, 0.4762f, 0.8000f, 0.0000f, nullptr, 0};
+
+// word 'Teambefehl' (battle_menu_fix_b_DE.img#0, error 0.20)
+constexpr WordGlyph kWord350Glyphs[] = {{47, 0.000f}, {61, 7.625f}, {57, 15.125f}, {68, 22.875f}, {58, 34.125f}, {61, 41.250f}, {62, 48.500f}, {61, 53.875f}, {64, 61.500f}, {150, 69.375f}};
+constexpr TypefaceFont kWord350Font{"Teambefehl", 76, 17, "RogueLetters-Regular.ttf", 13.6000f, 17.6000f, 13.6343f, 1, 0.7452f, 0.9644f, 0.0000f, nullptr, 0};
+
+// word 'BOSS' (battle_menu_fix_b_DE.img#0, error 0.16)
+constexpr WordGlyph kWord351Glyphs[] = {{8, 0.000f}, {54, 6.875f}, {71, 14.875f}, {71, 22.250f}};
+constexpr TypefaceFont kWord351Font{"BOSS", 31, 12, "RogueLettersMainMenu-Regular.otf", 13.6000f, 14.4000f, 10.9167f, 0, 0.8846f, 0.9366f, 0.1200f, nullptr, 0};
+
+// word ':Überspringen' (battle_menu_fix_b_DE.img#4, error 0.22)
+constexpr WordGlyph kWord352Glyphs[] = {{22, 0.000f}, {88, 4.250f}, {58, 13.375f}, {61, 20.750f}, {73, 27.500f}, {74, 33.500f}, {71, 39.375f}, {73, 46.500f}, {65, 52.125f}, {69, 55.375f}, {63, 62.625f}, {61, 69.750f}, {69, 76.250f}};
+constexpr TypefaceFont kWord352Font{":Überspringen", 84, 20, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 15.8769f, 1, 0.4752f, 0.7010f, 0.0000f, nullptr, 0};
+
+// word 'START' (battle_menu_fix_b_DE.img#4, error 0.19)
+constexpr WordGlyph kWord353Glyphs[] = {{71, 0.000f}, {78, 6.000f}, {1, 10.875f}, {69, 17.750f}, {78, 24.000f}};
+constexpr TypefaceFont kWord353Font{"START", 30, 8, "RogueLettersMainMenu-Regular.otf", 10.0000f, 8.0000f, 7.0318f, 0, 1.1940f, 0.9552f, 0.0000f, nullptr, 0};
+
+// word 'STATUS' (battle_menu_fix_b_DE.img#4, error 0.17)
+constexpr WordGlyph kWord354Glyphs[] = {{71, 0.000f}, {78, 7.363f}, {1, 15.289f}, {78, 23.318f}, {82, 32.318f}, {71, 41.573f}};
+constexpr TypefaceFont kWord354Font{"STATUS", 52, 11, "RogueLettersStatus-Regular.otf", 12.5000f, 11.4000f, 9.2500f, 0, 0.9901f, 0.9030f, 0.0000f, nullptr, 0};
+
+// word 'GEMEISTERT' (battle_menu_ed_DE.img#0, error 0.16)
+constexpr WordGlyph kWord355Glyphs[] = {{32, 0.000f}, {23, 7.875f}, {48, 14.500f}, {23, 22.875f}, {39, 28.750f}, {71, 31.375f}, {78, 38.500f}, {23, 44.875f}, {69, 51.375f}, {78, 58.375f}};
+constexpr TypefaceFont kWord355Font{"GEMEISTERT", 66, 14, "RogueLettersMainMenu-Regular.otf", 12.0500f, 16.0000f, 13.0417f, 0, 0.7194f, 0.9552f, 0.0000f, nullptr, 0};
+
+// word 'Lv UP!' (battle_menu_ed_DE.img#0, error 0.15)
+constexpr WordGlyph kWord356Glyphs[] = {{45, 0.000f}, {86, 7.554f}, {82, 17.214f}, {161, 26.076f}, {160, 34.104f}};
+constexpr TypefaceFont kWord356Font{"Lv UP!", 38, 12, "RogueLettersMainMenu-Regular.otf", 14.2800f, 11.7300f, 9.8972f, 1, 1.1311f, 0.9291f, 0.0000f, nullptr, 0};
+
+// word ':Continuar jugando' (battle_menu_fix_b_ES.img#0, error 0.19)
+constexpr WordGlyph kWord357Glyphs[] = {{22, 0.000f}, {31, 6.250f}, {70, 15.625f}, {69, 23.375f}, {75, 30.500f}, {65, 36.125f}, {69, 39.375f}, {76, 46.375f}, {57, 53.625f}, {73, 61.500f}, {66, 73.500f}, {76, 77.375f}, {63, 84.500f}, {57, 91.625f}, {69, 99.375f}, {60, 106.500f}, {70, 114.625f}};
+constexpr TypefaceFont kWord357Font{":Continuar jugando", 123, 18, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.9359f, 1, 0.5363f, 0.7911f, 0.0000f, nullptr, 0};
+
+// word ':Volver al inicio' (battle_menu_fix_b_ES.img#0, error 0.14)
+constexpr WordGlyph kWord358Glyphs[] = {{22, 0.000f}, {49, 5.875f}, {70, 13.625f}, {150, 21.250f}, {77, 25.500f}, {61, 32.625f}, {73, 39.500f}, {57, 48.750f}, {150, 56.250f}, {65, 65.125f}, {69, 68.375f}, {65, 76.125f}, {59, 79.875f}, {65, 87.125f}, {70, 90.625f}};
+constexpr TypefaceFont kWord358Font{":Volver al inicio", 99, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8955f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word 'PAUSA' (battle_menu_fix_b_ES.img#0, error 0.16)
+constexpr WordGlyph kWord359Glyphs[] = {{57, 0.000f}, {1, 9.847f}, {82, 23.221f}, {71, 35.158f}, {1, 46.534f}};
+constexpr TypefaceFont kWord359Font{"PAUSA", 61, 18, "RogueLettersPause-Regular.otf", 20.0000f, 20.9000f, 16.1438f, 0, 0.8939f, 0.9341f, 0.0000f, nullptr, 0};
+
+// word 'Saltar:' (battle_menu_fix_b_ES.img#0, error 0.27)
+constexpr WordGlyph kWord360Glyphs[] = {{71, 0.000f}, {2, 7.875f}, {46, 14.750f}, {79, 17.625f}, {2, 22.438f}, {70, 29.000f}, {18, 34.125f}};
+constexpr TypefaceFont kWord360Font{"Saltar:", 39, 15, "RogueLettersLabels-Regular.otf", 11.0000f, 15.2000f, 13.2500f, 0, 0.6567f, 0.9075f, 0.0000f, nullptr, 0};
+
+// word 'ALTA' (battle_menu_fix_b_ES.img#0, error 0.14)
+constexpr WordGlyph kWord361Glyphs[] = {{1, 0.000f}, {45, 9.875f}, {78, 18.250f}, {1, 26.000f}};
+constexpr TypefaceFont kWord361Font{"ALTA", 38, 13, "RogueLettersLabels-Regular.otf", 12.6000f, 15.2000f, 12.2500f, 0, 0.8195f, 0.9886f, 0.0000f, nullptr, 0};
+
+// word 'Orden de equipo' (battle_menu_fix_b_ES.img#0, error 0.25)
+constexpr WordGlyph kWord362Glyphs[] = {{43, 0.000f}, {73, 10.125f}, {60, 15.750f}, {61, 23.000f}, {69, 31.000f}, {60, 43.625f}, {61, 51.000f}, {61, 63.250f}, {72, 70.875f}, {76, 78.875f}, {65, 86.750f}, {71, 90.375f}, {70, 98.250f}};
+constexpr TypefaceFont kWord362Font{"Orden de equipo", 110, 17, "RogueLetters-Regular.ttf", 12.6000f, 18.4000f, 13.8758f, 1, 0.5631f, 0.8223f, 0.0000f, nullptr, 0};
+
+// word 'JEFE' (battle_menu_fix_b_ES.img#0, error 0.22)
+constexpr WordGlyph kWord363Glyphs[] = {{41, 0.000f}, {23, 5.750f}, {28, 13.250f}, {23, 20.750f}};
+constexpr TypefaceFont kWord363Font{"JEFE", 31, 12, "RogueLettersMainMenu-Regular.otf", 14.3000f, 14.5000f, 10.2684f, 0, 0.9301f, 0.9431f, 0.1980f, nullptr, 0};
+
+// word ':Saltar' (battle_menu_fix_b_ES.img#4, error 0.18)
+constexpr WordGlyph kWord364Glyphs[] = {{22, 0.000f}, {46, 6.625f}, {57, 14.750f}, {150, 22.250f}, {75, 26.375f}, {57, 32.625f}, {73, 40.625f}};
+constexpr TypefaceFont kWord364Font{":Saltar", 47, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8955f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word 'START' (battle_menu_fix_b_ES.img#4, error 0.18)
+constexpr WordGlyph kWord365Glyphs[] = {{71, 0.000f}, {78, 6.000f}, {1, 10.875f}, {69, 17.750f}, {78, 24.000f}};
+constexpr TypefaceFont kWord365Font{"START", 30, 8, "RogueLettersMainMenu-Regular.otf", 10.0000f, 8.0000f, 7.0318f, 0, 1.1940f, 0.9552f, 0.0000f, nullptr, 0};
+
+// word 'DOMINADO' (battle_menu_ed_ES.img#0, error 0.14)
+constexpr WordGlyph kWord366Glyphs[] = {{20, 0.000f}, {54, 8.250f}, {48, 17.125f}, {39, 26.625f}, {50, 29.500f}, {1, 39.000f}, {20, 47.000f}, {54, 56.250f}};
+constexpr TypefaceFont kWord366Font{"DOMINADO", 66, 15, "RogueLettersMainMenu-Regular.otf", 13.7000f, 16.6000f, 13.5593f, 0, 0.7507f, 0.9096f, 0.0000f, nullptr, 0};
+
+// word 'Lv UP!' (battle_menu_ed_ES.img#0, error 0.15)
+constexpr WordGlyph kWord367Glyphs[] = {{45, 0.000f}, {86, 7.554f}, {82, 17.214f}, {161, 26.076f}, {160, 34.104f}};
+constexpr TypefaceFont kWord367Font{"Lv UP!", 38, 12, "RogueLettersMainMenu-Regular.otf", 14.2800f, 11.7300f, 9.8972f, 1, 1.1311f, 0.9291f, 0.0000f, nullptr, 0};
+
+// word 'Exp' (battle_menu_ed_ES.img#0, error 0.11)
+constexpr WordGlyph kWord368Glyphs[] = {{23, 0.000f}, {90, 8.791f}, {58, 17.103f}};
+constexpr TypefaceFont kWord368Font{"Exp", 32, 22, "RogueLettersEndExp-Regular.otf", 16.2463f, 16.2463f, 14.8824f, 0, 0.8278f, 0.8278f, 0.0000f, nullptr, 0};
+
+// word ':Continua' (battle_menu_fix_b_IT.img#0, error 0.16)
+constexpr WordGlyph kWord369Glyphs[] = {{22, 0.000f}, {31, 6.250f}, {70, 15.625f}, {69, 23.375f}, {75, 30.500f}, {65, 36.125f}, {69, 40.375f}, {76, 47.375f}, {57, 54.625f}};
+constexpr TypefaceFont kWord369Font{":Continua", 63, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8986f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word ':Torna al titolo' (battle_menu_fix_b_IT.img#0, error 0.15)
+constexpr WordGlyph kWord370Glyphs[] = {{22, 0.000f}, {47, 6.125f}, {70, 12.625f}, {73, 20.500f}, {69, 26.375f}, {57, 33.750f}, {57, 45.750f}, {150, 53.250f}, {75, 62.500f}, {65, 68.125f}, {75, 72.500f}, {70, 78.625f}, {150, 86.250f}, {70, 90.625f}};
+constexpr TypefaceFont kWord370Font{":Torna al titolo", 99, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8955f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word 'PAUSA' (battle_menu_fix_b_IT.img#0, error 0.14)
+constexpr WordGlyph kWord371Glyphs[] = {{57, 0.000f}, {1, 10.284f}, {82, 25.783f}, {71, 39.596f}, {1, 51.097f}};
+constexpr TypefaceFont kWord371Font{"PAUSA", 66, 18, "RogueLettersPause-Regular.otf", 20.0000f, 20.9000f, 16.1438f, 0, 0.8939f, 0.9341f, 0.0000f, nullptr, 0};
+
+// word 'Salta:' (battle_menu_fix_b_IT.img#0, error 0.26)
+constexpr WordGlyph kWord372Glyphs[] = {{71, 0.000f}, {2, 8.375f}, {46, 15.875f}, {79, 19.250f}, {2, 24.375f}, {18, 34.000f}};
+constexpr TypefaceFont kWord372Font{"Salta:", 39, 13, "RogueLettersLabels-Regular.otf", 11.5000f, 15.2000f, 12.2500f, 0, 0.7480f, 0.9886f, 0.0000f, nullptr, 0};
+
+// word 'VISUALE:' (battle_menu_fix_b_IT.img#0, error 0.29)
+constexpr WordGlyph kWord373Glyphs[] = {{85, 0.000f}, {39, 11.375f}, {71, 15.875f}, {82, 25.750f}, {1, 37.000f}, {45, 48.875f}, {23, 58.500f}, {18, 67.750f}};
+constexpr TypefaceFont kWord373Font{"VISUALE:", 74, 15, "RogueLettersLabels-Regular.otf", 14.3000f, 17.7000f, 13.6250f, -1, 0.7836f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word 'Comandi team' (battle_menu_fix_b_IT.img#0, error 0.24)
+constexpr WordGlyph kWord374Glyphs[] = {{31, 0.000f}, {70, 8.875f}, {68, 16.375f}, {57, 27.375f}, {69, 35.250f}, {60, 43.000f}, {65, 50.875f}, {75, 58.500f}, {61, 64.125f}, {57, 71.750f}, {68, 79.625f}};
+constexpr TypefaceFont kWord374Font{"Comandi team", 97, 17, "RogueLetters-Regular.ttf", 12.6000f, 18.4000f, 13.7691f, 1, 0.6420f, 0.9376f, 0.0000f, nullptr, 0};
+
+// word 'BOSS' (battle_menu_fix_b_IT.img#0, error 0.15)
+constexpr WordGlyph kWord375Glyphs[] = {{8, 0.000f}, {54, 6.875f}, {71, 14.875f}, {71, 22.250f}};
+constexpr TypefaceFont kWord375Font{"BOSS", 32, 12, "RogueLettersMainMenu-Regular.otf", 13.6000f, 14.4000f, 10.9167f, 0, 0.8846f, 0.9366f, 0.1200f, nullptr, 0};
+
+// word ':Salta' (battle_menu_fix_b_IT.img#4, error 0.18)
+constexpr WordGlyph kWord376Glyphs[] = {{22, 0.000f}, {46, 6.625f}, {57, 14.750f}, {150, 22.250f}, {75, 26.375f}, {57, 32.625f}};
+constexpr TypefaceFont kWord376Font{":Salta", 41, 15, "RogueLettersMenu-Regular.ttf", 12.0000f, 17.7000f, 13.8955f, 1, 0.6575f, 0.9699f, 0.0000f, nullptr, 0};
+
+// word 'START' (battle_menu_fix_b_IT.img#4, error 0.19)
+constexpr WordGlyph kWord377Glyphs[] = {{71, 0.000f}, {78, 6.000f}, {1, 10.875f}, {69, 17.750f}, {78, 24.000f}};
+constexpr TypefaceFont kWord377Font{"START", 30, 8, "RogueLettersMainMenu-Regular.otf", 10.0000f, 8.0000f, 7.0318f, 0, 1.1940f, 0.9552f, 0.0000f, nullptr, 0};
+
+// word 'STATUS' (battle_menu_fix_b_IT.img#4, error 0.18)
+constexpr WordGlyph kWord378Glyphs[] = {{71, 0.000f}, {78, 7.363f}, {1, 15.289f}, {78, 23.318f}, {82, 32.318f}, {71, 41.573f}};
+constexpr TypefaceFont kWord378Font{"STATUS", 52, 11, "RogueLettersStatus-Regular.otf", 12.5000f, 11.4000f, 9.2500f, 0, 0.9901f, 0.9030f, 0.0000f, nullptr, 0};
+
+// word 'MAESTRO' (battle_menu_ed_IT.img#0, error 0.10)
+constexpr WordGlyph kWord379Glyphs[] = {{48, 0.000f}, {1, 11.625f}, {23, 20.875f}, {71, 28.250f}, {78, 37.875f}, {69, 46.375f}, {54, 55.125f}};
+constexpr TypefaceFont kWord379Font{"MAESTRO", 66, 15, "RogueLettersMainMenu-Regular.otf", 16.0000f, 16.4000f, 13.4343f, 0, 0.8767f, 0.8986f, 0.0000f, nullptr, 0};
+
+// word 'Lv UP!' (battle_menu_ed_IT.img#0, error 0.15)
+constexpr WordGlyph kWord380Glyphs[] = {{45, 0.000f}, {86, 7.554f}, {82, 17.214f}, {161, 26.076f}, {160, 34.104f}};
+constexpr TypefaceFont kWord380Font{"Lv UP!", 38, 12, "RogueLettersMainMenu-Regular.otf", 14.2800f, 11.7300f, 9.8972f, 1, 1.1311f, 0.9291f, 0.0000f, nullptr, 0};
 
 // The menus' digits and font (tools/typeface/pieces.py): the palettes of their
 // pictures as dq8-gfx hashes them, the sets' fonts, and each digit or letter by the
@@ -16850,7 +17058,7 @@ constexpr PieceWord kWords[] = {
     {0x7A1A7096FD50F37Bull, 0xCE3D7B38F85AEE13ull, 173, 16, 33, 16, 1, 32, 15, 0.125f, &kWord21Font, kWord21Glyphs, std::size(kWord21Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Load
     {0x7A1A7096FD50F37Bull, 0x48F1EF6A02113DC7ull, 87, 35, 84, 18, 1, 83, 17, 0.250f, &kWord22Font, kWord22Glyphs, std::size(kWord22Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Item Storage
     {0x7A1A7096FD50F37Bull, 0x95CED7E1C0E1D35Aull, 121, 1, 15, 12, 1, 14, 11, 0.000f, &kWord23Font, kWord23Glyphs, std::size(kWord23Glyphs)}, // Lv
-    {0x51E454356D8835DBull, 0xD0D61F7C6CF9A6EEull, 73, 1, 55, 15, 1, 53, 12, 0.375f, &kWord24Font, kWord24Glyphs, std::size(kWord24Glyphs), 1, 1, 0.80f, 1.173f, 0, 0.700f, 1.000f, false, false, true}, // Settings
+    {0x51E454356D8835DBull, 0xD0D61F7C6CF9A6EEull, 73, 1, 55, 15, 1, 53, 12, 0.250f, &kWord24Font, kWord24Glyphs, std::size(kWord24Glyphs), 1, 1, 0.80f, 1.173f, 0, 0.700f, 1.000f, false, false, true}, // Settings
     {0x51E454356D8835DBull, 0x04A9B07A61EFC742ull, 88, 39, 23, 16, 2, 21, 13, -0.250f, &kWord25Font, kWord25Glyphs, std::size(kWord25Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f, 1.000f, false, false, true}, // On
     {0x51E454356D8835DBull, 0xBD757D089A4A8446ull, 13, 57, 34, 17, 1, 32, 15, -0.375f, &kWord26Font, kWord26Glyphs, std::size(kWord26Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f, 1.000f, false, false, true}, // High
     {0x51E454356D8835DBull, 0xA3ABB81F1775251Aull, 76, 57, 29, 16, 1, 27, 13, 0.000f, &kWord27Font, kWord27Glyphs, std::size(kWord27Glyphs), 1, 1, 1.10f, 2.000f, 0, 0.700f, 1.000f, false, false, true}, // Low
@@ -16938,7 +17146,7 @@ constexpr PieceWord kWords[] = {
     {0x06AF12817D54138Full, 0x5762BF384BE699EFull, 128, 97, 105, 15, 1, 104, 14, -0.250f, &kWord109Font, kWord109Glyphs, std::size(kWord109Glyphs)}, // Go back to title
     {0x06AF12817D54138Full, 0xD1192FB15650437Cull, 216, 198, 18, 11, 1, 17, 10, 0.500f, &kWord110Font, kWord110Glyphs, std::size(kWord110Glyphs)}, // AP
     {0x06AF12817D54138Full, 0xBB314B503DBE9116ull, 237, 198, 17, 11, 1, 16, 10, 0.250f, &kWord111Font, kWord111Glyphs, std::size(kWord111Glyphs)}, // HP
-    {0x06AF12817D54138Full, 0xE0BBAF876B4414DBull, 217, 211, 38, 13, 1, 37, 12, -0.250f, &kWord112Font, kWord112Glyphs, std::size(kWord112Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // SKIP:
+    {0x06AF12817D54138Full, 0xE0BBAF876B4414DBull, 217, 211, 38, 13, 1, 37, 12, -0.375f, &kWord112Font, kWord112Glyphs, std::size(kWord112Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // SKIP:
     {0x06AF12817D54138Full, 0xEBE615F6BF14403Cull, 52, 177, 60, 17, 1, 59, 17, 0.250f, &kWord113Font, kWord113Glyphs, std::size(kWord113Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Suggestions
     {0xB1A8978B7A105276ull, 0x7E8D65A69EC2EC44ull, 145, 143, 40, 14, 1, 39, 13, 0.000f, &kWord114Font, kWord114Glyphs, std::size(kWord114Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // button
     {0xB1A8978B7A105276ull, 0xE81909E5AFEB7E3Dull, 145, 160, 36, 14, 1, 35, 13, -0.125f, &kWord115Font, kWord115Glyphs, std::size(kWord115Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // START
@@ -17090,7 +17298,7 @@ constexpr PieceWord kWords[] = {
     {0x398173DC56F98F81ull, 0x5F9112BB0B70D49Full, 1, 91, 154, 23, 1, 153, 21, 0.000f, &kWord261Font, kWord261Glyphs, std::size(kWord261Glyphs), 1, 2, 0.50f, 0.550f, 0, 0.900f, 1.000f, false, false, true}, // Insectron
     {0x398173DC56F98F81ull, 0x0FE8E2789FA87D01ull, 0, 117, 179, 26, 1, 178, 24, 0.000f, &kWord262Font, kWord262Glyphs, std::size(kWord262Glyphs), 1, 2, 0.50f, 0.550f, 0, 0.900f, 1.000f, false, false, true}, // 2-Player Battle
     {0x398173DC56F98F81ull, 0xF258A3588BD1674Full, 0, 145, 192, 22, 1, 191, 20, 0.125f, &kWord263Font, kWord263Glyphs, std::size(kWord263Glyphs), 1, 2, 0.50f, 0.550f, 0, 0.900f, 1.000f, false, false, true}, // Password Battle
-    {0x398173DC56F98F81ull, 0x2A4409C7214DF23Aull, 0, 173, 151, 22, 0, 150, 20, 0.000f, &kWord264Font, kWord264Glyphs, std::size(kWord264Glyphs), 1, 2, 0.50f, 0.550f, 0, 0.900f, 1.000f, false, false, true}, // Watch Battle
+    {0x398173DC56F98F81ull, 0x2A4409C7214DF23Aull, 0, 173, 151, 22, 0, 150, 20, 0.125f, &kWord264Font, kWord264Glyphs, std::size(kWord264Glyphs), 1, 2, 0.50f, 0.550f, 0, 0.900f, 1.000f, false, false, true}, // Watch Battle
     {0x398173DC56F98F81ull, 0x2D72C6AC073CE096ull, 0, 201, 140, 26, 1, 139, 24, 0.500f, &kWord265Font, kWord265Glyphs, std::size(kWord265Glyphs), 1, 2, 0.50f, 0.550f, 0, 0.900f, 1.000f, false, false, true}, // Registration
     {0x398173DC56F98F81ull, 0xBD5642334786DF98ull, 0, 229, 278, 26, 1, 277, 24, 0.000f, &kWord266Font, kWord266Glyphs, std::size(kWord266Glyphs), 1, 2, 0.50f, 0.550f, 0, 0.900f, 1.000f, false, false, true}, // Register from password
     {0x398173DC56F98F81ull, 0x0BA332A9B6C9C12Bull, 0, 257, 278, 26, 1, 277, 24, 0.250f, &kWord267Font, kWord267Glyphs, std::size(kWord267Glyphs), 1, 2, 0.50f, 0.550f, 0, 0.900f, 1.000f, false, false, true}, // Register from save data
@@ -17155,6 +17363,58 @@ constexpr PieceWord kWords[] = {
     {0x4A71F3C12CEE0834ull, 0x44DE53823CAAACDEull, 8, 100, 103, 20, 1, 102, 19, -0.500f, &kWord326Font, kWord326Glyphs, std::size(kWord326Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Now thinking...
     {0x4A71F3C12CEE0834ull, 0x44DE53823CAAACDEull, 8, 298, 103, 20, 1, 102, 19, -0.500f, &kWord327Font, kWord327Glyphs, std::size(kWord327Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Now thinking...
     {0x9BE525EF84016D9Dull, 0x4663BC3E00EC223Bull, 1, 113, 90, 14, 1, 88, 10, 0.000f, &kWord328Font, kWord328Glyphs, std::size(kWord328Glyphs), 1, 1, 1.10f, 0.983f, 0, 0.700f, 1.000f, false, false, true}, // Combine List
+    {0x06AF12817D54138Full, 0xF018E45A09634A56ull, 29, 295, 31, 12, 0, 30, 11, 0.250f, &kWord329Font, kWord329Glyphs, std::size(kWord329Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // BOSS
+    {0xA84198C6822B8174ull, 0x41EB8BBB774308DFull, 123, 76, 121, 19, 1, 120, 18, -0.250f, &kWord330Font, kWord330Glyphs, std::size(kWord330Glyphs)}, // : Continuer à jouer
+    {0xA84198C6822B8174ull, 0x0C2D29F8D97FCD29ull, 123, 97, 126, 15, 1, 125, 14, -0.125f, &kWord331Font, kWord331Glyphs, std::size(kWord331Glyphs)}, // : Retour écran-titre
+    {0xA84198C6822B8174ull, 0x90F6B14036071F23ull, 189, 237, 66, 18, 1, 65, 17, -0.125f, &kWord332Font, kWord332Glyphs, std::size(kWord332Glyphs)}, // PAUSE
+    {0xA84198C6822B8174ull, 0xD613F9E9D9ECF35Dull, 217, 211, 38, 14, 1, 37, 12, 0.000f, &kWord333Font, kWord333Glyphs, std::size(kWord333Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Passer:
+    {0xA84198C6822B8174ull, 0x407C3BB3F716D313ull, 52, 177, 60, 17, 1, 59, 17, 0.250f, &kWord334Font, kWord334Glyphs, std::size(kWord334Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Suggestions
+    {0xA84198C6822B8174ull, 0x3C25691816AA043Full, 81, 281, 112, 15, 1, 110, 12, -0.375f, &kWord335Font, kWord335Glyphs, std::size(kWord335Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // Verroullage auto
+    {0xA84198C6822B8174ull, 0x46E538D4A8154ABDull, 199, 300, 39, 12, 1, 37, 11, -0.375f, &kWord336Font, kWord336Glyphs, std::size(kWord336Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // Basse
+    {0xA84198C6822B8174ull, 0xB975556D832E3E60ull, 11, 258, 88, 17, 1, 84, 16, 0.250f, &kWord337Font, kWord337Glyphs, std::size(kWord337Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Ordre équipe
+    {0xA84198C6822B8174ull, 0x8BB3BFD0522900CCull, 29, 295, 31, 12, 0, 31, 11, -0.125f, &kWord338Font, kWord338Glyphs, std::size(kWord338Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // BOSS
+    {0xF7965471BA9413E0ull, 0xE8D2249903180E57ull, 135, 137, 52, 15, 1, 51, 14, -0.375f, &kWord339Font, kWord339Glyphs, std::size(kWord339Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // : Passer
+    {0xF7965471BA9413E0ull, 0x5D10FC093AC827D4ull, 197, 17, 30, 8, 1, 29, 7, 0.000f, &kWord340Font, kWord340Glyphs, std::size(kWord340Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // START
+    {0xBE226348DE18B79Aull, 0x25AD1BE1159D5F5Cull, 161, 25, 66, 15, 1, 65, 14, 0.125f, &kWord341Font, kWord341Glyphs, std::size(kWord341Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // MAITRISE
+    {0xBE226348DE18B79Aull, 0x57FA9A32B32BB318ull, 1, 43, 38, 12, 1, 37, 10, 0.000f, &kWord342Font, kWord342Glyphs, std::size(kWord342Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.100f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, true}, // Lv UP!
+    {0xBE226348DE18B79Aull, 0x6271B8133E1769CFull, 218, 1, 33, 22, 3, 27, 17, 0.125f, &kWord343Font, kWord343Glyphs, std::size(kWord343Glyphs), 2, 1, 2.00f, 1.009f, 0, 0.000f, 1.000f, false, false, true}, // Exp
+    {0xF3CB53EEC4376ABAull, 0x9972D3D269A16A75ull, 123, 77, 87, 18, 1, 86, 17, -0.125f, &kWord344Font, kWord344Glyphs, std::size(kWord344Glyphs)}, // :Weiterspielen
+    {0xF3CB53EEC4376ABAull, 0x5472B42C4032D441ull, 123, 97, 113, 15, 1, 112, 14, -0.125f, &kWord345Font, kWord345Glyphs, std::size(kWord345Glyphs)}, // :Zurück zum Titel
+    {0xF3CB53EEC4376ABAull, 0xAC4D9B9985B24BBEull, 189, 237, 66, 18, 1, 65, 17, -0.125f, &kWord346Font, kWord346Glyphs, std::size(kWord346Glyphs)}, // PAUSE
+    {0xF3CB53EEC4376ABAull, 0x914D3C17D5E968ACull, 82, 297, 73, 15, 1, 71, 14, -0.250f, &kWord347Font, kWord347Glyphs, std::size(kWord347Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // KAMERA:
+    {0xF3CB53EEC4376ABAull, 0x60A9C5AFFE4B4FAEull, 157, 296, 31, 16, 1, 29, 15, 0.125f, &kWord348Font, kWord348Glyphs, std::size(kWord348Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // Hoch
+    {0xF3CB53EEC4376ABAull, 0xC83B23603E804064ull, 198, 296, 41, 16, 2, 39, 16, -0.250f, &kWord349Font, kWord349Glyphs, std::size(kWord349Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // Niedrig
+    {0xF3CB53EEC4376ABAull, 0x1C77B027EBE973C3ull, 16, 258, 76, 17, 0, 72, 14, 0.750f, &kWord350Font, kWord350Glyphs, std::size(kWord350Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Teambefehl
+    {0xF3CB53EEC4376ABAull, 0x75C7C4C44EA62227ull, 29, 295, 31, 12, 0, 30, 11, 0.375f, &kWord351Font, kWord351Glyphs, std::size(kWord351Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // BOSS
+    {0xE1832B6AA006FBDAull, 0x0E0B6DCF34B19F12ull, 135, 136, 84, 20, 1, 83, 19, -0.125f, &kWord352Font, kWord352Glyphs, std::size(kWord352Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // :Überspringen
+    {0xE1832B6AA006FBDAull, 0xB904AD6AACCEC6C3ull, 197, 17, 30, 8, 1, 29, 7, 0.000f, &kWord353Font, kWord353Glyphs, std::size(kWord353Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // START
+    {0xE1832B6AA006FBDAull, 0xFDF14B694F7C7D9Full, 65, 215, 52, 11, 1, 50, 10, 0.625f, &kWord354Font, kWord354Glyphs, std::size(kWord354Glyphs), 2, 2, 1.50f, 2.000f, 0, 0.700f}, // STATUS
+    {0xD779864DCA7E6087ull, 0x453D3C9E6225C013ull, 161, 25, 66, 14, 1, 65, 13, -0.125f, &kWord355Font, kWord355Glyphs, std::size(kWord355Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // GEMEISTERT
+    {0xD779864DCA7E6087ull, 0x60EA23E64929EAF8ull, 1, 43, 38, 12, 1, 37, 10, 0.000f, &kWord356Font, kWord356Glyphs, std::size(kWord356Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.100f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, true}, // Lv UP!
+    {0x388F4B77B19768FEull, 0xB79A88AC0E31287Cull, 123, 77, 123, 18, 1, 122, 17, -0.375f, &kWord357Font, kWord357Glyphs, std::size(kWord357Glyphs)}, // :Continuar jugando
+    {0x388F4B77B19768FEull, 0x29765516A4EFCAD1ull, 123, 97, 99, 15, 1, 98, 14, -0.375f, &kWord358Font, kWord358Glyphs, std::size(kWord358Glyphs)}, // :Volver al inicio
+    {0x388F4B77B19768FEull, 0xC6D266B0522C3771ull, 192, 237, 61, 18, 1, 60, 17, -0.500f, &kWord359Font, kWord359Glyphs, std::size(kWord359Glyphs)}, // PAUSA
+    {0x388F4B77B19768FEull, 0x2460D103F18107E3ull, 216, 210, 39, 15, 2, 38, 13, 0.250f, &kWord360Font, kWord360Glyphs, std::size(kWord360Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Saltar:
+    {0x388F4B77B19768FEull, 0x42325DF0E23BDCF4ull, 157, 299, 38, 13, 1, 36, 12, 0.000f, &kWord361Font, kWord361Glyphs, std::size(kWord361Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // ALTA
+    {0x388F4B77B19768FEull, 0x31153AEFB3D8B311ull, 9, 258, 110, 17, 2, 107, 16, 0.375f, &kWord362Font, kWord362Glyphs, std::size(kWord362Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Orden de equipo
+    {0x388F4B77B19768FEull, 0xC7E33D7F133E2443ull, 29, 295, 31, 12, 0, 30, 11, 1.000f, &kWord363Font, kWord363Glyphs, std::size(kWord363Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // JEFE
+    {0xB5E5CE62C948DADCull, 0x306F03742D521D12ull, 135, 137, 47, 15, 1, 46, 14, -0.250f, &kWord364Font, kWord364Glyphs, std::size(kWord364Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // :Saltar
+    {0xB5E5CE62C948DADCull, 0xC583FEF27A30E7A1ull, 197, 17, 30, 8, 1, 29, 7, 0.000f, &kWord365Font, kWord365Glyphs, std::size(kWord365Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // START
+    {0x689B568F57D0CB47ull, 0xBC7304EA6F0B905Full, 161, 25, 66, 15, 1, 65, 14, -0.125f, &kWord366Font, kWord366Glyphs, std::size(kWord366Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // DOMINADO
+    {0x689B568F57D0CB47ull, 0x7B3D2D52E5AB615Dull, 1, 43, 38, 12, 1, 37, 10, 0.000f, &kWord367Font, kWord367Glyphs, std::size(kWord367Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.100f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, true}, // Lv UP!
+    {0x689B568F57D0CB47ull, 0x21AEFBC4E394758Dull, 218, 1, 32, 22, 3, 27, 17, 0.125f, &kWord368Font, kWord368Glyphs, std::size(kWord368Glyphs), 2, 1, 2.00f, 0.997f, 0, 0.000f, 1.000f, false, false, true}, // Exp
+    {0x46E180FD59A15605ull, 0x792A6B21EE2DD42Bull, 123, 77, 63, 15, 1, 62, 14, -0.500f, &kWord369Font, kWord369Glyphs, std::size(kWord369Glyphs)}, // :Continua
+    {0x46E180FD59A15605ull, 0x5B44240357C7177Aull, 123, 97, 99, 15, 1, 98, 14, -0.375f, &kWord370Font, kWord370Glyphs, std::size(kWord370Glyphs)}, // :Torna al titolo
+    {0x46E180FD59A15605ull, 0xE2DF7F5A04AE224Full, 189, 237, 66, 18, 1, 65, 17, -0.375f, &kWord371Font, kWord371Glyphs, std::size(kWord371Glyphs)}, // PAUSA
+    {0x46E180FD59A15605ull, 0xD425A1E4C0FA1335ull, 216, 211, 39, 13, 2, 38, 12, 0.125f, &kWord372Font, kWord372Glyphs, std::size(kWord372Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Salta:
+    {0x46E180FD59A15605ull, 0xAEA47D04F56E6D19ull, 81, 297, 74, 15, 1, 72, 14, -0.500f, &kWord373Font, kWord373Glyphs, std::size(kWord373Glyphs), 1, 1, 0.30f, 4.000f, 0, 1.000f}, // VISUALE:
+    {0x46E180FD59A15605ull, 0x5C01D5657BE4C3F0ull, 10, 258, 97, 17, 3, 93, 14, -0.375f, &kWord374Font, kWord374Glyphs, std::size(kWord374Glyphs), 0, 0, 0.00f, 0.000f, 5}, // Comandi team
+    {0x46E180FD59A15605ull, 0x408334840EC92B03ull, 29, 295, 32, 12, 0, 31, 11, -0.125f, &kWord375Font, kWord375Glyphs, std::size(kWord375Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // BOSS
+    {0x008309413AAADBD0ull, 0x56B7384F6432498Aull, 135, 137, 41, 15, 1, 40, 14, -0.375f, &kWord376Font, kWord376Glyphs, std::size(kWord376Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // :Salta
+    {0x008309413AAADBD0ull, 0xE8ACF1A07A7704A8ull, 197, 17, 30, 8, 1, 29, 7, 0.000f, &kWord377Font, kWord377Glyphs, std::size(kWord377Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, false, true}, // START
+    {0x008309413AAADBD0ull, 0xE6EB93796D6F0E0Aull, 65, 215, 52, 11, 1, 50, 10, 0.625f, &kWord378Font, kWord378Glyphs, std::size(kWord378Glyphs), 2, 2, 1.50f, 2.000f, 0, 0.700f}, // STATUS
+    {0x6AC516A3BD3AFB25ull, 0xF2C5A25534D598FEull, 161, 25, 66, 15, 1, 65, 14, 0.125f, &kWord379Font, kWord379Glyphs, std::size(kWord379Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, false, true}, // MAESTRO
+    {0x6AC516A3BD3AFB25ull, 0xF531BDB467686A9Eull, 1, 43, 38, 12, 1, 37, 10, 0.000f, &kWord380Font, kWord380Glyphs, std::size(kWord380Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.100f, false, false, false, false, false, false, 0.0f, 0.00f, false, false, 0.00f, true}, // Lv UP!
 };
 
 // The name cards (tools/typeface/pieces.py, the words marked "card"): each by its

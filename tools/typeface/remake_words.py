@@ -70,7 +70,7 @@ def main():
             for n in re.findall(r"^    \{0x[0-9A-F]+ull, 0x[0-9A-F]+ull, .*&kWord(\d+)Font, kWord\d+Glyphs, ", ln)}
     if len(blocks) != len(words) or len(rows) != len(words):
         raise SystemExit(f"the table has {len(blocks)} word blocks and {len(rows)} rows, pieces.WORDS {len(words)} "
-                         f"words: a word was added or taken; run make_table.py")
+                         f"words: a word was added or taken (run make_table.py), or disc/EU is missing")
     for n, w in enumerate(words):
         # (By its picture too: Lv, MASTERED and Hooded Man are in two.)
         if not lines[blocks[n] - 1].startswith(f"// word {w.text!r} ({w.picture}, "):

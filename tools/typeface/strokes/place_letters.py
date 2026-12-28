@@ -8,9 +8,10 @@ before them, and on these places they are (word_sheet.py's edge error: mean
 
 Each word whose row in pieces.WORDS has pens=FAMILY is drawn whole at the
 row's size (set=) and weight (grow=), from where the table centres each
-letter; then each letter, alone or with all after it, moved by eighths of a
-texel to where the word comes nearest the console's core, over and over until
-none moves, on each of seven baselines. A letter away from the font's own
+letter and from the font's own spacing; then each letter, alone or with all
+after it, moved by eighths of a texel to where the word comes nearest the
+console's core, over and over until none moves, on each of seven baselines. A
+letter away from the font's own
 spacing costs PULL texels of error for each texel: where the console's pixels
 do not say, the font's spacing stays. Two letters of a heavy family keep CLEAR
 between them. The places go to the words of letters_FAMILY.json, which make_table.py reads, by the word's text (a text
@@ -183,6 +184,14 @@ def place(word, font_path, old=None):
     # In samples: a letter's image starts PAD texels left of its pen, and the
     # word's array PAD texels left of the core's.
     first = np.round(start * Z)
+    # From the font's own spacing too, brought to the console word's width:
+    # where the console's letters touch, the table's centres can put two of
+    # ours on one place, which no single move gets out of ("Passer:",
+    # 2026-12-27).
+    across = [[x * ex + slant * y * ey for c in g for x, y in c] for g in contours]
+    over = [(max(xs), min(xs)) for xs in across]
+    wide = (ink[2] + 1 - ink[0] - over[-1][0] + over[0][1]) / max(1e-6, own[-1]) if len(own) > 1 else 1.0
+    spaced = np.round((PAD + ink[0] - over[0][1] + own * wide) * Z)
     best = kept = None
     clear = CLEAR.get(word.pens, 0.0)
     crowded = CROWDED_BY.get(word.pens, CROWDED)
@@ -192,21 +201,24 @@ def place(word, font_path, old=None):
     for d in BASELINES:
         images = [grown(drawn(g, ex, ey, slant, PAD + fit["baseline"] + d, rows), *growth) for g in contours]
         edges = [sides(image) for image in images]
-        at, now, moved = first.copy(), error(images, first), True
-        while moved:
-            moved = False
-            for k in range(len(at)):
-                for step in STEPS:
-                    for end in (k + 1, len(at)):
-                        trial = at.copy()
-                        trial[k:end] += step
-                        e = error(images, trial)
-                        if e < now - 1e-6:
-                            at, now, moved = trial, e, True
-        best = min(best or (now, at), (now, at), key=lambda b: b[0])
+        near = None
+        for begin in (first, spaced):
+            at, now, moved = begin.copy(), error(images, begin), True
+            while moved:
+                moved = False
+                for k in range(len(at)):
+                    for step in STEPS:
+                        for end in (k + 1, len(at)):
+                            trial = at.copy()
+                            trial[k:end] += step
+                            e = error(images, trial)
+                            if e < now - 1e-6:
+                                at, now, moved = trial, e, True
+            near = min(near or (now, at), (now, at), key=lambda b: b[0])
+        best = min(best or near, near, key=lambda b: b[0])
         if old:
             # The old ones anywhere near: the word's place is the table's.
-            there = np.round(np.array(old) * Z) + at[0]
+            there = np.round(np.array(old) * Z) + near[1][0]
             e = min(error(images, there + step) for step in range(-Z, Z + 1))
             kept = min(kept or e, e)
     return [round(float(v), 3) for v in (best[1] - best[1][0]) / Z], best[0] / boundary, kept and kept / boundary

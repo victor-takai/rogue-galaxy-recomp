@@ -21,7 +21,12 @@ writes in one design drawn with the same letters, each letter drawn once
   and 1.04 times as wide as drawn (the user, 2026-12-18, of the battle's
   "CAMERA:", whose dark band left the old R's counter a triangle: "o R do
   Camera não ta legal"; from a sheet of the R at four widths in the game,
-  the widest bringing its leg against the A: "1.04 parece melhor"). The O
+  the widest bringing its leg against the A: "1.04 parece melhor"). The S
+  and the c are from a later drawing too (2026-12-28), of "Shop", "(Sell)",
+  "Insect", "Watch" and the Italian "VISUALE:": the S of the last, the c of
+  "Insect", in the boxes of the ones before. Those had wedges for ends; the
+  console's strokes are thick in the middle and thinner at plain ends (the
+  user, of "VISUALE:" and "Hoch"). The O
   and U, which only "LOW" and "AUTO Lock-On" have, are Heros Bold's own
   brought to the family's height, its stems and bars, as wide as the
   console's: the drawing's were lighter than the console's (the same
