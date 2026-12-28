@@ -44,6 +44,7 @@
 #include "shop_prices.h"
 #include "texture_pack.h"
 #include "team_command.h"
+#include "menu_frames.h"
 #include "typeface_letters.h"
 #include "vif1_thread.h"
 #include "hud_size.h"
@@ -440,6 +441,8 @@ void applyGameOption(const std::string &key, bool on)
         rg::quickcombine::setEnabled(on);
     else if (key == "typeface_letters")
         rg::typeface::setEnabled(on);
+    else if (key == "menu_frames")
+        rg::menuframes::setEnabled(on);
     else if (key.rfind("texture_pack_", 0) == 0)
         rg::texturePack::setPackEnabled(key.substr(13), on);
     else if (key == "japanese_voices")
@@ -1196,6 +1199,10 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
          "pixels.",
          false},
+        {"menu_frames", "Sharp menu frames",
+         "Above 1x, the frames, arrows and round icons of the game's menus are drawn sharp, instead of enlarged "
+         "pixels.",
+         false},
         {"skip_opening", "Skip the opening",
          "Boots straight to the title screen, past the logos and the opening movie.", false},
         {"instant_loading_recap", "Quick loading recap",
@@ -1340,7 +1347,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         const uint32_t scale = g_menu ? g_menu->shownResolutionScale() : backend.activeResolutionScale();
         if (flatPacks.count(key) != 0u && scale <= 1u)
             return "Its 2D art shows above 1\xC3\x97: raise Display > Internal resolution for this.";
-        if (key == "typeface_letters" && scale <= 1u)
+        if ((key == "typeface_letters" || key == "menu_frames") && scale <= 1u)
             return "It shows above 1\xC3\x97: raise Display > Internal resolution for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);
     };
@@ -1476,6 +1483,7 @@ Setup::Setup(PS2Runtime &runtime)
         rg::typeface::installRenderer(*sdl);
         rg::buttons::installRenderer();
         rg::teamCommand::installRenderer();
+        rg::menuframes::installRenderer();
         sdl->setSideImageLoader(&loadBorderImage);
         if (noWindow)
         {

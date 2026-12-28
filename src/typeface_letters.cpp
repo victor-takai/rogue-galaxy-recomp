@@ -879,8 +879,8 @@ std::atomic<bool> g_enabled{false};
 // menu has started (its thread calls setEnabled).
 std::atomic<int> g_forced{-1};
 std::atomic<bool> g_trace{false};
-// setKeptArtDrawer's.
-std::atomic<KeptArtDrawer> g_keptArtDrawer{nullptr};
+// addKeptArtDrawer's.
+std::atomic<KeptArtDrawer> g_keptArtDrawers[2]{};
 // setPieceClaim's.
 std::atomic<PieceClaim> g_pieceClaim{nullptr};
 // RG_TYPEFACE_TRACE=palettes: every palette a glyph is drawn with is logged,
@@ -1432,7 +1432,7 @@ struct Job
     std::vector<uint8_t> glow;
     // The piece holds other art away from the word (console holds the
     // piece): kept as the game draws it, under the word; the piece's palette
-    // and its place in its picture, for g_keptArtDrawer.
+    // and its place in its picture, for g_keptArtDrawers.
     bool keep = false;
     uint64_t clut = 0u;
     uint32_t regionX = 0u, regionY = 0u;
@@ -3174,12 +3174,11 @@ void drawer()
             // The piece's other art, enlarged as the game shows it (each
             // texel a block), under the word: the word's box cleared of the
             // game's word (on a button, its fill put back there). Art another
-            // maker knows drawn by it (g_keptArtDrawer: the loading screen's
+            // maker knows drawn by it (g_keptArtDrawers: the loading screen's
             // button).
             const uint32_t s = job.scale;
             std::vector<uint8_t> kept;
-            const KeptArtDrawer keptDrawer = g_keptArtDrawer.load(std::memory_order_relaxed);
-            if (keptDrawer && picture.width == uint32_t(job.regionWidth) * s &&
+            if (g_keptArtDrawers[0].load(std::memory_order_relaxed) && picture.width == uint32_t(job.regionWidth) * s &&
                 picture.height == uint32_t(job.regionHeight) * s)
             {
                 kept.resize(size_t(picture.width) * picture.height * 4u);
@@ -3191,8 +3190,14 @@ void drawer()
                                     &job.console[(size_t(y / s) * job.regionWidth + x / s) * 4u], 4u);
                     }
                 }
-                keptDrawer(job.clut, job.regionX, job.regionY, job.regionWidth, job.regionHeight, s,
-                           job.console.data(), kept);
+                for (const auto &drawer : g_keptArtDrawers)
+                {
+                    if (const KeptArtDrawer keptDrawer = drawer.load(std::memory_order_relaxed))
+                    {
+                        keptDrawer(job.clut, job.regionX, job.regionY, job.regionWidth, job.regionHeight, s,
+                                   job.console.data(), kept);
+                    }
+                }
             }
             // Over a rule (ruled), from the box's end to the rule itself, the
             // console letters' shadow and the rule's are one. The rule's alone
@@ -5664,9 +5669,22 @@ void notePaletteAlias(uint64_t changed, uint64_t original)
     g_aliases.emplace_back(changed, original);
 }
 
-void setKeptArtDrawer(KeptArtDrawer drawer)
+void addKeptArtDrawer(KeptArtDrawer drawer)
 {
-    g_keptArtDrawer.store(drawer, std::memory_order_relaxed);
+    for (auto &place : g_keptArtDrawers)
+    {
+        KeptArtDrawer none = nullptr;
+        if (place.compare_exchange_strong(none, drawer))
+        {
+            return;
+        }
+    }
+}
+
+void keptArtChanged()
+{
+    forgetPictures();
+    refreshPictures();
 }
 
 void setPieceClaim(PieceClaim claim)

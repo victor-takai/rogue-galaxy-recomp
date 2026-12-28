@@ -76,6 +76,11 @@ constexpr int kRegionBc1 = 8;
 constexpr int kRegionBc2 = 16;
 constexpr int kRegionBc3 = 32;
 constexpr int kRegionBc7 = 64;
+// Or'd onto kRegionReady: draw the whole picture, the texels this draw never
+// shows too, which are cleared otherwise (they may be another piece's). A
+// sprite drawn mirrored skips its first column on the console and shows its
+// neighbour's right after: enlarged, a cleared column there is a gap.
+constexpr int kRegionUnmasked = 128;
 constexpr int kRegionBlocks = kRegionBc1 | kRegionBc2 | kRegionBc3 | kRegionBc7;
 
 // Fills `rgba` with the larger picture (alpha as the GS's), `width` by
