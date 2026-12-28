@@ -87,6 +87,7 @@ add_executable(roguegalaxy
     movie_audio.cpp
     quick_scenes.cpp
     return_hook.cpp
+    revelation_refresh.cpp
     instant_text.cpp
     quick_combine.cpp
     libc_rand.cpp
@@ -247,6 +248,18 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_abilities_regular.cpp" rg_typeface_rogue_letters_abilities_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersChallenge-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_challenge_regular.cpp" rg_typeface_rogue_letters_challenge_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersPressStart-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_press_start_regular.cpp" rg_typeface_rogue_letters_press_start_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersFlow-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_flow_regular.cpp" rg_typeface_rogue_letters_flow_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersFramed-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_framed_regular.cpp" rg_typeface_rogue_letters_framed_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sell_regular.cpp" rg_typeface_rogue_letters_sell_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_damage_regular.cpp" rg_typeface_rogue_letters_damage_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersVersus-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_versus_regular.cpp" rg_typeface_rogue_letters_versus_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/kenney-input/kenney_input_keyboard_mouse.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_kenney_input_keyboard_mouse.cpp" rg_typeface_kenney_input_keyboard_mouse)
 target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp"
@@ -293,7 +306,13 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_skills_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_end_exp_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_abilities_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_challenge_regular.cpp")
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_challenge_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_press_start_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_flow_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_framed_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sell_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_damage_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_versus_regular.cpp")
 target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # GNU ld reads each archive once, in order: the function table defined in

@@ -117,7 +117,8 @@ SETS = {
                       "0123456789", italic=True),
     "battlesmall": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, 0, 98, 10, 10, 13,
                            "0123456789/", italic=True),
-    # In battle: the damage dealt, in chrome.
+    # In battle: the damage dealt, in chrome; in digits traced from Gemini's
+    # drawing of them (Rogue Letters Damage; the user, 2026-12-27).
     "damage": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, 1, 0, 20, 19, 25,
                       "0123456789/", italic=True),
     # After a battle: the experience and money won, and the levels (gold).
@@ -235,9 +236,17 @@ class PieceSet:
 # "block" its dark edge a square a cell pixel round each letter, and that
 # block again a cell pixel right and down (Word.block),
 # "relief=W,D" its console letters in relief, their sides W cell pixels wide and
-# the lower and right ones D darker than the faces (Word.relief),
+# the lower and right ones D darker than the faces (Word.relief), on a clear
+# background or a "shape"; "relief=W,D,L" the others L of the way to white,
 # "ruled" a rule under it inside its shadow, its window ending over the rule
 # (Word.ruled),
+# "halo", with "shadow edge", on a light glow of no colour (the Factory's
+# ERROR, red on white): the glow's texels told from the letters' by colour
+# (halo_texel), the letters read without them, and the glow drawn as the
+# console has it, in place of a shadow (Word.halo),
+# "boxed" inside a frame the game draws in the same piece, a clear texel
+# from it (Word.boxed),
+# "foot" its dark edge a cell pixel deeper at the letters' feet (Word.foot),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -281,9 +290,9 @@ WORDS = [
         # The framed button with Player printed on its fill (Allies, Strategy):
         # the box is the word and its edge, the fill left and right of it. Its
         # letters are a wide Helvetica Bold's (the P 11 pixels across and 10
-        # tall): fitted whole with TeX Gyre Heros Bold, which the fit
-        # stretches across.
-        ("Player", 19, 70, 58, 12, "button band=1,1,0.30,4.0 type=heros")]),
+        # tall), traced from Gemini's drawing of them (the fit's error 0.13;
+        # TeX Gyre Heros Bold's stretched across, until 2026-12-27, 0.30).
+        ("Player", 19, 70, 58, 12, "button band=1,1,0.30,4.0 type=framed grow=0 set=13.8695,13.8695,0 pens=framed")]),
     ("menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
         ("Jaster", 0, 0, 64, 18, "type=party grow=0 set=18.432,19.2,0 pens=party"), ("Lilika", 76, 0, 56, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
         ("Deego", 0, 18, 60, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"), ("Jupis", 76, 18, 53, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"), ("Simon", 0, 36, 58, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"), ("Zegram", 76, 36, 73, 18, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
@@ -314,7 +323,7 @@ WORDS = [
         ("\u03a3", 70, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"), ("\u03a9", 84, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0")]),
     # The Revelation Flow's title, printed on the wood of its frame.
     ("menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
-        ("Revelation Flow", 20, 16, 156, 18, "art type=heros")]),
+        ("Revelation Flow", 20, 16, 156, 18, "art type=flow grow=0 set=20.1841,20.1841,0 pens=flow")]),
     ("menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
         ("Hunter", 164, 0, 49, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Name", 164, 16, 41, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Points", 164, 32, 46, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
         ("Monster", 164, 48, 57, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("Target", 164, 64, 48, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"), ("List", 164, 80, 29, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
@@ -325,7 +334,7 @@ WORDS = [
     # 2, not 3), each at the console's place (pens=message, place_letters.py),
     # the user's pick by eye on a sheet of the Allies (2026-12-19).
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
-        ("Power", 0, 0, 47, 16, "type=rogue grow=2 set=14.86,16.51,0 pens=message"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "flat type=heros"), ("P", 52, 16, 12, 16, "flat type=heros")]),
+        ("Power", 0, 0, 47, 16, "type=rogue grow=2 set=14.86,16.51,0 pens=message"), ("Skills", 0, 16, 40, 16, "type=heros"), ("S", 40, 16, 12, 16, "flat type=skills"), ("P", 52, 16, 12, 16, "flat type=bonus")]),
     # A weapon's Skills when they are all learned (MAX, its letters apart on
     # a blue band) and when mastered.
     ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
@@ -340,12 +349,15 @@ WORDS = [
         ("Story", 26, 0, 102, 27, "shadow edge type=story grow=0 set=25.2894,25.2894,0"), ("Press", 25, 41, 54, 22, "type=press ring=0.7")]),
     # The battle's end: Skills, Exp, Acquired Items and Player Bonus!, each in a face of its own, its letters
     # traced from a drawing of the console's word (strokes/battle_font.py; the user, 2026-12-17, from sheets of two
-    # drawings each).
+    # drawings each). Lv UP! in the main menu's letters (0.16, TeX Gyre Heros
+    # Cn's 0.20), its "!" an even bar and its P squarer as the console's
+    # (exclam.Straight, P.Square, family_font.py; the user, 2026-12-27; not
+    # seen in the game), its edge a tenth wider so the P's hole is filled.
     ("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("Skills", 169, 0, 45, 22, "flat shadow type=skills grow=0 set=16.2879,16.2879,0"), ("Exp", 217, 0, 34, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0"),
         ("Acquired Items", 0, 64, 112, 23, "flat shadow type=acquired grow=0 set=16.5022,16.5022,0"),
         ("Player Bonus!", 56, 108, 107, 20, "bevel type=bonus grow=0 set=18.8825,18.8825,0"), ("MASTERED", 160, 22, 70, 20, "i bevel type=mainmenu grow=0 set=14.23,16.65,0 pens=mainmenu"), ("Lv", 139, 22, 21, 20, "i bevel type=heroscn"),
-        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "type=heroscn")]),
+        ("LEVEL UP !", 97, 42, 106, 22, "type=heroslevel grow=0 pens=level set=23.6842,23.6842,0 band=0,2,0.30,4.0"), ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
     # The pause screen's lines are a narrow, tall bold of their own on the
     # console (a single-storey a as the game's font, but a plain cross for t,
     # a straight l, an upright e): no typeface here is it. Drawn with Rogue
@@ -372,11 +384,13 @@ WORDS = [
         # The battle's "SKIP: L3 button", beside the analog stick's drawing.
         ("L3", 0, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
-    # in capitals of their own design (Rogue Letters Title, strokes/).
+    # in capitals of their own design (Rogue Letters Title, strokes/). Only the
+    # trade show demo shows "Press the START button", in the choices' place
+    # (IsTgsDemoBuild, 0x207F20: always 0 in this game).
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
         ("NEW GAME", 20, 0, 104, 15, "face=title"), ("CONTINUE", 19, 16, 105, 15, "face=title"),
         ("OPTIONS", 26, 32, 91, 15, "face=title"), ("INSECTRON", 13, 48, 116, 15, "face=title"),
-        ("Press the START button", 140, 0, 187, 17, "type=heros")]),
+        ("Press the START button", 140, 0, 187, 17, "type=pressstart grow=1 set=19.6581,19.6581,0 pens=pressstart")]),
     # The Factory's commands and its materials' kinds. The game draws each
     # command from an 86x20 piece: Run's R starts two columns before its
     # piece (its dark edge, under User's Manual's button bracket), so User's
@@ -406,6 +420,10 @@ WORDS = [
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("Success!", 70, 86, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu"),
         ("Failure...", 70, 150, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu")]),
+    # What the Factory shows as making an item fails (FactoryProducePollResult,
+    # its layout's node 140): red letters in relief on a white glow.
+    ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 0, [
+        ("ERROR", 60, 0, 136, 36, "relief=1,0.44,0.25 halo shadow edge ring=0.4 type=mainmenu grow=0 set=40.8,32.4,0 pens=mainmenu")]),
     # The Factory's button after a production, its Press inside the frame.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
         ("Press", 79, 7, 46, 18, "shape type=press grow=0 set=17.21,17.58,0")]),
@@ -416,10 +434,12 @@ WORDS = [
     # A material kind not found yet, after the kinds' names and as they are.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
         ("? ? ?", 262, 213, 46, 21, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
-    # The Factory running: green letters inside a green frame (the frame
-    # outside the window), a shadow right of and under them.
+    # The Factory running: green letters inside a green frame (outside the
+    # window, in the same piece), a shadow right of and under them, as dark as the
+    # console's since 2026-12-27 (the user, of a sheet: a band, its edge at
+    # 0.8; the colours' difference from the console's 13.5, 19.5 before).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("OPERATING", 8, 47, 144, 31, "shadow type=operating grow=0 set=37.7956,37.7956,0")]),
+        ("OPERATING", 6, 47, 146, 31, "boxed shadow edge band=2,2,0.70,4.0 shade=0.8 type=operating grow=0 set=37.7956,37.7956,0")]),
     # The battle's words (2026-12-09). WARNING!! and ATTACK!: faces of their
     # own (strokes/battle_font.py), their letters traced from drawings of
     # the console's words (ATTACK!'s Gemini's, 2026-12-16; WARNING!!'s Gemini
@@ -497,7 +517,7 @@ WORDS = [
         ("Buy", 0, 0, 30, 21, "flat type=mainmenu grow=0 set=17.05,19.6,0 pens=mainmenu"), ("Sell", 0, 23, 30, 20, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
         ("(Buy)", 159, 156, 48, 24, "flat shadow edge type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"), ("(Sell)", 208, 156, 47, 24, "flat shadow edge l=l.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"),
-        ("Sell", 70, 180, 28, 16, "flat type=heroscn"), ("Item List", 98, 180, 62, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"),
+        ("Sell", 70, 180, 28, 16, "flat type=sell grow=0 set=16.6667,16.6667,0 pens=sell"), ("Item List", 98, 180, 62, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"),
         ("Stock", 174, 180, 42, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"), ("Price", 216, 180, 38, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00")]),
     # The battle's "Down..." over a fallen member's portrait, slanted, red:
     # its letters traced from Gemini's drawing of the console's, at their
@@ -549,14 +569,15 @@ WORDS = [
     # Main Menu's 0.27 and 0.32), with the plain I of the Factory's
     # "Incomplete"; and "Hunter's License" in the main menu's, as Buy and
     # Sell (no screen was found to draw it: an item that needs the license
-    # shows its card, "You need a Platinum License." in plain text). And the
+    # shows its card, "You need a Platinum License." in plain text), its
+    # shadow the console's hard one, a texel right and down (2026-12-27). And the
     # "ALL" of the item everyone can equip, on a head's outline, partly off it
     # ("shape", 2026-12-22), in the main menu's too (the edge error 0.16).
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
         ("(In Development)", 32, 216, 106, 20, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=11.7,15.4,0 pens=menu"),
         ("(Coming Soon)", 44, 236, 94, 20, "flat shadow edge type=roguemenu grow=1 set=11.7,15.4,0 pens=menu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
-        ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu"),
+        ("Hunter's License", 168, 37, 88, 19, "type=mainmenu grow=1 set=11.5,16.4,0 pens=mainmenu band=1,1,0.30,4.0"),
         ("ALL", 126, 21, 25, 16, "shape flat type=mainmenu grow=-1 set=15.1,18.83,0 pens=mainmenu")]),
     # The Galaxy Map's planets (2026-12-13), at one size, and its title,
     # which the console has a step thinner: the main menu's typeface on the
@@ -702,9 +723,9 @@ WORDS = [
     # words (2026-12-20). The sheet's HP and EXP
     # are in the main menu's too (0.10 and 0.11, 2026-12-27), at one size.
     # The Vs. menu's panel of an insect (View team) has
-    # an HP of its own, beside its digits (insectstatus), in TeX Gyre Heros
-    # (0.20; picked by eye from an options sheet, 2026-12-21). And the Frog
-    # Log's title over a member's weapons,
+    # an HP of its own, beside its digits (insectstatus), at the sheet's HP's
+    # size, a step heavier (0.09, TeX Gyre Heros's 0.20; 2026-12-27). And the
+    # Frog Log's title over a member's weapons,
     # Combine List.
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
         ("Insectron", 0, 89, 160, 26, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
@@ -713,11 +734,13 @@ WORDS = [
         ("Register from password", 0, 228, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Register from save data", 0, 256, 282, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
         ("View registered team", 0, 284, 254, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"), ("Delete registered team", 0, 312, 270, 27, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
         ("Battle Start!!", 0, 62, 164, 26, "relief=1,0.46 ring=1.2 type=mainmenu grow=0 set=28.6,23.1,0 pens=mainmenu"),
-        ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
+        ("Load", 0, 340, 40, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("Save", 83, 340, 38, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        # The load panel's title: 1P or 2P, then the Load above (InsectVsLoadPanelLayout, the layout's node 35010).
+        ("1P", 0, 360, 26, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"), ("2P", 26, 360, 26, 20, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
         ("Load", 172, 33, 40, 18, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
         ("Str", 216, 89, 28, 17, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 216, 109, 30, 17, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
-        ("HP", 132, 112, 24, 16, "flat type=heros")]),
+        ("HP", 132, 112, 24, 16, "flat type=mainmenu grow=-1 set=16.81,16.25,0 pens=mainmenu")]),
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
         ("Not enough free space.", 18, 92, 188, 21, "shape flat block type=rogue grow=2 set=15.4,19.8,0 pens=message")]),
     ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
@@ -728,6 +751,11 @@ WORDS = [
         ("Knockback", 0, 257, 64, 18, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"), ("Confusion", 64, 257, 60, 18, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
         ("Cut", 128, 257, 24, 17, "flat darkedge type=insect grow=-1 set=14.48,17.72,0 pens=insect"), ("Explosion", 190, 257, 60, 19, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
         ("Throw", 0, 277, 42, 17, "flat darkedge type=insect grow=-1 set=17.25,16.95,0 pens=insect"), ("Poison", 64, 277, 42, 17, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
+        # Between the two sides' names in the Insectron battle: gold letters in
+        # relief on a see-through dark diamond, traced from Gemini's drawing
+        # (the user, 2026-12-27), a step heavier than drawn: the drawing is of
+        # the lit faces alone (the fit's error 0.13, 0.33 as drawn).
+        ("VS", 219, 218, 34, 25, "relief=1.5,0.49 shape type=versus grow=4 set=26.2,27.09,0"),
         ("Condition:", 16, 33, 68, 18, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"), ("Satiety", 84, 33, 48, 19, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect"),
         ("Adult", 138, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"), ("Larva", 180, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"),
         ("Thinking...", 22, 99, 78, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"), ("Thinking...", 22, 297, 78, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message")]),
@@ -924,6 +952,17 @@ class Word:
     # A rule under it inside its own shadow (the banners'): its window ends
     # over the rule, and the piece from there down stays the game's.
     ruled: bool = False
+    # On a light glow of no colour (the Factory's ERROR).
+    halo: bool = False
+    # Its dark edge a cell pixel deeper at the letters' feet, and nowhere else
+    # (the battle's end's "Lv UP!", the user, 2026-12-27: two rows of edge
+    # under the word, one under the P's bowl, where a shadow drew two). It
+    # follows their outline: straight down from the baseline, the U and the v
+    # had a step on each side.
+    foot: bool = False
+    # Inside a frame the game draws in the same piece, a clear texel from it
+    # (2026-12-27: without it the game never swapped OPERATING).
+    boxed: bool = False
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
     # On a tag of one colour a row, its box the tag inside its frame, and on a
@@ -1327,6 +1366,12 @@ def relief_core(rgba, w, x0, y0, bw, bh):
     return [[max(0.0, min(1.0, (lit(rgba[(y0 + y) * w + x0 + x]) - 50) / 40)) for x in range(bw)] for y in range(bh)]
 
 
+def halo_texel(t) -> bool:
+    """A light glow's texel, or one between it and the letters' dark edge: see-
+    through and of no colour, as typeface_letters.cpp's haloTexel tells it."""
+    return 0 < t[3] < 0x60 and lightness(*t[:3]) >= 90 and max(t[:3]) - min(t[:3]) < 48
+
+
 def shadow_core(rgba, w, x0, y0, bw, bh, edge=False, relief=False):
     """A shadowed word's core as coverage (rows), and its shadow fitted: the
     core is its light texels (their alpha, toward their row's lightest), the
@@ -1372,10 +1417,18 @@ def shadow_core(rgba, w, x0, y0, bw, bh, edge=False, relief=False):
 
 def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
     """{palette hash: picture} of a European language's copies of the WORDS
-    pictures (a picture the language has no copy of left out, and the name
-    cards, which the game knows by the whole picture's texels)."""
-    read = pack_reader(disc_folder, lang)
+    pictures (a picture the language has no copy of left out, one the same
+    texel for texel as the English, the Spanish ERROR's, and the name cards,
+    which the game knows by the whole picture's texels)."""
+    read, read_us = pack_reader(disc_folder, lang), pack_reader(disc_folder, None)
     packs = {}
+    us = {}
+
+    def picture(d, tim):
+        at = d.find(b"TIM2")
+        for _ in range(tim):
+            at = d.find(b"TIM2", at + 4)
+        return tim2(d, at)
     out = {}
     for pack, entry, tim, words in WORDS:
         if any("card" in "".join(style).split() for _, _, _, _, _, *style in words):
@@ -1391,10 +1444,12 @@ def word_picture_palettes(disc_folder: Path, lang: str) -> dict:
         d = packs[pack].get(entry)
         if d is None:
             continue
-        at = d.find(b"TIM2")
-        for _ in range(tim):
-            at = d.find(b"TIM2", at + 4)
-        _w, _h, _idx, pal = tim2(d, at)
+        w, h, idx, pal = picture(d, tim)
+        if not pack.lower().endswith(".img"):
+            if pack not in us:
+                us[pack] = read_us(pack)
+            if entry in us[pack] and (w, h, idx, pal) == picture(us[pack][entry], tim):
+                continue
         out[palette_hash(pal, 16 if len(pal) <= 16 else 256)] = f"{lang} {entry}#{tim}"
     return out
 
@@ -1472,8 +1527,20 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             if "block" in flags and ({"label", "card", "shadow"} & set(flags) or any(f.startswith(("band=", "ring=")) for f in flags)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: block is an edged word's whole edge, with no shadow")
             if {"relief", "ruled"} & (set(named) | set(flags)) and (
-                    backings or {"label", "card", "flat", "bevel", "darkedge", "block"} & set(flags)):
-                raise ValueError(f"{entry}#{tim}: {text!r}: relief= and ruled are for a word of shaded rows on a clear background")
+                    backings - (set() if "ruled" in flags else {"shape"})
+                    or {"label", "card", "flat", "bevel", "darkedge", "block"} & set(flags)
+                    or ("shape" in flags and ({"shadow", "halo"} & set(flags) or "band" in named))):
+                raise ValueError(f"{entry}#{tim}: {text!r}: relief= and ruled are for a word of shaded rows on a clear background, "
+                                 "relief= alone on a shape too")
+            if "boxed" in flags and (backings or {"label", "card", "flat", "bevel", "darkedge", "block", "ruled", "halo", "foot"} & set(flags)
+                                     or "relief" in named):
+                raise ValueError(f"{entry}#{tim}: {text!r}: boxed is for an edged or shadowed word on a clear background")
+            if "foot" in flags and (backings or {"label", "card", "shadow", "flat", "bevel", "darkedge", "block", "ruled"} & set(flags)
+                                    or {"relief", "band"} & set(named)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: foot is for a plain edged word of shaded rows")
+            if "halo" in flags and (backings or {"label", "card", "flat", "bevel", "darkedge", "block", "ruled"} & set(flags)
+                                    or not {"shadow", "edge"} <= set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: halo is for a word with \"shadow edge\" on a clear background")
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
@@ -1486,10 +1553,13 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             data = bytes(v for y in range(bh) for x in range(bw) for v in rgba[(y0 + y) * w + x0 + x])
             shadow = None
             if "shadow" in flags:
-                core, shadow = shadow_core(rgba, w, x0, y0, bw, bh, "edge" in flags, "relief" in named)
+                read = [(0, 0, 0, 0) if halo_texel(t) else t for t in rgba] if "halo" in flags else rgba
+                core, shadow = shadow_core(read, w, x0, y0, bw, bh, "edge" in flags, "relief" in named)
+                if "halo" in flags:
+                    shadow = (0, 0, 1.0, 1.0)  # the glow is drawn in its place
                 if "card" in flags:
                     shadow = CARD_SHADOW
-            elif "relief" in named:
+            elif "relief" in named and "shape" not in flags:
                 core = relief_core(rgba, w, x0, y0, bw, bh)
             elif "button" in flags:
                 # Printed on a button: the button's fill cleared out of the
@@ -1596,7 +1666,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                     for x in range(bw):
                         if (x, y) not in light:
                             cleared[(y0 + y) * w + x0 + x] = edge if (x, y) in taken else (0, 0, 0, 0)
-                core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
+                core = (relief_core(cleared, w, x0, y0, bw, bh) if "relief" in named
+                        else core_cells(cleared, w, bw, bh, [(x0, y0)])[0])
             elif "bar" in flags:
                 # Printed on a band: in the band's rows (opaque at both ends
                 # of the box) all but the word's core takes its edge's colour
@@ -1643,7 +1714,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags,
                             bevel="bevel" in flags, dark_edge="darkedge" in flags,
                             tag="tag" in flags, shape="shape" in flags, block="block" in flags,
-                            relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags))
+                            relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags,
+                            halo="halo" in flags, foot="foot" in flags,
+                            boxed="boxed" in flags))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):
             if not all(marked) or len(words) > 2:

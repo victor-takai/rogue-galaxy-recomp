@@ -1,5 +1,6 @@
 #include "menu_frames.h"
 
+#include "gfx/backends/sdlgpu/sdlgpu_region_hash.h"
 #include "texture_pack.h"
 #include "typeface_letters.h"
 
@@ -3710,15 +3711,16 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
 }
 
 std::atomic<bool> g_enabled{false};
+std::atomic<uint32_t> g_scale{1u};
 std::atomic<int> g_forced{-1}; // RG_MENU_FRAMES, over the menu: -1 unset
 bool g_trace = false;
 // setCornerStretch, over 1 in steps of 1/kStretchSteps, from -127 to 127.
 std::atomic<int> g_stretch[2]{}; // the frame's, the shadow's
 constexpr float kStretchSteps = 4096.0f;
 
-// The drawings, made on threads of their own, by scale (the low byte), piece
-// (the next) and, the corner's, stretch; a straight panel's has its texels'
-// hash over them.
+// The drawings, made on threads of their own, by a hash of the scale, the piece
+// and, the corner's, stretch; from kStraightPanel on, of the texels, palette and
+// size too, which those are drawn from.
 struct Job
 {
     uint64_t key;
@@ -3785,10 +3787,14 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     const bool shadow = corner && kCorners[size_t(drawing) - kFirstCorner].column == 0.0f;
     const bool silver = size_t(drawing) == kFirstSilver;
     const uint32_t stretch = uint32_t(128 + (corner || silver ? g_stretch[shadow].load(std::memory_order_relaxed) : 0));
-    uint64_t key = stretch << 16u | uint32_t(drawing) << 8u | request.scale;
+    uint64_t key = dq8::gfx::regionhash::step(dq8::gfx::regionhash::kSeed,
+                                             uint64_t(stretch) << 32u | uint64_t(drawing) << 8u | request.scale);
     if (size_t(drawing) >= kStraightPanel)
     {
-        key ^= (request.texels ^ uint64_t(request.width) << 40u ^ uint64_t(request.height) << 32u) << 24u;
+        for (const uint64_t part : {request.texels, request.clut, uint64_t(request.width) << 32u | request.height})
+        {
+            key = dq8::gfx::regionhash::step(key, part);
+        }
     }
     std::lock_guard lock(g_mutex);
     if (const auto ready = g_ready.find(key); ready != g_ready.end())
@@ -3866,6 +3872,16 @@ void setEnabled(bool on)
 bool enabled()
 {
     return g_enabled.load(std::memory_order_relaxed);
+}
+
+void setScale(uint32_t scale)
+{
+    g_scale.store(scale, std::memory_order_relaxed);
+}
+
+bool showing()
+{
+    return enabled() && g_scale.load(std::memory_order_relaxed) > 1u;
 }
 
 void setCornerStretch(bool shadow, float stretch)

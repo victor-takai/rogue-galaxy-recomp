@@ -96,6 +96,7 @@ struct Placed
     bool reach = false; // what ends at the right edge goes on to it
 };
 constexpr uint32_t kMainMenuList = 0x004DB1B0u;     // MenuMainDraw's
+constexpr uint32_t kMenuOpeningList = 0x004DB190u; // the panel it opens with, until its data is in
 constexpr uint32_t kFactoryList = 0x0050FD00u;      // the factory overlay's
 constexpr uint32_t kFactoryMenuLast = 0x001Eu;      // its menu's last number
 constexpr uint32_t kShopList = 0x00527C40u;         // the normal overlay's, as the next two
@@ -122,6 +123,7 @@ constexpr Placed kPlaced[] = {
     {kMainMenuList, 0x0048u, 0x0048u, Side::Left},
     {kMainMenuList, 0x004Bu, 0x004Eu, Side::Left},  // the member's card
     {kMainMenuList, 0x0051u, 0x0052u, Side::Right}, // the item's name
+    {kMainMenuList, 0x01ADu, 0x01B2u, Side::Left}, // System's window, by its button, and its arrow
     {kMainMenuList, 0x0228u, 0x0228u, Side::Cursor},
     {kMainMenuList, 0x024Au, 0x024Au, Side::Right}, // the Frog Log's buttons
     // The factory's menu, over its scene.
@@ -134,6 +136,7 @@ constexpr Placed kPlaced[] = {
     {kShopList, 0x0004u, 0x000Fu, Side::Left},
     {kShopList, 0x0010u, 0x0015u, Side::Right},
     {kShopList, 0x0016u, 0x0019u, Side::Left},
+    {kShopList, 0x0031u, 0x0031u, Side::Cursor},
     // The transporter's menu.
     {0u, 0x7535u, 0x7535u, Side::Left, true, Menu::Transporter},
     {0u, 0x7555u, 0x7555u, Side::Left, true, Menu::Transporter},
@@ -191,9 +194,10 @@ constexpr uint16_t kGalaxyPointer[] = {0x0027u, 0x002Bu};
 constexpr float kMariglennRight[] = {90.0f, 150.0f};
 constexpr float kMariglennBottom[] = {255.0f, 285.0f};
 // The main menu's circle shows the field the menu opened over: a copy of a
-// wide frame, so its sprite takes the width that puts the field in shape, about
-// the circle's centre. The sheet drawn over it cuts it to its hole.
+// wide frame, which fitPicture puts in shape. The sheet drawn over it cuts it
+// to its hole. The opening panel's has the same number.
 constexpr uint16_t kFieldPicture = 0x0002u;
+constexpr int32_t kPictureLeft = 186; // its x as the menu opens
 constexpr Range kSpaceMenuRouteDraw{0x00511150u, 0x005115B0u};
 // The normal overlay's own drawing over them: the radar's blips, and the glow
 // of a level gained over the experience.
@@ -432,7 +436,7 @@ uint32_t g_widget = 0u;     // the widget the group draws, or 0
 uint32_t g_textWidget = 0u; // the widget whose text was last asked for
 uint32_t g_list = 0u;       // the list UiDrawWidgets was last called with
 Menu g_listMenu = Menu::Listed; // by whom
-bool g_picture = false;         // the group is the main menu's kFieldPicture
+bool g_picture = false;         // the group is kFieldPicture, the main menu's or its opening panel's
 std::vector<Vertex> g_vertices;
 std::vector<uint32_t> g_scissors; // SCISSOR_1 data written in the group
 size_t g_runStart = 0u;           // the first vertex of the run open
@@ -449,6 +453,14 @@ struct Sheet
     float top, bottom;
 };
 std::vector<Sheet> g_sheets;
+// A mirrored strip extendSheets added at a side of g_sheets[sheet].
+struct Strip
+{
+    size_t sheet;
+    bool left;
+    Vertex a, b;
+};
+std::vector<Strip> g_strips;
 uint32_t g_pendingTex = 0u;
 Tex g_pendingTexKind = Tex::None;
 
@@ -767,10 +779,16 @@ void narrowWhole(uint8_t *rdram, const Vertex &a, const Vertex &b, float scale, 
 // as it is, and mirrored again, on a very wide screen), so the drawing goes on
 // without a seam. The strips are copies of the sheet's own vertices, added to
 // the run about to close, so they take its texture, colours and blending. A
-// neighbour the game draws later goes over them; one drawn before is left
+// neighbour the game draws later takes their place (dropStrips: under one that
+// fades with its menu they would show through); one drawn before is left
 // showing. The Revelation Flow's background, tiles in one run that end where
 // the board does, goes on the same way from the tiles at its edge.
 constexpr int32_t kStrip = 128 * 16;
+// The main menu's opening panel has the middle sheet alone, whose hole ends 67
+// pixels from its right edge: narrower strips at that side, or the hole came
+// in mirrored there until the menu's own list, with the neighbour, took
+// over.
+constexpr int32_t kOpeningStrip = 48 * 16;
 constexpr float kStripBottom = 32.0f; // the menu's top strip ends at 24
 constexpr uint32_t kRegRgbaq = 0x01u;
 constexpr uint32_t kSpriteBytes = 5u * 16u; // RGBAQ, UV, XYZ2, UV, XYZ2, an A+D each
@@ -779,6 +797,33 @@ constexpr uint32_t kSpriteBytes = 5u * 16u; // RGBAQ, UV, XYZ2, UV, XYZ2, an A+D
 uint32_t galaxyWidget(uint8_t *rdram)
 {
     return g_widget != 0u && g_listMenu == Menu::GalaxyMap && !titleResident() ? half(rdram, g_widget + kWidgetId) : 0u;
+}
+
+// Of two sheets, `other` is beside `sheet` at that side, to two pixels.
+bool beside(const Sheet &sheet, const Sheet &other, bool left)
+{
+    const float top = std::max(sheet.top, 0.0f), bottom = std::min(sheet.bottom, kFrameHeight);
+    if (std::min(other.bottom, bottom) - std::max(other.top, top) < (bottom - top) / 2.0f)
+    {
+        return false;
+    }
+    return left ? other.left < sheet.left && other.right >= sheet.left - 32
+                : other.right > sheet.right && other.left <= sheet.right + 32;
+}
+
+// The strips where `sheet`, drawn after them, goes: left with no width. The
+// frame's packets are the game's until GfxEndFrame.
+void dropStrips(uint8_t *rdram, const Sheet &sheet)
+{
+    std::erase_if(g_strips, [&](const Strip &strip) {
+        int32_t x = 0;
+        if (!beside(g_sheets[strip.sheet], sheet, strip.left) || !readX(rdram, strip.a, x))
+        {
+            return false;
+        }
+        writeX(rdram, strip.b, x);
+        return true;
+    });
 }
 
 void extendSheets(uint8_t *rdram, float scale)
@@ -823,14 +868,10 @@ void extendSheets(uint8_t *rdram, float scale)
     bool openLeft = true, openRight = true;
     for (const Sheet &other : g_sheets)
     {
-        if (std::min(other.bottom, bottom) - std::max(other.top, top) < (bottom - top) / 2.0f)
-        {
-            continue;
-        }
-        // Beside it, to two pixels.
-        openLeft = openLeft && !(other.left < sheet.left && other.right >= sheet.left - 32);
-        openRight = openRight && !(other.right > sheet.right && other.left <= sheet.right + 32);
+        openLeft = openLeft && !beside(sheet, other, true);
+        openRight = openRight && !beside(sheet, other, false);
     }
+    dropStrips(rdram, sheet);
     g_sheets.push_back(sheet);
 
     uint32_t write = word(rdram, g_packet + kPacketWrite);
@@ -846,7 +887,7 @@ void extendSheets(uint8_t *rdram, float scale)
         readX(rdram, b, xb);
         readU(rdram, a, ua);
         readU(rdram, b, ub);
-        const int32_t width = std::min(sky ? kFrameWidth : kStrip, xb - xa);
+        const int32_t width = std::min(sky ? kFrameWidth : !left && g_list == kMenuOpeningList ? kOpeningStrip : kStrip, xb - xa);
         const int32_t step = std::max(static_cast<int32_t>(std::lround(width * scale / 16.0f)) * 16, 16);
         // The texture's u at the edge, and a strip's width into the sprite.
         const double edge = left ? ua : ub;
@@ -873,6 +914,7 @@ void extendSheets(uint8_t *rdram, float scale)
             writeX(rdram, nb, left ? x : x + step);
             writeU(rdram, na, left ? outer : inner);
             writeU(rdram, nb, left ? inner : outer);
+            g_strips.push_back({g_sheets.size() - 1u, left, na, nb});
             write += kSpriteBytes;
         }
     };
@@ -1416,8 +1458,6 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
     const float scale = (4.0f / 3.0f) / rg::widescreen::aspect();
     if (scale >= 0.999f)
     {
-        rg::menuframes::setCornerStretch(false, 1.0f);
-        rg::menuframes::setCornerStretch(true, 1.0f);
         return;
     }
     if (fit == Fit::Movie)
@@ -1580,23 +1620,35 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
     }
 }
 
-// The field in the main menu's circle: its sprites at the width that gives
-// the copied frame its shape, `scale` that of the menu around it (1 in a 4:3
-// picture).
-void fitPicture(uint8_t *rdram, float scale)
+// The field in the main menu's circle. Its sprites are as wide as the hole they
+// show through, narrowed with it when the menu is fitted, and take the part of
+// the copy that lies where the field itself does: the panel fades in over the
+// live one, and a copy beside it showed everyone twice, one wider than the hole
+// its square edges. By the circle's place as the menu opens, so the picture
+// goes with it when it moves. In a 4:3 picture the same part is in shape.
+void fitPicture(uint8_t *rdram, bool fitted)
 {
-    const float wide = scale * rg::widescreen::aspect() / (4.0f / 3.0f);
+    const float scale = (4.0f / 3.0f) / rg::widescreen::aspect();
     for (size_t i = 0; i + 1u < g_vertices.size(); i += 2u)
     {
+        const Vertex &va = g_vertices[i], &vb = g_vertices[i + 1u];
         int32_t a = 0, b = 0;
-        if (g_vertices[i].prim != kPrimSprite || !readX(rdram, g_vertices[i], a) || !readX(rdram, g_vertices[i + 1u], b))
+        double ua = 0.0, ub = 0.0;
+        if (va.prim != kPrimSprite || !readX(rdram, va, a) || !readX(rdram, vb, b))
         {
             return;
         }
-        const int32_t centre = (a + b) / 2;
-        const int32_t to = squeeze(centre, scale);
-        writeX(rdram, g_vertices[i], to + squeeze(a, wide, centre) - centre);
-        writeX(rdram, g_vertices[i + 1u], to + squeeze(b, wide, centre) - centre);
+        if (fitted)
+        {
+            narrowSides(rdram, va, vb, a, b, scale);
+        }
+        if (a < b && readU(rdram, va, ua) && readU(rdram, vb, ub))
+        {
+            const int32_t left = kFrameLeft + kPictureLeft * 16, right = left + (b - a);
+            const double texels = (ub - ua) / (b - a);
+            writeU(rdram, va, ua + (squeeze(left, scale) - left) * texels);
+            writeU(rdram, vb, ub + (squeeze(right, scale) - right) * texels);
+        }
     }
 }
 
@@ -1672,12 +1724,18 @@ void alignFrames(uint8_t *rdram)
         {
             continue;
         }
+        // One past the 4:3 frame's edge is hidden or cut there (fitSprite).
+        const auto whole = [](const Piece &p) { return p.left * 16 >= kFrameLeft && p.right * 16 <= kFrameRight; };
+        if (!whole(side))
+        {
+            continue;
+        }
         // The game draws each piece twice: both copies of the foot.
         g_panelSides.push_back({side.at, SIZE_MAX, 0});
         float end = 0.0f, top = 0.0f;
         for (const Piece &p : pieces)
         {
-            if (p.u == 90 && p.uEnd == 104 && p.right - p.left == 14 && p.left == side.left + 5 &&
+            if (p.u == 90 && p.uEnd == 104 && p.right - p.left == 14 && p.left == side.left + 5 && whole(p) &&
                 readY(rdram, g_vertices[side.at + 1u], end) && readY(rdram, g_vertices[p.at], top) && top == end)
             {
                 g_panelSides.push_back({side.at, p.at, 5 * 16});
@@ -1815,13 +1873,13 @@ void closeGroup(uint8_t *rdram)
         stats = &g_stats[g_owner];
         traceGroup(rdram, *stats);
     }
-    if (g_widget != 0u && !g_textGroup && rg::menuframes::enabled())
+    if (g_widget != 0u && !g_textGroup && rg::menuframes::showing())
     {
         alignFrames(rdram);
     }
     if (g_picture)
     {
-        fitPicture(rdram, g_fit != Fit::None ? (4.0f / 3.0f) / rg::widescreen::aspect() : 1.0f);
+        fitPicture(rdram, g_fit != Fit::None);
     }
     else if (g_fit != Fit::None && inside(kSpaceMenuRouteDraw, g_owner))
     {
@@ -1883,11 +1941,11 @@ void beginPrim(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         });
     }
     g_fit = fitting() ? fitOf(g_owner) : Fit::None;
-    g_picture = inside(kUiDrawWidgets, ra) && g_list == kMainMenuList && rg::widescreen::enabled() &&
-                rg::widescreen::shownWide() && half(rdram, g_widget + kWidgetId) == kFieldPicture;
+    g_picture = inside(kUiDrawWidgets, ra) && (g_list == kMainMenuList || g_list == kMenuOpeningList) &&
+                rg::widescreen::enabled() && rg::widescreen::shownWide() && half(rdram, g_widget + kWidgetId) == kFieldPicture;
     // Only the groups to fit or to align keep their vertices, unless traced.
     g_record = g_trace || g_picture || g_fit != Fit::None ||
-               (g_widget != 0u && !g_textGroup && rg::menuframes::enabled());
+               (g_widget != 0u && !g_textGroup && rg::menuframes::showing());
     g_beginOriginal(rdram, ctx, runtime);
 }
 
@@ -2059,6 +2117,12 @@ void gfxEndFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_asked = false;
     g_clears.clear();
     g_sheets.clear();
+    g_strips.clear();
+    if (!fitting())
+    {
+        rg::menuframes::setCornerStretch(false, 1.0f);
+        rg::menuframes::setCornerStretch(true, 1.0f);
+    }
     g_mapDrawn = false;
     g_transMenuShown = g_transMenuDrawn;
     g_transMenuDrawn = false;

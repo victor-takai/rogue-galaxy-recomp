@@ -28,7 +28,7 @@ python -I tools/typeface/make_table.py \
     money=thirdparty/fonts/rogue-letters/RogueLettersMoney-Regular.otf \
     battle=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     battlesmall=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
-    damage=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
+    damage=thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf \
     result=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     resultgold=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     registered=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
@@ -74,7 +74,12 @@ python -I tools/typeface/make_table.py \
     words_skills=thirdparty/fonts/rogue-letters/RogueLettersSkills-Regular.otf \
     words_endexp=thirdparty/fonts/rogue-letters/RogueLettersEndExp-Regular.otf \
     words_abilities=thirdparty/fonts/rogue-letters/RogueLettersAbilities-Regular.otf \
-    words_challenge=thirdparty/fonts/rogue-letters/RogueLettersChallenge-Regular.otf
+    words_challenge=thirdparty/fonts/rogue-letters/RogueLettersChallenge-Regular.otf \
+    words_pressstart=thirdparty/fonts/rogue-letters/RogueLettersPressStart-Regular.otf \
+    words_flow=thirdparty/fonts/rogue-letters/RogueLettersFlow-Regular.otf \
+    words_framed=thirdparty/fonts/rogue-letters/RogueLettersFramed-Regular.otf \
+    words_sell=thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf \
+    words_versus=thirdparty/fonts/rogue-letters/RogueLettersVersus-Regular.otf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in
@@ -266,7 +271,9 @@ word is added.
   Items). The game redraws a word
   when the piece it draws holds that word on a clear background, other art
   two texels or more away being kept as the game draws it (the story
-  screen's "Press" and its button). A word printed on a button's fill (the
+  screen's "Press" and its button). A word inside a frame of its own piece, a
+  clear texel from it (the Factory's "OPERATING", marked "boxed"), is redrawn
+  with the frame kept, however near. A word printed on a button's fill (the
   framed Player, marked "button" in the list) is redrawn with the fill put
   back under it, each row from the fill left of the word to the fill right
   of it. A word printed on a band of colour across its box (the items'
@@ -308,8 +315,9 @@ word is added.
   them, and each is put back in the colour of the texels at both ends of its
   diagonal when they are alike (the slanted corner under "Not enough free
   space."), or else as the nearest texel that is not the word's has it: the
-  shape's commonest colour, or clear. A word over a dark label the game draws
-  apart (the Galaxy Map's planets, marked "label") takes its edge's colour
+  shape's commonest colour, or clear (behind letters in relief, the
+  Insectron's "VS" on its diamond, always so). A word over a dark label the
+  game draws apart (the Galaxy Map's planets, marked "label") takes its edge's colour
   from the darker half of its edge's texels, the others being the letters'
   half tones. A word marked "flat" (every word whose console letters are
   one colour: the Insectron's, and the menus' older ones) takes one colour, its
@@ -334,7 +342,14 @@ word is added.
   draws a bevel W cell pixels wide along their edges, its lower and right
   sides one flat tone D darker than the faces, both measured on the console's
   texels, and on a word with a shadow the dark edge fades away from the
-  letters as the console's. "ruled" is a word with a rule under it inside its
+  letters as the console's; "relief=W,D,L" also draws the sides toward the
+  light L of the way to white. A word marked "halo" (the Factory's ERROR,
+  2026-12-27) is on a light glow of no colour: its letters are read without
+  the glow's texels, which would pass for the lightest of them, each row's
+  colour is its faces' middle one, its dark edge falls a cell pixel right and
+  down, and the glow is drawn as the console's. A word marked "foot" (the
+  battle's end's Lv UP!, 2026-12-27) has a dark edge a cell pixel deeper at
+  the letters' feet, following their outline, and nowhere else. "ruled" is a word with a rule under it inside its
   own shadow (the banners): its box ends over the rule, from which the piece
   stays the game's, and the rule's shadow above it is kept. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
@@ -783,7 +798,11 @@ source and renames it:
   Galaxy Map's title and eight planets; the Insectron's "Load", "Save" and
   "Battle Start!!", its banners ("BATTLE START", "YOU WIN!", the TURN
   words...) and the Factory's "Success!" and "Failure...", leant by their
-  rows' `set=`; "SEVENTH" and "MYSTERY"; the insect sheet's "HP" and "EXP";
+  rows' `set=`; "SEVENTH" and "MYSTERY"; the insect sheet's "HP" and "EXP",
+  and the "HP" of the Vs. menu's insect panel; the "1P" and "2P" of the
+  Vs. menus' load panel and the Factory's "ERROR"; the battle's end's "Lv UP!",
+  its "!" an even bar, ATTACK!'s, and its P Player Bonus!'s, squarer
+  (`family_font.py`'s `BORROWED`);
   and the 72 words of the name cards,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini
@@ -868,7 +887,27 @@ source and renames it:
   user, 2026-12-17, by eye); the letters files hold them so. A face's rows
   hold the letters file's em (`set=`); with `pens=` where the drawing's
   places came nearer the console's than each letter centred on it ("'s
-  Weapons", L3, "? ? ?"), without it elsewhere.
+  Weapons", L3, "? ? ?"), without it elsewhere. And the title screen's
+  "Press the START button" (Rogue Letters PressStart, with `pens=`; only the
+  trade show demo shows it, this game never does) and the
+  Revelation screen's "Revelation Flow" (Rogue Letters Flow), over TeX Gyre
+  Heros Bold (the user, 2026-12-27): each drawn by Gemini in two or three
+  lines, for larger letters, the lines then set on one baseline by their
+  flat-footed letters (not the round ones, which go below it) where the
+  console's words stand, and traced at the drawing's own size (`--texel`,
+  22.75 and 21.125). Flow's letters stand where the table centres each on
+  the console's, but for the first v, 0.375 texels to the right: the centred
+  one touched the e before it (the user, 2026-12-27), its columns cut
+  wrong where the console's letters touch; it is where the console's
+  pixels and the drawing put it. So its file's `pens` are not the trace's.
+  And four more, each from one drawing by Gemini on its website, traced at
+  the drawing's own size (the user, 2026-12-27): the framed "Player" (Rogue
+  Letters Framed) and the shop's small "Sell" (Sell; its S the Skills
+  font's, sized to the console's, in place of Gemini's square one), both with
+  `pens=`; the battle's damage digits and their "/" (Damage; drawn in two
+  lines, their `pens` set on one; the game draws them with a dark edge two
+  texels wide right and down, as the console's); and the Insectron battle's "VS" (Versus), drawn from
+  its letters' lit faces alone, so fitted freely, a step heavier.
 - `trace_word.py`: a word's letters traced from a sharp drawing of the
   console's word, white on black, in place of moving a typeface's
   (`adapt_word.py`). The drawings are Gemini's (Google's Antigravity, its
@@ -878,7 +917,8 @@ source and renames it:
   the letters moved (2026-12-09, the battle's words: in the game, 0.88 to
   0.96 of the console's fill against 0.64 to 0.85). The script vectorizes
   the drawing (potrace, the `potracer` package), keeps its proportions at
-  the console word's height, makes straight runs lines, and writes the
+  the console word's height (or its own size, with `--texel`, the drawing's
+  pixels to one of the console's), makes straight runs lines, and writes the
   letters' file that `adapt_word.py` writes, with a `source`: the table
   places those letters as the console's (`pens=`), already slanted (`set=`
   with a slant of 0). WARNING!!'s and ATTACK!'s first drawings measured

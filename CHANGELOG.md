@@ -19,6 +19,8 @@
 - On Windows, the game keeps its frame rate when other programs keep the
   processor busy: it runs ahead of them while its window has the focus.
 - The picture in the main menu's circle no longer has a blue tone.
+- The main menu no longer freezes for a moment as it opens, and with Menus on
+  Widescreen no dark circle shows at the right edge meanwhile.
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.
 - What stands behind a transporter's beam no longer disappears.

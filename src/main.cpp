@@ -57,6 +57,7 @@
 #include "ui_fit.h"
 #include "widescreen.h"
 #include "quick_scenes.h"
+#include "revelation_refresh.h"
 #include "scene_timing.h"
 #include "settings_pages.h"
 #include "shop_prices.h"
@@ -227,6 +228,7 @@ int run(int argc, char **argv)
     rg::mapchests::install(runtime);
     rg::freecamera::install(runtime);
     rg::settingspages::install(runtime);
+    rg::revelation::install(runtime);
     rg::quickscenes::install();
     // Read here, after the menu's settings and before anything native sets
     // itself up, so the whole run sees one answer.

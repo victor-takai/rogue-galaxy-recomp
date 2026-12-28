@@ -93,6 +93,11 @@ Windows, `install.sh` on Linux and the Steam Deck;
     pictures are still to be seen in the game. Held back from 0.4.0
     ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107))
     and back in the menu and on F8 after it, off by default.
+  - Sharp menu frames (`src/menu_frames.cpp`): above 1x, the menus' frames,
+    boxes and arrows drawn by code at the internal scale, and their round
+    icons traced from drawings made with Gemini, off by default. Backgrounds,
+    items and faces stay the game's. In 4:3 the line under a medal of the
+    Revelation Flow's board is half a texel off the medal's.
 - Taken out at the user's request: the quick battle starts and ends, the
   quick map changes and Fast chests (2026-10-25 and 26), the menus in 4:3
   on a wide screen (2026-10-28, never committed), Save anywhere and Sharp
@@ -1666,8 +1671,13 @@ icons are sized by the view, already right in a wide one, and left alone. The
 insect cage and the Insectron's board are scenes: with Menus on 4:3 they stay
 wide.
 
-The field in the main menu's circle is a copy of a wide frame,
-drawn as wide as that takes to keep its shape (`fitPicture`).
+The field in the main menu's circle is a copy of a wide frame. Drawn as wide
+as that takes to keep its shape, it changed width as the menu's own list took
+over from the panel it opens with, and showed everyone twice while that faded
+in. It is now as wide as its hole and takes the part of the copy that lies
+where the field is (`fitPicture`), in both lists. The window System opens
+(Settings, Help) and its arrow are at the left, by their button, and the
+shop's cursor goes with its button.
 
 Found on the way, in main as well (its game of 2026-12-26, seen in the window
 at 2x, 16:9 window): with the Native renderer off the title's movie is garbage
@@ -2694,7 +2704,11 @@ the game thread waits on vblanks and alarms with every guest thread
 blocked while the menu's data and sounds load (the kernel snapshots,
 PS2X_KERNEL_TRACE_MS, and a game-thread profile around the hitch against
 one of normal frames), the game's own behaviour and not a cost of the
-port. RG_TRACE's return lines now give the call's host time.
+port. (2026-12-27: not the loading. The menu's list works every Revelation
+board out again as it appears, some nine vblanks of EE cycles that the
+scheduler slept through; `src/revelation_refresh.cpp` charges them next to
+nothing, and the longest frame went from 148 to 33 ms at 60 fps.)
+RG_TRACE's return lines now give the call's host time.
 
 **The characters' AI at the console's rate: a boss that left its arena
 (2026-10-20 evening).** In the gate fight the boss, after a while, charged

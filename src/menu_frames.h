@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 // The menus' frames drawn sharp above 1x: pieces of the game's 2D art that
 // are plain geometry (bands of one colour along a curve or a line) drawn from
 // measures at the internal scale, instead of enlarged as blocks. A piece is
@@ -14,7 +16,8 @@
 // the menus' round icons and the Revelation Flow's board.
 //
 // RG_MENU_FRAMES=0/1 over the menu; RG_MENU_FRAMES_TRACE=1 logs the pieces as
-// they are drawn. Nothing here touches the game's memory.
+// they are drawn. The drawings touch nothing of the game's; while they show,
+// src/ui_fit.cpp puts some pieces of its menus in place by a pixel or two.
 namespace rg::menuframes
 {
 
@@ -24,6 +27,11 @@ void installRenderer();
 // The menu's "Sharp menu frames".
 void setEnabled(bool on);
 bool enabled();
+
+// The internal scale in use, each frame; and whether the drawings show: the
+// option on, above 1x.
+void setScale(uint32_t scale);
+bool showing();
 
 // The wooden corner's width on the screen over the edge's below it, texel for
 // texel: a wide screen's menus put each piece on whole pixels
