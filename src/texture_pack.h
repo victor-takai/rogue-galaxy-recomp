@@ -75,13 +75,13 @@ void setPackEnabled(const std::string &key, bool on);
 bool installed();
 bool wantsPalette(uint64_t clut);
 // Whether a pack has a sheet for that palette (a picture named any_CLUT_WxH:
-// a whole picture of the game's, whatever part of it is on the screen) that
-// may be drawn as one, and the size of the game's own. Not while collecting,
-// nor when a maker asked before the packs wants that palette: each region is
-// then asked about on its own.
+// a whole picture of the game's, whatever part of it is on the screen), and
+// the size of the game's own.
 bool sheetSize(uint64_t clut, uint32_t &width, uint32_t &height);
-// Whether a region of that picture is the sheet's, and not a file's of its
-// own or one a pack ignores.
+// Whether a region of that picture may be drawn from the sheet's as a whole:
+// not when it has a file of its own or a pack ignores it, while collecting, or
+// while a maker asked before the packs wants that palette (which may change
+// without a refresh()). It is then asked about on its own.
 bool sheetAnswers(uint64_t texels, uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 // The sheet's whole picture, answered as RegionLookup does.
 int sheetPicture(uint64_t clut, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba);

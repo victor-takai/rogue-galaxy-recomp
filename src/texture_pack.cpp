@@ -611,8 +611,52 @@ void rebuild()
     g_sheetsKept.clear();
 }
 
+// The sheet whose image holds a region, or null. Past the image's edge by a
+// texel is still its region, as a sprite's coordinates run.
+const Sheet *sheetAround(const Merged &merged, uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
+{
+    const auto found = merged.sheets.find(clut);
+    if (found == merged.sheets.end())
+    {
+        return nullptr;
+    }
+    const Sheet &sheet = found->second;
+    return x < sheet.width && y < sheet.height && x + width <= sheet.width + 1u && y + height <= sheet.height + 1u
+               ? &sheet
+               : nullptr;
+}
+
+// What the packs say of a region of a sheet's image by its own name: the last
+// pack to name it, from the sheet's on, decides. A file, or none of them
+// (`named` false: the sheet's), or left as the game draws it.
+const Entry *overSheet(const Merged &merged, const Sheet &sheet, uint64_t key, uint64_t any, bool &named)
+{
+    const auto by = [](const std::unordered_map<uint64_t, uint32_t> &ignored, uint64_t name) {
+        const auto it = ignored.find(name);
+        return it != ignored.end() ? it->second : 0u;
+    };
+    const auto file = [](const std::unordered_map<uint64_t, Entry> &files, uint64_t name) {
+        const auto it = files.find(name);
+        return it != files.end() ? &it->second : nullptr;
+    };
+    const uint32_t ignored = std::max(by(merged.ignoredBy, key), by(merged.ignoredWildcardBy, any));
+    const Entry *exact = file(merged.exact, key), *wildcard = file(merged.wildcard, any);
+    const Entry *last = exact && (!wildcard || exact->pack >= wildcard->pack) ? exact : wildcard;
+    const uint32_t from = sheet.entry.pack;
+    named = ignored >= from || (last && last->pack >= from);
+    return last && last->pack >= from && last->pack > ignored ? last : nullptr;
+}
+
 const Entry *findEntry(const Merged &merged, const dq8::gfx::RegionRequest &request, uint64_t key)
 {
+    const uint64_t anyKey = regionKey(request.texels, 0u, request.width, request.height);
+    if (const Sheet *sheet = request.whole ? nullptr
+                                           : sheetAround(merged, request.clut, request.x, request.y, request.width,
+                                                         request.height))
+    {
+        bool named = false;
+        return overSheet(merged, *sheet, key, anyKey, named);
+    }
     if (merged.ignored.count(key))
     {
         return nullptr;
@@ -621,41 +665,23 @@ const Entry *findEntry(const Merged &merged, const dq8::gfx::RegionRequest &requ
     {
         return &exact->second;
     }
-    const auto any = merged.wildcard.find(regionKey(request.texels, 0u, request.width, request.height));
+    const auto any = merged.wildcard.find(anyKey);
     return any != merged.wildcard.end() ? &any->second : nullptr;
 }
 
 // The sheet a region is drawn from, or null: over the files and the ignored
 // regions of the packs read before its own, under those of its own pack and
-// of the later ones. Past the image's edge by a texel is still its region, as
-// a sprite's coordinates run.
+// of the later ones.
 const Sheet *findSheet(const Merged &merged, uint64_t texels, uint64_t clut, uint32_t x, uint32_t y, uint32_t width,
                        uint32_t height)
 {
-    const auto found = merged.sheets.find(clut);
-    if (found == merged.sheets.end())
+    const Sheet *sheet = sheetAround(merged, clut, x, y, width, height);
+    bool named = false;
+    if (sheet)
     {
-        return nullptr;
+        overSheet(merged, *sheet, regionKey(texels, clut, width, height), regionKey(texels, 0u, width, height), named);
     }
-    const Sheet &sheet = found->second;
-    if (x >= sheet.width || y >= sheet.height || x + width > sheet.width + 1u || y + height > sheet.height + 1u)
-    {
-        return nullptr;
-    }
-    const uint64_t key = regionKey(texels, clut, width, height), any = regionKey(texels, 0u, width, height);
-    const uint32_t pack = sheet.entry.pack;
-    const auto file = [pack](const std::unordered_map<uint64_t, Entry> &files, uint64_t name) {
-        const auto it = files.find(name);
-        return it != files.end() && it->second.pack >= pack;
-    };
-    const auto left = [pack](const std::unordered_map<uint64_t, uint32_t> &ignored, uint64_t name) {
-        const auto it = ignored.find(name);
-        return it != ignored.end() && it->second >= pack;
-    };
-    return file(merged.exact, key) || file(merged.wildcard, any) || left(merged.ignoredBy, key) ||
-                   left(merged.ignoredWildcardBy, any)
-               ? nullptr
-               : &sheet;
+    return named ? nullptr : sheet;
 }
 
 const Sheet *findSheet(const Merged &merged, const dq8::gfx::RegionRequest &request)
@@ -1052,17 +1078,6 @@ bool wantsPalette(uint64_t clut)
 
 bool sheetSize(uint64_t clut, uint32_t &width, uint32_t &height)
 {
-    if (!g_dumpDirectory.empty())
-    {
-        return false; // each region is collected
-    }
-    for (const FirstSource &source : g_firstSources)
-    {
-        if (!source.yields && source.palettes && source.palettes(clut))
-        {
-            return false;
-        }
-    }
     std::lock_guard<std::mutex> lock(g_mutex);
     const auto found = g_merged->sheets.find(clut);
     if (found == g_merged->sheets.end())
@@ -1076,6 +1091,17 @@ bool sheetSize(uint64_t clut, uint32_t &width, uint32_t &height)
 
 bool sheetAnswers(uint64_t texels, uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
+    if (!g_dumpDirectory.empty())
+    {
+        return false; // each region is collected
+    }
+    for (const FirstSource &source : g_firstSources)
+    {
+        if (!source.yields && source.palettes && source.palettes(clut))
+        {
+            return false;
+        }
+    }
     std::lock_guard<std::mutex> lock(g_mutex);
     return findSheet(*g_merged, texels, clut, x, y, width, height) != nullptr;
 }
