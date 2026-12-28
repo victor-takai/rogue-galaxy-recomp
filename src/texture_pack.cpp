@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <deque>
 #include <filesystem>
 #include <fstream>
@@ -87,6 +88,13 @@ struct Entry
     bool nearest = false;
 };
 
+// A sheet's picture and the size of the game's own.
+struct Sheet
+{
+    Entry entry;
+    uint32_t width = 0u, height = 0u;
+};
+
 struct Pack
 {
     std::string id;   // the folder's or zip's name
@@ -95,6 +103,7 @@ struct Pack
     bool enabled = true;
     std::unordered_map<uint64_t, Entry> exact;    // by regionKey
     std::unordered_map<uint64_t, Entry> wildcard; // by regionKey, clut 0
+    std::unordered_map<uint64_t, Sheet> sheets;   // by palette
     std::unordered_set<uint64_t> ignore;          // regionKeys left as the game draws them
     std::unordered_set<uint64_t> ignoreWildcard;
     size_t regions = 0u;
@@ -106,6 +115,7 @@ struct Pack
 struct Merged
 {
     std::unordered_map<uint64_t, Entry> exact, wildcard;
+    std::unordered_map<uint64_t, Sheet> sheets;
     std::unordered_set<uint64_t> ignored;
 };
 
@@ -140,6 +150,10 @@ std::atomic<uint64_t> g_generation{0u}; // rebuild()'s count
 std::deque<Pending> g_queue;
 std::unordered_set<uint64_t> g_asked;
 std::unordered_map<uint64_t, Image> g_ready;
+// The sheets last cut from, the latest first: the GS path asks for each part
+// shown on its own, a new one every frame of a slide.
+constexpr size_t kSheetsKept = 2u;
+std::deque<std::pair<uint64_t, Image>> g_sheetsKept;
 
 // "TEXELS_CLUT_WxH", CLUT being 16 hex digits or "any"; no extension.
 bool parseRegionName(const std::string &name, uint64_t &key, bool &wildcard)
@@ -160,6 +174,24 @@ bool parseRegionName(const std::string &name, uint64_t &key, bool &wildcard)
         return false;
     }
     key = regionKey(texels, clut, width, height);
+    return true;
+}
+
+// A sheet, "any_CLUT_WxH": a whole picture the game alone draws with that
+// palette, whatever part of it a sprite shows (a help card sliding in).
+bool parseSheetName(const std::string &name, uint64_t &clut, uint32_t &width, uint32_t &height)
+{
+    unsigned long long palette = 0u;
+    unsigned w = 0u, h = 0u;
+    char tail = 0;
+    if (std::sscanf(name.c_str(), "any_%16llx_%ux%u%c", &palette, &w, &h, &tail) != 3 || w == 0u || h == 0u ||
+        w > 1024u || h > 1024u)
+    {
+        return false;
+    }
+    clut = palette;
+    width = w;
+    height = h;
     return true;
 }
 
@@ -333,6 +365,15 @@ bool loadPack(const Source &source, const std::string &id, Pack &pack)
     auto add = [&](const std::string &region, const std::string &relative) {
         uint64_t key = 0u;
         bool wildcard = false;
+        Sheet sheet;
+        if (uint64_t clut = 0u; parseSheetName(region, clut, sheet.width, sheet.height))
+        {
+            sheet.entry = source.entry(relative, rawAlpha);
+            sheet.entry.nearest = nearest;
+            pack.sheets[clut] = std::move(sheet);
+            ++pack.regions;
+            return;
+        }
         if (!parseRegionName(region, key, wildcard))
         {
             std::fprintf(stderr, "[rg] texture pack %s: %s is no region's name\n", id.c_str(), region.c_str());
@@ -348,7 +389,8 @@ bool loadPack(const Source &source, const std::string &id, Pack &pack)
         const std::string stem = file.substr(0, file.rfind('.'));
         uint64_t key = 0u;
         bool wildcard = false;
-        if (parseRegionName(stem, key, wildcard))
+        uint32_t width = 0u, height = 0u;
+        if (parseRegionName(stem, key, wildcard) || parseSheetName(stem, key, width, height))
         {
             add(stem, file);
         }
@@ -520,6 +562,10 @@ void rebuild()
         {
             merged->wildcard[item.first] = item.second;
         }
+        for (const auto &item : pack.sheets)
+        {
+            merged->sheets[item.first] = item.second;
+        }
         for (const uint64_t key : pack.ignore)
         {
             merged->exact.erase(key);
@@ -530,13 +576,15 @@ void rebuild()
             merged->wildcard.erase(key);
         }
     }
-    g_anyPicture.store(!merged->exact.empty() || !merged->wildcard.empty(), std::memory_order_relaxed);
+    g_anyPicture.store(!merged->exact.empty() || !merged->wildcard.empty() || !merged->sheets.empty(),
+                       std::memory_order_relaxed);
     g_anyWhole.store(whole, std::memory_order_relaxed);
     g_merged = std::move(merged);
     ++g_generation;
     g_queue.clear();
     g_asked.clear();
     g_ready.clear();
+    g_sheetsKept.clear();
 }
 
 const Entry *findEntry(const Merged &merged, const dq8::gfx::RegionRequest &request, uint64_t key)
@@ -759,6 +807,70 @@ bool inPack(const dq8::gfx::RegionRequest &request)
     return findEntry(*g_merged, request, key) != nullptr;
 }
 
+// The part of a sheet's picture a region shows, with g_mutex held.
+int fromSheet(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
+{
+    const auto found = g_merged->sheets.find(request.clut);
+    if (found == g_merged->sheets.end())
+    {
+        return dq8::gfx::kRegionNone;
+    }
+    const Sheet &sheet = found->second;
+    if (request.x + request.width > sheet.width || request.y + request.height > sheet.height)
+    {
+        return dq8::gfx::kRegionNone;
+    }
+    const uint64_t key = regionKey(0u, request.clut, sheet.width, sheet.height);
+    auto kept = std::find_if(g_sheetsKept.begin(), g_sheetsKept.end(),
+                             [&](const auto &item) { return item.first == key; });
+    if (kept == g_sheetsKept.end())
+    {
+        const auto ready = g_ready.find(key);
+        if (ready == g_ready.end())
+        {
+            if (g_asked.insert(key).second)
+            {
+                g_queue.push_back(Pending{key, g_generation, sheet.entry});
+                g_wake.notify_one();
+            }
+            return dq8::gfx::kRegionPending;
+        }
+        Image image = std::move(ready->second);
+        g_ready.erase(ready);
+        g_asked.erase(key);
+        const uint32_t factor = image.width / sheet.width;
+        if (!image.rgba.empty() &&
+            (factor < 2u || factor > 8u || image.width != sheet.width * factor || image.height != sheet.height * factor))
+        {
+            std::fprintf(stderr, "[rg] larger 2D art: %s is %ux%u, not a whole 2 to 8 times %ux%u\n",
+                         sheet.entry.path.c_str(), image.width, image.height, sheet.width, sheet.height);
+            image = Image{};
+        }
+        g_sheetsKept.emplace_front(key, std::move(image));
+        kept = g_sheetsKept.begin();
+        if (g_sheetsKept.size() > kSheetsKept)
+        {
+            g_sheetsKept.pop_back();
+        }
+    }
+    const Image &image = kept->second;
+    if (image.rgba.empty())
+    {
+        return dq8::gfx::kRegionNone;
+    }
+    const uint32_t factor = image.width / sheet.width;
+    width = request.width * factor;
+    height = request.height * factor;
+    const size_t row = size_t(width) * 4u;
+    rgba.resize(row * height);
+    for (uint32_t y = 0u; y < height; ++y)
+    {
+        const size_t from = (size_t(request.y * factor + y) * image.width + request.x * factor) * 4u;
+        std::memcpy(rgba.data() + y * row, image.rgba.data() + from, row);
+    }
+    return image.nearest ? dq8::gfx::kRegionReady | dq8::gfx::kRegionNearest : dq8::gfx::kRegionReady;
+}
+
 int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
     if (request.whole)
@@ -817,7 +929,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     const Entry *entry = findEntry(*g_merged, request, key);
     if (!entry)
     {
-        return dq8::gfx::kRegionNone;
+        return g_merged->ignored.count(key) ? dq8::gfx::kRegionNone : fromSheet(request, width, height, rgba);
     }
     if (const auto ready = g_ready.find(key); ready != g_ready.end())
     {
@@ -852,6 +964,19 @@ bool installed()
 bool wantsPalette(uint64_t clut)
 {
     return wanted(clut);
+}
+
+bool sheetSize(uint64_t clut, uint32_t &width, uint32_t &height)
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    const auto found = g_merged->sheets.find(clut);
+    if (found == g_merged->sheets.end())
+    {
+        return false;
+    }
+    width = found->second.width;
+    height = found->second.height;
+    return true;
 }
 
 bool anyWhole()

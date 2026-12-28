@@ -74,6 +74,10 @@ void setPackEnabled(const std::string &key, bool on);
 // refresh(), after which the answers may be others.
 bool installed();
 bool wantsPalette(uint64_t clut);
+// Whether a pack has a sheet for that palette (a picture named any_CLUT_WxH:
+// a whole picture of the game's, whatever part of it is on the screen), and
+// the size of the game's own.
+bool sheetSize(uint64_t clut, uint32_t &width, uint32_t &height);
 // Whether a pack that is on has whole textures (RegionRequest::whole), and a
 // count that changes when their answers may: a pack read or switched. The
 // icons' and the letters' pictures, which refresh() is for too, are not

@@ -65,6 +65,7 @@ struct State
     std::unordered_set<uint64_t> missing;
     std::unordered_map<uint64_t, uint64_t> clutHash; // by palette record, CPSM and CSM
     std::unordered_map<uint64_t, bool> wanted;       // by that hash
+    std::unordered_map<uint64_t, Rect> sheets;       // by that hash too: a pack's sheet, or empty
     // A glyph's border copies, marked: how many have come since the last
     // other primitive, the first one's texels, whether a picture stands for
     // them, and their marks (SdlGpuBackend's border* members).
@@ -198,6 +199,22 @@ uint64_t clutHashOf(State &s, const Source &t)
     }
     s.clutHash[key] = h;
     return h;
+}
+
+// The whole of a picture a pack has as a sheet, or empty: a sprite that shows
+// part of it is drawn from the one picture, made once, whatever the part (a
+// help card slides in from past the screen's edge).
+Rect sheetOf(State &s, const Source &t)
+{
+    const uint64_t clut = clutHashOf(s, t);
+    auto known = s.sheets.find(clut);
+    if (known == s.sheets.end())
+    {
+        Rect sheet;
+        rg::texturePack::sheetSize(clut, sheet.x1, sheet.y1);
+        known = s.sheets.emplace(clut, sheet).first;
+    }
+    return known->second;
 }
 
 // A region's texels as the GS backend hashes them (GsTextureCache::expand).
@@ -429,6 +446,7 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
         s.made.clear();
         s.missing.clear();
         s.wanted.clear();
+        s.sheets.clear();
     }
     const bool larger = frame && scale > 1u && source.indices && source.colors && source.entries != 0u;
     static thread_local std::vector<Part> parts;
@@ -450,6 +468,10 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
             if (!p.sprite || !sampledTexels(p, sampled))
                 sampled = part.region;
             const bool overBlack = s.borderBefore == 1 && part.region == s.borderGlyph;
+            if (const Rect sheet = sheetOf(s, source); !sheet.empty() && part.region.x1 <= sheet.x1 &&
+                                                       part.region.y1 <= sheet.y1 && sheet.x1 <= source.heldWidth &&
+                                                       sheet.y1 <= source.heldHeight)
+                part.region = sampled = sheet;
             part.larger = picture(s, source, part.region, sampled, scale, false, false, bold, overBlack, nextTexture,
                                   part.made);
         }
