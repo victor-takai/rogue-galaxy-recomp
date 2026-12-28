@@ -2557,12 +2557,28 @@ Picture draw(const Job &job)
     // right edge is the column before it, the stroke's growth inside it. A
     // word's piece is clear around the word: its edges are the console
     // word's ink, the growth inside them too.
-    const double leftLimit = std::max(0.0, job.ink.left - 0.5) * r + (job.word ? std::max(0, growX) : 0) + offX;
-    const double rightLimit =
+    double leftLimit = std::max(0.0, job.ink.left - 0.5) * r + (job.word ? std::max(0, growX) : 0) + offX;
+    double rightLimit =
         (job.word ? (job.ink.right + 0.5) * r - std::max(0, growX)
                   : std::min((double(std::min(font.cellWidth, outW)) - 1.0) * r - std::max(0, growX),
                              (job.ink.right + 0.5) * r)) +
         offX;
+    if (job.piece && !job.word)
+    {
+        // A digit's or a menu letter's dark edge, a cell pixel wide, is shown
+        // whole where the console's is: the glyph stays a pixel short of the
+        // columns shown (half its edge fell on the column never shown: the
+        // right of FILE 09's 9), or on the console's ink where that is nearer.
+        const double shown = double(std::min(font.cellWidth, outW)) - 1.0;
+        // (Not at a widened font's slash's left: kSlashLeft puts it there, out
+        // of the next digit's edge.)
+        if (font.widen == 0 || glyph.character != '/')
+        {
+            leftLimit = std::max(leftLimit, std::min(double(job.ink.left), 1.0) * r + std::max(0, growX) + offX);
+        }
+        rightLimit =
+            std::min(rightLimit, std::max(double(job.ink.right), shown - 1.0) * r - std::max(0, growX) + offX);
+    }
     const double room = rightLimit - leftLimit;
     if (job.shapeStep != 0)
     {
