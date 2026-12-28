@@ -18,6 +18,9 @@
   in Zerard and at the boss gate, where it showed about 40 and 47.
 - On Windows, the game keeps its frame rate when other programs keep the
   processor busy: it runs ahead of them while its window has the focus.
+- A texture pack can replace a whole picture that slides in, such as a help
+  card, with one file (`any_CLUT_WxH.png` in
+  [docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
 - The picture in the main menu's circle no longer has a blue tone.
 - The main menu no longer freezes for a moment as it opens, and with Menus on
   Widescreen no dark circle shows at the right edge meanwhile.
