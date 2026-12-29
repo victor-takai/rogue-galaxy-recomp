@@ -971,10 +971,20 @@ constexpr float kWordLeft = 51.0f, kWordRight = 157.0f;
 constexpr Climb kShopTop{143.77f, 33.0f, 25.84f, 175.81f, 14.0f, 10.72f}, kShopFoot{145.9f, 39.0f, 29.39f, 178.49f, 16.0f, 5.46f},
     kShopEdge{147.51f, 43.0f, 31.5f, 180.2f, 20.0f, 3.17f};
 
+// The band's left end is cut aslant, and goes on as the edge's thin line, in
+// one straight stroke, down to the point where the first icon's curve starts,
+// in the piece under the title. How far right of the stroke's middle a point
+// of the title is. The Factory's stands a little steeper.
+constexpr float kStrokeHalf = 0.55f, kStrokeFoot = 46.5f;
+float titleStroke(float x, float y, bool shop)
+{
+    return shop ? (x + y - 84.4f) / 1.41421f : (x + 0.91f * y - 80.74f) / 1.35207f;
+}
+
 std::optional<Rgb> factoryTitle(float x, float y, bool shop)
 {
     constexpr Rgb kOutline{30, 30, 30}, kUnder{67, 34, 18}, kLine{56, 37, 26};
-    constexpr float kAbove = 26.8f, kBelow = 65.0f; // the curves' middles
+    constexpr float kBelow = 65.0f; // the first curve's middle
     if (x < 1.0f || y < 1.0f || (x >= 24.0f && x < (shop ? 29.0f : 28.0f)))
     {
         return std::nullopt;
@@ -987,13 +997,7 @@ std::optional<Rgb> factoryTitle(float x, float y, bool shop)
     {
         return Rgb{131, 94, 78};
     }
-    // The band's left end is cut aslant, and goes on as the edge's thin line in
-    // one curve, whose left side is the line's from kJoin down.
-    constexpr float kJoin = 38.0f, kLineOut = 21.25f;
-    const float bend = shop ? 0.28f : 0.064f;
-    const float up = std::clamp(kJoin - y, 0.0f, 6.0f), down = std::max(y, kJoin) - kAbove;
-    const float side = 26.75f + std::sqrt(kLineOut * kLineOut - down * down) + 0.62f * up + bend * up * up;
-    const float cut = (x - side) / std::hypot(1.0f, 0.62f + 2.0f * bend * up);
+    const float stroke = titleStroke(x, y, shop), cut = stroke + kStrokeHalf;
     const float top = std::min((shop ? kShopTop : kBandTop).under(x, y), cut);
     const float foot = (shop ? kShopFoot : kBandFoot).under(x, y);
     if (top >= 0.0f && foot < 0.0f)
@@ -1012,8 +1016,7 @@ std::optional<Rgb> factoryTitle(float x, float y, bool shop)
     float near = top < 0.0f && y <= 39.0f ? 0.6f - top : 9.0f;
     if (x < 48.0f && y > 39.0f)
     {
-        near = std::min(near, std::abs(std::hypot(x - 26.75f, y - kAbove) - 21.8f));
-        near = y >= 39.0f ? std::min(near, std::abs(x - 46.5f)) : near;
+        near = std::min({near, std::abs(stroke), std::abs(x - 46.5f)});
     }
     return near < 0.55f ? kGold : near < 1.5f ? kLine : kPlate;
 }
@@ -1075,6 +1078,15 @@ std::optional<Rgb> silverPart(const Silver &s, float x, float y, bool &own)
         return factoryTitle(s.kind == Silver::Level ? x + 210.0f : x, y, shop);
     }
     const bool factory = s.palette == kFactoryPalette || s.palette == kShopPalette; // a texel to the right
+    // The rows of the title's stroke that are in the piece under it.
+    const float above = s.kind == Silver::Rail                                                     ? 44.0f
+                        : s.kind == Silver::Edge && s.hole == 19.0f && s.palette == kFactoryPalette ? 46.0f
+                                                                                                   : kNowhere;
+    if (y + above < kStrokeFoot && x > 31.0f && x < 44.5f)
+    {
+        const float near = std::abs(titleStroke(x, y + above, s.kind == Silver::Rail));
+        return near < kStrokeHalf ? kGold : near < 1.5f ? Rgb{56, 37, 26} : kPlate;
+    }
     const float slot = s.palette == kFactoryPalette ? 28.0f : 29.0f;
     if (s.kind == Silver::Rail)
     {
