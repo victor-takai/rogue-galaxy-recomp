@@ -833,6 +833,9 @@ WORDS = [
 # darker; the shop's a step heavier (grow=1), Tienda's and Bottega's letters
 # closer than the console's; STATUS and its two a hard shadow, close to the
 # letters; and the e leaning in the Abilities and AUTO Lock-On rows.
+# A word's window is the rectangle the game draws, no larger: a box that takes
+# in a texel past it is never the game's piece. The L3 rows are the "L3" that
+# src/button_glyphs.cpp cuts from "Touche L3" and the others.
 EUR_WORDS = [
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -846,7 +849,7 @@ EUR_WORDS = [
         ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu"),
         ("CAMÉRA:", 80, 296, 76, 16, "band=1,1,0.30,4.0 :=colon.Low type=labels grow=0 set=14.33,14.6,0 pens=labels"),
         ("Elevée", 156, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=12.08,14.84,0 pens=labels"),
-        ("A terre...", 94, 222, 82, 30, "relief=1,0.40,0.25 type=down grow=0 set=28.59,30.96,0 pens=down"),
+        ("A terre...", 96, 224, 76, 28, "relief=1,0.40,0.25 type=down grow=0 set=28.59,30.96,0 pens=down"),
         ("Magasin", 202, 264, 47, 15, "balloon type=shop grow=1 set=16.11,16.67,0 pens=shop")]),
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         (": Passer", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -855,9 +858,9 @@ EUR_WORDS = [
         ("Raté", 155, 158, 33, 18, "i shadow edge a=a.Miss é=uni00E9.Miss type=battle grow=-2 set=18.84,17.1,0.114 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ATTAQUER!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=16.68,20.65,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
         ("ATTENTION !", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=28.21,28.06,0 band=2,2,0.30,4.0 ring=1.5"),
-        ("Touche L3", 0, 0, 68, 18, "flat type=l3 grow=0 set=14.44,15.32,0 pens=l3"),
+        ("L3", 41, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3"),
         ("Capacités", 0, 19, 68, 22, "shadow edge i=i.Narrow t=t.Narrow s=s.Narrow type=abilities grow=0 set=15.15,17.3,0 pens=abilities band=1,2,0.30,4.0 ring=1.5"),
-        ("ÉTAT", 62, 211, 58, 18, "shadow edge type=labels grow=0 set=11.4,11.5,0 band=1,1,0.30,4.0 ring=1.5")]),
+        ("ÉTAT", 64, 214, 54, 14, "shadow edge type=labels grow=0 set=11.4,11.5,0 band=1,1,0.30,4.0 ring=1.5")]),
     ("FR", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAITRISE", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.8,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
@@ -880,10 +883,10 @@ EUR_WORDS = [
         ("Niedrig", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=10.0,16.8,0 pens=labels"),
         ("Teambefehl", 16, 258, 76, 17, "panel type=rogue grow=1 set=13.6,17.6,0 pens=message"),
         ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu"),
-        ("Überspr.:", 216, 209, 40, 17, "flat :=colon.Low type=labels grow=0 set=8.22,13.22,0 pens=labels"),
+        ("Überspr.:", 216, 210, 40, 16, "flat :=colon.Low type=labels grow=0 set=8.22,13.22,0 pens=labels"),
         ("Autom. Anvisieren", 80, 279, 114, 17, "band=1,1,0.30,4.0 e=e.Slant type=labels grow=0 set=12.55,15.63,0 pens=labels"),
         ("Vorschläge", 54, 179, 62, 16, "panel type=roguemenu"),
-        ("AmEnde...", 94, 222, 82, 30, "relief=1,0.40,0.25 type=down grow=0 set=25.3,30.5,0 pens=down"),
+        ("AmEnde...", 96, 224, 76, 28, "relief=1,0.40,0.25 type=down grow=0 set=25.3,30.5,0 pens=down"),
         ("Geschäft", 199, 264, 51, 15, "balloon type=shop grow=1 set=16.99,16.47,0 pens=shop")]),
     ("DE", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         (":Überspringen", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -893,7 +896,7 @@ EUR_WORDS = [
         ("Verfehlt", 146, 159, 52, 17, "i shadow edge type=battle grow=-2 set=17.52,16.74,0.125 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ANGRIFF!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=20.88,24.55,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
         ("ACHTUNG!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=26.35,28.06,0 band=2,2,0.30,4.0 ring=1.5"),
-        ("L3-Taste", 0, 0, 68, 18, "flat type=l3 grow=0 set=17.04,15.46,0 pens=l3"),
+        ("L3", 0, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3"),
         ("Fähigkeiten", 0, 19, 68, 22, "shadow edge i=i.Narrow t=t.Narrow e=e.Narrow type=abilities grow=0 set=14.12,16.98,0 pens=abilities band=1,2,0.30,4.0 ring=1.5")]),
     ("DE", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("GEMEISTERT", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=12.05,16.0,0 pens=mainmenu"),
@@ -919,7 +922,7 @@ EUR_WORDS = [
         ("CÁMARA:", 80, 296, 76, 16, "band=1,1,0.30,4.0 :=colon.Low type=labels grow=0 set=14.48,14.39,0 pens=labels"),
         ("BAJA", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=13.59,14.41,0 pens=labels"),
         ("Sugerencias", 50, 176, 66, 19, "panel type=roguemenu"),
-        ("Caído", 94, 222, 82, 30, "relief=1,0.40,0.25 type=down grow=0 set=30.91,29.19,0 pens=down"),
+        ("Caído", 96, 224, 76, 28, "relief=1,0.40,0.25 type=down grow=0 set=30.91,29.19,0 pens=down"),
         ("Tienda", 201, 264, 49, 14, "balloon type=shop grow=1 set=19.9,16.53,0 pens=shop")]),
     ("ES", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         (":Saltar", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -928,9 +931,9 @@ EUR_WORDS = [
         ("Fallo", 155, 159, 33, 17, "i shadow edge type=battle grow=-2 set=17.75,17.26,0.121 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("¡ATACAR!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=20.69,23.35,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
         ("¡CUIDADO!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=27.96,27.72,0 band=2,2,0.30,4.0 ring=1.5"),
-        ("Botón L3", 0, 0, 68, 18, "flat type=l3 grow=0 set=14.38,15.55,0 pens=l3"),
+        ("L3", 33, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3"),
         ("Habilidades", 0, 19, 68, 22, "shadow edge b=b.Narrow i=i.Narrow l=l.Narrow e=e.Narrow s=s.Narrow type=abilities grow=0 set=13.76,16.91,0 pens=abilities band=1,2,0.30,4.0 ring=1.5"),
-        ("ESTADO", 62, 211, 58, 18, "shadow edge type=mainmenu grow=0 set=14.5,10.7,0 band=1,1,0.30,4.0 ring=1.5")]),
+        ("ESTADO", 64, 214, 54, 14, "shadow edge type=mainmenu grow=0 set=14.5,10.7,0 band=1,1,0.30,4.0 ring=1.5")]),
     ("ES", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("DOMINADO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=13.7,16.6,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
@@ -956,7 +959,7 @@ EUR_WORDS = [
         ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu"),
         ("Funzione di Aggancio", 80, 279, 114, 17, "band=1,1,0.30,4.0 e=e.Slant type=labels grow=0 set=10.13,13.0,0 pens=labels"),
         ("Consigli", 50, 176, 66, 19, "panel type=roguemenu"),
-        ("KO...", 94, 222, 82, 30, ".=period.Wide relief=1,0.40,0.25 type=down grow=0 set=29.32,29.71,0 pens=down"),
+        ("KO...", 96, 224, 76, 28, ".=period.Wide relief=1,0.40,0.25 type=down grow=0 set=29.32,29.71,0 pens=down"),
         ("Bottega", 202, 264, 47, 15, "balloon type=shop grow=1 set=16.0,16.66,0 pens=shop")]),
     ("IT", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         (":Salta", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -966,7 +969,7 @@ EUR_WORDS = [
         ("Mancato", 144, 159, 56, 17, "i shadow edge type=battle grow=-2 set=17.26,17.92,0.117 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ATTACCO!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=18.88,25.0,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
         ("ATTENZIONE!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=23.56,28.06,0 band=2,2,0.30,4.0 ring=1.5"),
-        ("Tasto L3", 0, 0, 68, 18, "flat type=l3 grow=0 set=14.98,15.5,0 pens=l3"),
+        ("L3", 32, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3"),
         ("Abilità", 0, 19, 68, 22, "shadow edge type=abilities grow=0 set=17.8,16.92,0 pens=abilities band=1,2,0.30,4.0 ring=1.5")]),
     ("IT", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAESTRO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.4,0 pens=mainmenu"),
