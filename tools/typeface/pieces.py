@@ -835,6 +835,11 @@ WORDS = [
 # closer than the console's; STATUS and its two a hard shadow, close to the
 # letters; and the e leaning in the Abilities and AUTO Lock-On rows.
 # The French Suggestions is held at the English one's height (place=).
+# The battle's end in the four languages (2026-12-29) takes the English words'
+# marks: the greys Rogue Letters Acquired's, the player's bonus Rogue Letters
+# Bonus's, the level ones Rogue Letters Main Menu's, each at one size but where
+# the console squeezes a word. Lv and MAX are the English pictures in the
+# languages' own palettes, so they need rows of their own.
 # A word's window is the rectangle the game draws, no larger: a box that takes
 # in a texel past it is never the game's piece. The L3 rows are the "L3" that
 # src/button_glyphs.cpp cuts from "Touche L3" and the others.
@@ -866,7 +871,13 @@ EUR_WORDS = [
     ("FR", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAITRISE", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.8,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
-        ("Exp", 216, 0, 36, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0")]),
+        ("Exp", 216, 0, 36, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0"),
+        ("Objets acquis", 0, 64, 104, 22, "flat shadow type=acquired grow=0 set=16.5,16.5,0"),
+        ("Compétences", 168, 64, 88, 24, "flat shadow type=acquired grow=0 set=13.8,16.5,0"),
+        ("Bonus joueur !", 56, 108, 116, 20, "bevel type=bonus grow=0 set=18.8825,18.8825,0"),
+        ("+1 NIVEAU !", 98, 42, 112, 24, "+=plus.Tall type=mainmenu grow=0 set=20.6,21.3,0 band=0,2,0.30,4.0"),
+        ("Nv", 140, 24, 20, 16, "i bevel type=heroscn"),
+        ("MAX", 86, 86, 60, 14, "bar spaced type=heroscn")]),
     ("FR", "chn\\common.pac", "common.img", 1, [
         ("Coups", 0, 0, 54, 26, "i shadow edge type=battle grow=-1 set=22.08,23.47,0.131 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("Dégâts", 0, 26, 60, 27, "i shadow edge type=battle grow=-1 set=23.73,21.32,0.124 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
@@ -902,7 +913,14 @@ EUR_WORDS = [
         ("Fähigkeiten", 0, 19, 68, 22, "shadow edge i=i.Narrow t=t.Narrow e=e.Narrow type=abilities grow=0 set=14.12,16.98,0 pens=abilities band=1,2,0.30,4.0 ring=1.5")]),
     ("DE", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("GEMEISTERT", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=12.05,16.0,0 pens=mainmenu"),
-        ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
+        ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
+        ("Erlangte Gegenstände", 0, 64, 164, 22, "flat shadow type=acquired grow=0 set=16.5,16.5,0"),
+        ("Leistung", 168, 64, 88, 24, "flat shadow type=acquired grow=0 set=16.5,16.5,0"),
+        ("Erf", 216, 0, 36, 24, "flat shadow type=acquired grow=0 set=16,16,0"),
+        ("Spieler-Bonus!", 56, 108, 116, 20, "bevel type=bonus grow=0 set=18.8825,18.8825,0"),
+        ("LEVEL HOCH!", 98, 42, 112, 24, "type=mainmenu grow=0 set=19.2,21.3,0 band=0,2,0.30,4.0"),
+        ("Lv", 139, 22, 21, 20, "i bevel type=heroscn"),
+        ("MAX", 86, 86, 60, 14, "bar spaced type=heroscn")]),
     ("DE", "chn\\common.pac", "common.img", 1, [
         ("Treffer", 0, 0, 59, 24, "i shadow edge type=battle grow=-1 set=22.28,23.12,0.12 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("Schaden", 0, 26, 72, 23, "i shadow edge type=battle grow=-1 set=22.93,23.69,0.131 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
@@ -939,7 +957,13 @@ EUR_WORDS = [
     ("ES", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("DOMINADO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=13.7,16.6,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
-        ("Exp", 216, 0, 36, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0")]),
+        ("Exp", 216, 0, 36, 24, "flat shadow type=endexp grow=0 set=16.2463,16.2463,0"),
+        ("Objetos conseg.:", 0, 64, 122, 22, "flat shadow type=acquired grow=0 set=16.5,16.5,0"),
+        ("Aptitudes", 168, 64, 88, 24, "flat shadow type=acquired grow=0 set=15,16.5,0"),
+        ("¡Bonificación de jugador!", 56, 108, 178, 20, "bevel type=bonus grow=0 set=16.5,18.8825,0"),
+        ("¡NIVEL +1!", 98, 42, 112, 24, "+=plus.Tall type=mainmenu grow=0 set=21.2,21.3,0 band=0,2,0.30,4.0"),
+        ("Nv", 140, 24, 20, 16, "i bevel type=heroscn"),
+        ("MÁX", 86, 86, 60, 14, "bar type=heroscn grow=1 set=21,10.6,0")]),
     ("ES", "chn\\common.pac", "common.img", 1, [
         ("Golpes", 0, 0, 55, 26, "i shadow edge o=o.Hit p=p.Hit e=e.Hit s=s.Hit type=battle grow=-1 set=21.13,23.12,0.09 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("Daño", 0, 26, 45, 23, "i shadow edge type=battle grow=-1 set=23.33,21.42,0.15 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
@@ -975,7 +999,14 @@ EUR_WORDS = [
         ("Abilità", 0, 19, 68, 22, "shadow edge type=abilities grow=0 set=17.8,16.92,0 pens=abilities band=1,2,0.30,4.0 ring=1.5")]),
     ("IT", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAESTRO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.4,0 pens=mainmenu"),
-        ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
+        ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
+        ("Oggetti acquisiti", 0, 64, 122, 22, "flat shadow type=acquired grow=0 set=16.5,16.5,0"),
+        ("Abilità", 168, 64, 88, 24, "flat shadow type=acquired grow=0 set=16.5,16.5,0"),
+        ("Esp", 216, 0, 36, 24, "flat shadow type=acquired grow=0 set=16,16,0"),
+        ("Bonus giocatore!", 56, 108, 132, 20, "bevel type=bonus grow=0 set=18.8825,18.8825,0"),
+        ("LV AUMENTATO!", 98, 42, 112, 24, "type=mainmenu grow=0 set=14.7,21.3,0 band=0,2,0.30,4.0"),
+        ("Lv", 139, 22, 21, 20, "i bevel type=heroscn"),
+        ("MAX", 86, 86, 60, 14, "bar spaced type=heroscn")]),
     ("IT", "chn\\common.pac", "common.img", 1, [
         ("Colpi", 0, 0, 50, 26, "i shadow edge type=battle grow=-1 set=22.08,23.94,0.128 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("di danno", 0, 26, 73, 23, "i shadow edge type=battle grow=-1 set=22.87,23.57,0.135 pens=battle band=1,2,0.30,4.0 ring=1.5")]),

@@ -56,7 +56,8 @@ made for this project after the console's (`tools/typeface/strokes`):
   (`family_font.py`, `letters_mainmenu.json`), and a second "!", an even bar
   (`exclam.Straight`, the feature cv01), Rogue Letters Attack's made wider,
   and a second P (`P.Square`), Rogue Letters Bonus's, both for the battle's
-  end "Lv UP!". Also the "HP" of the Vs. menu's insect panel,
+  end "Lv UP!", its "¡" (its "!" turned over) and a larger "+" (`plus.Tall`,
+  TeX Gyre Heros Bold's) for the European "LEVEL UP !". Also the "HP" of the Vs. menu's insect panel,
   the "1P" and "2P" of the Vs. menus' load panel and the Factory's "ERROR".
 - `RogueLettersInsect-Regular.otf` (the Insectron's insect sheet:
   "Condition:", "Satiety", "Str", "Def", "Knockback", "Confusion",
@@ -142,6 +143,10 @@ made for this project after the console's (`tools/typeface/strokes`):
   others Gemini's; in seven of these words the stems and bars the drawing
   left leaning a few degrees were set upright or level after tracing, and
   L3's L given square ends.
+  Bonus and Acquired also hold the letters of the European words of the
+  battle's end ("Bonus joueur !", "Erlangte Gegenstände"...): most lent by
+  each other, EndExp and Skills, the g, O, G, C, L, b, j, f and the accented
+  ones traced from two drawings of those words by Gemini.
 - `RogueLettersIcons-Regular.otf` (the framed M, S and ? beside a weapon's
   name),
   `RogueLettersSuffix-Regular.otf` (the signs a weapon's name can end with:
