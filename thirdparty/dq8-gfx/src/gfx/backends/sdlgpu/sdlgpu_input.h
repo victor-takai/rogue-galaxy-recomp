@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace dq8::gfx {
@@ -144,6 +145,22 @@ public:
     // they are let go, so a guard held, or the Esc that opened a menu, does
     // not close it.
     void setInMenus(bool on);
+    // The host moves a pointer in those menus (it says so before the events):
+    // the left click is Cross, whatever it is bound to, and with `wheel` the
+    // wheel is the host's, not the D-pad's: takeWheel has its notches, down
+    // positive.
+    void setMenuPointer(bool on, bool wheel) {
+        // Held since before, the button is neither what it was nor Cross.
+        if (on != m_menuPointer)
+            m_mouseSuppressed |= m_mouseButtons & SDL_BUTTON_LMASK;
+        m_menuPointer = on;
+        m_menuWheel = wheel;
+    }
+    int takeWheel() { return std::exchange(m_wheel, 0); }
+    // Left clicks since the start, those of the game's window.
+    uint32_t leftClicks() const { return m_leftClicks; }
+    bool leftDown() const { return (m_mouseButtons & SDL_BUTTON_LMASK) != 0u; }
+    uint32_t rightClicks() const { return m_rightClicks; }
     // The pad as the bindings read the devices now, even while the menu
     // keeps it from the game; for a live preview of the bindings.
     PadSnapshot preview() const;
@@ -182,6 +199,11 @@ private:
     uint32_t m_sticks = 0x80808080u;
     bool m_walking = false;
     bool m_inMenus = false;
+    bool m_menuPointer = false;
+    bool m_menuWheel = false;
+    int m_wheel = 0;
+    uint32_t m_leftClicks = 0u;
+    uint32_t m_rightClicks = 0u;
     bool m_escSuppressed = false;
     SDL_MouseButtonFlags m_mouseButtons = 0u;
     SDL_MouseButtonFlags m_mouseSuppressed = 0u;

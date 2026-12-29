@@ -38,6 +38,7 @@
 #include "static_pieces.h"
 #include "button_glyphs.h"
 #include "camera_view.h"
+#include "menu_cursor.h"
 #include "mouse_camera.h"
 #include "dc_balance.h"
 #include "dev_tools.h"
@@ -213,6 +214,7 @@ int run(int argc, char **argv)
     rg::devtools::install(runtime);
     rg::cameraview::install(runtime);
     rg::mousecamera::install();
+    rg::menucursor::install(runtime);
     rg::drawdistance::install(runtime);
     rg::battlerates::install(runtime);
     rg::pieces::install(runtime);

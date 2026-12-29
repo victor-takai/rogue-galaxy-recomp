@@ -75,8 +75,9 @@ Updating, the Steam Deck's game mode, the undub and the European texts:
 
 A gamepad, or the keyboard and mouse: the sword on the left click, the
 guard on E or the right click, jump on Space, the gun on F, the menus on
-Tab or Esc. In the game's menus the right click and Esc go back and the
-wheel moves up and down. All of it can be changed in F1 > Settings > Controls.
+Tab or Esc. In the game's menus the mouse moves a pointer: the left click
+chooses, the right click and Esc go back and the wheel scrolls. All of it can be
+changed in F1 > Settings > Controls.
 
 | Pad | Keyboard and mouse |
 |---|---|
