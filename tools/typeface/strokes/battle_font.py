@@ -107,6 +107,9 @@ letters, with the ones the word needs in French, German, Spanish and Italian
 (2026-12-28), traced from Gemini's drawings of those words, and their "¡" is
 the "!" turned over (TURNED). The accents of Challenge's É and Í stand 45
 units lower than drawn, on the letter as the console's (the user, 2026-12-28).
+Those of abilities, down and shop go on the same way (2026-12-28), some
+drawn a second time for the narrower or wider words ("alternates",
+second_drawings).
 """
 import argparse
 import json
@@ -116,13 +119,14 @@ from pathlib import Path
 
 site.addsitedir(site.getusersitepackages())  # a pip --user install, which -I hides
 
-from fontTools import subset  # noqa: E402
+from fontTools import agl, subset  # noqa: E402
 from fontTools.pens.recordingPen import RecordingPen  # noqa: E402
 from fontTools.pens.t2CharStringPen import T2CharStringPen  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import family_font  # noqa: E402
 from press_font import quadratic  # noqa: E402
 
 ROOT = HERE.parents[2]
@@ -266,6 +270,21 @@ def put_right(face, adapted):
             adapted["letters"][c]["coords"][n] = list(p)
 
 
+def second_drawings(adapted):
+    """family_font.add_alternates' marks: each letter the word's file draws a
+    second time ("alternates": suffix -> its letters), a width and a side
+    wide like the European letters."""
+    marks = []
+    for suffix, letters in sorted(adapted.get("alternates", {}).items()):
+        for c, g in sorted(letters.items()):
+            path = family_font.pathops.Path()
+            pen = path.getPen()
+            for op, points in quadratic(g):
+                getattr(pen, op)(*points)
+            marks.append((c, suffix, path, max(p[0] for p in g["coords"]) + 60))
+    return marks
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("face", choices=sorted(FACES))
@@ -290,6 +309,10 @@ def main():
     # distance it found to the next letter (a letter twice in the word: its
     # last; the table puts each letter on the console's, pieces.py's set=,
     # so the advances space only other text in the font).
+    # A letter the source has not (the menu font's í): a glyph of its own,
+    # added after the subset, over an I's.
+    missing = [c for c in (adapted["letters"] if adapted else "") if ord(c) not in names]
+    names |= {ord(c): agl.UV2AGL[ord(c)] for c in missing}
     letters = {names[ord(c)]: quadratic(g) for c, g in adapted["letters"].items()} if adapted else {}
     widths = {}
     if adapted:
@@ -313,6 +336,8 @@ def main():
     if a.face in TURNED and 0xA1 not in names:
         names[0xA1] = "exclamdown"
         add_glyph(font, names[0xA1], "¡", names[ord("!")])
+    for c in missing:
+        add_glyph(font, names[ord(c)], c, names[ord("I")])
     glyphs = font.getGlyphSet()
     for c, points in MOVED.get(a.face, {}).items():
         letters[names[ord(c)]] = moved(glyphs[names[ord(c)]], points)
@@ -347,6 +372,9 @@ def main():
     font["head"].modified = MODIFIED
     out.parent.mkdir(parents=True, exist_ok=True)
     font.save(str(out))
+    second = second_drawings(adapted) if adapted else []
+    if second:
+        family_font.add_alternates(out, {}, a.face, second)
     print(out)
 
 
