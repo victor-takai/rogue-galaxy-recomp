@@ -3880,9 +3880,10 @@ void reliefFaces(const uint8_t *rgba, uint32_t width, uint32_t rows, const bool 
 // names in grey. A first or last row of half tones alone (the tops of Ghost
 // Ship's G and S, the tail of Mariglenn's g) takes the row inside sooner
 // there. With `topBevel`, the core's first row left after that takes the row
-// inside's too. With `darkRim` the edge's colour is that darker half too,
-// its opacity every edge texel's, the rest as without a label. False when it
-// has no edge or no core.
+// inside's too. So do the letters' tops under an accent, when darker than
+// both rows beside them. With `darkRim` the edge's colour is that darker half
+// too, its opacity every edge texel's, the rest as without a label. False
+// when it has no edge or no core.
 bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceColours &out, bool shadowed = false,
                   float coreShare = 0.65f, bool onLabel = false, bool topBevel = false, bool darkRim = false,
                   int reliefRows = 0)
@@ -4034,6 +4035,7 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
         }
     }
     bool has[kPieceRows] = {};
+    uint32_t texels[kPieceRows] = {};
     bool any = false;
     for (uint32_t y = 0; y < rows; ++y)
     {
@@ -4060,7 +4062,20 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
         {
             out.rows[y][c] = static_cast<uint8_t>(sum[c] / float(count) + 0.5f);
         }
+        texels[y] = count;
         has[y] = any = true;
+    }
+    // The top bevel of the letters under an accent (¡DESAFÍO!): the accent's
+    // tip was the word's first row, so the letters' tops (the row with many
+    // more texels than the accent's over it), darker than both that row and
+    // the row inside, take the row inside's colour.
+    for (uint32_t y = 1; topBevel && y + 1u < rows; ++y)
+    {
+        if (has[y - 1u] && has[y] && has[y + 1u] && texels[y] >= 4u * texels[y - 1u] &&
+            light(out.rows[y]) < 0.9f * std::min(light(out.rows[y - 1u]), light(out.rows[y + 1u])))
+        {
+            std::memcpy(out.rows[y], out.rows[y + 1u], 3u);
+        }
     }
     if (reliefRows > 0 && any)
     {

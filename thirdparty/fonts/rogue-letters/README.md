@@ -72,15 +72,20 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersHooded-Regular.otf` (the menus' "Hooded Man", narrower on the
   console than the other names): the same, with its seven letters traced
   from two drawings of the name (`family_font.py`, `letters_hooded.json`).
-- `RogueLettersWarning-Regular.otf` (the battle's "WARNING!!"): Rogue
+- `RogueLettersWarning-Regular.otf` (the battle's "WARNING!!", and the same
+  warning in French, German, Spanish and Italian): Rogue
   Letters Main Menu with the word's letters traced from two drawings of the
   console's word, the letters from one by Gemini 3 Pro Image (Nano Banana
   Pro) and the exclamation marks from one by Gemini, the drawings not kept
-  here (`trace_word.py`, `battle_font.py`, `letters_warning.json`).
-- `RogueLettersAttack-Regular.otf` (the battle's "ATTACK!"): Rogue Letters
+  here (`trace_word.py`, `battle_font.py`, `letters_warning.json`). The
+  letters the other languages add (C, D, E, H, O, T, U, Z) are traced from
+  one drawing Gemini made of their words; the "¡" is the "!" turned over.
+- `RogueLettersAttack-Regular.otf` (the battle's "ATTACK!", and the same
+  word in the four languages): Rogue Letters
   Main Menu with the word's letters traced from two drawings Gemini made of
   the console's word, the exclamation mark from the second, the drawings not
   kept here (`trace_word.py`, `battle_font.py`, `letters_attack.json`).
+  Its E, F, G, I, N, O, Q, R, U and "¡" were made as Warning's.
 - `RogueLettersBigDigits-Regular.otf` (the battle's large digits: the
   suggestions' counter, the damage): TeX Gyre Heros Bold's printable ASCII
   with the 2 redrawn after the console's (`battle_font.py`).
@@ -158,10 +163,11 @@ made for this project after the console's (`tools/typeface/strokes`):
   Gemini's drawings of the console's, the drawings not kept here, but for
   the S of "Sell", `RogueLettersSkills`'s (`letters_framed.json`, `letters_versus.json`, `letters_sell.json`,
   `letters_damage.json`).
-- `RogueLettersChallenge-Regular.otf` (the battle's "CHALLENGE!"): TeX
+- `RogueLettersChallenge-Regular.otf` (the battle's "CHALLENGE!", and the
+  same word in the four languages): TeX
   Gyre Heros Condensed Bold with the word's letters traced from a drawing
-  of the console's, its "!" the typeface's, as the word had it before
-  (`letters_challenge.json`).
+  of the console's (`letters_challenge.json`). Its D, F, I, O, R, S, U, É,
+  Í, "!" and "¡" were made as Warning's.
 - `RogueLettersMoney-Regular.otf` (the menus' money digits, 0 to 9): TeX
   Gyre Heros Condensed Bold with its ten digits traced from a drawing of
   the console's (`letters_money.json`).
