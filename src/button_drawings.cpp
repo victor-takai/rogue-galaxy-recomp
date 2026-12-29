@@ -633,6 +633,9 @@ constexpr float kKeyEdge = 0.6f;
 constexpr float kKeySide = 0.84f;
 // A square key's side in the font's units.
 constexpr float kKeyUnits = 984.0f;
+// The clear texels at each side of a key in a cell of its own width: a
+// square key's in a round button's cell (22 less 16.8 and its edges, by 2).
+constexpr float kKeyRoom = 2.0f;
 
 // The glyph of a key's name, as src/graphics.cpp labels keys (0 if none).
 int keyCodepoint(const KeyLabel &label)
@@ -1002,6 +1005,24 @@ bool drawLoading(const Icon &icon, uint32_t scale, std::vector<uint8_t> &rgba, c
         std::memcpy(&rgba[y * size_t(side) * 4u], &cell[((y + scale) * cellSide + scale) * 4u], size_t(side) * 4u);
     }
     return true;
+}
+
+int keyCellWidth(const Icon &icon)
+{
+    const stbtt_fontinfo *keys = keyFont();
+    if (keys == nullptr)
+    {
+        return art::kPlateWidth;
+    }
+    const int codepoint = keyCodepoint(icon.label);
+    const KeyGlyph glyph = keyGlyph(*keys, codepoint != 0 ? codepoint : 0xE0B3,
+                                    float(art::kPlateHeight) * kKeySide / kKeyUnits, Vec{0.0f, 0.0f});
+    if (glyph.largest == nullptr)
+    {
+        return art::kPlateWidth;
+    }
+    const float width = glyph.whole.hi.x - glyph.whole.lo.x + 2.0f * (kKeyEdge + kKeyRoom);
+    return std::clamp(int(std::lround(width)), 1, art::kPlateWidth);
 }
 
 bool drawKeyIn(const Icon &icon, int width, int height, uint32_t scale, std::vector<uint8_t> &rgba)

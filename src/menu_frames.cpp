@@ -171,10 +171,12 @@ Paint ringAt(const Piece &piece, float x, float y)
 // column of the wall, and would not meet the corner's.
 struct Metal
 {
-    Rgb barLight, barShade, wallLight, wallMiddle, wallShade;
+    Rgb barLight, barShade, wallLight, wallMiddle, wallShade, dark{30, 30, 30};
 };
 constexpr Metal kGoldFrame{{210, 195, 166}, {115, 101, 76}, {202, 184, 147}, {191, 170, 127}, {140, 124, 93}};
 constexpr Metal kSilverFrame{{205, 204, 220}, {109, 108, 120}, {196, 195, 212}, {184, 183, 205}, {130, 129, 145}};
+constexpr Metal kRedFrame{{196, 130, 110}, {99, 44, 42}, {182, 118, 75}, {176, 97, 77}, {125, 60, 54}, {20, 13, 16}};
+constexpr Metal kRedFrameEuropean{{196, 130, 110}, {99, 44, 42}, {187, 114, 94}, {176, 96, 78}, {125, 59, 54}, {20, 13, 16}};
 constexpr Rgb kFrameDark{30, 30, 30};
 
 enum class Shape : uint8_t
@@ -195,6 +197,7 @@ struct Small
     // beside it, the dark rows past the bar. An end: `rows` its first row.
     bool right = false, top = false, line = false;
     int rows = 0;
+    bool red = false;
 };
 constexpr uint64_t kSilverPalette = 0xEAA223ABC2880E9Bull;
 constexpr uint64_t kBrownPalette = 0x9BE525EF84016D9Dull; // Frog Log's box
@@ -250,6 +253,15 @@ constexpr Small kSmall[] = {
     {0x2E15293D41A29AF0ull, 16u, 12u, kFactoryPalette, Shape::Straight},
     {0xD63BFFA47351FAF0ull, 16u, 12u, kFactoryPalette, Shape::Straight},
     {0xB3B9589A813A07F0ull, 16u, 2u, kFactoryPalette, Shape::EndTop, false, false, false, -15},
+    // The red one about the Factory's notices.
+    {0x1594369B4738435Eull, 16u, 16u, kFactoryPalette, Shape::Corner, false, true, true, 2, true},
+    {0x5C7BEB8E8D29AB4Cull, 16u, 16u, kFactoryPalette, Shape::Corner, true, true, true, 2, true},
+    {0xF40FC1133CA6133Eull, 16u, 16u, kFactoryPalette, Shape::Corner, false, false, true, 2, true},
+    {0xCD7FB7180D252EFCull, 16u, 16u, kFactoryPalette, Shape::Corner, true, false, true, 2, true},
+    {0x75185253918B38C2ull, 12u, 16u, kFactoryPalette, Shape::Straight},
+    {0xBE24E06EE72A8B7Aull, 12u, 16u, kFactoryPalette, Shape::Straight},
+    {0xEC736D276ABBFAF0ull, 16u, 12u, kFactoryPalette, Shape::Straight},
+    {0x644B8C38735F12F0ull, 16u, 12u, kFactoryPalette, Shape::Straight},
     // The box the Factory's materials are counted in.
     {0x174D49D0D56CF9F1ull, 16u, 16u, kPanelPalette, Shape::Thin, true, true},
     {0x009C19C9D7D8A10Eull, 16u, 16u, kPanelPalette, Shape::Thin, false, true},
@@ -355,7 +367,7 @@ Drawn cornerAt(const Small &s, const Metal &m, float x, float y)
     }
     if (!inCorner(a, b, 2.0f))
     {
-        return kFrameDark;
+        return m.dark;
     }
     if (!inCorner(a - 3.0f, b - 2.0f, 1.2f))
     {
@@ -373,12 +385,12 @@ Drawn cornerAt(const Small &s, const Metal &m, float x, float y)
         }
         if (off < 1.5f + foot)
         {
-            return kFrameDark;
+            return m.dark;
         }
     }
     if (!inCorner(a - 4.0f, b - 3.0f, 1.0f))
     {
-        return kFrameDark;
+        return m.dark;
     }
     return std::nullopt;
 }
@@ -388,10 +400,13 @@ Drawn cornerAt(const Small &s, const Metal &m, float x, float y)
 struct Thin
 {
     Rgb bar[3], wall[2];
-    float side; // the dark line beside the wall
+    float side;          // the dark line beside the wall
+    float within = 1.0f; // and the one inside it
 };
+// The silver's inner line runs under the ground it goes around, which narrowed
+// starts up to half a pixel later.
 constexpr Thin kThinGold{{{210, 195, 166}, {191, 170, 126}, {114, 100, 75}}, {{201, 183, 145}, {143, 126, 94}}, 2.0f};
-constexpr Thin kThinSilver{{{205, 204, 220}, {184, 183, 205}, {109, 108, 120}}, {{196, 195, 212}, {137, 136, 152}}, 1.0f};
+constexpr Thin kThinSilver{{{205, 204, 220}, {184, 183, 205}, {109, 108, 120}}, {{196, 195, 212}, {137, 136, 152}}, 1.0f, 1.5f};
 Drawn thinAt(const Thin &metal, bool right, bool top, float a, float b)
 {
     constexpr Rgb kInside{29, 32, 37};
@@ -405,7 +420,7 @@ Drawn thinAt(const Thin &metal, bool right, bool top, float a, float b)
     }
     if (inCorner(a - 2.0f, b - 3.0f, 1.0f))
     {
-        return inCorner(a - 3.0f, b - 4.0f, 0.5f) ? std::nullopt : Drawn{kInside};
+        return inCorner(a - 2.0f - metal.within, b - 4.0f, 0.5f) ? std::nullopt : Drawn{kInside};
     }
     if (a < 2.0f && (b >= 3.0f || a * 3.0f < b * 2.0f))
     {
@@ -414,9 +429,9 @@ Drawn thinAt(const Thin &metal, bool right, bool top, float a, float b)
     return metal.bar[size_t(std::clamp(top ? b : 3.0f - b, 0.0f, 2.9f))];
 }
 
-Drawn smallAt(const Small &s, float x, float y)
+Drawn smallAt(const Small &s, float x, float y, bool european)
 {
-    const Metal &m = s.palette == kSilverPalette ? kSilverFrame : kGoldFrame;
+    const Metal &m = s.red ? (european ? kRedFrameEuropean : kRedFrame) : s.palette == kSilverPalette ? kSilverFrame : kGoldFrame;
     switch (s.shape)
     {
     case Shape::EndTop: return y < float(s.rows) ? std::nullopt : endAt(m, x, y - float(s.rows));
@@ -577,9 +592,10 @@ Drawn edgeAt(const Edge &e, const Rgb &wood, float x, float y)
     {
         return kUnder;
     }
-    const bool curved = x > 30.0f && (e.icon || (y < 11.0f && x < 47.0f)); // the end's stops at the line
+    const bool curved = x > 30.0f && (e.icon || (y < 19.2f && x < 47.0f)); // the end's stops at the line
     const float past = curved ? std::hypot(x - 26.75f, (y - 19.2f) * (y > 19.2f ? kLower : 1.0f)) - 21.8f : 9.0f; // outside the curve
-    const float line = past > 0.0f ? std::abs(x - 46.5f) : 9.0f;                  // off the straight line
+    // Off the straight line, which goes on by itself once the end's curve met it.
+    const float line = past > 0.0f || (!e.icon && y > 9.0f) ? std::abs(x - 46.5f) : 9.0f;
     const float near = std::min(std::abs(past), line);
     return near < 0.55f ? kGold : near < 1.5f ? kLine : wood;
 }
@@ -861,7 +877,7 @@ std::optional<Rgb> factoryStart(float x, float y)
     if (past > 0.0f)
     {
         const float next = std::hypot(x - 26.75f, y - (y < kMiddle ? kAbove : kBelow)) - 21.8f;
-        near = std::min({near, x > 30.0f ? std::abs(next) : 9.0f, std::abs(x - 46.5f)});
+        near = std::min({near, x > 30.0f && x < 47.0f ? std::abs(next) : 9.0f, std::abs(x - 46.5f)});
         if (near >= 1.5f && x < 29.0f)
         {
             return x >= 28.0f ? std::optional<Rgb>(Rgb{131, 94, 78})
@@ -1444,7 +1460,7 @@ constexpr PanelCorner kPanelCorners[] = {
     {0xAF4716B96219E86Full, 12u, 8u, Turn::Box, true, false},
     {0x08C1B15838458917ull, 12u, 8u, Turn::Box, true, true},
     {0xCD6D13F3292ABD7Bull, 12u, 8u, Turn::Box, false, true},
-    {0xD42B4FA7D8BABB83ull, 14u, 14u, Turn::Inside, true, true, 2.0f},
+    {0xD42B4FA7D8BABB83ull, 14u, 14u, Turn::Inside, true, true, 1.0f},
     {0x89043947BE695DABull, 14u, 14u, Turn::Inside, false, true, 1.0f},
     {0xA41BB12F145C328Bull, 22u, 42u, Turn::Tab, true, false},
     {0x6122DCDE9C482E8Full, 22u, 42u, Turn::Tab, false, false},
@@ -2124,11 +2140,12 @@ Drawn filePieceAt(const FilePiece &p, const std::vector<uint8_t> &texels, float 
 // the ones before.
 struct Layer
 {
-    enum Kind { Flat, Face, Light };
+    enum Kind { Flat, Face, Light, Clear, Blend };
     Rgb colour;
     std::vector<Point> shape;
     Kind kind = Flat;      // Face: the clock's, its middle lighter; Light: the game's
-    uint32_t column = 0u;  // shades, down this column of its texels
+    uint32_t column = 0u;  // shades, down this column of its texels; Clear: an opening;
+                           // Blend: the game's shades, smooth
     Point least{}, most{}; // the box it lies in
 
     bool holds(float x, float y) const
@@ -2323,7 +2340,7 @@ Drawn iconAt(const FilePiece &p, const std::vector<uint8_t> &texels, float x, fl
 }
 
 // The rough line between the words of Frog Log's box: the game's own, softened.
-constexpr uint64_t kRough = 0x0266693AE6C0AE77ull;
+constexpr uint64_t kRough = 0x0266693AE6C0AE77ull, kRoughEnds[] = {0x69596E8FC29BE62Eull, 0xF2636659701AB3D6ull};
 
 // Small signs: a shape with a dark line about it, in the game's own shades or,
 // where those are blotched, in two colours of ours from one point to another.
@@ -2342,6 +2359,7 @@ struct Sign
     std::array<Point, 12> shape;
     float from = 0.0f; // the column it starts at, with no line before
     std::optional<Shades> shades{};
+    float lineFrom = 0.0f; // the column the line about it starts at
 };
 constexpr Sign kSigns[] = {
     // Triangles: Strategy's, Battle Recorder's, Revelation's.
@@ -2357,9 +2375,11 @@ constexpr Sign kSigns[] = {
      {{{4.0f, 2.0f}, {16.6f, 8.5f}, {4.0f, 15.0f}, {4.9f, 12.0f}, {4.9f, 5.0f}}}},
     {0x896E7C56B30AE6C4ull, kPanelPalette, 18u, 18u, 5u,
      {{{14.0f, 2.0f}, {1.4f, 8.5f}, {14.0f, 15.0f}, {13.1f, 12.0f}, {13.1f, 5.0f}}}},
-    // The tail of Frog Log's box.
+    // The tail of Frog Log's box: its first two columns lie on the box's
+    // side, whose own dark line goes on in the tail's from the third.
     {0xB6AA33518D55DB17ull, kBrownPalette, 18u, 14u, 7u,
-     {{{1.0f, 1.0f}, {2.2f, 1.2f}, {3.3f, 2.4f}, {15.5f, 6.9f}, {3.6f, 11.6f}, {2.2f, 12.8f}, {1.0f, 13.0f}}}, 1.0f},
+     {{{1.0f, 1.8f}, {2.0f, 1.4f}, {3.0f, 2.3f}, {15.5f, 6.9f}, {3.0f, 11.7f}, {2.0f, 12.6f}, {1.0f, 12.2f}}}, 1.0f,
+     std::nullopt, 2.0f},
     // Battle Recorder's ranks: up, down, the same.
     {0x23E41613533FFCDEull, kRecorderPalette, 22u, 22u, 7u,
      {{{11.1f, 2.3f}, {19.2f, 14.4f}, {15.0f, 13.9f}, {15.0f, 19.5f}, {7.0f, 19.5f}, {7.0f, 13.9f}, {3.0f, 14.4f}}},
@@ -2389,7 +2409,7 @@ Drawn signAt(const Sign &s, const std::vector<uint8_t> &texels, float x, float y
     if (off > 0.0f)
     {
         const float alpha = std::clamp((1.3f - off) / 0.6f, 0.0f, 1.0f);
-        return alpha > 0.0f ? Drawn{Ink{kFrameDark, alpha}} : std::nullopt;
+        return alpha > 0.0f && x >= s.lineFrom ? Drawn{Ink{kFrameDark, alpha}} : std::nullopt;
     }
     if (s.shades)
     {
@@ -3727,6 +3747,231 @@ std::vector<uint8_t> sampled(uint32_t texelsWide, uint32_t texelsHigh, uint32_t 
     return rgba;
 }
 
+// The Factory's production plan: its boxes with a thin line, the steps' round
+// numbers with the lines and the arrow between them, the materials' rows, the
+// gold oval, and the frame of the item made.
+constexpr uint64_t kPlanPalette = 0xF4316CA59C88B748ull, kPlanBoxPalette = 0x71E92346695A617Eull;
+struct PlanPiece
+{
+    uint64_t texels, palette;
+    uint32_t width, height;
+    enum Kind
+    {
+        Box,      // its line in the game's own colour, and what is in it
+        Fill,     // the light in a box
+        Straight, // the game's own texels
+        Bend,     // a line's, down and to one side
+        Arrow,
+        Oval,
+        Item,
+        Icon,
+    } kind;
+    float left = -kOn, top = 1.0f, right = kOn, bottom = kOn, round = 1.5f;
+    bool word = false; // a word in it, Typeface letters' to draw over this
+    int icon = -1;     // kFactoryIcons', in it or all of it
+};
+constexpr PlanPiece kPlanPieces[] = {
+    {0x31F3295ED355F0E4ull, kPlanBoxPalette, 4u, 26u, PlanPiece::Box, 1.0f, 1.0f, kOn, 25.0f},
+    {0xDAACA966666B1484ull, kPlanBoxPalette, 4u, 26u, PlanPiece::Box, -kOn, 1.0f, 3.0f, 25.0f},
+    {0xFAD73F6C69BDFD30ull, kPlanBoxPalette, 4u, 26u, PlanPiece::Straight},
+    {0x7B8EBCF70D53B724ull, kPlanBoxPalette, 48u, 26u, PlanPiece::Fill, 0.0f, 2.0f, 48.0f, 24.0f},
+    {0x29981417A098FEEAull, kPlanBoxPalette, 128u, 24u, PlanPiece::Box, 1.0f, 1.0f, 127.0f, 23.0f, 1.5f, true},
+    {0x4BC766D11A6CA2C2ull, kPlanBoxPalette, 128u, 24u, PlanPiece::Box, 1.0f, 1.0f, 127.0f, 23.0f, 1.5f, true},
+    // The materials' kinds.
+    {0xD4E75EF905B8CD52ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 1},
+    {0xAF41D600E4C68B46ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 2},
+    {0x500268EE7B8D8496ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 3},
+    {0x14437A0E1A63C885ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 4},
+    {0xB68029ECAFECE018ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 5},
+    {0xD622505A2E2B2CC0ull, kFactoryPalette, 22u, 22u, PlanPiece::Box, 1.0f, 1.0f, 21.0f, 21.0f, 1.5f, false, 0},
+    // The sign in a notice, and the plans not known yet.
+    {0x9AFD304C032B73E3ull, kFactoryPalette, 24u, 24u, PlanPiece::Icon, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, false, 6},
+    {0x68F81C216BD4E701ull, kMaterialPalette, 26u, 42u, PlanPiece::Icon, 0.0f, 0.0f, 26.0f, 42.0f, 0.0f, false, 7},
+    {0x48C5C09C43A82149ull, kPlanPalette, 14u, 28u, PlanPiece::Box, 1.0f, 1.0f, kOn, 27.0f, 13.0f},
+    {0x7E3BCDA1CFA8D534ull, kPlanPalette, 14u, 28u, PlanPiece::Box, -kOn, 1.0f, 13.0f, 27.0f, 13.0f},
+    {0x0169F3D64131EDA5ull, kPlanPalette, 8u, 28u, PlanPiece::Straight},
+    {0x03A2E4DBAE6C6AD3ull, kPlanPalette, 24u, 24u, PlanPiece::Box, 1.0f, 1.0f, 23.0f, 23.0f, 11.0f},
+    {0x199D1D8E309AF8EBull, kPlanPalette, 8u, 8u, PlanPiece::Straight},
+    {0x7670CC2F4742F8EBull, kPlanPalette, 8u, 8u, PlanPiece::Straight},
+    {0xD0884266E8D3872Dull, kPlanPalette, 8u, 8u, PlanPiece::Straight},
+    {0x92233D7FB7A4872Dull, kPlanPalette, 8u, 8u, PlanPiece::Bend, 2.0f, -kOn, kOn, 6.0f},
+    {0xF302749559CEF8EBull, kPlanPalette, 8u, 8u, PlanPiece::Bend, -kOn, -kOn, 6.0f, 6.0f},
+    {0xC046002FA31FC8A9ull, kPlanPalette, 20u, 14u, PlanPiece::Arrow},
+    {0xCE9A48AD7F21A2D7ull, kPlanPalette, 110u, 38u, PlanPiece::Oval, 8.0f, 1.0f, 102.0f, 37.0f, 0.0f, true},
+    {0xFB939E13D67D6231ull, kMaterialPalette, 50u, 56u, PlanPiece::Item, 1.0f, 1.0f, 49.0f, 55.0f, 3.5f},
+};
+const PlanPiece *planPiece(uint64_t texels, uint64_t palette, uint32_t width, uint32_t height)
+{
+    const auto p = std::find_if(std::begin(kPlanPieces), std::end(kPlanPieces), [&](const PlanPiece &d) {
+        return d.texels == texels && d.palette == palette && d.width == width && d.height == height;
+    });
+    return p != std::end(kPlanPieces) ? p : nullptr;
+}
+
+const std::vector<Layer> &factoryIcon(int icon)
+{
+    static const std::vector<Layer> kFactoryIcons[] = {
+#include "factory_icons.inc"
+    };
+    return kFactoryIcons[icon];
+}
+
+std::vector<uint8_t> planPicture(const PlanPiece &p, const std::vector<uint8_t> &texels, uint32_t scale, uint32_t larger = 0u)
+{
+    constexpr Rgb kPlanLine{119, 126, 133}, kPlanFill{60, 67, 76};
+    const auto texel = [&](float x, float y) -> Drawn {
+        const uint8_t *t = &texels[(size_t(y) * p.width + size_t(x)) * 4u];
+        return t[3] < 0x40u ? Drawn{} : Drawn{Rgb{float(t[0]), float(t[1]), float(t[2])}};
+    };
+    const auto out = [&](float x, float y) { return offBox(x, y, p.left, p.top, p.right, p.bottom, p.round).distance; };
+    // The word's columns, by the dark line about it, where `in` it may be.
+    float wordFrom = float(p.width), wordTo = 0.0f;
+    const auto findWord = [&](const auto &in) {
+        for (uint32_t ty = 0; ty < p.height; ++ty)
+        {
+            for (uint32_t tx = 0; tx < p.width; ++tx)
+            {
+                const uint8_t *t = &texels[(size_t(ty) * p.width + tx) * 4u];
+                if (t[0] < 40u && t[1] < 40u && in(float(tx) + 0.5f, float(ty) + 0.5f))
+                {
+                    wordFrom = std::min(wordFrom, float(tx));
+                    wordTo = std::max(wordTo, float(tx + 1u));
+                }
+            }
+        }
+    };
+    const auto picture = [&](const auto &at) { return sampled(p.width, p.height, scale, kFrameDark, false, at, larger); };
+    const auto icon = [&](float x, float y) -> Drawn {
+        const std::vector<Layer> &layers = factoryIcon(p.icon);
+        const auto top = std::find_if(layers.rbegin(), layers.rend(), [&](const Layer &l) { return l.holds(x, y); });
+        if (top == layers.rend() || top->kind == Layer::Clear)
+        {
+            return std::nullopt;
+        }
+        // The shades of the texels clear of the dark line.
+        return top->kind != Layer::Blend ? Drawn{top->colour}
+                                         : blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+                                               const uint8_t *t = &texels[(size_t(ty) * p.width + tx) * 4u];
+                                               return t[3] >= 0x70u && t[1] >= 58u;
+                                           });
+    };
+    if (p.kind == PlanPiece::Icon)
+    {
+        return picture(icon);
+    }
+    if (p.kind == PlanPiece::Arrow)
+    {
+        // Its stem goes on up in the line's.
+        constexpr Point kShape[] = {{8.0f, -9.0f}, {12.0f, -9.0f}, {12.0f, 2.0f}, {18.6f, 2.0f}, {18.9f, 4.7f},
+                                    {10.0f, 13.2f}, {1.1f, 4.7f}, {1.4f, 2.0f}, {8.0f, 2.0f}};
+        return picture([&](float x, float y) -> Drawn {
+            const float off = outOf(kShape, std::size(kShape), x, y);
+            return off > 0.0f ? Drawn{} : Drawn{off > -1.0f ? kPlanLine : kPlanFill};
+        });
+    }
+    if (p.kind == PlanPiece::Bend)
+    {
+        return picture([&](float x, float y) -> Drawn {
+            const float off = out(x, y), inner = p.left > 0.0f ? x - 5.0f : 3.0f - x;
+            return off > 0.0f || (inner > 1.0f && y < 2.0f)          ? Drawn{}
+                   : off > -1.0f || (inner > 0.0f && y < 3.0f) ? Drawn{kPlanLine}
+                                                                     : Drawn{kPlanFill};
+        });
+    }
+    if (p.kind == PlanPiece::Oval)
+    {
+        const BoxPiece oval{p.texels, p.palette, p.width, p.height, p.left, p.top, p.right, p.bottom, BoxKind::Oval};
+        float up = 0.0f;
+        findWord([&](float x, float y) { return ovalDepth(oval, x, y, up) > 4.5f; });
+        // On the dark line about the word or beside it: the German one runs
+        // over the oval's line.
+        const auto nearWord = [&](int x, int y) {
+            for (int ty = std::max(y - 1, 0); ty <= std::min(y + 1, int(p.height) - 1); ++ty)
+            {
+                for (int tx = std::max(x - 1, 0); tx <= std::min(x + 1, int(p.width) - 1); ++tx)
+                {
+                    const uint8_t *t = &texels[(size_t(ty) * p.width + size_t(tx)) * 4u];
+                    if (t[0] < 45u && t[1] < 45u && ovalDepth(oval, float(tx) + 0.5f, float(ty) + 0.5f, up) > 1.3f)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        return picture([&](float x, float y) -> Drawn {
+            const float depth = ovalDepth(oval, x, y, up);
+            if (depth < 3.0f)
+            {
+                return depth < 0.0f                   ? Drawn{}
+                       : depth < 1.0f                 ? Drawn{Rgb{19, 19, 19}}
+                       : nearWord(int(x), int(y)) ? texel(x, y)
+                                                      : Drawn{Rgb{195, 183, 125}};
+            }
+            // The word's texels as they are, the shade about it smooth.
+            return (depth > 4.5f && x >= wordFrom && x < wordTo && y >= 7.0f && y < 29.0f) || nearWord(int(x), int(y))
+                       ? texel(x, y)
+                       : blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+                             return ovalDepth(oval, float(tx) + 0.5f, float(ty) + 0.5f, up) >= 3.4f;
+                         });
+        });
+    }
+    if (p.kind == PlanPiece::Item)
+    {
+        const BoxPiece frame{p.texels, p.palette, p.width, p.height, p.left, p.top, p.right, p.bottom, BoxKind::Frame, p.round, 4.0f};
+        const auto line = [&](float x, float y) { return boxLine(frame, x, y); };
+        Guided guided(texels, p.width, p.height, line);
+        return picture([&](float x, float y) -> Drawn {
+            if (const std::optional<Rgb> at = line(x, y))
+            {
+                return guided.at(*at, x, y);
+            }
+            return out(x, y) > 0.0f ? Drawn{} : blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+                return tx >= 5u && tx < p.width - 5u && ty >= 5u && ty < p.height - 5u;
+            });
+        });
+    }
+    if (p.kind == PlanPiece::Fill)
+    {
+        return picture([&](float x, float y) -> Drawn {
+            return out(x, y) > 0.0f ? Drawn{} : blended(texels, p.width, p.height, x, y, [&](uint32_t, uint32_t ty) {
+                return float(ty) >= p.top && float(ty) < p.bottom;
+            });
+        });
+    }
+    if (p.kind == PlanPiece::Straight)
+    {
+        return picture(texel);
+    }
+    if (p.word)
+    {
+        findWord([&](float x, float y) { return out(x, y) <= -2.0f; });
+    }
+    // The line's colour, from the middle of a side.
+    const Drawn line = texel(p.left > 0.0f ? p.left + 0.5f : p.right - 0.5f, float(p.height / 2u));
+    // And the ground's; by a corner, clear of what is in the box.
+    const Drawn ground = texel(p.left > 0.0f ? p.left + 1.5f : p.right - 1.5f,
+                               p.palette == kPlanPalette ? float(p.height / 2u) : 3.5f);
+    return picture([&](float x, float y) -> Drawn {
+        const float off = out(x, y);
+        if (p.word && off <= -1.0f && (off > -2.5f || x < wordFrom || x >= wordTo || y < 4.0f))
+        {
+            // The shade about the word, smooth.
+            return blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
+                return out(float(tx) + 0.5f, float(ty) + 0.5f) <= -1.4f;
+            });
+        }
+        if (const Drawn at = off <= -1.0f && p.icon >= 0 ? icon(x, y) : std::nullopt)
+        {
+            return at;
+        }
+        return off > 0.0f    ? Drawn{}
+               : off > -1.0f ? line
+               : off > -2.5f || p.icon >= 0 || p.palette == kPlanPalette ? ground
+                             : texel(x, y);
+    });
+}
+
 // Where each table's drawings start.
 constexpr size_t kFirstSmall = std::size(kPieces), kFirstEdge = kFirstSmall + std::size(kSmall),
                  kFirstArrow = kFirstEdge + std::size(kEdges),
@@ -3739,7 +3984,7 @@ constexpr size_t kFirstSmall = std::size(kPieces), kFirstEdge = kFirstSmall + st
                  kTag = kStraightPanel + 1u,                                    // nor this: isTag
                  kSunk = kTag + 1u,                                             // sunkOf
                  kOkBox = kSunk + 1u, kDash = kOkBox + 1u, kRoughLine = kDash + 1u, kRow = kRoughLine + 1u,
-                 kButton = kRow + 1u, kBoard = kButton + 1u, kFirstRowEnd = kBoard + 1u,
+                 kButton = kRow + 1u, kBoard = kButton + 1u, kPlan = kBoard + 1u, kFirstRowEnd = kPlan + 1u,
                  kFirstRoundSign = kFirstRowEnd + std::size(kRowEnds),
                  kFirstFilePiece = kFirstRoundSign + std::size(kRoundSigns);
 static_assert(kFirstFilePiece + std::size(kFilePieces) <= 256u); // the key's byte
@@ -3815,6 +4060,12 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         const Tile *tile = width == kTileSide && height == kTileSide ? tileOf(texels.data()) : nullptr;
         return sampled(width, height, scale, kFrameDark, false,
                        [&](float x, float y) { return boardAt(texelsHash, tile, texels, width, height, x, y); });
+    }
+    if (index == kPlan)
+    {
+        const auto p = std::find_if(std::begin(kPlanPieces), std::end(kPlanPieces),
+                                    [&](const PlanPiece &d) { return d.texels == texelsHash; });
+        return planPicture(*p, texels, scale);
     }
     if (index == kButton)
     {
@@ -3958,10 +4209,23 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     if (index >= kFirstSmall)
     {
         const Small &small = kSmall[index - kFirstSmall];
+        // The European sheets' red has its light side pinker.
+        bool european = false;
+        for (size_t i = 0; small.red && i < texels.size(); i += 4u)
+        {
+            european = european || (texels[i] == 187u && texels[i + 1u] == 114u && texels[i + 2u] == 94u);
+        }
         return sampled(small.width, small.height, scale, kFrameDark, false, [&](float x, float y) -> Drawn {
             if (small.shape != Shape::Straight)
             {
-                return smallAt(small, x, y);
+                return smallAt(small, x, y, european);
+            }
+            // The ends of Frog Log's rough line, softened as the line is.
+            const bool left = small.texels == kRoughEnds[0];
+            if (left ? x >= 4.0f : small.texels == kRoughEnds[1] && x < 12.0f)
+            {
+                return blended(texels, small.width, small.height, x, y,
+                               [&](uint32_t tx, uint32_t) { return left ? tx >= 4u : tx < 12u; });
             }
             const uint32_t tx = std::min(uint32_t(x), small.width - 1u);
             const uint32_t ty = std::min(uint32_t(y), small.height - 1u);
@@ -3986,6 +4250,29 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         }
         return std::nullopt;
     });
+}
+
+// The Factory's art is the same in every language, its palettes and the numbers
+// of its colours are not.
+struct Twin
+{
+    uint64_t english, others[4];
+};
+#include "factory_languages.inc"
+
+// The language a palette of the Factory's is of, 1 to 4, `clut` then the
+// English one; or 0.
+int toEnglish(uint64_t &clut)
+{
+    for (const Twin &t : kFactoryPalettes)
+    {
+        if (const auto p = std::find(std::begin(t.others), std::end(t.others), clut); p != std::end(t.others))
+        {
+            clut = t.english;
+            return int(p - std::begin(t.others)) + 1;
+        }
+    }
+    return 0;
 }
 
 // Which drawing a region is, or -1.
@@ -4018,6 +4305,10 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
         isRow(request.full, request.width, request.height))
     {
         return int(kRow);
+    }
+    if (planPiece(request.texels, request.clut, request.width, request.height))
+    {
+        return int(kPlan);
     }
     if (request.clut == kBoardPalette && at < 0)
     {
@@ -4111,22 +4402,31 @@ void drawer()
 
 bool wantedPalette(uint64_t clut)
 {
+    toEnglish(clut);
     return (clut == kPalette || clut == kPanelPalette || clut == kTagPalette || clut == kSilverPalette ||
             clut == kGreenPalette || clut == kRarePalette || clut == kBrownPalette ||
             clut == kSunkPalette || clut == kNumberPalette || clut == kRecorderPalette || clut == kDashPalette ||
             clut == kRowPalette || clut == kFactoryPalette || clut == kMaterialsPalette ||
-            clut == kMaterialPalette || clut == kButtonPalette || clut == kBoardPalette ||
+            clut == kPlanPalette || clut == kPlanBoxPalette || clut == kMaterialPalette || clut == kButtonPalette || clut == kBoardPalette ||
             clut == kArrows[0].palette || clut == kArrows[1].palette ||
             std::find(std::begin(kTransporterPalettes), std::end(kTransporterPalettes), clut) != std::end(kTransporterPalettes)) &&
            g_enabled.load(std::memory_order_relaxed);
 }
 
-int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
+int lookup(const dq8::gfx::RegionRequest &asked, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
-    if (request.whole || request.border || request.shadow || !request.full ||
-        request.scale < 2u || request.scale > 8u || !g_enabled.load(std::memory_order_relaxed))
+    if (asked.whole || asked.border || asked.shadow || !asked.full ||
+        asked.scale < 2u || asked.scale > 8u || !g_enabled.load(std::memory_order_relaxed))
     {
         return dq8::gfx::kRegionNone;
+    }
+    dq8::gfx::RegionRequest request = asked;
+    const int language = toEnglish(request.clut);
+    if (language)
+    {
+        const auto t = std::find_if(std::begin(kFactoryTwins), std::end(kFactoryTwins),
+                                    [&](const Twin &d) { return d.others[language - 1] == asked.texels; });
+        request.texels = t != std::end(kFactoryTwins) ? t->english : asked.texels;
     }
     const int drawing = drawingOf(request);
     if (drawing < 0)
@@ -4146,6 +4446,11 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
         {
             key = dq8::gfx::regionhash::step(key, part);
         }
+    }
+    if (language)
+    {
+        // A piece may hold a word.
+        key = dq8::gfx::regionhash::step(key, uint64_t(language));
     }
     width = request.width * pictureScale(request.scale);
     height = request.height * pictureScale(request.scale);
@@ -4171,16 +4476,26 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     return dq8::gfx::kRegionPending;
 }
 
-// Under the tag's word and the Factory's and the board's titles, for Typeface
-// letters.
+// Under the tag's word, the Factory's and the board's titles and the plan's
+// words, for Typeface letters.
 void drawTagUnder(uint64_t clut, uint32_t, uint32_t, uint32_t width, uint32_t height, uint32_t scale,
                   const uint8_t *texels, std::vector<uint8_t> &under)
 {
+    toEnglish(clut);
     if (clut == kTagPalette && g_enabled.load(std::memory_order_relaxed) && isTag(texels, width, height) &&
         under.size() == size_t(width) * scale * height * scale * 4u)
     {
         under = sampled(width, height, scale, kFrameDark, false,
                         [&](float x, float y) { return tagAt(texels, x, y); }, scale);
+    }
+    const auto worded = std::find_if(std::begin(kPlanPieces), std::end(kPlanPieces), [&](const PlanPiece &p) {
+        return p.word && p.palette == clut && p.width == width && p.height == height;
+    });
+    if (worded != std::end(kPlanPieces) && g_enabled.load(std::memory_order_relaxed) &&
+        under.size() == size_t(width) * scale * height * scale * 4u)
+    {
+        const std::vector<uint8_t> own(texels, texels + size_t(width) * height * 4u);
+        under = planPicture(*worded, own, scale, scale);
     }
     const auto title = std::find_if(std::begin(kSilvers), std::end(kSilvers), [&](const Silver &s) {
         return s.kind == Silver::Title && s.palette == clut && s.width == width && s.height == height;

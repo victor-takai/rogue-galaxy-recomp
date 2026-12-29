@@ -23,11 +23,17 @@
 - A texture pack can replace a whole picture that slides in, such as a help
   card, with one file (`any_CLUT_WxH.png` in
   [docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
+- With a keyboard, its keys sit closer to the words around them in the game's
+  messages, and the battle's "SKIP:" shows the key alone.
+- With a controller, the battle's "SKIP: L3 button" reads "SKIP: L3", in the
+  five languages.
 - The picture in the main menu's circle no longer has a blue tone.
 - The main menu no longer freezes for a moment as it opens, and with Menus on
   Widescreen no dark circle shows at the right edge meanwhile.
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.
+- With the European texts, the small words for a miss and for no damage in
+  battle are no longer cut.
 - What stands behind a transporter's beam no longer disappears.
 - Walls, stairs and floors no longer go missing now and then after a load.
 - The glow the game gives to a transporter's painting and to the flash of a

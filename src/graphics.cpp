@@ -911,6 +911,7 @@ bool pump(void *userData)
                               {pad.keyboardMouseAt(), pad.mouseMotionAt(), pad.controllerAt()});
     }
     updateButtonGlyphs(*backend);
+    rg::buttons::setScale(backend->activeResolutionScale());
     rg::menuframes::setScale(backend->activeResolutionScale());
     // The shape the picture takes with Widescreen on, for the game's camera:
     // under Auto the window's.

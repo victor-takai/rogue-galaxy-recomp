@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
@@ -24,6 +25,7 @@
 #include "return_hook.h"
 #include "runtime/ps2_memory.h"
 #include "scene_timing.h"
+#include "text_language.h"
 #include "texture_pack.h"
 #include "typeface_letters.h"
 
@@ -47,6 +49,42 @@ constexpr uint32_t kTim2 = 0x50u;
 constexpr int kWidth = 256;
 constexpr int kHeight = 256;
 constexpr uint32_t kClutBytes = 256u * 4u;
+
+// The special characters' sizes (FontFindGaijiMetric, 0x26F8C0, its only
+// reader): entries of 12 bytes, a zero code at the end, each {u16 code, s16
+// u, v, width, s8 height, x and y offsets, 0}. The width is the texels drawn
+// and the text's advance both, for measuring, laying out and drawing. L1,
+// R1, L2 and R2 are the first four, in the game's order.
+constexpr uint32_t kGaijiMetrics = 0x0044E680u;
+constexpr uint32_t kGaijiMetricBytes = 12u;
+constexpr uint16_t kFirstPlateCode = 0xFD02u;
+constexpr uint32_t kFindGaijiMetric = 0x0026F8C0u;
+// A message window keeps each character's place as it laid them out: its
+// entries, {u16 code, s16 x, y, u8 x 2}, and how many
+// (MesWinPushChar, 0x2743C0; MesWinGetCharCount, 0x274C70).
+constexpr uint32_t kMesWinDrawGlyphs = 0x00271B70u;
+constexpr uint32_t kMesWinChars = 0xC4u;
+constexpr uint32_t kMesWinCharCount = 0x1928u;
+constexpr uint32_t kMesWinCharsMost = 0x300u;
+// Emptied (each layout begins with it), and the characters that end a line, a
+// page and the message.
+constexpr uint32_t kMesWinClearChars = 0x002744B0u;
+constexpr uint16_t kMesWinLineEnd = 0xFF00u, kMesWinPageEnd = 0xFF03u, kMesWinEnd = 0xFF01u;
+// Its lines' widths, the widest of them, and how far each goes in to be
+// centred (MesWinCalcMaxLineWidth, 0x273B00; MesWinCalcLineCentering,
+// 0x273A10), s16 each. A character's line is its y over the lines' height, a
+// word of the font's and 4 more (MesWinDrawGlyphs).
+constexpr uint32_t kMesWinLines = 20u;
+constexpr uint32_t kMesWinWidest = 0x54u;
+constexpr uint32_t kMesWinCentring = 0x1C5Cu;
+constexpr uint32_t kMesWinLineWidths = 0x1D74u;
+constexpr uint32_t kFontLineHeight = 0x0045F208u;
+// (list, packet, sprite, x, y, colour): a widget's sprites one by one, each of
+// 32 bytes, {s16 x, y, width, height, u, v, ...}, drawn about (x, y).
+constexpr uint32_t kUiDrawSprite = 0x002929D0u;
+constexpr uint32_t kSpriteBytes = 0x20u;
+constexpr uint32_t kSpriteWidth = 4u;
+constexpr uint32_t kSpriteTexels = 8u;
 
 // The buttons' corner of the picture: L2, L1, R1, R2 along the top, the
 // face buttons below.
@@ -84,6 +122,10 @@ constexpr uint64_t kLoadingCrossHash = 0x7B28227F944320B0ull;
 
 PS2Runtime::RecompiledFunction g_loadOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_getTexOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_findMetricOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_drawGlyphsOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_clearCharsOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_drawSpriteOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_registerArchiveOriginal = nullptr;
 const char *g_dumpPath = nullptr;
 
@@ -119,12 +161,18 @@ struct Known
     uint64_t signature;
     size_t cell;
     drawn::Icon icon;
+    // The columns of the cell the signature is of, from its left.
+    uint32_t width;
 };
-constexpr size_t kKnownMost = 64u;
+constexpr size_t kKnownMost = 96u;
 std::mutex g_knownMutex;
 std::deque<Known> g_known;
 std::atomic<uint64_t> g_palette{0u};
 std::atomic<bool> g_drawn{true};
+// The internal scale in use (setScale): at 1x nothing is drawn over the
+// menus' pictures.
+std::atomic<uint32_t> g_scale{1u};
+std::atomic<bool> g_rendererInstalled{false};
 // RG_BUTTON_DRAWINGS_TRACE=1: every region of the picture the renderer asks
 // about, and what came of it.
 bool g_drawTrace = false;
@@ -146,19 +194,19 @@ uint64_t signatureStep(uint64_t hash, uint8_t r, uint8_t g, uint8_t b, bool show
     return hash;
 }
 
-void noteKnown(uint64_t signature, size_t cell, const drawn::Icon &icon)
+void noteKnown(uint64_t signature, size_t cell, const drawn::Icon &icon, uint32_t width)
 {
     std::lock_guard lock(g_knownMutex);
     // One met again goes to the end: the oldest unmet is the one let go.
     for (auto known = g_known.begin(); known != g_known.end(); ++known)
     {
-        if (known->signature == signature && known->cell == cell)
+        if (known->signature == signature && known->cell == cell && known->width == width)
         {
             g_known.erase(known);
             break;
         }
     }
-    g_known.push_back({signature, cell, icon});
+    g_known.push_back({signature, cell, icon, width});
     if (g_known.size() > kKnownMost)
     {
         g_known.pop_front();
@@ -308,8 +356,19 @@ uint8_t originalAt(int x, int y)
     return g_original[static_cast<size_t>(y) * kRegionWidth + x];
 }
 
+// The width of cell `i` in the text when it shows `icon`: its own, or in a
+// plate's cell its key's.
+int textWidth(size_t i, const drawn::Icon &icon)
+{
+    if (kCells[i].face)
+    {
+        return kFaceSize;
+    }
+    return icon.glyph == Glyph::Key ? drawn::keyCellWidth(icon) : kPlateWidth;
+}
+
 // The cells' signatures, `at(x, y)` the corner's indices, noted with the
-// buttons they show.
+// buttons they show: of the whole cell, and of what the text draws of it.
 template <typename At>
 void noteCells(const Picture &pic, At at, const std::array<drawn::Icon, kButtons> &icons)
 {
@@ -318,16 +377,23 @@ void noteCells(const Picture &pic, At at, const std::array<drawn::Icon, kButtons
         const Cell &cell = kCells[i];
         const int width = cell.face ? kFaceSize : kPlateWidth;
         const int height = cell.face ? kFaceSize : kPlateHeight;
-        uint64_t hash = 0xCBF29CE484222325ull;
-        for (int y = 0; y < height; ++y)
-        {
-            for (int x = 0; x < width; ++x)
+        const auto note = [&](int columns) {
+            uint64_t hash = 0xCBF29CE484222325ull;
+            for (int y = 0; y < height; ++y)
             {
-                const uint8_t *c = pic.clut + clutEntry(at(cell.x + x, cell.y + y)) * 4;
-                hash = signatureStep(hash, c[0], c[1], c[2], c[3] != 0u);
+                for (int x = 0; x < columns; ++x)
+                {
+                    const uint8_t *c = pic.clut + clutEntry(at(cell.x + x, cell.y + y)) * 4;
+                    hash = signatureStep(hash, c[0], c[1], c[2], c[3] != 0u);
+                }
             }
+            noteKnown(hash, i, icons[i], uint32_t(columns));
+        };
+        note(width);
+        if (const int inText = textWidth(i, icons[i]); inText != width)
+        {
+            note(inText);
         }
-        noteKnown(hash, i, icons[i]);
     }
 }
 
@@ -344,7 +410,7 @@ void noteLoading(const Picture &pic, const uint8_t (&cell)[kLoadingCross][kLoadi
             hash = signatureStep(hash, c[0], c[1], c[2], c[3] != 0u);
         }
     }
-    noteKnown(hash, kLoadingCell, icon);
+    noteKnown(hash, kLoadingCell, icon, uint32_t(kLoadingCross));
     g_loadingPalette.store(rg::typeface::paletteHash256(pic.clut), std::memory_order_relaxed);
 }
 
@@ -611,8 +677,9 @@ bool mouseIcon(KeyIcon icon)
     return icon == KeyIcon::MouseLeft || icon == KeyIcon::MouseRight || icon == KeyIcon::MouseMiddle;
 }
 
-// A Key glyph in a face's cell or a plate's, on the clear background.
-void drawKey(Region &region, const Picture &pic, const Cell &cell, const KeyLabel &label)
+// A Key glyph in a face's cell or a plate's, on the clear background; in the
+// first `inText` columns, which the text draws.
+void drawKey(Region &region, const Picture &pic, const Cell &cell, const KeyLabel &label, int inText)
 {
     const int width = cell.face ? kFaceSize : kPlateWidth;
     const int height = cell.face ? kFaceSize : kPlateHeight;
@@ -626,11 +693,13 @@ void drawKey(Region &region, const Picture &pic, const Cell &cell, const KeyLabe
     }
     if (mouseIcon(label.icon))
     {
-        drawMouse(region.at, cell.x, cell.y, width, height, label.icon, colours);
+        drawMouse(region.at, cell.x, cell.y, inText, height, label.icon, colours);
     }
     else
     {
-        drawKeyCap(region.at, cell.x, cell.y, width, height, label, !cell.face, colours);
+        // Three letters large need a whole plate.
+        const bool large = !cell.face && (inText == kPlateWidth || strnlen(label.text, 3u) < 2u);
+        drawKeyCap(region.at, cell.x, cell.y, inText, height, label, large, colours);
     }
 }
 
@@ -702,6 +771,30 @@ void copyPlate(Region &region, const Cell &cell, Glyph glyph)
     }
 }
 
+// The plates' widths in the text: `icons`' keys', or the game's own.
+void setTextWidths(uint8_t *rdram, const std::array<drawn::Icon, kButtons> &icons)
+{
+    for (size_t i = 4u; i < kButtons; ++i)
+    {
+        uint8_t *entry = getMemPtr(rdram, kGaijiMetrics + uint32_t(i - 4u) * kGaijiMetricBytes);
+        uint16_t code = 0u;
+        int16_t place[2] = {};
+        if (!entry)
+        {
+            return;
+        }
+        std::memcpy(&code, entry, 2);
+        std::memcpy(place, entry + 2, 4);
+        // Another table (a modified executable): left as it is.
+        if (code != kFirstPlateCode + (i - 4u) || place[0] != kCells[i].x || place[1] != kCells[i].y)
+        {
+            continue;
+        }
+        const int16_t width = int16_t(textWidth(i, icons[i]));
+        std::memcpy(entry + 6, &width, 2);
+    }
+}
+
 void apply(uint8_t *rdram, uint32_t packed)
 {
     Picture pic;
@@ -746,12 +839,13 @@ void apply(uint8_t *rdram, uint32_t packed)
         }
         else if (glyph == Glyph::Key)
         {
-            drawKey(region, pic, cell, labels[i]);
             icons[i].glyph = glyph;
             icons[i].label = labels[i];
+            drawKey(region, pic, cell, labels[i], textWidth(i, icons[i]));
         }
     }
     noteCells(pic, [&](int x, int y) { return region.at[y][x]; }, icons);
+    setTextWidths(rdram, icons);
     for (int y = 0; y < kRegionHeight; ++y)
     {
         for (int x = 0; x < kRegionWidth; ++x)
@@ -811,6 +905,7 @@ void afterLoad(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t)
         icons[i].ps = static_cast<int>(i);
     }
     noteCells(pic, originalAt, icons);
+    setTextWidths(rdram, icons);
     if (const uint32_t wanted = g_wanted.load(std::memory_order_relaxed); wanted != 0u)
     {
         apply(rdram, wanted);
@@ -822,7 +917,8 @@ void gaijiLoadImage(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     rg::hooks::callThen(g_loadOriginal, rdram, ctx, runtime, &afterLoad, 0u);
 }
 
-void gaijiGetTex(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+// The picture and the widths as wanted now, if they are not already.
+void applyWanted(uint8_t *rdram)
 {
     if (g_loaded)
     {
@@ -832,7 +928,269 @@ void gaijiGetTex(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
             apply(rdram, wanted);
         }
     }
+}
+
+void gaijiGetTex(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    applyWanted(rdram);
     g_getTexOriginal(rdram, ctx, runtime);
+}
+
+// Text is measured and laid out before it is drawn: with the widths of what
+// will be drawn.
+void findGaijiMetric(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    applyWanted(rdram);
+    g_findMetricOriginal(rdram, ctx, runtime);
+}
+
+// The window's line `line` is `more` wider: its widest line and the lines'
+// centring as the game works them out from the widths, where they were that.
+void widenMesWinLine(uint8_t *rdram, uint32_t window, uint32_t line, int more)
+{
+    std::array<int16_t, kMesWinLines> widths, centring;
+    int16_t widest = 0;
+    uint8_t *widthsAt = getMemPtr(rdram, window + kMesWinLineWidths);
+    uint8_t *centringAt = getMemPtr(rdram, window + kMesWinCentring);
+    uint8_t *widestAt = getMemPtr(rdram, window + kMesWinWidest);
+    if (line >= kMesWinLines || widthsAt == nullptr || centringAt == nullptr || widestAt == nullptr)
+    {
+        return;
+    }
+    std::memcpy(widths.data(), widthsAt, sizeof(widths));
+    std::memcpy(centring.data(), centringAt, sizeof(centring));
+    std::memcpy(&widest, widestAt, sizeof(widest));
+    const auto most = [&] { return std::max<int16_t>(0, *std::max_element(widths.begin(), widths.end())); };
+    // Half of what is left, towards zero.
+    const auto in = [&](uint32_t i) { return int16_t((widest - widths[i]) / 2); };
+    if (widths[line] <= 0 || widest != most())
+    {
+        return;
+    }
+    std::array<bool, kMesWinLines> centred;
+    for (uint32_t i = 0; i < kMesWinLines; ++i)
+    {
+        centred[i] = centring[i] == in(i);
+    }
+    widths[line] = int16_t(widths[line] + more);
+    widest = most();
+    for (uint32_t i = 0; i < kMesWinLines; ++i)
+    {
+        if (centred[i])
+        {
+            centring[i] = in(i);
+        }
+    }
+    std::memcpy(widthsAt, widths.data(), sizeof(widths));
+    std::memcpy(centringAt, centring.data(), sizeof(centring));
+    std::memcpy(widestAt, &widest, sizeof(widest));
+}
+
+// The widths of the four plates' cells in the game's table.
+using PlateWidths = std::array<int16_t, 4>;
+bool plateWidths(uint8_t *rdram, PlateWidths &out)
+{
+    for (uint32_t i = 0; i < out.size(); ++i)
+    {
+        const uint8_t *metric = getConstMemPtr(rdram, kGaijiMetrics + i * kGaijiMetricBytes);
+        if (metric == nullptr)
+        {
+            return false;
+        }
+        std::memcpy(&out[i], metric + 6, 2);
+    }
+    return true;
+}
+
+// The widths each message window was laid out with, by its address: the
+// distance to the next character is not it, as a message may have a gap of its
+// own there (0xF900 to 0xF9FF, no character). The game's thread.
+std::unordered_map<uint32_t, PlateWidths> g_laidWidths;
+
+// Every layout of a message begins by emptying its window's characters.
+void mesWinClearChars(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    applyWanted(rdram);
+    if (PlateWidths widths; plateWidths(rdram, widths))
+    {
+        g_laidWidths[getRegU32(ctx, 4)] = widths;
+    }
+    g_clearCharsOriginal(rdram, ctx, runtime);
+}
+
+// A message laid out before the player changed from the keyboard to a
+// controller, or back, has the other width after a plate's cell: what
+// follows it on its line is moved by the difference, and the line is as much
+// wider.
+void mesWinDrawGlyphs(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    applyWanted(rdram);
+    const uint32_t window = getRegU32(ctx, 4);
+    const auto laid = g_laidWidths.find(window);
+    PlateWidths now;
+    if (laid == g_laidWidths.end() || !plateWidths(rdram, now) || laid->second == now)
+    {
+        g_drawGlyphsOriginal(rdram, ctx, runtime);
+        return;
+    }
+    uint32_t count = 0u;
+    if (const uint8_t *at = getConstMemPtr(rdram, window + kMesWinCharCount))
+    {
+        std::memcpy(&count, at, 4);
+    }
+    // {code, x, y, two bytes}
+    constexpr uint32_t kCharBytes = 8u;
+    uint8_t *chars = getMemPtr(rdram, window + kMesWinChars);
+    if (chars == nullptr || count > kMesWinCharsMost)
+    {
+        count = 0u;
+    }
+    // Of the lines of every page, as the game keeps their widths.
+    uint32_t line = 0u;
+    int moved = 0;
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        uint8_t *at = chars + i * kCharBytes;
+        uint16_t code = 0u;
+        int16_t x = 0;
+        std::memcpy(&code, at, 2);
+        std::memcpy(&x, at + 2, 2);
+        x = int16_t(x + moved);
+        std::memcpy(at + 2, &x, 2);
+        const uint32_t which = uint32_t(code) - kFirstPlateCode;
+        if (which < now.size())
+        {
+            moved += now[which] - laid->second[which];
+        }
+        if (code == kMesWinLineEnd || code == kMesWinPageEnd || code == kMesWinEnd || i + 1u == count)
+        {
+            if (moved != 0)
+            {
+                widenMesWinLine(rdram, window, line, moved);
+            }
+            moved = 0;
+            ++line;
+        }
+    }
+    laid->second = now;
+    g_drawGlyphsOriginal(rdram, ctx, runtime);
+}
+
+// The keys are drawn over the menus' pictures (placesIn, lookupPlaces).
+bool menuKeysDrawn()
+{
+    return g_drawn.load(std::memory_order_relaxed) && g_rendererInstalled.load(std::memory_order_relaxed) &&
+           g_scale.load(std::memory_order_relaxed) >= 2u;
+}
+
+drawn::Icon placeIcon(size_t ps);
+
+// Whether the battle's "SKIP: L3 button" shows L3's key: its words change
+// together (placeIcon).
+bool skipKeyShown()
+{
+    if (!menuKeysDrawn())
+    {
+        return false;
+    }
+    std::lock_guard lock(g_labelsMutex);
+    return g_wantedStickKey != KeyLabel{} && g_wantedStartKey != KeyLabel{};
+}
+
+// The battle's "SKIP: L3 button" and its analog stick. With a keyboard the
+// words are not drawn, and the key, in the stick's place, goes to where they
+// began. With a controller the row reads "SKIP: L3" and the stick, which goes
+// left to where "button" was: in English "button", a piece of its own, is not
+// drawn; the European pictures have "Touche L3", "L3-Taste", "Boton L3" and
+// "Tasto L3" in one piece, cut to its "L3". The English "L3" is a piece as wide
+// as its letters, whose last column a wide screen's narrower menus cut away:
+// it takes the two clear texels after them too.
+constexpr uint32_t kBattleList = 0x00527020u;
+constexpr int32_t kSkipKeyMove[2] = {-61, 8};
+constexpr int32_t kSkipStickLeft = -40;
+constexpr int16_t kSkipWordWidth = 18;
+// "L3" in those, a clear texel at each side at least: its u by
+// europeanColumn(), and its width.
+constexpr std::array<int16_t, 4> kSkipEuropeanWord{41, 0, 33, 32};
+constexpr int16_t kSkipEuropeanWidth = 17;
+// The dark band behind the row, made for the longer words: three sprites, its
+// left end, its middle, stretched from 4 before the widget's x, and its right
+// end. Where the right end begins (the game's, 122): after the stick, or
+// about where the key, whose middle is at 46, ends.
+constexpr size_t kSkipStick = kButtons;
+constexpr int16_t kSkipBandLeft = -4;
+constexpr int16_t kSkipBandStick = 80, kSkipBandKey = 45;
+
+void uiDrawSprite(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    // {u, v, width, height}: "L3" (as the game has it, and widened),
+    // "button", the European words, and the stick up and pressed.
+    using Texels = std::array<int16_t, 4>;
+    constexpr Texels kWord{0, 0, 16, 16}, kWideWord{0, 0, kSkipWordWidth, 16}, kButton{144, 142, 76, 18};
+    constexpr Texels kEuropeanWords{0, 0, 68, 16}, kStick{220, 110, 36, 30}, kStickDown{220, 140, 36, 30};
+    constexpr Texels kBand{184, 210, 12, 20}, kBandMiddle{193, 210, 12, 20}, kBandEnd{206, 210, 12, 20};
+    const uint32_t sprite = getRegU32(ctx, 6);
+    uint8_t *at = getRegU32(ctx, 4) == kBattleList ? getMemPtr(rdram, sprite) : nullptr;
+    if (at != nullptr)
+    {
+        const auto texelsAt = [&](uint32_t address) {
+            Texels texels{};
+            if (const uint8_t *from = getConstMemPtr(rdram, address + kSpriteTexels))
+            {
+                std::memcpy(texels.data(), from, sizeof(texels));
+            }
+            return texels;
+        };
+        const Texels texels = texelsAt(sprite);
+        const auto move = [&](int reg, int32_t by) {
+            ctx->r[reg] = _mm_set_epi64x(0, int64_t(int32_t(getRegU32(ctx, reg)) + by));
+        };
+        const int column = rg::textlanguage::europeanColumn();
+        const bool european = column >= 0;
+        // "L3" and "button" are one after the other in their widget.
+        const bool word = !european && (texels == kWord || texels == kWideWord) &&
+                          texelsAt(sprite + kSpriteBytes) == kButton;
+        const bool button = !european && texels == kButton &&
+                            (texelsAt(sprite - kSpriteBytes) == kWord || texelsAt(sprite - kSpriteBytes) == kWideWord);
+        const Texels cut{european ? kSkipEuropeanWord[size_t(column)] : int16_t(0), 0, kSkipEuropeanWidth, 16};
+        const bool europeanWord = european && (texels == kEuropeanWords || texels == cut);
+        if (button || ((word || europeanWord) && skipKeyShown()))
+        {
+            ctx->pc = getRegU32(ctx, 31);
+            return;
+        }
+        // Written once: the widgets are read anew for each battle.
+        if ((word && texels == kWord) || (europeanWord && texels == kEuropeanWords))
+        {
+            const Texels &to = word ? kWideWord : cut;
+            std::memcpy(at + kSpriteWidth, &to[2], 2);
+            std::memcpy(at + kSpriteTexels, to.data(), sizeof(to));
+        }
+        // Its left end is drawn first: the other two as the row is now.
+        if (texels == kBand && texelsAt(sprite + kSpriteBytes) == kBandMiddle &&
+            texelsAt(sprite + 2u * kSpriteBytes) == kBandEnd)
+        {
+            const int16_t end = skipKeyShown()
+                                    ? int16_t(kSkipBandKey + drawn::keyCellWidth(placeIcon(kSkipStick)) / 2)
+                                    : kSkipBandStick;
+            const int16_t width = int16_t(end - kSkipBandLeft);
+            std::memcpy(at + kSpriteBytes + kSpriteWidth, &width, 2);
+            std::memcpy(at + 2u * kSpriteBytes, &end, 2);
+        }
+        if (texels == kStick || texels == kStickDown)
+        {
+            if (skipKeyShown())
+            {
+                move(7, kSkipKeyMove[0]);
+                move(8, kSkipKeyMove[1]);
+            }
+            else
+            {
+                move(7, kSkipStickLeft);
+            }
+        }
+    }
+    g_drawSpriteOriginal(rdram, ctx, runtime);
 }
 
 // Loading_01 of the loading screen's archive, if it is there.
@@ -1014,12 +1372,12 @@ void nameTableRegisterImArchive(uint8_t *rdram, R5900Context *ctx, PS2Runtime *r
 // (tools/buttons/find_places.py, which has their boxes too): the battle's
 // analog stick beside "SKIP: L3 button", up and pressed; with a keyboard,
 // the key that presses it in its box. Then, in a picture whose words are
-// known, what a keyboard with keys for L3 and START changes: "L3" (its key
-// takes its place), the piece with "button" (emptied; the pause screens'
-// "START button" draws it too), the piece with "START" (its key, at the
-// piece's right, by ":Continue") and the stick again (emptied: the battle's
-// row reads "SKIP:" and the key).
-constexpr size_t kStickUp = kButtons;
+// known, what a keyboard with keys for L3 and START changes: "L3" and the
+// piece with "button" (emptied; the pause screens' "START button" draws the
+// second too), the piece with "START" (its key, at the piece's right, by
+// ":Continue") and the stick again (L3's key: the battle's row reads "SKIP:"
+// and the key, uiDrawSprite).
+constexpr size_t kStickUp = kSkipStick;
 constexpr size_t kStickPressed = kButtons + 1u;
 constexpr size_t kStickWord = kButtons + 2u;
 constexpr size_t kStickButtonWord = kButtons + 3u;
@@ -1093,6 +1451,9 @@ struct DrawJob
     uint32_t buttonX = 0u, buttonY = 0u;
     // A piece of a menu's picture (lookupPlaces): the buttons it holds.
     std::vector<Over> overs{};
+    // A plate's cell cut to its key's width, as the text draws it: that
+    // width; 0 for a whole cell.
+    uint32_t columns = 0u;
 };
 struct Drawing
 {
@@ -1112,7 +1473,6 @@ size_t g_drawReadyBytes = 0u;
 // had it ask again.
 std::atomic<bool> g_placesHanded{false};
 // installRenderer has run with the drawings on.
-std::atomic<bool> g_rendererInstalled{false};
 
 // `texels` (width x height, RGBA) enlarged `scale` times, each a block.
 std::vector<uint8_t> enlarged(const uint8_t *texels, uint32_t width, uint32_t height, uint32_t scale)
@@ -1216,8 +1576,6 @@ bool burningArt(const drawn::Icon &icon, uint32_t scale, bool make, std::vector<
     return !button.empty();
 }
 
-drawn::Icon placeIcon(size_t ps);
-
 // A menu's picture's button drawn over `picture` (as drawButtonOver's). The
 // console's button goes first: every texel the game's own button covers
 // (its drawing, which is the console's shape) takes the colour behind it,
@@ -1257,9 +1615,19 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
                 return;
             }
         }
-        else if (ps == kStickUp || ps == kStickPressed || ps == kStickWord)
+        else if (ps != kStartWord && ps != kStickButtonWord && ps != kStickWord)
         {
-            drawn = drawn::drawKeyIn(over.icon, int(w), int(h), scale, button);
+            // In the row's band, 20 texels high: a letter's key in 16, or it
+            // filled the band. Shift's and the other low ones fit as they are.
+            constexpr uint32_t kHigh = 16u;
+            std::vector<uint8_t> low;
+            if (drawn::drawKeyIn(over.icon, int(w), int(kHigh), scale, low))
+            {
+                button.assign(size_t(w) * scale * h * scale * 4u, 0u);
+                std::copy(low.begin(), low.end(),
+                          button.begin() + std::ptrdiff_t(size_t(w) * scale * ((h - kHigh) / 2u) * scale * 4u));
+                drawn = true;
+            }
         }
         else if (ps == kStartWord)
         {
@@ -1359,6 +1727,22 @@ void drawPlaceOver(const Over &over, uint32_t scale, std::vector<uint8_t> &pictu
     }
 }
 
+// `drawing` kept for the renderer to ask for by `key`.
+void keepDrawing(uint64_t key, Drawing drawing)
+{
+    std::lock_guard lock(g_drawMutex);
+    // Far more than the icons of a session at its scales: start over.
+    if (g_drawReady.size() >= kDrawingsMost || g_drawReadyBytes + drawing.rgba.size() > kDrawingsBytes)
+    {
+        g_drawReady.clear();
+        g_drawAsked.clear();
+        g_drawReadyBytes = 0u;
+    }
+    g_drawAsked.insert(key);
+    g_drawReadyBytes += drawing.rgba.size();
+    g_drawReady[key] = std::move(drawing);
+}
+
 void drawer()
 {
     for (;;)
@@ -1394,12 +1778,14 @@ void drawer()
                 burningArt(placeIcon(ps), job.scale, true, unused);
             }
         }
-        else if (drawn::draw(job.icon, job.scale, cell, drawn::Look{.keyToRight = true}))
+        else if (job.columns != 0u ? drawn::drawKeyIn(job.icon, int(job.columns), kPlateHeight, job.scale, cell)
+                                   : drawn::draw(job.icon, job.scale, cell, drawn::Look{.keyToRight = true}))
         {
             // The cell at the region's top-left (a region a texel wider or
             // taller than the cell has clear texels past it), its alpha the
             // GS's (0x80 opaque).
-            const uint32_t cw = uint32_t(drawn::cellWidth(job.icon.ps)) * job.scale;
+            const uint32_t cw =
+                (job.columns != 0u ? job.columns : uint32_t(drawn::cellWidth(job.icon.ps))) * job.scale;
             const uint32_t ch = uint32_t(drawn::cellHeight(job.icon.ps)) * job.scale;
             drawing.width = job.width * job.scale;
             drawing.height = job.height * job.scale;
@@ -1417,17 +1803,7 @@ void drawer()
                 }
             }
         }
-        std::lock_guard lock(g_drawMutex);
-        // Far more than the icons of a session at its scales: start over.
-        if (g_drawReady.size() >= kDrawingsMost || g_drawReadyBytes + drawing.rgba.size() > kDrawingsBytes)
-        {
-            g_drawReady.clear();
-            g_drawAsked.clear();
-            g_drawReadyBytes = 0u;
-        }
-        g_drawAsked.insert(job.key);
-        g_drawReadyBytes += drawing.rgba.size();
-        g_drawReady[job.key] = std::move(drawing);
+        keepDrawing(job.key, std::move(drawing));
     }
 }
 
@@ -1442,14 +1818,14 @@ int lookupDrawn(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_
     {
         return dq8::gfx::kRegionNone;
     }
-    // The cell the region is: at its corner, as large or a texel more.
+    // The cell the region is: at its corner, as large as a width noted of it
+    // (the whole cell, or a plate's cut to its key) or a texel more.
     size_t cell = kButtons;
     for (size_t i = 0; i < kButtons; ++i)
     {
-        const uint32_t w = kCells[i].face ? kFaceSize : kPlateWidth;
         const uint32_t h = kCells[i].face ? kFaceSize : kPlateHeight;
-        if (request.x == uint32_t(kCells[i].x) && request.y == uint32_t(kCells[i].y) && request.width >= w &&
-            request.width <= w + 1u && request.height >= h && request.height <= h + 1u)
+        if (request.x == uint32_t(kCells[i].x) && request.y == uint32_t(kCells[i].y) && request.height >= h &&
+            request.height <= h + 1u)
         {
             cell = i;
         }
@@ -1463,27 +1839,40 @@ int lookupDrawn(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_
         }
         return dq8::gfx::kRegionNone;
     }
-    const int cw = kCells[cell].face ? kFaceSize : kPlateWidth;
-    const int ch = kCells[cell].face ? kFaceSize : kPlateHeight;
-    uint64_t signature = 0xCBF29CE484222325ull;
-    for (int y = 0; y < ch; ++y)
-    {
-        for (int x = 0; x < cw; ++x)
+    const uint32_t cw = kCells[cell].face ? kFaceSize : kPlateWidth;
+    const uint32_t ch = kCells[cell].face ? kFaceSize : kPlateHeight;
+    const auto signatureOf = [&](uint32_t columns) {
+        uint64_t hash = 0xCBF29CE484222325ull;
+        for (uint32_t y = 0; y < ch; ++y)
         {
-            const uint8_t *t = request.full + (size_t(y) * request.width + size_t(x)) * 4u;
-            signature = signatureStep(signature, t[0], t[1], t[2], t[3] != 0u);
+            for (uint32_t x = 0; x < columns; ++x)
+            {
+                const uint8_t *t = request.full + (size_t(y) * request.width + size_t(x)) * 4u;
+                hash = signatureStep(hash, t[0], t[1], t[2], t[3] != 0u);
+            }
         }
-    }
+        return hash;
+    };
     drawn::Icon icon;
     bool known = false;
+    uint32_t columns = 0u;
+    uint64_t signature = 0u;
+    for (const uint32_t width : {request.width, request.width - 1u})
     {
+        if (known || width == 0u || width > cw)
+        {
+            continue;
+        }
+        const uint64_t hash = signatureOf(width);
         std::lock_guard lock(g_knownMutex);
         for (auto at = g_known.rbegin(); at != g_known.rend() && !known; ++at)
         {
-            if (at->signature == signature && at->cell == cell)
+            if (at->signature == hash && at->cell == cell && at->width == width)
             {
                 icon = at->icon;
                 known = true;
+                signature = hash;
+                columns = width == cw ? 0u : width;
             }
         }
     }
@@ -1503,8 +1892,14 @@ int lookupDrawn(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_
     {
         key = (key ^ part) * 0x100000001B3ull;
     }
-    return drawingFor(key, [&] { return DrawJob{key, icon, request.scale, request.width, request.height}; }, width,
-                      height, rgba);
+    return drawingFor(
+        key,
+        [&] {
+            DrawJob job{key, icon, request.scale, request.width, request.height};
+            job.columns = columns;
+            return job;
+        },
+        width, height, rgba);
 }
 
 // The loading screen's button in a piece of its picture (`texels` as the
@@ -1699,6 +2094,23 @@ void drawKeptArt(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t
     }
 }
 
+// A piece the pause screens draw (PauseReasonDrawMaybe's lists,
+// src/text_language.cpp): "START", "button", or the Square or the Triangle of
+// 22 texels at v 44; or the battle's analog stick, whose key stands beside
+// "SKIP:", where the stick itself showed until the thread, busy with the other
+// buttons of the window as it opens, had drawn it (seen by script).
+bool drawnAtOnce(uint32_t x, uint32_t y, const std::vector<Over> &overs)
+{
+    if (overs.size() != 1u)
+    {
+        return false;
+    }
+    const size_t ps = size_t(overs[0].icon.ps);
+    return ps == kStartWord || ps == kStickButtonWord || ps == kStickUp || ps == kStickPressed ||
+           ps == kStickUpWorded || ps == kStickPressedWorded ||
+           ((ps == kSquareButton || ps == kTriangleButton) && y == 44u && (x == 108u || x == 130u));
+}
+
 // A piece of a menu's picture holding buttons, when Typeface letters leaves
 // it: enlarged as the game shows it, its buttons drawn.
 int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
@@ -1755,6 +2167,36 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
             mix(uint64_t(uint8_t(c)));
         }
     }
+    // A keyboard's keys in these pieces are drawn here, not by
+    // the thread: a movie's pause is drawn once and stays, with the console's
+    // "START button" and Triangle for as long as it lasted when the keys came
+    // after it (seen by script, 2026-12-28).
+    if (drawnAtOnce(request.x, request.y, overs) &&
+        std::all_of(overs.begin(), overs.end(), [](const Over &over) { return over.icon.glyph == Glyph::Key; }))
+    {
+        bool ready = false;
+        {
+            std::lock_guard lock(g_drawMutex);
+            ready = g_drawReady.count(key) != 0u;
+        }
+        if (!ready)
+        {
+            const auto start = std::chrono::steady_clock::now();
+            Drawing drawing{request.width * request.scale, request.height * request.scale,
+                            enlarged(request.full, request.width, request.height, request.scale)};
+            for (const Over &over : overs)
+            {
+                drawPlaceOver(over, request.scale, drawing.rgba, drawing.width);
+            }
+            if (g_drawTrace)
+            {
+                std::fprintf(stderr, "[buttons] keys drawn at once in %.2f ms\n",
+                             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start)
+                                 .count());
+            }
+            keepDrawing(key, std::move(drawing));
+        }
+    }
     return drawingFor(
         key,
         [&] {
@@ -1804,6 +2246,28 @@ bool wantedPlaces(uint64_t clut)
     const auto range = std::equal_range(std::begin(kPlaces), std::end(kPlaces), Place{clut, 0, 0, 0, {}},
                                         [](const Place &a, const Place &b) { return a.palette < b.palette; });
     return range.first != range.second;
+}
+
+// The battle's analog stick while it shows the key of "SKIP:": before a texture
+// pack's picture of it too, as the row's words, which name L3, are not drawn
+// then (uiDrawSprite).
+int lookupSkipKey(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height,
+                  std::vector<uint8_t> &rgba)
+{
+    if (request.x != 220u || (request.y != 110u && request.y != 140u) || request.width != 36u ||
+        request.height != 30u || !skipKeyShown())
+    {
+        return dq8::gfx::kRegionNone;
+    }
+    return lookupPlaces(request, width, height, rgba);
+}
+
+bool wantedSkipKey(uint64_t clut)
+{
+    return wantedPlaces(clut) && skipKeyShown() &&
+           std::any_of(std::begin(kPlaces), std::end(kPlaces), [clut](const Place &place) {
+               return place.palette == clut && place.x == 220 && (place.y == 110 || place.y == 140);
+           });
 }
 
 // The loading screen's piece when Typeface letters leaves it (off, or a
@@ -1883,6 +2347,22 @@ bool wantedPalette(uint64_t clut)
 
 } // namespace
 
+void setScale(uint32_t scale)
+{
+    g_scale.store(scale, std::memory_order_relaxed);
+}
+
+bool squareKeyShown(size_t button)
+{
+    if (button >= kButtons || !menuKeysDrawn() ||
+        glyphAt(g_wanted.load(std::memory_order_relaxed), button) != Glyph::Key)
+    {
+        return false;
+    }
+    std::lock_guard lock(g_labelsMutex);
+    return !mouseIcon(g_wantedLabels[button].icon);
+}
+
 void install(PS2Runtime &runtime)
 {
     if (const char *dump = std::getenv("RG_GAIJI_DUMP"); dump && *dump)
@@ -1919,6 +2399,16 @@ void install(PS2Runtime &runtime)
     {
         std::fprintf(stderr, "[rg] the button symbols stay the PlayStation's\n");
     }
+    else if (!rg::timing::hookFunction(runtime, kFindGaijiMetric, &findGaijiMetric, g_findMetricOriginal) ||
+             !rg::timing::hookFunction(runtime, kMesWinClearChars, &mesWinClearChars, g_clearCharsOriginal) ||
+             !rg::timing::hookFunction(runtime, kMesWinDrawGlyphs, &mesWinDrawGlyphs, g_drawGlyphsOriginal))
+    {
+        std::fprintf(stderr, "[rg] a message on screen keeps its spacing when the buttons change\n");
+    }
+    else if (!rg::timing::hookFunction(runtime, kUiDrawSprite, &uiDrawSprite, g_drawSpriteOriginal))
+    {
+        std::fprintf(stderr, "[rg] the battle's SKIP key stays against its colon\n");
+    }
 }
 
 void installRenderer()
@@ -1942,6 +2432,7 @@ void installRenderer()
     rg::texturePack::addFirstSource(&lookupLoading, &wantedLoading, false, true);
     // The menus' pictures' buttons the same: after Typeface letters, which
     // draws a piece's word and hands its buttons to drawKeptArt.
+    rg::texturePack::addFirstSource(&lookupSkipKey, &wantedSkipKey);
     rg::texturePack::addFirstSource(&lookupPlaces, &wantedPlaces, false, true);
     rg::typeface::addKeptArtDrawer(&drawKeptArt, [](uint64_t clut) {
         return wantedPlaces(clut) || wantedLoading(clut) ? rg::typeface::kArtNotKept : 0;

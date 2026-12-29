@@ -15,6 +15,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "button_glyphs.h"
 #include "return_hook.h"
 #include "scene_timing.h"
 #include "widescreen.h"
@@ -333,6 +334,7 @@ std::string englishName(const std::string &name, std::vector<size_t> &at)
 // Below: the European lists' widths.
 void patchItemCommands(uint8_t *rdram);
 void patchItemKindIcons(uint8_t *rdram);
+void patchDamagePopups(uint8_t *rdram);
 void centrePartyLabel(R5900Context *ctx);
 
 void dirTableFindFile(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -355,6 +357,7 @@ void dirTableFindFile(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         // then the text's own files are known usable or not.
         patchItemCommands(rdram);
         patchItemKindIcons(rdram);
+        patchDamagePopups(rdram);
         const auto found = text.ok ? text.files.find(name) : text.files.end();
         if (found != text.files.end())
         {
@@ -826,11 +829,50 @@ void patchPauseLists(uint8_t *rdram)
     }
 }
 
+// In the US lists a face button's picture (22x22 at u 108, Square, or 130,
+// Triangle, v 44 of btl_st01) stands 24 pixels before its words (":Skip"). A
+// keyboard's key there, square and lighter than the console's circle, looked
+// stuck to the colon: it stands as far from it as START's key does from
+// ":Continue" above, 3 pixels more (the PAL lists have those 3 already).
+// Written at each draw: the player may change device with the hint up.
+constexpr int32_t kPauseIconGap = 24, kPauseKeyGap = 27;
+
+void placePauseKeys(uint8_t *rdram)
+{
+    for (uint32_t index = 0; index < 8u; ++index)
+    {
+        uint32_t piece = readWord(rdram, kPauseLists + 4u * index);
+        for (int guard = 0; piece != 0u && readWord(rdram, piece) != 0u && guard < 16; ++guard, piece += 28u)
+        {
+            const uint32_t next = piece + 28u;
+            const uint32_t u = readWord(rdram, piece + 12u);
+            if ((u != 108u && u != 130u) || readWord(rdram, piece + 16u) != 44u ||
+                readWord(rdram, piece + 20u) != 22u || readWord(rdram, next) == 0u)
+            {
+                continue;
+            }
+            const int32_t words = static_cast<int32_t>(readWord(rdram, next + 4u));
+            const int32_t gap = words - static_cast<int32_t>(readWord(rdram, piece + 4u));
+            if (gap == kPauseIconGap || gap == kPauseKeyGap)
+            {
+                const bool key = rg::buttons::squareKeyShown(u == 108u ? rg::buttons::kSquareButton
+                                                                       : rg::buttons::kTriangleButton);
+                writeWord(rdram, piece + 4u,
+                          static_cast<uint32_t>(words - (key ? kPauseKeyGap : kPauseIconGap)));
+            }
+        }
+    }
+}
+
 void pauseReasonDraw(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     if (g_active && !g_pausePatched)
     {
         patchPauseLists(rdram);
+    }
+    if (!g_active)
+    {
+        placePauseKeys(rdram);
     }
     g_originalPauseDraw(rdram, ctx, runtime);
 }
@@ -1800,6 +1842,75 @@ void uiSetTextCenteredX(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_originalCentredX(rdram, ctx, runtime);
 }
 
+// The small words over a character in battle (DamagePopupDraw, 0x2D3240):
+// five numbers a row {kind, u, v, w, h} at 0x4518D0, "Miss" (kinds 3 and 6)
+// and "No Damage" (4 and 5), cut from the btl_st01 of battle_menu_fix_b.
+// The European pictures have both wider and "Miss" elsewhere: the PAL
+// executable's cuts (0x45F520, one table for its languages) take the US
+// ones' place. The US code draws a word from the character's point to the
+// right; PAL (0x2D8504) first moves it left by half its width, so the point
+// ProjectToScreen (0x15D340) gives that function moves the same.
+constexpr uint32_t kDamagePopupCuts = 0x004518D0u;
+constexpr uint32_t kPopupCutsUs[4][5] = {
+    {3, 121, 90, 31, 18}, {4, 24, 40, 66, 20}, {6, 121, 90, 31, 18}, {5, 24, 40, 66, 20}};
+constexpr uint32_t kPopupCutsPal[4][5] = {
+    {3, 144, 158, 56, 18}, {4, 24, 40, 84, 20}, {6, 144, 158, 56, 18}, {5, 24, 40, 84, 20}};
+constexpr uint32_t kProjectToScreen = 0x0015D340u;
+constexpr uint32_t kPopupProjectReturn = 0x002D344Cu;
+constexpr uint32_t kPopupKind = 0x38u; // in the popup, s5 there
+PS2Runtime::RecompiledFunction g_originalProject = nullptr;
+bool g_popupsChecked = false;
+bool g_popupsPatched = false;
+
+void patchDamagePopups(uint8_t *rdram)
+{
+    // (Without the hook below the wider words would stand off their place.)
+    if (g_popupsChecked || g_originalProject == nullptr || europeanColumn() < 0)
+    {
+        return;
+    }
+    g_popupsChecked = true;
+    if (std::memcmp(rdram + kDamagePopupCuts, kPopupCutsUs, sizeof(kPopupCutsUs)) != 0)
+    {
+        std::fprintf(stderr, "[rg] the small words over a hit keep the US cuts (not the table expected)\n");
+        return;
+    }
+    std::memcpy(rdram + kDamagePopupCuts, kPopupCutsPal, sizeof(kPopupCutsPal));
+    g_popupsPatched = true;
+}
+
+// `point`: the x and y ProjectToScreen wrote, in sixteenths of a pixel. The
+// US code draws nothing with that x left of the screen (0x2D34CC), where PAL
+// looks at the word's right side: near that edge a word stops at it, whole.
+void afterPopupProject(uint8_t *rdram, R5900Context *ctx, PS2Runtime *, uint32_t point)
+{
+    const uint32_t kind = readWord(rdram, getRegU32(ctx, 21) + kPopupKind);
+    for (const auto &cut : kPopupCutsPal)
+    {
+        if (cut[0] == kind)
+        {
+            const int32_t x = static_cast<int32_t>(readWord(rdram, point));
+            const int32_t first = (static_cast<int32_t>(getRegU32(ctx, 22)) + 1) * 16; // s6: the screen's left
+            if (x >= first)
+            {
+                const int32_t moved = x - static_cast<int32_t>(cut[3] / 2u * 16u);
+                writeWord(rdram, point, static_cast<uint32_t>(std::max(moved, first)));
+            }
+            return;
+        }
+    }
+}
+
+void projectToScreen(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    if (g_popupsPatched && getRegU32(ctx, 31) == kPopupProjectReturn)
+    {
+        rg::hooks::callThen(g_originalProject, rdram, ctx, runtime, &afterPopupProject, getRegU32(ctx, 4));
+        return;
+    }
+    g_originalProject(rdram, ctx, runtime);
+}
+
 // The Insectron cage's commands (View Abilities, Feed, ... Rename; the cage
 // menu's UI at 0x483308). InsectCageMenuLoadRes (0x38B280) lays out the
 // list's frame (widget 0x7562, six rows) and the frame of resource 0x7558
@@ -2353,6 +2464,10 @@ void install(PS2Runtime &runtime)
         {
             g_originalCentredX = runtime.lookupFunction(kUiSetTextCenteredX);
         }
+    }
+    if (!rg::timing::hookFunction(runtime, kProjectToScreen, &projectToScreen, g_originalProject))
+    {
+        std::fprintf(stderr, "[rg] the small words over a hit keep the US cuts\n");
     }
     if (!hookAll(runtime, {{kUiLayoutWindowFrame, &uiLayoutWindowFrame, g_originalWindowFrame},
                            {kUiWindowFrameSetSize, &uiWindowFrameSetSize, g_originalFrameSize},
