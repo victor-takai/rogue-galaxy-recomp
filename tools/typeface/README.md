@@ -791,7 +791,8 @@ source and renames it:
   Lock-On", the Insectron's nine titles and its "Resistance", and the Frog
   Log's "Combine List", with the battle's in French, German, Spanish and
   Italian ("CAMÉRA:", "Autom. Anvisieren", "BAJA"...) and "ÉTAT". Those
-  words name three more second drawings at its end: `colon.Low`, the capitals
+  words name three more second drawings at its end: `colon.Low` (the same dots,
+  higher, `colon.High`, in the English "CAMERA:"), the capitals
   drawn small of "Alta" and "Bassa" (`a.sc`...), and `e.Slant`, an e with a
   leaning bar, from Gemini's drawing of "Touche L3". Rogue Letters Battle is the second: the battle's slanted
   "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
@@ -886,8 +887,9 @@ source and renames it:
   places. A letter drawn for a wide word comes out thin in a narrow one:
   "Fähigkeiten" and the others of its row take a second, heavier drawing
   (`i.Narrow`..., `alternates` in the file, named by the word), and "KO..."
-  wider stops (`period.Wide`). The leaning e of that row, `e.Narrow` and
-  the é's, is that of "Touche L3" too (the user's pick, 2026-12-29), the é with the accent it
+  wider stops (`period.Wide`). The leaning e of that row (`e`, `e.Narrow` and
+  the é's) is that of "Touche L3" too (the user's pick, 2026-12-29), as is
+  "Suggestions"'s, whose S and s are Rogue Letters Menu's, the é with the accent it
   had. "Vorschläge", "Sugerencias" and "Consigli" are Rogue Letters Menu,
   and "ESTADO" is Rogue Letters Main Menu, which were nearer the console's
   than letters drawn for them.

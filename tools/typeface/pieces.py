@@ -375,7 +375,8 @@ WORDS = [
         # The battle's "Suggestions" balloon: on its panel, a texel of it
         # round the word (the frame's curl, kept, then stands apart from the S).
         # Its letters traced from Gemini's drawing (2026-12-10; the fit's error
-        # 0.21, TeX Gyre Heros Condensed Bold's 0.30).
+        # 0.21, TeX Gyre Heros Condensed Bold's 0.30); its e, S and s from
+        # our other fonts (the user, 2026-12-29).
         ("Suggestions", 52, 177, 60, 17, "panel type=suggestions grow=0 pens=suggestions set=17.334,17.334,0")]),
     # The pause screen's "START button": two words of the battle's picture.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [

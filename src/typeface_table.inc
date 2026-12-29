@@ -1735,7 +1735,7 @@ constexpr TypefaceFont kWord111Font{"HP", 17, 11, "texgyreheros-bold.otf", 11.32
 constexpr WordGlyph kWord112Glyphs[] = {{71, 0.000f}, {43, 9.625f}, {39, 17.750f}, {57, 22.500f}, {18, 33.625f}};
 constexpr TypefaceFont kWord112Font{"SKIP:", 38, 13, "RogueLettersLabels-Regular.otf", 12.5000f, 15.2000f, 12.2500f, 0, 0.8130f, 0.9886f, 0.0000f, nullptr, 0};
 
-// word 'Suggestions' (battle_menu_fix_b_EN.img#0, error 0.23)
+// word 'Suggestions' (battle_menu_fix_b_EN.img#0, error 0.24)
 constexpr WordGlyph kWord113Glyphs[] = {{71, 0.000f}, {83, 7.441f}, {33, 12.597f}, {33, 18.574f}, {24, 24.609f}, {72, 30.351f}, {79, 34.570f}, {40, 39.199f}, {55, 41.719f}, {51, 48.398f}, {72, 53.496f}};
 constexpr TypefaceFont kWord113Font{"Suggestions", 60, 17, "RogueLettersSuggestions-Regular.otf", 17.3340f, 17.3340f, 14.4315f, 0, 0.8254f, 0.8254f, 0.0000f, nullptr, 0};
 
@@ -2623,9 +2623,9 @@ constexpr TypefaceFont kWord333Font{"PAUSE", 66, 18, "RogueLettersPause-Regular.
 constexpr WordGlyph kWord334Glyphs[] = {{57, 0.000f}, {2, 6.000f}, {72, 11.625f}, {72, 16.625f}, {24, 22.000f}, {70, 28.000f}, {18, 34.125f}};
 constexpr TypefaceFont kWord334Font{"Passer:", 38, 14, "RogueLettersLabels-Regular.otf", 9.8000f, 14.8000f, 12.0000f, 0, 0.6374f, 0.9626f, 0.0000f, nullptr, 0};
 
-// word 'Suggestions' (battle_menu_fix_b_FR.img#0, error 0.23)
+// word 'Suggestions' (battle_menu_fix_b_FR.img#0, error 0.24)
 constexpr WordGlyph kWord335Glyphs[] = {{71, 0.000f}, {83, 7.441f}, {33, 12.597f}, {33, 18.574f}, {24, 24.609f}, {72, 30.351f}, {79, 34.570f}, {40, 39.199f}, {55, 41.719f}, {51, 48.398f}, {72, 53.496f}};
-constexpr TypefaceFont kWord335Font{"Suggestions", 60, 17, "RogueLettersSuggestions-Regular.otf", 17.3340f, 17.3340f, 14.4315f, 0, 0.8254f, 0.8254f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord335Font{"Suggestions", 60, 17, "RogueLettersSuggestions-Regular.otf", 17.3340f, 17.3340f, 14.6815f, 0, 0.8254f, 0.8254f, 0.0000f, nullptr, 0};
 
 // word 'Verroullage auto' (battle_menu_fix_b_FR.img#0, error 0.18)
 constexpr WordGlyph kWord336Glyphs[] = {{85, 0.000f}, {24, 9.000f}, {70, 16.625f}, {70, 22.625f}, {55, 28.000f}, {83, 35.250f}, {46, 43.375f}, {46, 47.375f}, {2, 51.625f}, {33, 59.625f}, {24, 67.250f}, {2, 79.625f}, {83, 87.250f}, {79, 95.750f}, {55, 101.125f}};
