@@ -487,33 +487,36 @@ bool frameWord(const uint8_t *full, uint32_t width, uint32_t height, uint32_t x,
 // A light texel of a word on a panel (the "Suggestions" balloon): the word's
 // grey core and bevel or the frame's, not the panel's dark grey.
 // tools/typeface/pieces.py panel_light is the same.
-bool panelLight(const uint8_t *t)
+bool panelLight(const uint8_t *t, float from = 70.0f)
 {
-    return t[3] >= 0x40u && (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f >= 70.0f;
+    return t[3] >= 0x40u && (3.0f * t[0] + 6.0f * t[1] + float(t[2])) / 10.0f >= from;
 }
 
 // The frame's texels in a panel word's box (`width` by `height` at `ox`,
 // `oy` of the piece `full`, `fullWidth` by `fullHeight`): its light texels
 // joined (side by side) to a light texel of the piece just outside the box.
 // The word's letters can reach the box's edge (the g's tails its bottom
-// row), the frame's run on outside it (its top line, the curl).
+// row), the frame's run on outside it (its top line, the curl). Joined there
+// by two texels of 76 and over: the V of "Vorschläge" touches the frame's
+// line by a half tone of 74.
 // tools/typeface/pieces.py panel_frame is the same.
 std::vector<uint8_t> panelFrame(const uint8_t *full, uint32_t fullWidth, uint32_t fullHeight, uint32_t ox,
                                 uint32_t oy, uint32_t width, uint32_t height)
 {
     std::vector<uint8_t> frame(size_t(width) * height, 0u);
     std::vector<uint32_t> stack;
-    const auto light = [&](int64_t x, int64_t y) {
+    const auto light = [&](int64_t x, int64_t y, float from = 70.0f) {
         return x >= 0 && y >= 0 && x < int64_t(fullWidth) && y < int64_t(fullHeight) &&
-               panelLight(full + (size_t(y) * fullWidth + size_t(x)) * 4u);
+               panelLight(full + (size_t(y) * fullWidth + size_t(x)) * 4u, from);
     };
+    const auto clear = [&](int64_t x, int64_t y) { return light(x, y, 76.0f); };
     for (uint32_t y = 0; y < height; ++y)
     {
         for (uint32_t x = 0; x < width; ++x)
         {
             const int64_t px = int64_t(ox) + x, py = int64_t(oy) + y;
-            if (light(px, py) && ((x == 0u && light(px - 1, py)) || (x + 1u == width && light(px + 1, py)) ||
-                                  (y == 0u && light(px, py - 1)) || (y + 1u == height && light(px, py + 1))))
+            if (clear(px, py) && ((x == 0u && clear(px - 1, py)) || (x + 1u == width && clear(px + 1, py)) ||
+                                  (y == 0u && clear(px, py - 1)) || (y + 1u == height && clear(px, py + 1))))
             {
                 frame[size_t(y) * width + x] = 1u;
                 stack.push_back(y * width + x);
@@ -5028,31 +5031,38 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 // The rim: the nearest light texel outside the box and its
                 // margin (the console word's own reach a texel out of the box).
                 float rim = 1.0f;
-                for (int y = 0; y < int(request.height); ++y)
+                // A clean texel has only the plate two texels round it; one,
+                // where the word leaves none (the shop's "Geschäft").
+                bool found = false;
+                for (int reach = 2; reach >= 1 && !found; --reach)
                 {
-                    for (int x = 0; x < int(request.width); ++x)
+                    for (int y = 0; y < int(request.height); ++y)
                     {
-                        const uint8_t *t = texel(x, y);
-                        if (t[3] >= 0x40u && !inMargin(x, y) && kindOf(t) == ButtonTexel::Core)
+                        for (int x = 0; x < int(request.width); ++x)
                         {
-                            rim = std::min(rim, radiusAt(x, y));
-                        }
-                        bool clean = true;
-                        for (int dy = -2; dy <= 2 && clean; ++dy)
-                        {
-                            for (int dx = -2; dx <= 2 && clean; ++dx)
+                            const uint8_t *t = texel(x, y);
+                            if (t[3] >= 0x40u && !inMargin(x, y) && kindOf(t) == ButtonTexel::Core)
                             {
-                                clean = plateAt(x + dx, y + dy);
+                                rim = std::min(rim, radiusAt(x, y));
                             }
-                        }
-                        if (clean)
-                        {
-                            const int bin = std::min(kBins - 1, int(radiusAt(x, y) * float(kBins)));
-                            for (int c = 0; c < 4; ++c)
+                            bool clean = true;
+                            for (int dy = -reach; dy <= reach && clean; ++dy)
                             {
-                                sums[bin][c] += float(t[c]);
+                                for (int dx = -reach; dx <= reach && clean; ++dx)
+                                {
+                                    clean = plateAt(x + dx, y + dy);
+                                }
                             }
-                            ++counts[bin];
+                            if (clean)
+                            {
+                                const int bin = std::min(kBins - 1, int(radiusAt(x, y) * float(kBins)));
+                                for (int c = 0; c < 4; ++c)
+                                {
+                                    sums[bin][c] += float(t[c]);
+                                }
+                                ++counts[bin];
+                                found = true;
+                            }
                         }
                     }
                 }
@@ -5228,12 +5238,19 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                 }
                 return false;
             };
-            for (int y = 0; y < int(word.height) && panelFound; ++y)
+            // From the first to the last: one between may hold only letters
+            // and their edge ("Sugerencias").
+            int top = 0, bottom = int(word.height) - 1;
+            while (top <= bottom && !panelRow(top))
             {
-                if (!panelRow(y))
-                {
-                    continue;
-                }
+                ++top;
+            }
+            while (bottom > top && !panelRow(bottom))
+            {
+                --bottom;
+            }
+            for (int y = top; y <= bottom && panelFound; ++y)
+            {
                 for (int x = 0; x < int(word.width); ++x)
                 {
                     const uint8_t *t = &box[(size_t(y) * word.width + uint32_t(x)) * 4u];

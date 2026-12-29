@@ -483,7 +483,7 @@ WORDS = [
     # letters then rows 2 to 10, as the console's), its edge as it was.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         ("Abilities", 0, 21, 68, 19, "shadow edge type=abilities grow=0 set=19.1903,19.1903,0 band=1,2,0.30,4.0 ring=1.5"), ("No Damage", 24, 40, 66, 20, "i shadow edge type=battle grow=-2 set=17.13,17.96,0.10 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=25,25,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
+        ("ATTACK!", 196, 38, 60, 23, "shadow edge type=attack grow=0 pens=attack set=25,25,0 band=1,1,0.30,4.0 ring=1.5"), ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 band=1,1,0.30,4.0 ring=1.5"),
         ("WARNING!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=28.26,28.26,0 band=2,2,0.30,4.0 ring=1.5"),
         ("Miss", 121, 90, 31, 18, "shadow edge type=battle grow=-2 set=16.44,16.44,0.11 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
@@ -527,7 +527,7 @@ WORDS = [
     # Menu, the closest of our typefaces, 0.27; the letters each centred on
     # the console's, 0.50).
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
-        ("Down...", 95, 223, 78, 29, "type=down grow=0 pens=down set=31.0432,31.0432,0")]),
+        ("Down...", 95, 223, 78, 29, "relief=1,0.45,0.10 type=down grow=0 pens=down set=31.0432,31.0432,0")]),
     # The shop's title "Shop", printed on the frame's metal beside "(Buy)"
     # and "(Sell)" and of their typeface on the console, at their size: the
     # edge error 0.23 (its own font's, until 2026-12-12, 0.20; TeX Gyre Heros
@@ -830,14 +830,21 @@ EUR_WORDS = [
         ("Verroullage auto", 80, 280, 114, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=12.85,13.4,0 pens=labels"),
         ("Basse", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=11.6,13.4,0 pens=labels"),
         ("Ordre équipe", 11, 258, 88, 17, "panel type=rogue grow=1 set=13.6,18.0,0 pens=message"),
-        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu")]),
+        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu"),
+        ("CAMÉRA:", 80, 296, 76, 16, "band=1,1,0.30,4.0 :=colon.Low type=labels grow=0 set=14.33,14.6,0 pens=labels"),
+        ("Elevée", 156, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=12.08,14.84,0 pens=labels"),
+        ("A terre...", 94, 222, 82, 30, "relief=1,0.40,0.25 type=down grow=0 set=28.59,30.96,0 pens=down"),
+        ("Magasin", 202, 264, 47, 15, "balloon type=shop grow=1 set=16.11,16.67,0 pens=shop")]),
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         (": Passer", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
         ("Pas de dégâts", 24, 40, 84, 20, "i shadow edge type=battle grow=-2 set=16.89,15.92,0.139 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("Raté", 155, 158, 33, 18, "i shadow edge a=a.Miss é=uni00E9.Miss type=battle grow=-2 set=18.84,17.1,0.114 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ATTAQUER!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=16.68,20.65,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
-        ("ATTENTION !", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=28.21,28.06,0 band=2,2,0.30,4.0 ring=1.5")]),
+        ("ATTENTION !", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=28.21,28.06,0 band=2,2,0.30,4.0 ring=1.5"),
+        ("Touche L3", 0, 0, 68, 18, "flat type=l3 grow=0 set=14.44,15.32,0 pens=l3"),
+        ("Capacités", 0, 19, 68, 22, "shadow edge i=i.Narrow t=t.Narrow s=s.Narrow type=abilities grow=0 set=15.15,17.3,0 pens=abilities band=1,2,0.30,4.0 ring=1.5"),
+        ("ÉTAT", 62, 211, 58, 18, "shadow edge type=labels grow=0 set=11.4,11.5,0 band=1,1,0.30,4.0 ring=1.5")]),
     ("FR", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAITRISE", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.8,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
@@ -859,15 +866,22 @@ EUR_WORDS = [
         ("Hoch", 156, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=10.85,17.3,0 pens=labels"),
         ("Niedrig", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=10.0,16.8,0 pens=labels"),
         ("Teambefehl", 16, 258, 76, 17, "panel type=rogue grow=1 set=13.6,17.6,0 pens=message"),
-        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu")]),
+        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu"),
+        ("Überspr.:", 216, 209, 40, 17, "flat :=colon.Low type=labels grow=0 set=8.22,13.22,0 pens=labels"),
+        ("Autom. Anvisieren", 80, 279, 114, 17, "band=1,1,0.30,4.0 e=e.Slant type=labels grow=0 set=12.55,15.63,0 pens=labels"),
+        ("Vorschläge", 54, 179, 62, 16, "panel type=roguemenu"),
+        ("AmEnde...", 94, 222, 82, 30, "relief=1,0.40,0.25 type=down grow=0 set=25.3,30.5,0 pens=down"),
+        ("Geschäft", 199, 264, 51, 15, "balloon type=shop grow=1 set=16.99,16.47,0 pens=shop")]),
     ("DE", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         (":Überspringen", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
-        ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
+        ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 band=1,1,0.30,4.0 ring=1.5"),
         ("Kein Schaden", 24, 41, 84, 17, "i shadow edge type=battle grow=-2 set=17.82,17.87,0.128 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("Verfehlt", 146, 159, 52, 17, "i shadow edge type=battle grow=-2 set=17.52,16.74,0.125 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ANGRIFF!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=20.88,24.55,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
-        ("ACHTUNG!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=26.35,28.06,0 band=2,2,0.30,4.0 ring=1.5")]),
+        ("ACHTUNG!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=26.35,28.06,0 band=2,2,0.30,4.0 ring=1.5"),
+        ("L3-Taste", 0, 0, 68, 18, "flat type=l3 grow=0 set=17.04,15.46,0 pens=l3"),
+        ("Fähigkeiten", 0, 19, 68, 22, "shadow edge i=i.Narrow t=t.Narrow e=e.Narrow type=abilities grow=0 set=14.12,16.98,0 pens=abilities band=1,2,0.30,4.0 ring=1.5")]),
     ("DE", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("GEMEISTERT", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=12.05,16.0,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
@@ -887,14 +901,23 @@ EUR_WORDS = [
         ("Saltar:", 216, 210, 40, 16, "flat type=labels grow=0 set=11.0,15.2,0 pens=labels"),
         ("ALTA", 156, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=12.6,15.2,0 pens=labels"),
         ("Orden de equipo", 9, 258, 110, 17, "panel type=rogue grow=1 set=12.6,18.4,0 pens=message"),
-        ("JEFE", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=14.3,14.5,0.198 pens=mainmenu")]),
+        ("JEFE", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=14.3,14.5,0.198 pens=mainmenu"),
+        ("Autofijar Enemigo", 80, 279, 114, 17, "band=1,1,0.30,4.0 e=e.Slant type=labels grow=0 set=12.6,12.55,0 pens=labels"),
+        ("CÁMARA:", 80, 296, 76, 16, "band=1,1,0.30,4.0 :=colon.Low type=labels grow=0 set=14.48,14.39,0 pens=labels"),
+        ("BAJA", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=13.59,14.41,0 pens=labels"),
+        ("Sugerencias", 50, 176, 66, 19, "panel type=roguemenu"),
+        ("Caído", 94, 222, 82, 30, "relief=1,0.40,0.25 type=down grow=0 set=30.91,29.19,0 pens=down"),
+        ("Tienda", 201, 264, 49, 14, "balloon type=shop grow=1 set=19.9,16.53,0 pens=shop")]),
     ("ES", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         (":Saltar", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
         ("Sin daño", 33, 41, 67, 17, "i shadow edge type=battle grow=-2 set=21.58,16.97,0.176 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("Fallo", 155, 159, 33, 17, "i shadow edge type=battle grow=-2 set=17.75,17.26,0.121 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("¡ATACAR!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=20.69,23.35,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
-        ("¡CUIDADO!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=27.96,27.72,0 band=2,2,0.30,4.0 ring=1.5")]),
+        ("¡CUIDADO!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=27.96,27.72,0 band=2,2,0.30,4.0 ring=1.5"),
+        ("Botón L3", 0, 0, 68, 18, "flat type=l3 grow=0 set=14.38,15.55,0 pens=l3"),
+        ("Habilidades", 0, 19, 68, 22, "shadow edge b=b.Narrow i=i.Narrow l=l.Narrow e=e.Narrow s=s.Narrow type=abilities grow=0 set=13.76,16.91,0 pens=abilities band=1,2,0.30,4.0 ring=1.5"),
+        ("ESTADO", 62, 211, 58, 18, "shadow edge type=mainmenu grow=0 set=14.5,10.7,0 band=1,1,0.30,4.0 ring=1.5")]),
     ("ES", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("DOMINADO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=13.7,16.6,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
@@ -914,16 +937,24 @@ EUR_WORDS = [
         ("PAUSA", 188, 236, 68, 20, "type=pause grow=0 set=20,20.9,0"),
         ("Salta:", 216, 210, 40, 16, "flat type=labels grow=0 set=11.5,15.2,0 pens=labels"),
         ("VISUALE:", 80, 296, 76, 16, "band=1,1,0.30,4.0 type=labels grow=-1 set=14.3,17.7,0 pens=labels"),
+        ("Alta", 156, 296, 42, 16, "sc band=1,1,0.30,4.0 type=labels grow=0 set=13.8,17.07,0 pens=labels"),
+        ("Bassa", 198, 296, 42, 16, "sc band=1,1,0.30,4.0 type=labels grow=0 set=12.75,17.07,0 pens=labels"),
         ("Comandi team", 10, 258, 97, 17, "panel type=rogue grow=1 set=12.6,18.4,0 pens=message"),
-        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu")]),
+        ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu"),
+        ("Funzione di Aggancio", 80, 279, 114, 17, "band=1,1,0.30,4.0 e=e.Slant type=labels grow=0 set=10.13,13.0,0 pens=labels"),
+        ("Consigli", 50, 176, 66, 19, "panel type=roguemenu"),
+        ("KO...", 94, 222, 82, 30, ".=period.Wide relief=1,0.40,0.25 type=down grow=0 set=29.32,29.71,0 pens=down"),
+        ("Bottega", 202, 264, 47, 15, "balloon type=shop grow=1 set=16.0,16.66,0 pens=shop")]),
     ("IT", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, [
         (":Salta", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
-        ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
+        ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 band=1,1,0.30,4.0 ring=1.5"),
         ("Nessun danno", 24, 40, 84, 19, "i shadow edge type=battle grow=-2 set=15.47,20.02,0.096 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("Mancato", 144, 159, 56, 17, "i shadow edge type=battle grow=-2 set=17.26,17.92,0.117 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("ATTACCO!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=18.88,25.0,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
-        ("ATTENZIONE!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=23.56,28.06,0 band=2,2,0.30,4.0 ring=1.5")]),
+        ("ATTENZIONE!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=23.56,28.06,0 band=2,2,0.30,4.0 ring=1.5"),
+        ("Tasto L3", 0, 0, 68, 18, "flat type=l3 grow=0 set=14.98,15.5,0 pens=l3"),
+        ("Abilità", 0, 19, 68, 22, "shadow edge type=abilities grow=0 set=17.8,16.92,0 pens=abilities band=1,2,0.30,4.0 ring=1.5")]),
     ("IT", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAESTRO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.4,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
@@ -1407,6 +1438,26 @@ def balloon_kind(t):
     return "edge" if light < 75 else "core" if light >= 131 else "fill"
 
 
+def balloon_shine(rgba, w, x0, y0, bw, bh):
+    """The texels of a balloon word's box that are the oval's own shine, a
+    shade lighter than it over the middle (131 to 147) and level with the tops
+    of the taller European words: the runs of eight and more texels under 150
+    in a row, longer than any stroke. Left out of the word's core; the game
+    puts the balloon back over them as over the letters."""
+    shine = set()
+    for y in range(y0, y0 + bh):
+        run = []
+        for x in range(x0, x0 + bw + 1):
+            t = rgba[y * w + x] if x < x0 + bw else None
+            if t and balloon_kind(t) == "core" and lightness(*t[:3]) < 150:
+                run.append((x, y))
+                continue
+            if len(run) >= 8:
+                shine.update(run)
+            run = []
+    return shine
+
+
 def frame_core(t):
     """A texel of the lilac core of a word printed on its frame's metal (the
     shop's "Shop" title): light and well bluer than red. The metal is as
@@ -1443,13 +1494,16 @@ def panel_frame(rgba, w, x0, y0, bw, bh):
     texels joined, side by side, to a light texel just outside the box. The
     word's letters can reach the box's edge (the g's tails its bottom row),
     the frame's run on outside it (its top line, the curl).
+    Joined there by two texels of 76 and over: the V of "Vorschläge" touches
+    the frame's line by a half tone of 74.
     typeface_letters.cpp's panelFrame is the same."""
     h = len(rgba) // w
     light = lambda x, y: 0 <= x < w and 0 <= y < h and panel_light(rgba[y * w + x])
+    clear = lambda x, y: light(x, y) and lightness(*rgba[y * w + x][:3]) >= 76
     frame = {(x, y) for y in range(bh) for x in range(bw)
-             if light(x0 + x, y0 + y) and ((x == 0 and light(x0 - 1, y0 + y)) or (x == bw - 1 and light(x0 + bw, y0 + y))
-                                           or (y == 0 and light(x0 + x, y0 - 1))
-                                           or (y == bh - 1 and light(x0 + x, y0 + bh)))}
+             if clear(x0 + x, y0 + y) and ((x == 0 and clear(x0 - 1, y0 + y)) or (x == bw - 1 and clear(x0 + bw, y0 + y))
+                                           or (y == 0 and clear(x0 + x, y0 - 1))
+                                           or (y == bh - 1 and clear(x0 + x, y0 + bh)))}
     todo = list(frame)
     while todo:
         x, y = todo.pop()
@@ -1743,9 +1797,10 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                 # plate's own lightness, which would read as a lighter stroke).
                 cleared = list(rgba)
                 kind_of = balloon_kind if "balloon" in flags else plate_kind
+                shine = balloon_shine(rgba, w, x0, y0, bw, bh) if "balloon" in flags else ()
                 for y in range(y0, y0 + bh):
                     for x in range(x0, x0 + bw):
-                        kind = kind_of(rgba[y * w + x])
+                        kind = "fill" if (x, y) in shine else kind_of(rgba[y * w + x])
                         cleared[y * w + x] = ((0, 0, 0, 0) if kind == "fill" else (230, 230, 230, 0x7F) if kind == "core"
                                               else rgba[y * w + x])
                 core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
