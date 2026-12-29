@@ -91,7 +91,9 @@ writes in one design drawn with the same letters, each letter drawn once
   drew curled, is a straight wedge as the console's. The Y and the full stop
   came from a later drawing of the banners' words, and the "!" is the battle
   family's, 15% wider (the user, 2026-12-26, from a sheet: the later
-  drawing's was a wedge the console's is not). The drawings are not
+  drawing's was a wedge the console's is not). The j, á, ä, è, é, ó and ü of
+  the European menus are from two later drawings (2026-12-29), each at
+  its plain letter's size. The drawings are not
   kept here (the user, 2026-12-13, of letters redrawn by code: "voce precisa
   usar gemini, sempre"). Each was cleaned, brought to one baseline, x-height and
   capitals' height, to the cards' own stem (five pixels, 143 units) and to

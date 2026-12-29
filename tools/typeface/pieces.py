@@ -840,6 +840,12 @@ WORDS = [
 # Bonus's, the level ones Rogue Letters Main Menu's, each at one size but where
 # the console squeezes a word. Lv and MAX are the English pictures in the
 # languages' own palettes, so they need rows of their own.
+# The main menu, the transporter, the Load and Save lists and the red "not
+# enough free space" in the four languages (2026-12-29) take the English words'
+# faces and marks, a word the console squeezes a size of its own. Long words
+# whose letters touch have no set=: their places are the fit's. The Spanish
+# red sentence crosses its frame: its window stops at the letters' edge, and
+# still takes seven texels of the frame's line beside the N, which are wiped.
 # A word's window is the rectangle the game draws, no larger: a box that takes
 # in a texel past it is never the game's piece. The L3 rows are the "L3" that
 # src/button_glyphs.cpp cuts from "Touche L3" and the others.
@@ -1016,6 +1022,142 @@ EUR_WORDS = [
         ("Mancato!", 68, 84, 122, 33, "i shadow edge !=exclam.Straight a=a.Miss o=o.Miss type=battle grow=-2 set=34.85,39.09,0.276 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("PERFETTO!", 55, 52, 147, 32, "i shadow edge !=exclam.Straight type=battle grow=-2 set=34.07,36.69,0.27 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("SFIDA!", 88, 25, 80, 26, "shadow edge bevel type=challenge grow=1 set=24.92,26.88,0 band=1,2,0.30,4.0 ring=1.5")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
+        ("Objets", 0, 45, 46, 18, "flat type=mainmenu grow=0 set=16.0,16.6,0"),
+        ("Alliés", 0, 65, 39, 18, "flat type=mainmenu grow=0 set=16.1,18.3,0"),
+        ("Stratégie", 0, 84, 63, 19, "flat type=mainmenu grow=0 set=15.6,16.6,0"),
+        ("Révélation", 1, 105, 71, 18, "flat type=mainmenu grow=0 set=15.7,18.3,0"),
+        ("Enregistreur", 87, 45, 81, 18, "flat type=mainmenu grow=0"),
+        ("Crapo-journal", 87, 65, 84, 18, "flat type=mainmenu grow=0"),
+        ("Usine", 88, 86, 39, 17, "flat type=mainmenu grow=0 set=16.6,18.3,0"),
+        ("Système", 86, 104, 59, 19, "flat type=mainmenu grow=0 set=15.9,16.6,0"),
+        ("Epuisé", 208, 64, 39, 16, "flat type=mainmenu grow=0 set=13.3,13.4,0"),
+        ("Configuration", 173, 85, 81, 18, "flat type=mainmenu grow=0 set=13.8,16.6,0"),
+        ("Aide", 173, 106, 32, 17, "flat type=mainmenu grow=0 set=15.8,18.3,0"),
+        ("PC", 206, 3, 16, 11, "flat type=heros"),
+        ("EXP", 233, 1, 22, 11, "flat type=heros"),
+        ("PV", 239, 15, 16, 11, "flat type=heros"),
+        ("PC", 239, 29, 16, 11, "flat type=heros"),
+        ("Nv", 205, 17, 18, 14, "flat type=rogue"),
+        ("Nv", 239, 43, 16, 11, "flat type=rogue"),
+        ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
+        ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
+        ("Gegenstände", 1, 45, 80, 18, "flat type=mainmenu grow=0"),
+        ("Verbündete", 1, 66, 79, 17, "flat type=mainmenu grow=0 set=15.7,18.3,0"),
+        ("Strategie", 1, 85, 64, 18, "flat type=mainmenu grow=0 set=16.0,16.6,0"),
+        ("Enthüllung", 1, 105, 72, 18, "flat type=mainmenu grow=0 set=15.9,16.6,0"),
+        ("Kampf-Rekorder", 87, 45, 84, 18, "flat type=mainmenu grow=0"),
+        ("Rezepte", 87, 65, 54, 18, "flat type=mainmenu grow=0 set=16.1,16.6,0"),
+        ("Fabrik", 87, 86, 43, 17, "flat type=mainmenu grow=0 set=15.6,18.3,0"),
+        ("System", 86, 105, 50, 18, "flat type=mainmenu grow=0 set=15.9,16.6,0"),
+        ("Ausverk.", 205, 65, 46, 14, "flat type=mainmenu grow=0 set=12.4,15,0"),
+        ("Einstell.", 173, 86, 56, 17, "flat type=mainmenu grow=0 set=16.0,18.3,0"),
+        ("Hilfe", 173, 106, 32, 17, "flat type=mainmenu grow=0 set=15.8,18.3,0"),
+        ("FP", 206, 3, 16, 11, "flat type=heros"),
+        ("ERF", 233, 1, 22, 11, "flat type=heros"),
+        ("GP", 239, 15, 16, 12, "flat type=heros"),
+        ("FP", 239, 29, 16, 11, "flat type=heros"),
+        ("Lv", 205, 17, 17, 14, "flat type=rogue"),
+        ("Lv", 239, 43, 14, 11, "flat type=rogue"),
+        ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
+        ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
+        ("Objetos", 1, 45, 53, 18, "flat type=mainmenu grow=0 set=15.9,16.6,0"),
+        ("Aliados", 1, 66, 51, 17, "flat type=mainmenu grow=0 set=15.8,18.3,0"),
+        ("Estrategia", 1, 85, 69, 18, "flat type=mainmenu grow=0 set=15.7,16.6,0"),
+        ("Revelación", 1, 105, 72, 18, "flat type=mainmenu grow=0 set=15.5,18.3,0"),
+        ("Regis. combates", 87, 45, 84, 18, "flat type=mainmenu grow=0 set=12.2,16.6,0"),
+        ("Diario de rana", 87, 66, 83, 17, "flat type=mainmenu grow=0 set=13.8,18.3,0"),
+        ("Fábrica", 87, 85, 50, 18, "flat type=mainmenu grow=0 set=15.6,18.3,0"),
+        ("Sistema", 87, 106, 55, 17, "flat type=mainmenu grow=0 set=16.0,18.3,0"),
+        ("Agotado", 205, 65, 46, 14, "flat type=mainmenu grow=0 set=12.5,12.5,0"),
+        ("Opciones", 173, 85, 65, 18, "flat type=mainmenu grow=0 set=16.2,16.6,0"),
+        ("Ayuda", 173, 105, 39, 18, "flat type=mainmenu grow=0 set=14.1,16.6,0"),
+        ("PA", 206, 3, 16, 11, "flat type=heros"),
+        ("EXP", 233, 1, 23, 11, "flat type=heros"),
+        ("PS", 239, 15, 16, 12, "flat type=heros"),
+        ("PA", 239, 29, 16, 11, "flat type=heros"),
+        ("Nv", 205, 17, 18, 14, "flat type=rogue"),
+        ("Nv", 239, 43, 16, 11, "flat type=rogue"),
+        ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
+        ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
+        ("Oggetti", 1, 45, 50, 18, "flat type=mainmenu grow=0 set=15.6,16.6,0"),
+        ("Alleati", 1, 66, 43, 17, "flat type=mainmenu grow=0 set=15.3,18.3,0"),
+        ("Strategia", 1, 85, 62, 18, "flat type=mainmenu grow=0 set=15.4,16.6,0"),
+        ("Eureka", 1, 106, 45, 17, "flat type=mainmenu grow=0 set=15.2,18.3,0"),
+        ("RegistraBatt.", 87, 45, 84, 18, "flat type=mainmenu grow=0 set=15.2,16.6,0"),
+        ("Albo CraCra", 87, 66, 78, 17, "flat type=mainmenu grow=0 set=15.1,18.3,0"),
+        ("Officina", 87, 86, 53, 17, "flat type=mainmenu grow=0 set=15.6,18.3,0"),
+        ("Sistema", 87, 106, 52, 17, "flat type=mainmenu grow=0 set=14.9,18.3,0"),
+        ("Esaurito", 205, 65, 46, 14, "flat type=mainmenu grow=0 set=13.0,15,0"),
+        ("Configura", 173, 85, 63, 18, "flat type=mainmenu grow=0 set=14.9,16.6,0"),
+        ("Guida", 173, 106, 39, 17, "flat type=mainmenu grow=0 set=15.7,18.3,0"),
+        ("PA", 206, 3, 16, 11, "flat type=heros"),
+        ("ESP", 233, 0, 22, 13, "flat type=heros"),
+        ("PV", 239, 15, 16, 11, "flat type=heros"),
+        ("PA", 239, 29, 16, 11, "flat type=heros"),
+        ("Lv", 205, 17, 17, 14, "flat type=rogue"),
+        ("Lv", 239, 43, 13, 11, "flat type=rogue"),
+        ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
+        ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
+    ("FR", "menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
+        ("Sauvegarder", 0, 15, 82, 18, "flat type=mainmenu grow=0 set=14.7,16.6,0"),
+        ("Téléportation", 1, 34, 84, 19, "flat type=mainmenu grow=0 set=14.4,16.6,0"),
+        ("Echanger points", 87, 15, 84, 18, "flat type=mainmenu grow=0"),
+        ("Charger", 173, 15, 54, 18, "flat type=mainmenu grow=0 set=15.5,16.6,0"),
+        ("Stockage objets", 86, 35, 85, 18, "flat type=mainmenu grow=0"),
+        ("Nv", 121, 1, 15, 12, "type=rogue thin=2")]),
+    ("DE", "menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
+        ("Speichern", 0, 15, 69, 19, "flat type=mainmenu grow=0 set=15.9,16.6,0"),
+        ("Teleportieren", 1, 35, 83, 18, "flat type=mainmenu grow=0 set=14.4,16.6,0"),
+        ("Punkte tauschen", 87, 16, 84, 17, "flat type=mainmenu grow=0"),
+        ("Laden", 173, 16, 41, 17, "flat type=mainmenu grow=0 set=15.6,18.3,0"),
+        ("Ggst.-Lagerung", 87, 35, 84, 18, "flat type=mainmenu grow=0"),
+        ("Lv", 121, 1, 15, 12, "type=rogue thin=2")]),
+    ("ES", "menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
+        ("Guardar", 1, 16, 54, 17, "flat type=mainmenu grow=0 set=15.3,18.3,0"),
+        ("Teletransporte", 1, 36, 84, 17, "flat type=mainmenu grow=0 set=12.6,16.6,0"),
+        ("Cambiar puntos", 87, 15, 84, 18, "flat type=mainmenu grow=0 set=12.5,16.6,0"),
+        ("Cargar", 173, 15, 45, 18, "flat type=mainmenu grow=0 set=15.2,16.6,0"),
+        ("Inventario", 87, 36, 68, 17, "flat type=mainmenu grow=0 set=15.9,18.3,0"),
+        ("Nv", 121, 1, 15, 12, "type=rogue thin=2")]),
+    ("IT", "menu\\rc\\transport_menu_rc_en.pac", "tp_menu_top_EN.img", 2, [
+        ("Salva", 0, 16, 38, 17, "flat type=mainmenu grow=0 set=15.4,18.3,0"),
+        ("Teletrasporto", 1, 35, 84, 18, "flat type=mainmenu grow=0"),
+        ("Scambia punti", 86, 15, 84, 18, "flat type=mainmenu grow=0 set=13.7,16.6,0"),
+        ("Carica", 173, 16, 43, 17, "flat type=mainmenu grow=0 set=15.4,18.3,0"),
+        ("Inventario", 88, 36, 70, 17, "flat type=mainmenu grow=0 set=16.2,18.3,0"),
+        ("Lv", 121, 1, 15, 12, "type=rogue thin=2")]),
+    ("FR", "menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
+        ("Fichier", 141, 2, 39, 16, "flat type=heroscn grow=1 set=13.4,19.6,0"),
+        ("Nouvelles données", 1, 21, 102, 18, "flat block type=rogue grow=2 set=10.5,19.9,0"),
+        ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0"),
+        ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0")]),
+    ("FR", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
+        ("Espace libre insuffisant.", 24, 90, 196, 24, "shape flat block type=rogue grow=2 set=15.4,18.8,0")]),
+    ("DE", "menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
+        ("Datei", 141, 2, 39, 16, "flat type=heroscn grow=1 set=19.2,19.6,0"),
+        ("Neue Daten", 2, 21, 101, 18, "flat block type=rogue grow=1 set=18.5,19.2,0"),
+        ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0"),
+        ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0")]),
+    ("DE", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
+        ("Nicht genug Speicherplatz.", 24, 90, 200, 24, "shape flat block type=rogue grow=2 set=14.5,18.8,0")]),
+    ("ES", "menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
+        ("Archivo", 141, 1, 39, 17, "flat type=heroscn grow=1 set=11.4,19.6,0"),
+        ("Nuevos Datos", 1, 21, 102, 18, "flat block type=rogue grow=1 set=15.5,19.9,0"),
+        ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0"),
+        ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0")]),
+    ("ES", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
+        ("No hay espacio libre suficiente.", 10, 91, 217, 22, "shape flat block type=rogue grow=2 set=13.5,18.8,0")]),
+    ("IT", "menu\\rc\\transport_menu_rc_en.pac", "tp_menu_save_EN.img", 1, [
+        ("File", 141, 2, 28, 16, "flat type=heroscn grow=1 set=19.2,19.2,0"),
+        ("Nuovi Dati", 4, 21, 96, 18, "flat block type=rogue grow=1 set=20,19.2,0"),
+        ("Slot 1", 0, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0"),
+        ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0")]),
+    ("IT", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
+        ("Spazio libero insufficiente.", 24, 90, 196, 24, "shape flat block type=rogue grow=2 set=14.5,18.8,0")]),
 ]
 
 

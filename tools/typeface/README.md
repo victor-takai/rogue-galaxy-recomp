@@ -901,6 +901,12 @@ source and renames it:
   two lacked are lent between them, EndExp and Skills; the g, O, G, C, L, b,
   j, f and the accented ones are traced from two drawings Gemini made of the
   console's words.
+  The European words of the main menu, the transporter and the Load and Save
+  lists (2026-12-29) use the English ones' fonts too: Rogue Letters Main Menu,
+  whose j, á, ä, è, é, ó and ü, which no English word has, are traced from two
+  more of Gemini's drawings, each at its plain letter's size (the j at the
+  i's); the text font for "NEW DATA", the red "not enough free space" and
+  "Lv"; TeX Gyre Heros for "FILE" and the short ones ("PV", "ESP").
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,
