@@ -21,6 +21,7 @@
 #include "button_drawings.h"
 #include "native_producer.h"
 #include "gfx/backends/sdlgpu/sdlgpu_regions.h"
+#include "menu_frames.h"
 #include "ps2_runtime.h"
 #include "return_hook.h"
 #include "runtime/ps2_memory.h"
@@ -1454,6 +1455,7 @@ struct DrawJob
     // A plate's cell cut to its key's width, as the text draws it: that
     // width; 0 for a whole cell.
     uint32_t columns = 0u;
+    bool framed = false; // the frame about "Press" drawn too (lookupPlaces)
 };
 struct Drawing
 {
@@ -1764,6 +1766,10 @@ void drawer()
             if (job.overs.empty())
             {
                 drawButtonOver(job.icon, job.scale, job.buttonX, job.buttonY, drawing.rgba, drawing.width);
+            }
+            else if (job.framed)
+            {
+                rg::menuframes::drawPressFrame(job.texels.data(), job.width, job.height, job.scale, drawing.rgba);
             }
             bool burning = false;
             for (const Over &over : job.overs)
@@ -2087,6 +2093,10 @@ void drawKeptArt(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t
     std::vector<Over> overs;
     if (placesIn(clut, x, y, width, height, scale, overs))
     {
+        if (rg::menuframes::showing())
+        {
+            rg::menuframes::drawPressFrame(texels, width, height, scale, under);
+        }
         for (const Over &over : overs)
         {
             drawPlaceOver(over, scale, under, width * scale);
@@ -2146,6 +2156,7 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
         }
     }
     const size_t bytes = size_t(request.width) * request.height * 4u;
+    const bool framed = rg::menuframes::showing();
     uint64_t key = 0xCBF29CE484222325ull;
     const auto mix = [&key](uint64_t part) { key = (key ^ part) * 0x100000001B3ull; };
     for (size_t i = 0; i < bytes; ++i)
@@ -2153,7 +2164,8 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
         mix(request.full[i]);
     }
     for (const uint64_t part : {uint64_t(request.clut), uint64_t(request.x), uint64_t(request.y),
-                                uint64_t(request.width), uint64_t(request.height), uint64_t(request.scale)})
+                                uint64_t(request.width), uint64_t(request.height), uint64_t(request.scale),
+                                uint64_t(framed)})
     {
         mix(part);
     }
@@ -2203,6 +2215,7 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
             DrawJob job{key, drawn::Icon{}, request.scale, request.width, request.height};
             job.texels.assign(request.full, request.full + bytes);
             job.overs = overs;
+            job.framed = framed;
             return job;
         },
         width, height, rgba);
