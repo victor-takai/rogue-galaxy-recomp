@@ -57,7 +57,9 @@ made for this project after the console's (`tools/typeface/strokes`):
   (`exclam.Straight`, the feature cv01), Rogue Letters Attack's made wider,
   and a second P (`P.Square`), Rogue Letters Bonus's, both for the battle's
   end "Lv UP!", its "¡" (its "!" turned over) and a larger "+" (`plus.Tall`,
-  TeX Gyre Heros Bold's) for the European "LEVEL UP !". Also the "HP" of the Vs. menu's insect panel,
+  TeX Gyre Heros Bold's) for the European "LEVEL UP !". The j, á, ä, è, é, ó
+  and ü, for the menus' words in French, German, Spanish and Italian, are
+  traced from two later drawings of Gemini's. Also the "HP" of the Vs. menu's insect panel,
   the "1P" and "2P" of the Vs. menus' load panel and the Factory's "ERROR".
 - `RogueLettersInsect-Regular.otf` (the Insectron's insect sheet:
   "Condition:", "Satiety", "Str", "Def", "Knockback", "Confusion",
