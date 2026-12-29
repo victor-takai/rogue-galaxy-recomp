@@ -888,9 +888,9 @@ source and renames it:
   "Fähigkeiten" and the others of its row take a second, heavier drawing
   (`i.Narrow`..., `alternates` in the file, named by the word), and "KO..."
   wider stops (`period.Wide`). The leaning e of that row (`e`, `e.Narrow` and
-  the é's) is that of "Touche L3" too (the user's pick, 2026-12-29), as is
-  "Suggestions"'s, whose S and s are Rogue Letters Menu's, the é with the accent it
-  had. "Vorschläge", "Sugerencias" and "Consigli" are Rogue Letters Menu,
+  the é's, which keeps its accent) is that of "Touche L3" too (the user's
+  pick, 2026-12-29). So is that of "Suggestions", whose S and s are Rogue
+  Letters Menu's. "Vorschläge", "Sugerencias" and "Consigli" are Rogue Letters Menu,
   and "ESTADO" is Rogue Letters Main Menu, which were nearer the console's
   than letters drawn for them.
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros

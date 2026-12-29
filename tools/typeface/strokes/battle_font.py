@@ -43,7 +43,9 @@ License asks:
 - Suggestions: TeX Gyre Heros Condensed Bold with the word's letters traced
   the same way (the user, 2026-12-10: "ok, manda"; Rogue Letters Menu's e,
   tried for the console's slanting bar, stood apart from the other letters:
-  "nao parece com as outras letras");
+  "nao parece com as outras letras"); since 2026-12-29 its e is the leaning
+  one of "Touche L3" and its S and s Rogue Letters Menu's, each in the box
+  of the letter it replaced (the user, from sheets beside the console's);
 - STATUS: TeX Gyre Heros Bold with the word's letters traced the same way
   (the user, 2026-12-10: "belezA, PODE").
 - the digits: TeX Gyre Heros Bold's as they are but the 2 (MOVED), which the
