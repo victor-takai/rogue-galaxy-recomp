@@ -313,7 +313,7 @@ word is added.
   insect sheet's Larva and Adult, marked "tag") has as its box the tag
   inside its frame, and each row is put back in its lightest texel away from
   the letters. A word that covers a flat shape in part (the shop's "ALL" on
-  a head's outline, the Factory button's "Press" in its frame, marked
+  a head's outline, the "Press" of the Factory's button and of a Help card's in its frame, marked
   "shape") is its light texels and those round
   them, and each is put back in the colour of the texels at both ends of its
   diagonal when they are alike (the slanted corner under "Not enough free

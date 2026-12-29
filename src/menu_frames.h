@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 // The menus' frames drawn sharp above 1x: pieces of the game's 2D art that
 // are plain geometry (bands of one colour along a curve or a line) drawn from
@@ -32,6 +33,13 @@ bool enabled();
 // option on, above 1x.
 void setScale(uint32_t scale);
 bool showing();
+
+// The silver frame about "Press" and its button, with its arrows, drawn over `picture`: the
+// piece `texels`, `width` by `height`, enlarged `scale` times. For the makers
+// of the buttons' pictures; nothing where the piece has no such frame. Whether
+// the drawings show is the caller's to ask. Any thread.
+void drawPressFrame(const uint8_t *texels, uint32_t width, uint32_t height, uint32_t scale,
+                    std::vector<uint8_t> &picture);
 
 // The wooden corner's width on the screen over the edge's below it, texel for
 // texel: a wide screen's menus put each piece on whole pixels

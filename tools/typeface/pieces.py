@@ -428,6 +428,9 @@ WORDS = [
     # The Factory's button after a production, its Press inside the frame.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
         ("Press", 79, 7, 46, 18, "shape type=press grow=0 set=17.21,17.58,0")]),
+    # The same button under a Help card.
+    ("menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("Press", 79, 7, 46, 18, "shape type=press grow=0 set=17.21,17.58,0")]),
     # A Blueprint not yet met: grey letters on a slate box, as a button's
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
@@ -517,7 +520,7 @@ WORDS = [
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
         ("Buy", 0, 0, 30, 21, "flat type=mainmenu grow=0 set=17.05,19.6,0 pens=mainmenu"), ("Sell", 0, 23, 30, 20, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
-        ("(Buy)", 159, 156, 48, 24, "flat shadow edge type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"), ("(Sell)", 208, 156, 47, 24, "flat shadow edge l=l.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"),
+        ("(Buy)", 159, 156, 48, 24, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"), ("(Sell)", 208, 156, 47, 24, "flat shadow edge band=1,2,0.80,0.001 l=l.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7"),
         ("Sell", 70, 180, 28, 16, "flat type=sell grow=0 set=16.6667,16.6667,0 pens=sell"), ("Item List", 98, 180, 62, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"),
         ("Stock", 174, 180, 42, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00"), ("Price", 216, 180, 38, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels band=1,1,1.10,1.00")]),
     # The battle's "Down..." over a fallen member's portrait, slanted, red:
@@ -530,9 +533,11 @@ WORDS = [
     # The shop's title "Shop", printed on the frame's metal beside "(Buy)"
     # and "(Sell)" and of their typeface on the console, at their size: the
     # edge error 0.23 (its own font's, until 2026-12-12, 0.20; TeX Gyre Heros
-    # Bold 0.26, Rogue Letters Main Menu 0.30).
+    # Bold 0.26, Rogue Letters Main Menu 0.30). The three without the console's
+    # soft shadow, a stain on the frame's light band (the user, 2026-12-28).
+    # (Its strength is 0.001: at 0 the edge's own, shade=, is not applied.)
     ("menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
-        ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.53 h=h.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7")]),
+        ("Shop", 44, 15, 52, 23, "frame band=1,2,0.80,0.001 h=h.Low type=labels grow=0 set=17.4,20,0 pens=labels shade=0.7")]),
     # The balloon "SHOP" over the shopkeeper: its letters traced from
     # Gemini's third drawing (the agent Gemini 4 Neon XHigh, told the
     # console's letters are embossed and to draw them solid, the S's spine

@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -19,6 +20,7 @@
 #include "ps2_runtime.h"
 #include "runtime/ps2_memory.h"
 #include "scene_timing.h"
+#include "typeface_letters.h"
 #include "widescreen.h"
 
 namespace rg::uifit
@@ -1716,6 +1718,13 @@ struct BoxLight
 };
 std::vector<BoxLight> g_boxLights;
 
+// The gold line between the rows of System's window, and the window's two sides.
+struct WindowLine
+{
+    size_t left, right, line;
+};
+std::vector<WindowLine> g_windowLines;
+
 // Narrowed, each x goes to a whole pixel by itself, which moves a side
 // against its foot, and leaves it short of the line of the next panel, drawn
 // under it (the members' cards in Allies). The side gets its whole width, on
@@ -1754,11 +1763,30 @@ void joinSides(uint8_t *rdram, float scale)
     }
 }
 
+// The line goes from the one side's dark edge to the other's: the sides were
+// brought onto the corners (alignFrames), and the line, which the game draws
+// over them, started past the one and ended on the other.
+void joinWindowLines(uint8_t *rdram)
+{
+    for (const WindowLine &window : g_windowLines)
+    {
+        int32_t left = 0, right = 0, from = 0, to = 0;
+        if (readX(rdram, g_vertices[window.left], left) && readX(rdram, g_vertices[window.left + 1u], from) &&
+            readX(rdram, g_vertices[window.right], to) && readX(rdram, g_vertices[window.right + 1u], right))
+        {
+            // 6 of the 8 columns of a side are its frame.
+            writeX(rdram, g_vertices[window.line], left + (from - left) * 6 / 8);
+            writeX(rdram, g_vertices[window.line + 1u], to + (right - to) * 2 / 8);
+        }
+    }
+}
+
 // The panel in the Revelation Flow lies on another's frame, 2 pixels short of
 // it on the right and 1 at the bottom: its last line there showed as a second
 // one. Its right side and its foot go onto it; and with the panel's side, the
 // lit tab's that ends on it, the eighth member's.
 constexpr uint32_t kFlowPanel = 0x018Au, kFlowTab = 0x019Bu;
+constexpr uint32_t kSettingsLight = 0x01B5u; // the chosen row's light in Settings
 void joinFlowPanel(uint8_t *rdram, bool tab)
 {
     constexpr int32_t kEdge = 2268 * 16; // the panel's side
@@ -1817,9 +1845,136 @@ void joinFlowPanel(uint8_t *rdram, bool tab)
     }
 }
 
+// The dashes that run about what the cursor is on (Frog Log's list): the list's
+// clip runs along the middle of the top row's light and of the right column's,
+// so that half of it shows. The rows and columns come inside it, and a dash
+// that turns a corner ends there, for its end to be drawn round (dashOf).
+void fitDashes(uint8_t *rdram)
+{
+    constexpr int32_t kLong = 16, kThick = 6, kDark = 2; // a dash's cell; the light starts and ends 2 inside it
+    // The shortest piece of a dash drawn, 3 pixels of light: a column's has a longer dark foot.
+    constexpr int32_t kLeastRow = 5, kLeastColumn = 8;
+    if (g_vertices.size() < 16u || g_vertices.size() % 2u != 0u)
+    {
+        return;
+    }
+    struct Clip
+    {
+        int32_t left, top, right, bottom;
+    };
+    std::optional<Clip> clip;
+    for (const uint32_t address : g_scissors)
+    {
+        uint64_t value = 0u;
+        if (!load(rdram, address, value))
+        {
+            return;
+        }
+        const Clip c{int32_t(value & 0x7FFu), int32_t((value >> 32) & 0x7FFu), int32_t((value >> 16) & 0x7FFu) + 1,
+                     int32_t((value >> 48) & 0x7FFu) + 1};
+        if (!clip && (c.left > 0 || c.right < kScissorWidth))
+        {
+            clip = c;
+        }
+    }
+    if (!clip)
+    {
+        return;
+    }
+    // In the frame's pixels.
+    const auto box = [&](size_t i, Clip &c) {
+        int32_t left = 0, right = 0;
+        float top = 0.0f, bottom = 0.0f;
+        if (g_vertices[i].prim != kPrimSprite || g_vertices[i].texKind != Tex::UV ||
+            g_vertices[i + 1u].texKind != Tex::UV || !readX(rdram, g_vertices[i], left) ||
+            !readX(rdram, g_vertices[i + 1u], right) || !readY(rdram, g_vertices[i], top) ||
+            !readY(rdram, g_vertices[i + 1u], bottom))
+        {
+            return false;
+        }
+        left -= kFrameLeft;
+        right -= kFrameLeft;
+        c = {left / 16, int32_t(top), right / 16, int32_t(bottom)};
+        const int32_t width = c.right - c.left, height = c.bottom - c.top;
+        return (left & 15) == 0 && (right & 15) == 0 && float(c.top) == top && float(c.bottom) == bottom &&
+               ((width == kLong && height == kThick) || (width == kThick && height == kLong));
+    };
+    // Across a dash, its light within the clip.
+    const auto within = [&](Clip &d) {
+        const auto move = [](int32_t &from, int32_t &to, int32_t low, int32_t high) {
+            const int32_t by = from + kDark < low ? low - from - kDark : to - kDark > high ? high - to + kDark : 0;
+            if (std::abs(by) <= kDark)
+            {
+                from += by;
+                to += by;
+            }
+        };
+        const bool level = d.right - d.left == kLong;
+        level ? move(d.top, d.bottom, clip->top, clip->bottom) : move(d.left, d.right, clip->left, clip->right);
+        return level;
+    };
+    Clip c{}, frame{INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN}; // the light of the rows and columns, about it all
+    for (size_t i = 0; i < g_vertices.size(); i += 2u)
+    {
+        if (!box(i, c))
+        {
+            return;
+        }
+        if (within(c))
+        {
+            frame.top = std::min(frame.top, c.top + kDark);
+            frame.bottom = std::max(frame.bottom, c.bottom - kDark);
+        }
+        else
+        {
+            frame.left = std::min(frame.left, c.left + kDark);
+            frame.right = std::max(frame.right, c.right - kDark);
+        }
+    }
+    if (frame.left >= frame.right || frame.top >= frame.bottom)
+    {
+        return;
+    }
+    for (size_t i = 0; i < g_vertices.size(); i += 2u)
+    {
+        box(i, c);
+        const bool level = within(c);
+        // Along it, no further than the corner.
+        const auto cutAt = [&](int32_t &from, int32_t &to, int32_t low, int32_t high) {
+            const int32_t before = std::clamp(low - from, 0, to - from);
+            const int32_t after = std::clamp(to - high, 0, to - from - before);
+            // What is left of one turning the corner, a dot by itself: whole,
+            // outside the clip.
+            if (before + after > 0 && to - from - before - after < (level ? kLeastRow : kLeastColumn))
+            {
+                from = low - 2 * kLong;
+                to = low - kLong;
+                return std::pair(0, 0);
+            }
+            from += before;
+            to -= after;
+            return std::pair(before, after);
+        };
+        const auto [cut, end] = level ? cutAt(c.left, c.right, frame.left, frame.right)
+                                      : cutAt(c.top, c.bottom, frame.top, frame.bottom);
+        const auto put = [&](const Vertex &v, int32_t x, int32_t y, int32_t u, int32_t t) {
+            uint32_t uv = 0u;
+            if (!load(rdram, v.tex, uv))
+            {
+                return;
+            }
+            store(rdram, v.address, uint32_t(kFrameLeft + x * 16) | uint32_t(y * 16 + v.offsetY) << 16);
+            store(rdram, v.tex, uint32_t(int32_t(uv) + u * 16 + t * 16 * 0x10000));
+        };
+        put(g_vertices[i], c.left, c.top, level ? cut : 0, level ? 0 : cut);
+        put(g_vertices[i + 1u], c.right, c.bottom, level ? -end : 0, level ? 0 : -end);
+    }
+}
+
 void alignFrames(uint8_t *rdram)
 {
     const uint32_t id = half(rdram, g_widget + kWidgetId);
+    fitDashes(rdram);
     const bool ofMenu = g_list == kMainMenuList;
     if (ofMenu && (id == kFlowPanel || id == kFlowTab))
     {
@@ -1876,6 +2031,39 @@ void alignFrames(uint8_t *rdram)
             {
                 g_panelSides.push_back({side.at, p.at, p.left - side.left});
             }
+        }
+    }
+    // The shadow of a panel's upper right corner, the corner's own picture
+    // drawn 6 pixels right of it and 5 below: its foot showed as a dark speck
+    // inside our bend, thinner than the console's. Its first columns lie
+    // under the corner but for that. (The lower right one's, on another row of
+    // the picture, shows there under the panel.)
+    for (const Piece &shadow : pieces)
+    {
+        constexpr int32_t kHidden = 2;
+        float top = 0.0f, cornerTop = 0.0f;
+        uint16_t v = 0u;
+        if (shadow.u == 60 && shadow.uEnd == 90 && shadow.right - shadow.left == 30 &&
+            load(rdram, g_vertices[shadow.at].tex + 2u, v) && v == 0u &&
+            readY(rdram, g_vertices[shadow.at], top) && any([&](const Piece &p) {
+                return p.u == 60 && p.uEnd == 90 && p.left == shadow.left - 6 && p.right == shadow.right - 6 &&
+                       readY(rdram, g_vertices[p.at], cornerTop) && cornerTop == top - 5.0f;
+            }))
+        {
+            writeX(rdram, g_vertices[shadow.at], (shadow.left + kHidden) * 16);
+            writeU(rdram, g_vertices[shadow.at], (shadow.u + kHidden) * 16.0);
+        }
+    }
+    // The ground of the shop's money box, under its frame, starts where the
+    // frame's dark line ends: 2 pixels further in, or narrowed the two rounded
+    // apart and the shop showed between them.
+    constexpr uint32_t kMoneyBox = 0x0011u;
+    for (const Piece &ground : pieces)
+    {
+        if (ground.u == 88 && ground.uEnd == 92 && half(rdram, g_widget + kWidgetId) == kMoneyBox &&
+            any([&](const Piece &p) { return p.at > ground.at && p.u == 70 && p.uEnd == 86 && p.left == ground.left - 6; }))
+        {
+            writeX(rdram, g_vertices[ground.at], (ground.left - 2) * 16);
         }
     }
     // A lit tab's left side, and its foot.
@@ -1935,6 +2123,41 @@ void alignFrames(uint8_t *rdram)
             if (const size_t left = end(24, false), right = end(32, true); left != SIZE_MAX && right != SIZE_MAX)
             {
                 g_boxLights.push_back({left, right, light.at});
+            }
+        }
+    }
+    // The chosen row's light in Settings: past the rows' lines at both ends,
+    // a rectangle beside the button, and over the dark line below it.
+    if (ofMenu && id == kSettingsLight)
+    {
+        for (const Piece &light : pieces)
+        {
+            const Vertex &end = g_vertices[light.at + 1u];
+            uint16_t y = 0u;
+            if (light.right - light.left == 338 && load(rdram, end.address + 2u, y))
+            {
+                place(light, light.left + 2, light.right - 4);
+                store(rdram, end.address + 2u, static_cast<uint16_t>(y - 16u));
+            }
+        }
+    }
+    // The line in System's window, drawn over the sides.
+    for (const Piece &line : pieces)
+    {
+        const auto side = [&](int32_t u) {
+            const auto p = std::find_if(pieces.begin(), pieces.end(), [&](const Piece &o) {
+                float from = 0.0f, to = 0.0f, at = 0.0f;
+                return o.u == u && o.uEnd == u + 8 && o.right - o.left == 8 && readY(rdram, g_vertices[o.at], from) &&
+                       readY(rdram, g_vertices[o.at + 1u], to) && readY(rdram, g_vertices[line.at], at) && from < at &&
+                       at < to && (u == 90 ? std::abs(o.right - line.left) : std::abs(o.left - line.right)) <= 3;
+            });
+            return p != pieces.end() ? p->at : SIZE_MAX;
+        };
+        if (line.u == 107 && line.uEnd == 113 && line.right - line.left > 14)
+        {
+            if (const size_t left = side(90), right = side(122); left != SIZE_MAX && right != SIZE_MAX)
+            {
+                g_windowLines.push_back({left, right, line.at});
             }
         }
     }
@@ -2054,6 +2277,55 @@ void alignFrames(uint8_t *rdram)
     }
 }
 
+// A word in the menus' own letters (Str in Allies), each a sprite cut from its
+// 14x22 cell a column or two past its ink: the r, and as narrow a cut of the l,
+// a, d and y, lost its dark edge on the right, which the next letter's covers
+// and nothing did at the word's end. The last letter takes one column more.
+void wholeLastLetter(uint8_t *rdram)
+{
+    constexpr int32_t kCell = 14, kRows = 22, kOverlap = 3;
+    struct Letter
+    {
+        size_t at;
+        int32_t left, right;
+        float top;
+        double uEnd;
+    };
+    static std::vector<Letter> letters;
+    letters.clear();
+    for (size_t i = 0; i < g_vertices.size(); i += 2u)
+    {
+        if (i + 1u >= g_vertices.size() || g_vertices[i].prim != kPrimSprite || g_vertices[i].texKind != Tex::UV)
+        {
+            return;
+        }
+        const Vertex &a = g_vertices[i], &b = g_vertices[i + 1u];
+        int32_t left = 0, right = 0;
+        double u = 0.0, uEnd = 0.0;
+        float top = 0.0f, bottom = 0.0f;
+        uint16_t v = 0u;
+        if (!readX(rdram, a, left) || !readX(rdram, b, right) || !readU(rdram, a, u) || !readU(rdram, b, uEnd) ||
+            !readY(rdram, a, top) || !readY(rdram, b, bottom) || !load(rdram, a.tex + 2u, v) ||
+            bottom - top != float(kRows) || v % (kRows * 16) != 0 || int32_t(u) % (kCell * 16) != 0 ||
+            right - left != int32_t(uEnd - u) || right - left < 4 * 16 || right - left > kCell * 16)
+        {
+            return;
+        }
+        letters.push_back({i, left, right, top, uEnd});
+    }
+    for (const Letter &last : letters)
+    {
+        if (last.right - last.left < kCell * 16 &&
+            std::none_of(letters.begin(), letters.end(), [&](const Letter &o) {
+                return o.top == last.top && o.left > last.left && o.left <= last.right + kOverlap * 16;
+            }))
+        {
+            writeX(rdram, g_vertices[last.at + 1u], last.right + 16);
+            writeU(rdram, g_vertices[last.at + 1u], last.uEnd + 16.0);
+        }
+    }
+}
+
 void closeGroup(uint8_t *rdram)
 {
     if (!g_open)
@@ -2070,6 +2342,10 @@ void closeGroup(uint8_t *rdram)
     if (g_widget != 0u && !g_textGroup && rg::menuframes::showing())
     {
         alignFrames(rdram);
+    }
+    if (g_widget != 0u && rg::typeface::enabled())
+    {
+        wholeLastLetter(rdram);
     }
     if (g_picture)
     {
@@ -2097,6 +2373,7 @@ void closeGroup(uint8_t *rdram)
             }
         }
     }
+    joinWindowLines(rdram);
     if (g_trace)
     {
         dump();
@@ -2104,6 +2381,7 @@ void closeGroup(uint8_t *rdram)
     g_vertices.clear();
     g_panelSides.clear();
     g_boxLights.clear();
+    g_windowLines.clear();
     g_scissors.clear();
     g_runStart = 0u;
     g_uncut = false;
@@ -2142,7 +2420,7 @@ void beginPrim(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
                 rg::widescreen::enabled() && rg::widescreen::shownWide() && half(rdram, g_widget + kWidgetId) == kFieldPicture;
     // Only the groups to fit or to align keep their vertices, unless traced.
     g_record = g_trace || g_picture || g_fit != Fit::None ||
-               (g_widget != 0u && !g_textGroup && rg::menuframes::showing());
+               (g_widget != 0u && ((!g_textGroup && rg::menuframes::showing()) || rg::typeface::enabled()));
     g_beginOriginal(rdram, ctx, runtime);
 }
 
