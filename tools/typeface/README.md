@@ -893,6 +893,14 @@ source and renames it:
   Letters Menu's. "Vorschläge", "Sugerencias" and "Consigli" are Rogue Letters Menu,
   and "ESTADO" is Rogue Letters Main Menu, which were nearer the console's
   than letters drawn for them.
+  The European words of the battle's end (2026-12-29) use the English ones'
+  fonts: "Objets acquis", "Leistung" and the other greys Rogue Letters
+  Acquired, "Bonus joueur !" and the others Rogue Letters Bonus, "+1 NIVEAU !"
+  and the others Rogue Letters Main Menu (its "¡" is its "!" turned over, and
+  its larger "+", `plus.Tall`, TeX Gyre Heros Bold's). The letters the first
+  two lacked are lent between them, EndExp and Skills; the g, O, G, C, L, b,
+  j, f and the accented ones are traced from two drawings Gemini made of the
+  console's words.
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,

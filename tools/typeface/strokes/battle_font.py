@@ -76,6 +76,10 @@ License asks:
   TeX Gyre Heros Bold or Condensed Bold, as the word was drawn before, with
   the word's letters traced from the drawing of the console's the user
   picked from sheets of two (2026-12-17); L3's from Gemini 3 Pro Image's.
+  Acquired Items' and Player Bonus!'s fonts also hold the letters of the
+  European words of the battle's end (2026-12-29): most lent between the
+  two, EndExp's and Skills', the rest (the g, O, G, C, L, b, j, f and the
+  accented ones) traced from two drawings of those words by Gemini.
   In seven of them the stems and bars the drawing left leaning a few
   degrees were then set upright or level in the letters files, and L3's L
   given square ends (the user, 2026-12-17).
@@ -217,7 +221,7 @@ MOVED = {
 }
 # The faces whose words in Spanish take a "¡": their "!" turned over, its
 # foot this far under the baseline, as the console hangs each one.
-TURNED = {"challenge": 200, "attack": 50, "warning": 20}
+TURNED = {"challenge": 200, "attack": 50, "warning": 20, "bonus": 200}
 
 
 def turned(commands, down):
