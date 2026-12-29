@@ -470,8 +470,9 @@ WORDS = [
     # their stems run alongside, and the background showed between the two
     # edges as a thread. CHALLENGE! and the heading Abilities: faces of their
     # own (strokes/battle_font.py), their letters traced from drawings of the
-    # console's (2026-12-17 and 18; CHALLENGE!'s "!" TeX Gyre Heros Condensed
-    # Bold's as before); earlier that typeface as it is, about as near the
+    # console's (2026-12-17 and 18; CHALLENGE!'s "!" since 2026-12-28 from the
+    # drawing of SFIDA!, the console's narrowing less than TeX Gyre Heros
+    # Condensed Bold's, the user); earlier that typeface as it is, about as near the
     # console's as a font of their own then (0.22 and 0.20 texels against 0.19
     # and 0.18; the same sheet, the same yes).
     # Edge E on all but
@@ -819,6 +820,11 @@ WORDS = [
 # console's other drawing name ours (a.Miss..., strokes/family_font.py), and
 # ¡Pulsa! its ¡, which the console stands higher than in ¡Fallo! (the user).
 # The large ones' ! and ¡ are even bars, as the console's (exclam.Straight).
+# CHALLENGE!, ATTACK! and WARNING!! in the four languages (2026-12-28) take the
+# English words' faces and marks, each at a size of its own: the console
+# squeezes them to the same room. Where its letters touch (ATTACK!'s four and
+# HERAUSFORDERUNG!) the cut put ours up to two texels off, so their places are
+# held (pens=, the "words" of the face's letters file).
 EUR_WORDS = [
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -834,7 +840,9 @@ EUR_WORDS = [
         (": Passer", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
         ("Pas de dégâts", 24, 40, 84, 20, "i shadow edge type=battle grow=-2 set=16.89,15.92,0.139 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("Raté", 155, 158, 33, 18, "i shadow edge a=a.Miss é=uni00E9.Miss type=battle grow=-2 set=18.84,17.1,0.114 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
+        ("Raté", 155, 158, 33, 18, "i shadow edge a=a.Miss é=uni00E9.Miss type=battle grow=-2 set=18.84,17.1,0.114 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("ATTAQUER!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=16.68,20.65,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
+        ("ATTENTION !", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=28.21,28.06,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("FR", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAITRISE", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.8,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
@@ -846,7 +854,8 @@ EUR_WORDS = [
         ("Appuyez!!", 24, 34, 58, 20, "i shadow edge bevel type=battle grow=-2 set=15.19,16.03,0.265 pens=battle shade=0.7")]),
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Raté !", 88, 84, 82, 33, "i shadow edge !=exclam.Straight a=a.Miss é=uni00E9.Miss type=battle grow=-2 set=35.64,37.8,0.276 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("PARFAIT !", 63, 52, 132, 32, "i shadow edge !=exclam.Straight type=battle grow=-2 set=34.07,35.95,0.277 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
+        ("PARFAIT !", 63, 52, 132, 32, "i shadow edge !=exclam.Straight type=battle grow=-2 set=34.07,35.95,0.277 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("DÉFI !", 93, 25, 71, 26, "shadow edge bevel type=challenge grow=1 set=24.36,23.16,0 band=1,2,0.30,4.0 ring=1.5")]),
     ("DE", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (":Weiterspielen", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         (":Zurück zum Titel", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -861,7 +870,9 @@ EUR_WORDS = [
         ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
         ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
         ("Kein Schaden", 24, 41, 84, 17, "i shadow edge type=battle grow=-2 set=17.82,17.87,0.128 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("Verfehlt", 146, 159, 52, 17, "i shadow edge type=battle grow=-2 set=17.52,16.74,0.125 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
+        ("Verfehlt", 146, 159, 52, 17, "i shadow edge type=battle grow=-2 set=17.52,16.74,0.125 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("ANGRIFF!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=20.88,24.55,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
+        ("ACHTUNG!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=26.35,28.06,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("DE", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("GEMEISTERT", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=12.05,16.0,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
@@ -872,7 +883,8 @@ EUR_WORDS = [
         ("Drück!!", 24, 34, 58, 20, "i shadow edge bevel type=battle grow=-2 set=20.96,17.09,0.296 pens=battle shade=0.7")]),
     ("DE", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Verfehlt!", 75, 84, 111, 33, "i shadow edge !=exclam.Straight e=e.Miss type=battle grow=-2 set=35.64,38.72,0.265 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("PERFEKT!", 64, 52, 130, 32, "i shadow edge !=exclam.Straight type=battle grow=-2 set=33.75,36.69,0.274 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
+        ("PERFEKT!", 64, 52, 130, 32, "i shadow edge !=exclam.Straight type=battle grow=-2 set=33.75,36.69,0.274 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("HERAUSFORDERUNG!", 44, 25, 169, 26, "shadow edge bevel type=challenge grow=1 set=18.35,26.8,0 pens=challenge band=1,2,0.30,4.0 ring=1.5")]),
     ("ES", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (":Continuar jugando", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         (":Volver al inicio", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -885,7 +897,9 @@ EUR_WORDS = [
         (":Saltar", 134, 136, 86, 20, "flat type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
         ("Sin daño", 33, 41, 67, 17, "i shadow edge type=battle grow=-2 set=21.58,16.97,0.176 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("Fallo", 155, 159, 33, 17, "i shadow edge type=battle grow=-2 set=17.75,17.26,0.121 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
+        ("Fallo", 155, 159, 33, 17, "i shadow edge type=battle grow=-2 set=17.75,17.26,0.121 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("¡ATACAR!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=20.69,23.35,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
+        ("¡CUIDADO!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=27.96,27.72,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("ES", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("DOMINADO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=13.7,16.6,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0"),
@@ -897,7 +911,8 @@ EUR_WORDS = [
         ("¡Pulsa!", 24, 34, 58, 20, "i shadow edge bevel ¡=uni00A1.Turned type=battle grow=-2 set=18.3,16.9,0.3 pens=battle shade=0.7")]),
     ("ES", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("¡Fallo!", 83, 84, 88, 33, "i shadow edge !=exclam.Straight ¡=uni00A1.Straight a=a.Miss o=o.Miss type=battle grow=-2 set=35.96,30.53,0.341 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("¡PERFECTO!", 47, 52, 160, 32, "i shadow edge !=exclam.Straight ¡=uni00A1.Straight type=battle grow=-2 set=33.91,29.06,0.342 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
+        ("¡PERFECTO!", 47, 52, 160, 32, "i shadow edge !=exclam.Straight ¡=uni00A1.Straight type=battle grow=-2 set=33.91,29.06,0.342 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("¡DESAFÍO!", 69, 25, 120, 26, "shadow edge bevel type=challenge grow=1 set=24.96,19.07,0 band=1,2,0.30,4.0 ring=1.5")]),
     ("IT", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (":Continua", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         (":Torna al titolo", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -911,7 +926,9 @@ EUR_WORDS = [
         ("START", 196, 17, 40, 12, "boxed type=mainmenu grow=0 set=10.0,8.0,0 pens=mainmenu"),
         ("STATUS", 63, 214, 56, 13, "shadow edge type=status grow=0 pens=status set=12.5,11.4,0 shade=0.7"),
         ("Nessun danno", 24, 40, 84, 19, "i shadow edge type=battle grow=-2 set=15.47,20.02,0.096 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("Mancato", 144, 159, 56, 17, "i shadow edge type=battle grow=-2 set=17.26,17.92,0.117 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
+        ("Mancato", 144, 159, 56, 17, "i shadow edge type=battle grow=-2 set=17.26,17.92,0.117 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("ATTACCO!", 196, 38, 60, 23, "shadow edge type=attack grow=0 set=18.88,25.0,0 pens=attack band=1,1,0.30,4.0 ring=1.5"),
+        ("ATTENZIONE!!", 120, 202, 134, 26, "shadow edge bevel type=warning grow=0 set=23.56,28.06,0 band=2,2,0.30,4.0 ring=1.5")]),
     ("IT", "menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, [
         ("MAESTRO", 160, 22, 72, 20, "i bevel type=mainmenu grow=0 set=16.0,16.4,0 pens=mainmenu"),
         ("Lv UP!", 0, 42, 40, 15, "!=exclam.Straight P=P.Square foot ring=1.1 type=mainmenu grow=1 set=14.28,11.73,0")]),
@@ -922,7 +939,8 @@ EUR_WORDS = [
         ("Premi!!", 24, 34, 57, 20, "i shadow edge bevel type=battle grow=-2 set=21.46,16.97,0.295 pens=battle shade=0.7")]),
     ("IT", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, [
         ("Mancato!", 68, 84, 122, 33, "i shadow edge !=exclam.Straight a=a.Miss o=o.Miss type=battle grow=-2 set=34.85,39.09,0.276 pens=battle band=1,2,0.30,4.0 ring=1.5"),
-        ("PERFETTO!", 55, 52, 147, 32, "i shadow edge !=exclam.Straight type=battle grow=-2 set=34.07,36.69,0.27 pens=battle band=1,2,0.30,4.0 ring=1.5")]),
+        ("PERFETTO!", 55, 52, 147, 32, "i shadow edge !=exclam.Straight type=battle grow=-2 set=34.07,36.69,0.27 pens=battle band=1,2,0.30,4.0 ring=1.5"),
+        ("SFIDA!", 88, 25, 80, 26, "shadow edge bevel type=challenge grow=1 set=24.92,26.88,0 band=1,2,0.30,4.0 ring=1.5")]),
 ]
 
 

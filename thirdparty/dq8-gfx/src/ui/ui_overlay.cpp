@@ -736,6 +736,7 @@ void Overlay::render(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *target, uin
     updateNavigation();
     rememberNavigation();
     ImGui_ImplSDLGPU3_NewFrame();
+    applyHostCursor();
     ImGui_ImplSDL3_NewFrame();
     feedGamepad();
     ImGui::NewFrame();
@@ -1318,7 +1319,31 @@ void Overlay::drawIconSheet() {
     ImGui::PopStyleVar();
 }
 
+void Overlay::applyHostCursor() {
+    ImGuiIO &io = ImGui::GetIO();
+    const bool show = m_hostCursor != nullptr && !m_menuOpen && !io.WantCaptureMouse;
+    if (show) {
+        // ImGui leaves the cursor alone meanwhile. Set each frame: the host
+        // may have drawn it anew.
+        io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+        if (SDL_GetCursor() != m_hostCursor)
+            SDL_SetCursor(m_hostCursor);
+        SDL_ShowCursor();
+    } else if (m_hostCursorShown) {
+        io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
+        // ImGui sets its own only when it changes.
+        SDL_SetCursor(m_plainCursor);
+    }
+    if (!show && !m_hostCursorShown)
+        m_plainCursor = SDL_GetCursor();
+    m_hostCursorShown = show;
+}
+
 void Overlay::updateCursor() {
+    if (m_hostHidesCursor && !m_menuOpen && !ImGui::GetIO().WantCaptureMouse) {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+        return;
+    }
     if (m_menuOpen || !m_settings.hideIdleCursor)
         return;
     if (now() - m_lastMouseMotion > 2.5)

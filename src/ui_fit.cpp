@@ -1,6 +1,7 @@
 #include "ui_fit.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <climits>
@@ -19,6 +20,7 @@
 #include "overlay/overlay_manager.h"
 #include "ps2_runtime.h"
 #include "runtime/ps2_memory.h"
+#include "runtime/ps2_pad_host.h"
 #include "scene_timing.h"
 #include "typeface_letters.h"
 #include "widescreen.h"
@@ -447,6 +449,15 @@ uint32_t g_widget = 0u;     // the widget the group draws, or 0
 uint32_t g_textWidget = 0u; // the widget whose text was last asked for
 uint32_t g_list = 0u;       // the list UiDrawWidgets was last called with
 Menu g_listMenu = Menu::Listed; // by whom
+// The last ones TransMenuDraw drew, which has more than one, and when, in
+// vsyncs: another menu's may get the address after it.
+struct DrawnList
+{
+    uint32_t list = 0u;
+    uint64_t at = 0u;
+};
+std::array<DrawnList, 4> g_transporterLists{};
+constexpr uint64_t kListGone = 20u;
 bool g_picture = false;         // the group is kFieldPicture, the main menu's or its opening panel's
 std::vector<Vertex> g_vertices;
 std::vector<uint32_t> g_scissors; // SCISSOR_1 data written in the group
@@ -961,6 +972,18 @@ Menu widgetMenu()
     return titleResident() ? Menu::Title : g_listMenu;
 }
 
+const Placed *placedAs(Menu menu, uint32_t list, uint32_t id)
+{
+    for (const Placed &p : kPlaced)
+    {
+        if (p.menu == menu && (p.list == 0u || p.list == list) && id >= p.first && id <= p.last)
+        {
+            return &p;
+        }
+    }
+    return nullptr;
+}
+
 // Where a group's widget belongs.
 const Placed *placed(uint8_t *rdram)
 {
@@ -975,15 +998,7 @@ const Placed *placed(uint8_t *rdram)
     {
         return nullptr;
     }
-    const Menu menu = widgetMenu();
-    for (const Placed &p : kPlaced)
-    {
-        if (p.menu == menu && (p.list == 0u || p.list == g_list) && id >= p.first && id <= p.last)
-        {
-            return &p;
-        }
-    }
-    return nullptr;
+    return placedAs(widgetMenu(), g_list, id);
 }
 
 // A band across the frame (the red one along the top of the Think menu,
@@ -1137,14 +1152,20 @@ Side sideOf(uint8_t *rdram)
     return p ? p->side : band(rdram) ? Side::Whole : Side::Centre;
 }
 
+// The arrow's: from the left edge, on the buttons, to the centre, on a panel.
+int32_t cursorCentre(float x)
+{
+    const float at = (x - kCursorOnButtons) / (kCursorOnPanels - kCursorOnButtons);
+    return kFrameLeft + static_cast<int32_t>((kFrameCentre - kFrameLeft) * std::clamp(at, 0.0f, 1.0f));
+}
+
 // What a group is narrowed about: the edge it was made for, or the centre.
 int32_t centreOf(uint8_t *rdram, Side side)
 {
     int32_t x = 0;
     if (side == Side::Cursor && !g_vertices.empty() && readX(rdram, g_vertices.front(), x))
     {
-        const float at = ((x - kFrameLeft) / 16.0f - kCursorOnButtons) / (kCursorOnPanels - kCursorOnButtons);
-        return kFrameLeft + static_cast<int32_t>((kFrameCentre - kFrameLeft) * std::clamp(at, 0.0f, 1.0f));
+        return cursorCentre((x - kFrameLeft) / 16.0f);
     }
     if (side == Side::Galaxy)
     {
@@ -2461,6 +2482,18 @@ void drawWidgets(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
                  : inside(kTransMenuDraw, ra)        ? Menu::Transporter
                  : inside(kSpaceMenuWidgetsDraw, ra) ? Menu::GalaxyMap
                                                      : Menu::Listed;
+    if (g_listMenu == Menu::Transporter)
+    {
+        const uint32_t list = getRegU32(ctx, 4);
+        auto drawn = std::find_if(g_transporterLists.begin(), g_transporterLists.end(),
+                                  [&](const DrawnList &d) { return d.list == list; });
+        if (drawn == g_transporterLists.end())
+        {
+            std::rotate(g_transporterLists.begin(), g_transporterLists.end() - 1, g_transporterLists.end());
+            drawn = g_transporterLists.begin();
+        }
+        *drawn = {list, ps2PadCurrentGuestFrame()};
+    }
     g_widgetsOriginal(rdram, ctx, runtime);
 }
 
@@ -2666,6 +2699,33 @@ bool hookTexSetters(PS2Runtime &runtime, std::index_sequence<Index...>)
 }
 
 } // namespace
+
+float shownX(float x, float left, uint32_t list, uint32_t id)
+{
+    if (!fitting())
+    {
+        return x;
+    }
+    const bool transporter =
+        std::any_of(g_transporterLists.begin(), g_transporterLists.end(), [&](const DrawnList &d) {
+            return d.list == list && ps2PadCurrentGuestFrame() - d.at <= kListGone;
+        });
+    const Placed *p =
+        placedAs(titleResident() ? Menu::Title : transporter ? Menu::Transporter : Menu::Listed, list, id);
+    const Side side = p ? p->side : Side::Centre;
+    const int32_t about = side == Side::Cursor  ? cursorCentre(left)
+                          : side == Side::Left  ? kFrameLeft
+                          : side == Side::Right ? kFrameRight
+                                                : kFrameCentre;
+    const float centre = static_cast<float>(about - kFrameLeft) / 16.0f;
+    return centre + (x - centre) * (4.0f / 3.0f) / rg::widescreen::aspect();
+}
+
+float frameX(float x)
+{
+    constexpr float kCentre = (kFrameCentre - kFrameLeft) / 16.0f;
+    return fitting() ? kCentre + (x - kCentre) * rg::widescreen::aspect() * 0.75f : x;
+}
 
 void install(PS2Runtime &runtime)
 {

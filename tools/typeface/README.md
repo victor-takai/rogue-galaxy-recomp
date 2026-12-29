@@ -869,6 +869,14 @@ source and renames it:
   WARNING!!'s are centred on the console's, at the size that puts them on
   its rows (`set=`: the tracing had fitted the G's overshoot to the
   console's height).
+  Their files, and `letters_challenge.json`, hold after the word's letters
+  those the word needs in French, German, Spanish and Italian (2026-12-28),
+  traced from one Gemini drawing a face, at the width that brings the
+  letters the drawing shares with the font to the font's; the "¡" is the "!"
+  turned over (`TURNED`). Each of those words has a size of its own, as on
+  the console. ATTACK!'s four and HERAUSFORDERUNG!, whose console letters
+  touch, stand where the file's "words" have them (`pens=`), measured letter
+  by letter on the console's pixels; the others are centred on the console's.
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,
@@ -888,8 +896,9 @@ source and renames it:
   its tabs M, S and W (one face, Tabs), the main menu's "?", the battle's
   "L3" and "Abilities", the Factory's "? ? ?", and the battle's end
   "Player Bonus!", "Acquired Items", "Skills" and "Exp"; and the battle's
-  "CHALLENGE!" (2026-12-18, its "!" TeX Gyre Heros Condensed Bold's as
-  before). In seven of them ("'s Weapons", "L3", "Abilities", "Player
+  "CHALLENGE!" (2026-12-18; its "!" since 2026-12-28 from Gemini's drawing
+  of SFIDA!, as TeX Gyre Heros Condensed Bold's narrows more than the
+  console's). In seven of them ("'s Weapons", "L3", "Abilities", "Player
   Bonus!", "Acquired Items", "Skills" and "Exp") the stems and bars the
   drawing left leaning a few degrees were then set upright or level, each
   where it measured nearer the console's ("'s Weapons" only its level ones:

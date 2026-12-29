@@ -105,7 +105,10 @@ can be bound in the keyboard's slots (`PadBinding::mouse`, `wheel`; a
 wheel turn is a press). Walk (`PadInput::Walk`), held, pushes the left
 stick only part of the way, since keys push it all the way. In the game's
 own menus the right click is Circle and the wheel the D-pad's up and down,
-whatever they are bound to (`SdlPadInput::setInMenus`). The keyboard's
+whatever they are bound to (`SdlPadInput::setInMenus`); in those where the
+host moves a pointer, the wheel is the host's (`setMenuPointer`,
+`takeWheel`), and so is the cursor's picture (`Overlay::setHostCursor`). The
+keyboard's
 defaults carry a version (`layout` under `[keyboard]`), and a file still on
 the old emulator-like keys gets the new ones.
 

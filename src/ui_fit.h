@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 class PS2Runtime;
 
 // The game's 2D drawn in its 4:3 shape on a wide screen.
@@ -80,5 +82,13 @@ bool wideBeforeGame();
 // The picture is wide and the transporter menu is up: its map is drawn for
 // 4:3, without the game's wide narrowing, and narrowed with the panel.
 bool mapForFourThree();
+
+// Where x, of a widget (of the list `list`, its number `id`, its left side at
+// `left`), is in the picture: moved as its group is on a wide screen, else x.
+// In the frame's pixels, 0 to 512; the game thread, as the next.
+float shownX(float x, float left, uint32_t list, uint32_t id);
+
+// The other way, for what is narrowed about the centre.
+float frameX(float x);
 
 } // namespace rg::uifit

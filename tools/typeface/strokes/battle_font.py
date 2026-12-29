@@ -81,8 +81,9 @@ License asks:
   as the word was drawn before, with the word's letters traced from the
   drawing of the console's the user picked from a sheet of two, its "!"
   the typeface's as before (the user, 2026-12-18: "sim" to the second
-  drawing with the "!" of the word as it was); the letters' file at the
-  em the word was fitted at, so the "!" keeps its size.
+  drawing with the "!" of the word as it was), then the "!" too, from
+  Gemini's drawing of SFIDA! (the user, 2026-12-28: the typeface's
+  narrows, the console's hardly does).
 - the title screen's "Press the START button" (PressStart) and the
   Revelation screen's "Revelation Flow" (Flow): TeX Gyre Heros Bold, as the
   words were drawn before, with each one's letters traced from Gemini's
@@ -100,6 +101,12 @@ FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
 infinity, money, level, story, pause, operating, weapons, tabs, icons, suffix, ex, l3, question,
 abilities, questions, bonus, acquired, skills, endexp, pressstart, flow,
 framed, sell, damage, versus or challenge. Needs fontTools.
+
+The letters files of challenge, attack and warning go on, after their word's
+letters, with the ones the word needs in French, German, Spanish and Italian
+(2026-12-28), traced from Gemini's drawings of those words, and their "¡" is
+the "!" turned over (TURNED). The accents of Challenge's É and Í stand 45
+units lower than drawn, on the letter as the console's (the user, 2026-12-28).
 """
 import argparse
 import json
@@ -202,7 +209,35 @@ MOVED = {
                         23: (52, 0), 26: (178, 125), 27: (178, 194), 28: (232, 230), 29: (382, 273), 30: (467, 292),
                         31: (508, 396)}},
 }
+# The faces whose words in Spanish take a "¡": their "!" turned over, its
+# foot this far under the baseline, as the console hangs each one.
+TURNED = {"challenge": 200, "attack": 50, "warning": 20}
 
+
+def turned(commands, down):
+    """A mark's drawing turned over, its foot down under the baseline."""
+    points = [p for _, args in commands for p in args]
+    left, right = min(p[0] for p in points), max(p[0] for p in points)
+    high = max(p[1] for p in points)
+    return [(op, [(left + right - x, high - y - down) for x, y in args]) for op, args in commands]
+
+
+def add_glyph(font, name, char, like):
+    """A glyph the source has not, for char: like's drawing and width, to be
+    drawn over."""
+    top = font["CFF "].cff.topDictIndex[0]
+    strings = top.CharStrings
+    old = strings[like]
+    pen = T2CharStringPen(font["hmtx"][like][0] - top.Private.nominalWidthX, None)
+    font.getGlyphSet()[like].draw(pen)
+    strings.charStrings[name] = len(strings.charStringsIndex)
+    strings.charStringsIndex.append(pen.getCharString(private=old.private, globalSubrs=old.globalSubrs))
+    top.charset.append(name)
+    font["hmtx"][name] = font["hmtx"][like]
+    font.setGlyphOrder(list(top.charset))
+    font["maxp"].numGlyphs = len(top.charset)
+    for table in font["cmap"].tables:
+        table.cmap[ord(char)] = name
 
 
 def moved(glyph, points):
@@ -261,18 +296,28 @@ def main():
         pens = adapted["pens"]
         widths = {names[ord(c)]: int(round((pens[i + 1] - pens[i]) / adapted["em"][0] * adapted["units"]))
                   for i, c in enumerate(word[:-1])}
+        # The letters of the word in the European languages, after its own:
+        # each one's width and a side.
+        widths |= {names[ord(c)]: max(p[0] for p in g["coords"]) + 60
+                   for c, g in adapted["letters"].items() if c not in word}
     options = subset.Options()
     options.layout_features = []
     options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 10, 13, 14, 16, 17]
     options.notdef_outline = True
     sub = subset.Subsetter(options)
-    sub.populate(unicodes=[*range(0x20, 0x7F), *(ord(c) for c in word or "" if ord(c) >= 0x7F)])
+    more = {*(word or ""), *(adapted["letters"] if adapted else ""), *("¡" if a.face in TURNED else "")}
+    sub.populate(unicodes=[*range(0x20, 0x7F), *sorted(ord(c) for c in more if ord(c) >= 0x7F)])
     sub.subset(font)
     cff = font["CFF "].cff
     top = cff.topDictIndex[0]
+    if a.face in TURNED and 0xA1 not in names:
+        names[0xA1] = "exclamdown"
+        add_glyph(font, names[0xA1], "¡", names[ord("!")])
     glyphs = font.getGlyphSet()
     for c, points in MOVED.get(a.face, {}).items():
         letters[names[ord(c)]] = moved(glyphs[names[ord(c)]], points)
+    if a.face in TURNED:
+        letters[names[0xA1]] = turned(letters[names[ord("!")]], TURNED[a.face])
     for glyph, commands in letters.items():
         # A charstring holds its width less the font's nominal one.
         pen = T2CharStringPen(widths.get(glyph, glyphs[glyph].width) - top.Private.nominalWidthX, glyphs)
