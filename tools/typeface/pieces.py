@@ -834,6 +834,7 @@ WORDS = [
 # darker; the shop's a step heavier (grow=1), Tienda's and Bottega's letters
 # closer than the console's; STATUS and its two a hard shadow, close to the
 # letters; and the e leaning in the Abilities and AUTO Lock-On rows.
+# The French Suggestions is held at the English one's height (place=).
 # A word's window is the rectangle the game draws, no larger: a box that takes
 # in a texel past it is never the game's piece. The L3 rows are the "L3" that
 # src/button_glyphs.cpp cuts from "Touche L3" and the others.
@@ -843,7 +844,7 @@ EUR_WORDS = [
         (": Retour écran-titre", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
         ("Passer:", 216, 210, 40, 16, "flat type=labels grow=0 set=9.8,14.8,0 pens=labels"),
-        ("Suggestions", 52, 177, 60, 17, "panel type=suggestions grow=0 pens=suggestions set=17.334,17.334,0"),
+        ("Suggestions", 52, 177, 60, 17, "panel type=suggestions grow=0 pens=suggestions set=17.334,17.334,0 place=17.334,17.334,14.4315,0,0.25"),
         ("Verroullage auto", 80, 280, 114, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=12.85,13.4,0 pens=labels"),
         ("Basse", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=11.6,13.4,0 pens=labels"),
         ("Ordre équipe", 11, 258, 88, 17, "panel type=rogue grow=1 set=13.6,18.0,0 pens=message"),
