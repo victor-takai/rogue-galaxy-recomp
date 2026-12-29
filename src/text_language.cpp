@@ -1842,6 +1842,49 @@ void uiSetTextCenteredX(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     g_originalCentredX(rdram, ctx, runtime);
 }
 
+// The shop's title says what it is doing beside "Shop": "(Buy)" or "(Sell)"
+// (sprite 0 of the widget 0x19). The US picture has the two words in one row,
+// and the US code picks one by its column (UiSetSpriteU), 158 in
+// ShopMenuBuyListOpenState (0x50E740) and 208 in ShopMenuSellOpenState
+// (0x510A30). The European pictures have one over the other, in rows 156 and
+// 232, and the PAL code picks the row; the US column cut the end of
+// "(Acheter)" for "(Vendre)". Here those two calls set the row instead, when
+// the sprite is as wide as the European layouts have it. Told by where they
+// return (the normal overlay's) and their arguments.
+constexpr uint32_t kUiSetSpriteU = 0x0028F930u; // (ui, id, u, sprite)
+constexpr uint32_t kShopTitleWidget = 0x19u;
+constexpr int16_t kShopTitleWidth = 98;
+constexpr uint32_t kSpriteV = 0xAu;
+struct ShopTitle
+{
+    uint32_t ret;
+    uint32_t us;
+    int16_t row;
+};
+constexpr ShopTitle kShopTitles[] = {{0x0050E778u, 158u, 156}, {0x00510A68u, 208u, 232}};
+PS2Runtime::RecompiledFunction g_originalSpriteU = nullptr;
+
+void uiSetSpriteU(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t from = getRegU32(ctx, 31);
+    for (const ShopTitle &title : kShopTitles)
+    {
+        if (from != title.ret || europeanColumn() < 0 || (getRegU32(ctx, 5) & 0xFFFFu) != kShopTitleWidget ||
+            getRegU32(ctx, 6) != title.us || getRegU32(ctx, 7) != 0u)
+        {
+            continue;
+        }
+        const uint32_t sprites = widgetSprites(rdram, getRegU32(ctx, 4), kShopTitleWidget);
+        if (sprites != 0u && readHalf(rdram, sprites + kSpriteWidth) == kShopTitleWidth)
+        {
+            writeHalf(rdram, sprites + kSpriteV, title.row);
+            ctx->pc = from;
+            return;
+        }
+    }
+    g_originalSpriteU(rdram, ctx, runtime);
+}
+
 // The small words over a character in battle (DamagePopupDraw, 0x2D3240):
 // five numbers a row {kind, u, v, w, h} at 0x4518D0, "Miss" (kinds 3 and 6)
 // and "No Damage" (4 and 5), cut from the btl_st01 of battle_menu_fix_b.
@@ -2394,6 +2437,10 @@ void install(PS2Runtime &runtime)
         !rg::timing::hookFunction(runtime, kResGroupStackInit, &resGroupStackInit, g_originalGroupInit))
     {
         std::fprintf(stderr, "[rg] the menus keep the US sizes (European layouts may not fit)\n");
+    }
+    if (!rg::timing::hookFunction(runtime, kUiSetSpriteU, &uiSetSpriteU, g_originalSpriteU))
+    {
+        std::fprintf(stderr, "[rg] the shop's title keeps the US places of (Buy) and (Sell)\n");
     }
     if (!rg::timing::hookFunction(runtime, kUiLayoutStringGlyphs, &uiLayoutStringGlyphs, g_originalUiLayout))
     {
