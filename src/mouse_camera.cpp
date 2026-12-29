@@ -225,14 +225,14 @@ bool playsWithMouse(const Use &use)
     return playing;
 }
 
-void pump(SDL_Window *window, bool letGo, const Use &use)
+void pump(SDL_Window *window, bool letGo, bool pointer, const Use &use)
 {
     if (window == nullptr)
     {
         return;
     }
     const bool want = g_enabled.load(std::memory_order_relaxed) && SDL_GetKeyboardFocus() == window && !letGo &&
-                      playsWithMouse(use);
+                      playsWithMouse(use) && !pointer;
     // Set whenever SDL's state is not what is wanted, a second apart after a
     // failure, which the log says once.
     static uint64_t nextTry = 0u;
@@ -280,7 +280,7 @@ void pump(SDL_Window *window, bool letGo, const Use &use)
 }
 #else
 // Without the SDL window (the software GS) there is no mouse to read.
-void pump(SDL_Window *, bool, const Use &)
+void pump(SDL_Window *, bool, bool, const Use &)
 {
 }
 #endif
@@ -299,6 +299,12 @@ float takeTilt()
 {
     const float up = -(take(g_y) + testCounts(&Test::dy)) * scale();
     return g_invert.load(std::memory_order_relaxed) ? -up : up;
+}
+
+void takeMotion(float &right, float &down)
+{
+    right = (take(g_x) + testCounts(&Test::dx)) * scale();
+    down = (take(g_y) + testCounts(&Test::dy)) * scale();
 }
 
 void setEnabled(bool on)

@@ -431,10 +431,16 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
             return;
         m_mouseButtons |= SDL_BUTTON_MASK(button);
         m_keyboardMouseAt = SDL_GetTicks();
+        m_leftClicks += button == SDL_BUTTON_LEFT ? 1u : 0u;
+        m_rightClicks += button == SDL_BUTTON_RIGHT ? 1u : 0u;
         if (!m_config.keyboardEnabled)
             return;
         if (m_inMenus && button == SDL_BUTTON_RIGHT) {
             m_pressed |= Circle;
+            return;
+        }
+        if (m_inMenus && m_menuPointer && button == SDL_BUTTON_LEFT) {
+            m_pressed |= Cross;
             return;
         }
         for (size_t input = 0; input < kPadInputCount; ++input)
@@ -453,6 +459,10 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
         m_keyboardMouseAt = SDL_GetTicks();
         if (!m_config.keyboardEnabled)
             return;
+        if (m_inMenus && m_menuWheel) {
+            m_wheel -= notches;
+            return;
+        }
         if (m_inMenus) {
             m_pressed |= notches > 0 ? Up : Down;
             return;
@@ -556,6 +566,10 @@ PadSnapshot SdlPadInput::sample(const bool *keys, SDL_MouseButtonFlags mouse, bo
     if (menus && (mouse & SDL_BUTTON_RMASK) != 0u) {
         held |= Circle;
         mouse &= ~SDL_BUTTON_RMASK;
+    }
+    if (menus && m_menuPointer && (mouse & SDL_BUTTON_LMASK) != 0u) {
+        held |= Cross;
+        mouse &= ~SDL_BUTTON_LMASK;
     }
     std::array<bool, SDL_SCANCODE_COUNT> keyCopy; // filled whole before use
     if (keys && keys[SDL_SCANCODE_ESCAPE] && escOpensMenu() && (menus || escHeldOver)) {

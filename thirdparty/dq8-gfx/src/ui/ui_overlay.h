@@ -169,6 +169,13 @@ public:
                 uint32_t height) override;
     bool wantsFrames() override;
     bool capturesInput() const override;
+    // The cursor the host shows over the game, or null for the system's, or
+    // for none with `hidden` (Rogue Galaxy: added). The host's, kept until the
+    // next call; the window's thread.
+    void setHostCursor(SDL_Cursor *cursor, bool hidden) {
+        m_hostCursor = cursor;
+        m_hostHidesCursor = hidden;
+    }
 
     const Settings &settings() const { return m_settings; }
     // The internal resolution as Display shows it: the one asked for until
@@ -292,6 +299,7 @@ private:
     void drawToasts();
     void drawIconSheet();
     void updateCursor();
+    void applyHostCursor();
     void sampleFrameRate();
     void collectSavedScreenshots();
 
@@ -399,6 +407,10 @@ private:
     double m_statsAt = -1.0;
     double m_statsSpan = 0.0;
     double m_lastMouseMotion = 0.0;
+    SDL_Cursor *m_hostCursor = nullptr;
+    bool m_hostCursorShown = false;
+    bool m_hostHidesCursor = false;
+    SDL_Cursor *m_plainCursor = nullptr; // the one before it
     int m_uiScaleEdit = 0;
 
     bool m_dirty = false;
