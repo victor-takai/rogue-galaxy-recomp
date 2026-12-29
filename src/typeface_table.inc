@@ -3263,9 +3263,9 @@ constexpr TypefaceFont kWord493Font{"PC", 16, 11, "texgyreheros-bold.otf", 10.90
 constexpr WordGlyph kWord494Glyphs[] = {{42, 0.000f}, {77, 10.093f}};
 constexpr TypefaceFont kWord494Font{"Nv", 18, 14, "RogueLetters-Regular.ttf", 13.6606f, 15.9955f, 12.3776f, 2, 0.8156f, 0.9550f, 0.0000f, nullptr, 0};
 
-// word 'Nv' (main_menu_top_a2_FR.img#2, error 0.12)
-constexpr WordGlyph kWord495Glyphs[] = {{42, 0.000f}, {77, 8.066f}};
-constexpr TypefaceFont kWord495Font{"Nv", 14, 11, "RogueLetters-Regular.ttf", 11.0093f, 11.5118f, 9.6300f, 2, 0.8720f, 0.9118f, 0.0000f, nullptr, 0};
+// word 'Nv' (main_menu_top_a2_FR.img#2, error 0.13)
+constexpr WordGlyph kWord495Glyphs[] = {{42, 0.000f}, {77, 8.026f}};
+constexpr TypefaceFont kWord495Font{"Nv", 15, 11, "RogueLetters-Regular.ttf", 10.9545f, 11.5118f, 9.6300f, 2, 0.8677f, 0.9118f, 0.0000f, nullptr, 0};
 
 // word '?' (main_menu_top_a2_FR.img#2, error 0.15)
 constexpr WordGlyph kWord496Glyphs[] = {{66, 0.000f}};
@@ -3329,7 +3329,7 @@ constexpr TypefaceFont kWord510Font{"ERF", 22, 11, "texgyreheros-bold.otf", 10.8
 
 // word 'GP' (main_menu_top_a2_DE.img#2, error 0.18)
 constexpr WordGlyph kWord511Glyphs[] = {{59, 0.000f}, {84, 7.964f}};
-constexpr TypefaceFont kWord511Font{"GP", 16, 13, "texgyreheros-bold.otf", 10.2524f, 12.7793f, 11.1310f, 1, 0.7323f, 0.9128f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord511Font{"GP", 16, 12, "texgyreheros-bold.otf", 10.2524f, 12.7793f, 10.1310f, 1, 0.7323f, 0.9128f, 0.0000f, nullptr, 0};
 
 // word 'FP' (main_menu_top_a2_DE.img#2, error 0.15)
 constexpr WordGlyph kWord512Glyphs[] = {{55, 0.000f}, {84, 7.478f}};
@@ -3405,7 +3405,7 @@ constexpr TypefaceFont kWord529Font{"EXP", 23, 11, "texgyreheros-bold.otf", 10.6
 
 // word 'PS' (main_menu_top_a2_ES.img#2, error 0.15)
 constexpr WordGlyph kWord530Glyphs[] = {{84, 0.000f}, {98, 7.737f}};
-constexpr TypefaceFont kWord530Font{"PS", 16, 13, "texgyreheros-bold.otf", 11.5543f, 12.7154f, 11.1310f, 0, 0.8253f, 0.9082f, 0.0000f, nullptr, 0};
+constexpr TypefaceFont kWord530Font{"PS", 16, 12, "texgyreheros-bold.otf", 11.5543f, 12.7154f, 10.1310f, 0, 0.8253f, 0.9082f, 0.0000f, nullptr, 0};
 
 // word 'PA' (main_menu_top_a2_ES.img#2, error 0.10)
 constexpr WordGlyph kWord531Glyphs[] = {{84, 0.000f}, {28, 7.304f}};
@@ -3415,9 +3415,9 @@ constexpr TypefaceFont kWord531Font{"PA", 16, 11, "texgyreheros-bold.otf", 11.01
 constexpr WordGlyph kWord532Glyphs[] = {{42, 0.000f}, {77, 10.093f}};
 constexpr TypefaceFont kWord532Font{"Nv", 18, 14, "RogueLetters-Regular.ttf", 13.6606f, 15.7556f, 12.3776f, 2, 0.8156f, 0.9406f, 0.0000f, nullptr, 0};
 
-// word 'Nv' (main_menu_top_a2_ES.img#2, error 0.11)
-constexpr WordGlyph kWord533Glyphs[] = {{42, 0.000f}, {77, 8.491f}};
-constexpr TypefaceFont kWord533Font{"Nv", 14, 11, "RogueLetters-Regular.ttf", 11.5887f, 12.3633f, 9.8800f, 1, 0.9179f, 0.9793f, 0.0000f, nullptr, 0};
+// word 'Nv' (main_menu_top_a2_ES.img#2, error 0.12)
+constexpr WordGlyph kWord533Glyphs[] = {{42, 0.000f}, {77, 8.349f}};
+constexpr TypefaceFont kWord533Font{"Nv", 16, 11, "RogueLetters-Regular.ttf", 11.3952f, 11.5154f, 9.6300f, 2, 0.9026f, 0.9121f, 0.0000f, nullptr, 0};
 
 // word '?' (main_menu_top_a2_ES.img#2, error 0.15)
 constexpr WordGlyph kWord534Glyphs[] = {{66, 0.000f}};
@@ -18401,7 +18401,7 @@ constexpr PieceWord kWords[] = {
     {0xF5CAC9445EE21C2Dull, 0x930D6D3A6D1FF3D1ull, 239, 15, 16, 11, 1, 15, 10, 0.000f, &kWord492Font, kWord492Glyphs, std::size(kWord492Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // PV
     {0xF5CAC9445EE21C2Dull, 0xA6A9B28803A2DE5Aull, 239, 29, 16, 11, 1, 15, 10, 0.000f, &kWord493Font, kWord493Glyphs, std::size(kWord493Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // PC
     {0xF5CAC9445EE21C2Dull, 0x3047EB13A4A97112ull, 205, 17, 18, 14, 1, 17, 13, 0.000f, &kWord494Font, kWord494Glyphs, std::size(kWord494Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Nv
-    {0xF5CAC9445EE21C2Dull, 0xB474F95F60DAC6CBull, 239, 43, 14, 11, 1, 14, 10, 0.000f, &kWord495Font, kWord495Glyphs, std::size(kWord495Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Nv
+    {0xF5CAC9445EE21C2Dull, 0xDB7BDDB60BE22E22ull, 239, 43, 15, 11, 1, 14, 10, 0.000f, &kWord495Font, kWord495Glyphs, std::size(kWord495Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Nv
     {0xF5CAC9445EE21C2Dull, 0x4763A76D61BDFCF4ull, 174, 66, 11, 15, 1, 10, 14, -0.250f, &kWord496Font, kWord496Glyphs, std::size(kWord496Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // ?
     {0xF5CAC9445EE21C2Dull, 0xC17C2739AF2B9D55ull, 205, 49, 24, 14, 1, 23, 13, -0.375f, &kWord497Font, kWord497Glyphs, std::size(kWord497Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // ∞
     {0xB7E4A0AF201E3678ull, 0x00D1500F00448A57ull, 1, 45, 80, 18, 1, 79, 17, 0.750f, &kWord498Font, kWord498Glyphs, std::size(kWord498Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Gegenstände
@@ -18417,7 +18417,7 @@ constexpr PieceWord kWords[] = {
     {0xB7E4A0AF201E3678ull, 0x248234E0B89C1AA8ull, 173, 106, 32, 17, 1, 31, 16, -0.125f, &kWord508Font, kWord508Glyphs, std::size(kWord508Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Hilfe
     {0xB7E4A0AF201E3678ull, 0x5F0D363E2825A345ull, 206, 3, 16, 11, 1, 15, 10, 0.250f, &kWord509Font, kWord509Glyphs, std::size(kWord509Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // FP
     {0xB7E4A0AF201E3678ull, 0x44E73818F946AC6Eull, 233, 1, 22, 11, 1, 21, 10, 0.250f, &kWord510Font, kWord510Glyphs, std::size(kWord510Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // ERF
-    {0xB7E4A0AF201E3678ull, 0x9335FE5D3665DCB7ull, 239, 14, 16, 13, 1, 15, 11, -0.250f, &kWord511Font, kWord511Glyphs, std::size(kWord511Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // GP
+    {0xB7E4A0AF201E3678ull, 0xDC6D373F0942D83Aull, 239, 15, 16, 12, 1, 15, 10, -0.250f, &kWord511Font, kWord511Glyphs, std::size(kWord511Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // GP
     {0xB7E4A0AF201E3678ull, 0x458CA8BA9FFB8222ull, 239, 29, 16, 11, 1, 15, 10, 0.500f, &kWord512Font, kWord512Glyphs, std::size(kWord512Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // FP
     {0xB7E4A0AF201E3678ull, 0x8AC5463D283BFA8Eull, 205, 17, 17, 14, 1, 16, 13, 0.000f, &kWord513Font, kWord513Glyphs, std::size(kWord513Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Lv
     {0xB7E4A0AF201E3678ull, 0x75A72B6A20309687ull, 239, 43, 14, 11, 1, 13, 10, 0.000f, &kWord514Font, kWord514Glyphs, std::size(kWord514Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Lv
@@ -18436,10 +18436,10 @@ constexpr PieceWord kWords[] = {
     {0x0D9EE9758445E9C6ull, 0xDB60A24D63D02C26ull, 173, 105, 39, 18, 1, 38, 17, -0.125f, &kWord527Font, kWord527Glyphs, std::size(kWord527Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Ayuda
     {0x0D9EE9758445E9C6ull, 0x21E6C465C1A3F725ull, 206, 3, 16, 11, 1, 15, 10, 0.000f, &kWord528Font, kWord528Glyphs, std::size(kWord528Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // PA
     {0x0D9EE9758445E9C6ull, 0x6CCB76D9EA392490ull, 233, 1, 23, 11, 1, 21, 10, 0.000f, &kWord529Font, kWord529Glyphs, std::size(kWord529Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // EXP
-    {0x0D9EE9758445E9C6ull, 0x1305F84B44F5C2BBull, 239, 14, 16, 13, 1, 15, 11, 0.000f, &kWord530Font, kWord530Glyphs, std::size(kWord530Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // PS
+    {0x0D9EE9758445E9C6ull, 0xEAB456CC2DA4AC26ull, 239, 15, 16, 12, 1, 15, 10, 0.000f, &kWord530Font, kWord530Glyphs, std::size(kWord530Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // PS
     {0x0D9EE9758445E9C6ull, 0xC9C705543A738B8Aull, 239, 29, 16, 11, 1, 15, 10, 0.000f, &kWord531Font, kWord531Glyphs, std::size(kWord531Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // PA
     {0x0D9EE9758445E9C6ull, 0x8954AD0FAC181621ull, 205, 17, 18, 14, 1, 17, 13, 0.000f, &kWord532Font, kWord532Glyphs, std::size(kWord532Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Nv
-    {0x0D9EE9758445E9C6ull, 0x080E6C4BE4CCE73Eull, 239, 43, 14, 11, 1, 14, 10, 0.250f, &kWord533Font, kWord533Glyphs, std::size(kWord533Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Nv
+    {0x0D9EE9758445E9C6ull, 0x27D0A5D38BD59273ull, 239, 43, 16, 11, 1, 15, 10, -0.250f, &kWord533Font, kWord533Glyphs, std::size(kWord533Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Nv
     {0x0D9EE9758445E9C6ull, 0x724585A2D283B967ull, 174, 66, 11, 15, 1, 10, 14, -0.250f, &kWord534Font, kWord534Glyphs, std::size(kWord534Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // ?
     {0x0D9EE9758445E9C6ull, 0xF309CAAB055ACCB9ull, 205, 49, 24, 14, 1, 23, 13, -0.375f, &kWord535Font, kWord535Glyphs, std::size(kWord535Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // ∞
     {0xE070DF01B545F96Cull, 0xCBF7D5F9513E095Bull, 1, 45, 50, 18, 1, 49, 17, 0.000f, &kWord536Font, kWord536Glyphs, std::size(kWord536Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Oggetti

@@ -844,8 +844,8 @@ WORDS = [
 # enough free space" in the four languages (2026-12-29) take the English words'
 # faces and marks, a word the console squeezes a size of its own. Long words
 # whose letters touch have no set=: their places are the fit's. The Spanish
-# red sentence crosses its frame: its window stops at the letters' edge, or the
-# frame's line beside the N is taken for the word and wiped.
+# red sentence crosses its frame: its window stops at the letters' edge, and
+# still takes seven texels of the frame's line beside the N, which are wiped.
 # A word's window is the rectangle the game draws, no larger: a box that takes
 # in a texel past it is never the game's piece. The L3 rows are the "L3" that
 # src/button_glyphs.cpp cuts from "Touche L3" and the others.
@@ -1039,7 +1039,7 @@ EUR_WORDS = [
         ("PV", 239, 15, 16, 11, "flat type=heros"),
         ("PC", 239, 29, 16, 11, "flat type=heros"),
         ("Nv", 205, 17, 18, 14, "flat type=rogue"),
-        ("Nv", 239, 43, 14, 11, "flat type=rogue"),
+        ("Nv", 239, 43, 16, 11, "flat type=rogue"),
         ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
         ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
     ("DE", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
@@ -1056,7 +1056,7 @@ EUR_WORDS = [
         ("Hilfe", 173, 106, 32, 17, "flat type=mainmenu grow=0 set=15.8,18.3,0"),
         ("FP", 206, 3, 16, 11, "flat type=heros"),
         ("ERF", 233, 1, 22, 11, "flat type=heros"),
-        ("GP", 239, 14, 16, 13, "flat type=heros"),
+        ("GP", 239, 15, 16, 12, "flat type=heros"),
         ("FP", 239, 29, 16, 11, "flat type=heros"),
         ("Lv", 205, 17, 17, 14, "flat type=rogue"),
         ("Lv", 239, 43, 14, 11, "flat type=rogue"),
@@ -1076,10 +1076,10 @@ EUR_WORDS = [
         ("Ayuda", 173, 105, 39, 18, "flat type=mainmenu grow=0 set=14.1,16.6,0"),
         ("PA", 206, 3, 16, 11, "flat type=heros"),
         ("EXP", 233, 1, 23, 11, "flat type=heros"),
-        ("PS", 239, 14, 16, 13, "flat type=heros"),
+        ("PS", 239, 15, 16, 12, "flat type=heros"),
         ("PA", 239, 29, 16, 11, "flat type=heros"),
         ("Nv", 205, 17, 18, 14, "flat type=rogue"),
-        ("Nv", 239, 43, 14, 11, "flat type=rogue"),
+        ("Nv", 239, 43, 16, 11, "flat type=rogue"),
         ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
         ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
     ("IT", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
