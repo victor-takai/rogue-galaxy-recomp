@@ -12,7 +12,7 @@ struct SDL_Window;
 // press of a key bound to the pad or a click in the window, until the
 // controller alone has been used for kControllerLetGo), the mouse is captured
 // (SDL's relative mode: the cursor hidden and kept in the window); F1, the
-// pause (F2) and Alt+Tab let it go. A player on a controller who never
+// pause (F2), the game's menus with a pointer and Alt+Tab let it go. A player on a controller who never
 // presses a bound key or clicks never has it captured. What it moves
 // goes to the camera the stick turns, as the right stick would with the
 // game's camera options on Normal, whatever they are: left and right turns
@@ -42,8 +42,9 @@ struct Use
 };
 
 // The window thread, once a frame after the events. `letGo`: the F1 menu is
-// open or the game paused.
-void pump(SDL_Window *window, bool letGo, const Use &use);
+// open or the game paused. `pointer`: a menu where the mouse moves a pointer
+// (menu_cursor.h) is up, which needs it let go.
+void pump(SDL_Window *window, bool letGo, bool pointer, const Use &use);
 
 // Whether the player is not in control of the party but in one of the game's
 // menus, a scene or a talk (where the right click goes back and the wheel
@@ -56,6 +57,9 @@ bool inGameMenu(const uint8_t *rdram);
 bool enabled();
 float takeTurn();
 float takeTilt();
+// Both axes at once, right and down whatever the inversion, for what is not a
+// camera (the Factory's floor).
+void takeMotion(float &right, float &down);
 
 // The menu's switches and number, at start and when changed.
 void setEnabled(bool on);

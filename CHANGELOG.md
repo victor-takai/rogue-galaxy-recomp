@@ -5,6 +5,8 @@
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
   with Display > Borders beside them (Menus in F1 > Settings > Game).
+- With the keyboard and mouse, the game's menus have a pointer that moves
+  freely: point to select, click to choose.
 - Native renderer in F1 > Settings > Game, on by default: the game drawn with
   the PC's renderer instead of imitating the PS2's graphics chip, faster in
   heavy scenes
@@ -21,6 +23,10 @@
 - A texture pack can replace a whole picture that slides in, such as a help
   card, with one file (`any_CLUT_WxH.png` in
   [docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
+- With a keyboard, its keys sit closer to the words around them in the game's
+  messages, and the battle's "SKIP:" shows the key alone.
+- With a controller, the battle's "SKIP: L3 button" reads "SKIP: L3", in the
+  five languages.
 - The picture in the main menu's circle no longer has a blue tone.
 - The main menu no longer freezes for a moment as it opens, and with Menus on
   Widescreen no dark circle shows at the right edge meanwhile.

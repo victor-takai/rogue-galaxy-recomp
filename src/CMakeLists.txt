@@ -83,6 +83,7 @@ add_executable(roguegalaxy
     flip_pacing.cpp
     gs_tripwire.cpp
     free_camera.cpp
+    menu_cursor.cpp
     mouse_camera.cpp
     movie_audio.cpp
     quick_scenes.cpp

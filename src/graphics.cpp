@@ -44,6 +44,7 @@
 #include "shop_prices.h"
 #include "texture_pack.h"
 #include "team_command.h"
+#include "menu_cursor.h"
 #include "menu_frames.h"
 #include "picture_cache.h"
 #include "typeface_letters.h"
@@ -827,6 +828,48 @@ bool presentHook(void *userData, bool newTick)
 // Called once per frame by the runtime when the backend owns the window:
 // services SDL events (the menu takes its own first) and hands the host pad
 // to the runtime.
+// The mouse over a menu of the game's where it moves a pointer (`on`): where it
+// is in the picture, its clicks and its wheel, and the cursor to show.
+void pointInMenu(dq8::gfx::SdlGpuBackend &backend, bool on)
+{
+    dq8::gfx::SdlPadInput &pad = backend.padInput();
+    static uint32_t clicksSeen = 0u;
+    const uint32_t clicks = pad.leftClicks();
+    const bool click = clicks != clicksSeen;
+    clicksSeen = clicks;
+    static uint32_t backsSeen = 0u;
+    const uint32_t backs = pad.rightClicks();
+    const bool back = backs != backsSeen;
+    backsSeen = backs;
+    // The camera's mouse is the mouse too: the next menu opens with its pointer.
+    static uint64_t motionSeen = 0u;
+    if (!on && pad.mouseMotionAt() != motionSeen)
+    {
+        rg::menucursor::usedMouse();
+    }
+    motionSeen = pad.mouseMotionAt();
+    const int wheel = pad.takeWheel();
+    SDL_Window *window = backend.window();
+    const dq8::gfx::SdlGpuRect rect = backend.displayRect();
+    float x = 0.0f, y = 0.0f;
+    SDL_GetMouseState(&x, &y);
+    const bool over = on && SDL_GetMouseFocus() == window && SDL_GetKeyboardFocus() == window &&
+                      !SDL_GetWindowRelativeMouseMode(window) && rect.width != 0u && rect.height != 0u;
+    if (over)
+    {
+        const float density = SDL_GetWindowPixelDensity(window);
+        x = (x * density - static_cast<float>(rect.x)) / static_cast<float>(rect.width);
+        y = (y * density - static_cast<float>(rect.y)) / static_cast<float>(rect.height);
+    }
+    const bool used = std::max(pad.mouseMotionAt(), pad.keyboardMouseAt()) >= pad.controllerAt();
+    rg::menucursor::point(over, x, y, used, wheel, click, pad.leftDown(), back);
+    if (g_menu)
+    {
+        g_menu->setHostCursor(over ? rg::menucursor::cursor(static_cast<int>(rect.height)) : nullptr,
+                              on && SDL_GetKeyboardFocus() == window);
+    }
+}
+
 bool pump(void *userData)
 {
     auto *backend = static_cast<dq8::gfx::SdlGpuBackend *>(userData);
@@ -845,10 +888,14 @@ bool pump(void *userData)
         }
     }
     // In the game's menus the right click and Esc (on Triangle) go back and
-    // the wheel moves up and down; in play Esc opens the menu. Before the
-    // events are read.
-    backend->padInput().setInMenus(g_runtime != nullptr &&
-                                     rg::mousecamera::inGameMenu(g_runtime->memory().getRDRAM()));
+    // the wheel moves up and down, or scrolls where the mouse has a pointer; in
+    // play Esc opens the menu. Before the events are read.
+    const bool inMenus = g_runtime != nullptr && rg::mousecamera::inGameMenu(g_runtime->memory().getRDRAM());
+    // With the keyboard's page off (Controls) the clicks are nothing to the game.
+    const bool pointer = inMenus && backend->padInput().config().keyboardEnabled &&
+                         rg::menucursor::inMenu(g_runtime->memory().getRDRAM());
+    backend->padInput().setInMenus(inMenus);
+    backend->padInput().setMenuPointer(pointer, pointer && rg::menucursor::takesWheel());
     if (!backend->pumpEvents())
     {
         return false;
@@ -856,12 +903,15 @@ bool pump(void *userData)
     // A step above other programs while the window has the focus (Windows).
     rg::priority::update((SDL_GetWindowFlags(backend->window()) & SDL_WINDOW_INPUT_FOCUS) != 0);
     {
-        const dq8::gfx::SdlPadInput &pad = backend->padInput();
-        rg::mousecamera::pump(backend->window(),
-                              (g_menu && g_menu->capturesInput()) || g_hostPaused.load(std::memory_order_relaxed),
+        dq8::gfx::SdlPadInput &pad = backend->padInput();
+        const bool letGo =
+            (g_menu && g_menu->capturesInput()) || g_hostPaused.load(std::memory_order_relaxed);
+        pointInMenu(*backend, pointer && !letGo);
+        rg::mousecamera::pump(backend->window(), letGo, pointer,
                               {pad.keyboardMouseAt(), pad.mouseMotionAt(), pad.controllerAt()});
     }
     updateButtonGlyphs(*backend);
+    rg::buttons::setScale(backend->activeResolutionScale());
     rg::menuframes::setScale(backend->activeResolutionScale());
     // The shape the picture takes with Widescreen on, for the game's camera:
     // under Auto the window's.
