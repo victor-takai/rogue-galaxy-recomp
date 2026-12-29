@@ -789,7 +789,11 @@ source and renames it:
   the l's top there cut level, `LEVELLED`),
   the battle's "SKIP:", "CAMERA: HIGH", "CAMERA: LOW" and "AUTO
   Lock-On", the Insectron's nine titles and its "Resistance", and the Frog
-  Log's "Combine List". Rogue Letters Battle is the second: the battle's slanted
+  Log's "Combine List", with the battle's in French, German, Spanish and
+  Italian ("CAMÉRA:", "Autom. Anvisieren", "BAJA"...) and "ÉTAT". Those
+  words name three more second drawings at its end: `colon.Low`, the capitals
+  drawn small of "Alta" and "Bassa" (`a.sc`...), and `e.Slant`, Rogue
+  Letters L3's e with its leaning bar. Rogue Letters Battle is the second: the battle's slanted
   "Hits!", "Miss!", "Damage", "No Damage", "PUSH!!" and "PERFECT!", which
   had a font each, and the small "Miss", its letters upright and leant by
   each word's `set=`; and those words in French, German, Spanish and Italian
@@ -877,6 +881,16 @@ source and renames it:
   the console. ATTACK!'s four and HERAUSFORDERUNG!, whose console letters
   touch, stand where the file's "words" have them (`pens=`), measured letter
   by letter on the console's pixels; the others are centred on the console's.
+  The files of L3, Abilities, Down and Shop hold the European words'
+  letters the same way (2026-12-28), and their "words" each word's size and
+  places. A letter drawn for a wide word comes out thin in a narrow one:
+  "Fähigkeiten" and the others of its row take a second, heavier drawing
+  (`i.Narrow`..., `alternates` in the file, named by the word), and "KO..."
+  wider stops (`period.Wide`). The leaning e of that row, `e.Narrow` and
+  the é's, is L3's (the user's pick, 2026-12-29), the é with the accent it
+  had. "Vorschläge", "Sugerencias" and "Consigli" are Rogue Letters Menu,
+  and "ESTADO" is Rogue Letters Main Menu, which were nearer the console's
+  than letters drawn for them.
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,

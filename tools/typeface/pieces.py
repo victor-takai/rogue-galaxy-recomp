@@ -825,6 +825,14 @@ WORDS = [
 # squeezes them to the same room. Where its letters touch (ATTACK!'s four and
 # HERAUSFORDERUNG!) the cut put ours up to two texels off, so their places are
 # held (pens=, the "words" of the face's letters file).
+# The battle's screen in the four languages (2026-12-28: Down..., SHOP, STATUS,
+# Abilities, L3, Suggestions, AUTO Lock-On, CAMERA: and SKIP:) takes the English
+# words' marks. DE, ES and IT Suggestions are the menus' font, whose leaning e
+# and hooked g the console's have. Of the user's (2026-12-29): the four red ones
+# in relief, their light side lighter than Down...'s, whose console red is
+# darker; the shop's a step heavier (grow=1), Tienda's and Bottega's letters
+# closer than the console's; STATUS and its two a hard shadow, close to the
+# letters; and the e leaning in the Abilities and AUTO Lock-On rows.
 EUR_WORDS = [
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),

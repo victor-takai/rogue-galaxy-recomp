@@ -107,8 +107,9 @@ letters, with the ones the word needs in French, German, Spanish and Italian
 (2026-12-28), traced from Gemini's drawings of those words, and their "¡" is
 the "!" turned over (TURNED). The accents of Challenge's É and Í stand 45
 units lower than drawn, on the letter as the console's (the user, 2026-12-28).
-Those of l3, status, abilities, down, shop and suggestions go on the same way
-(2026-12-28).
+Those of l3, abilities, down and shop go on the same way (2026-12-28), some
+drawn a second time for the narrower or wider words ("alternates",
+second_drawings).
 """
 import argparse
 import json
