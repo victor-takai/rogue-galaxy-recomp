@@ -567,7 +567,7 @@ WORDS = [
     # their dark edge, as the console's (band=; the user, 2026-12-18, from a
     # sheet of three shadows beside the console's: the hard one).
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
-        ("CAMERA:", 80, 297, 77, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("HIGH", 157, 297, 40, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"),
+        ("CAMERA:", 80, 297, 77, 17, "band=1,1,0.30,4.0 :=colon.High type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("HIGH", 157, 297, 40, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"),
         ("LOW", 198, 297, 41, 17, "band=1,1,0.30,4.0 type=labels grow=1 set=13.8,16.9,0 pens=labels"), ("AUTO Lock-On", 80, 280, 110, 17, "band=1,1,0.30,4.0 type=labels grow=0 set=13.8,15.9,0 pens=labels"),
         ("Team Command", 11, 258, 84, 16, "panel type=rogue grow=1 set=10.9,18.9,0 pens=menu")]),
     # The shop's words still in the console's pixels (2026-12-12): "(In
@@ -878,7 +878,7 @@ EUR_WORDS = [
         (":Weiterspielen", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         (":Zurück zum Titel", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
-        ("KAMERA:", 80, 296, 76, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=13.8,16.9,0 pens=labels"),
+        ("KAMERA:", 80, 296, 76, 16, "band=1,1,0.30,4.0 :=colon.Low type=labels grow=0 set=13.8,16.9,0 pens=labels"),
         ("Hoch", 156, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=10.85,17.3,0 pens=labels"),
         ("Niedrig", 198, 296, 42, 16, "band=1,1,0.30,4.0 type=labels grow=0 set=10.0,16.8,0 pens=labels"),
         ("Teambefehl", 16, 258, 76, 17, "panel type=rogue grow=1 set=13.6,17.6,0 pens=message"),
@@ -952,7 +952,7 @@ EUR_WORDS = [
         (":Torna al titolo", 122, 95, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
         ("PAUSA", 188, 236, 68, 20, "type=pause grow=0 set=20,20.9,0"),
         ("Salta:", 216, 210, 40, 16, "flat type=labels grow=0 set=11.5,15.2,0 pens=labels"),
-        ("VISUALE:", 80, 296, 76, 16, "band=1,1,0.30,4.0 type=labels grow=-1 set=14.3,17.7,0 pens=labels"),
+        ("VISUALE:", 80, 296, 76, 16, "band=1,1,0.30,4.0 :=colon.Low type=labels grow=-1 set=14.3,17.7,0 pens=labels"),
         ("Alta", 156, 296, 42, 16, "sc band=1,1,0.30,4.0 type=labels grow=0 set=13.8,17.07,0 pens=labels"),
         ("Bassa", 198, 296, 42, 16, "sc band=1,1,0.30,4.0 type=labels grow=0 set=12.75,17.07,0 pens=labels"),
         ("Comandi team", 10, 258, 97, 17, "panel type=rogue grow=1 set=12.6,18.4,0 pens=message"),
