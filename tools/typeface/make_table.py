@@ -802,9 +802,9 @@ def word_row(n, w):
         dx, dy, sigma, strength = word.shadow
         shadow = f", {dx}, {dy}, {sigma:.2f}f, {strength:.3f}f"
     # On a button, a band, art, a plate, a panel, a screen's fill, a frame's
-    # metal, a balloon, a tag or a shape: its backing (PieceWord), 1 to 10.
+    # metal, a balloon, a tag, a shape or a bar: its backing (PieceWord), 1 to 11.
     backing = next((k for k, on in enumerate((word.button, word.bar, word.art, word.plate, word.panel, word.screen,
-                                              word.frame, word.balloon, word.tag, word.shape), 1) if on), 0)
+                                              word.frame, word.balloon, word.tag, word.shape, word.strip), 1) if on), 0)
     backed = backing != 0
     if backed:
         shadow = (shadow or ", 0, 0, 0.00f, 0.000f") + f", {backing}"
@@ -1075,7 +1075,7 @@ def main():
               "// (above) and its glyphs; a shadowed word its shadow's offset (cell pixels across",
               "// and down), blur (sigma, cell pixels) and strength; a word on a button 1 last, on",
               "// a band 2, on art 3, on a plate 4, on a panel 5, on a screen's fill 6, on a frame 7,",
-              "// on a balloon 8, on a tag 9, on a flat shape 10 (0 none); then a shadowed word's dark edge as",
+              "// on a balloon 8, on a tag 9, on a flat shape 10, on a bar 11 (0 none); then a shadowed word's dark edge as",
               "// well, its strength; then the dark edge's width, of a cell pixel, where not one.",
               "constexpr PieceWord kWords[] = {"]
     for n, w in enumerate(words):

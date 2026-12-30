@@ -106,11 +106,16 @@ License asks:
   Weapons' own letters came out too heavy and thinning them (grow=) spoiled
   their shapes (the user, 2026-12-29). Framed also holds the letters of
   "Joueur", "Spieler", "Jugador" and "Giocatore", drawn so.
+- the Factory's title in the same languages, "Usine", "Fabrik", "Fábrica" and
+  "Officina" (FactoryTitle): TeX Gyre Heros Bold with Rogue Letters Factory's
+  F, a, c and r and the others traced from Gemini's drawing of the four
+  words (2026-12-30). Operating also holds the B, C, D, F, S, U and Z of its
+  word in those languages, drawn so.
 
     python -I tools/typeface/strokes/battle_font.py FACE [--out FILE] [--letters FILE]
 
 FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
-infinity, money, level, story, pause, operating, weapons, weaponsof, tabs, icons, suffix, ex, l3, question,
+infinity, money, level, story, pause, operating, weapons, weaponsof, factorytitle, tabs, icons, suffix, ex, l3, question,
 abilities, questions, bonus, acquired, skills, endexp, pressstart, flow,
 framed, sell, damage, versus or challenge. Needs fontTools.
 
@@ -167,6 +172,7 @@ FACES = {
     "story": (TERMES, "Story", "Story", "briefing screen's \"Story\"", "TeX Gyre Termes Regular's"),
     "pause": (HEROSCN, "Pause", "PAUSE", "pause screen's \"PAUSE\"", "TeX Gyre Heros Condensed Bold's"),
     "operating": (HEROSCN, "Operating", "OPERATING", "Factory's \"OPERATING\"", "TeX Gyre Heros Condensed Bold's"),
+    "factorytitle": (HEROS, "FactoryTitle", "Fabrik", "Factory's title in French, German, Spanish and Italian", "TeX Gyre Heros Bold's"),
     "weapons": (HEROS, "Weapons", "'sWeapons", "weapons screen's \"'s Weapons\"", "TeX Gyre Heros Bold's"),
     "weaponsof": (HEROS, "WeaponsOf", "Armasde",
                   "weapons screen's \"'s Weapons\" in French, German, Spanish and Italian", "TeX Gyre Heros Bold's"),

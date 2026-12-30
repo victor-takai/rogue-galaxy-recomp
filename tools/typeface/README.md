@@ -63,6 +63,7 @@ python -I tools/typeface/make_table.py \
     words_operating=thirdparty/fonts/rogue-letters/RogueLettersOperating-Regular.otf \
     words_weapons=thirdparty/fonts/rogue-letters/RogueLettersWeapons-Regular.otf \
     words_weaponsof=thirdparty/fonts/rogue-letters/RogueLettersWeaponsOf-Regular.otf \
+    words_factorytitle=thirdparty/fonts/rogue-letters/RogueLettersFactoryTitle-Regular.otf \
     words_tabs=thirdparty/fonts/rogue-letters/RogueLettersTabs-Regular.otf \
     words_icons=thirdparty/fonts/rogue-letters/RogueLettersIcons-Regular.otf \
     words_suffix=thirdparty/fonts/rogue-letters/RogueLettersSuffix-Regular.otf \
@@ -292,7 +293,10 @@ word is added.
   its oval, marked "plate") is told from the plate by lightness, and the
   plate is put back from its own shading: the colour at each distance from
   the piece's middle, read from the plate's clean texels, given to the
-  word's box and a margin round it, short of the rim. A word printed on a
+  word's box and a margin round it, short of the rim. A word on a bar of its
+  own colour (the Factory's gold "Complete" under a Blueprint, marked
+  "strip") is told by a higher lightness, the bar being as light as 145 along
+  its middle, and each row is put back from its two ends. A word printed on a
   see-through panel inside a frame (the battle's "Suggestions" balloon,
   marked "panel") keeps the frame's texels in its box (its light texels
   joined to a light texel just outside the box: the balloon's curl), and
@@ -355,7 +359,9 @@ word is added.
   battle's end's Lv UP!, 2026-12-27) has a dark edge a cell pixel deeper at
   the letters' feet, following their outline, and nowhere else. "ruled" is a word with a rule under it inside its
   own shadow (the banners): its box ends over the rule, from which the piece
-  stays the game's, and the rule's shadow above it is kept. A name card (a boss's or an area master's, up to 384x128,
+  stays the game's, and the rule's shadow above it is kept; where a letter's
+  tail crosses the rule (Erfolg!'s g), the console's is taken out of the rule
+  and ours drawn over it. A name card (a boss's or an area master's, up to 384x128,
   each word marked "card") is a whole picture of a name, or of an epithet
   over a name, and nothing else: `kNameCards` has its file (and the others
   of the disc with the same picture, as the Mother's three), its texels'
@@ -920,6 +926,14 @@ source and renames it:
   use the English ones' fonts, with two letters more, traced from Gemini's
   drawings of the words: the Z of Rogue Letters Labels ("Ziel") and the ô of
   Rogue Letters Main Menu ("Vaisseau fantôme").
+  Those of the Factory (2026-12-30) too, their missing letters traced from
+  Gemini's drawings of the words: the q of Rogue Letters Main Menu
+  ("Alquimia"), seven capitals of Rogue Letters Operating ("EN COURS", "IN
+  BETRIEB", "FUNCIONANDO", "FUNZIONANTE") and the button's letters in Rogue
+  Letters Press ("Appuyez sur", "drücken", "Pulsa", "Premi"). "¡Lo has
+  conseguido!" takes a lower ¡ (`uni00A1.Under`). The title
+  ("Usine", "Fabrik", "Fábrica", "Officina") has a font of its own, Rogue
+  Letters Factory Title, whose F, a, c and r are Rogue Letters Factory's.
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,
