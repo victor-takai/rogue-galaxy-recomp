@@ -2,6 +2,7 @@
 
 #include "gfx/backends/sdlgpu/sdlgpu_region_hash.h"
 #include "picture_cache.h"
+#include "text_language.h"
 #include "texture_pack.h"
 #include "typeface_letters.h"
 
@@ -2755,10 +2756,17 @@ constexpr RoundSign kRoundSigns[] = {
     {0x74C87D425DF9F06Full, 31u, 31u, 15u, kPalette, 15.0f},
     {0x879D8EA170117611ull, 31u, 31u, 15u, kPalette, 15.0f},
     {0xAB6A950086522498ull, 31u, 31u, 16u, kSilverPalette, 16.0f},
+    {0xF68D5BDF7F60B910ull, 31u, 31u, 16u, kSilverPalette, 16.0f},
     {0x2F4C7980959F7DA7ull, 31u, 31u, 17u, kShopPalette, 15.0f, 15.0f},
     {0x9EBACB27C26EEAACull, 31u, 31u, 17u, kShopPalette, 15.0f, 15.0f},
     {0x77D608808C615436ull, 31u, 31u, 18u, kShopPalette, 15.0f, 15.0f},
     {0x7C559DFF4DBFA444ull, 31u, 31u, 18u, kShopPalette, 15.0f, 15.0f},
+    {0xE464521F76AE36A0ull, 31u, 31u, 19u, kSilverPalette, 16.0f},
+    {0x58665CCAC91F2034ull, 31u, 31u, 19u, kSilverPalette, 16.0f},
+    {0x5155EA70CCD8112Cull, 31u, 31u, 20u, kSilverPalette, 16.0f},
+    {0xEF8EB9ABE3C3E6AAull, 31u, 31u, 20u, kSilverPalette, 16.0f},
+    {0x283911AA756225E9ull, 31u, 31u, 21u, kSilverPalette, 16.0f},
+    {0xD3AE7D31A2D1E364ull, 31u, 31u, 21u, kSilverPalette, 16.0f},
 };
 
 // With each stroke's box.
@@ -3235,6 +3243,106 @@ const std::vector<Stroke> &figureOf(const RoundSign &sign)
          13.93f}, {19.72f, 14.05f}}}, {Zone::Hole, {{16.9f, 14.01f}, {16.68f, 13.8f}, {16.21f, 13.56f}, {15.77f,
          13.42f}, {15.27f, 13.34f}, {14.83f, 13.34f}, {14.47f, 13.41f}, {14.19f, 13.55f}, {13.99f, 13.76f}, {14.06f,
          13.8f}, {14.98f, 13.78f}, {15.67f, 13.85f}, {16.36f, 13.99f}, {16.95f, 14.22f}, {16.97f, 14.16f}}}},
+        // The save point's.
+        // Teleport.
+        {{Zone::Ink, {{18.42f, 23.92f}, {17.73f, 23.82f}, {16.41f, 23.53f}, {15.8f, 23.34f}, {14.66f, 22.87f},
+         {13.69f, 22.29f}, {13.27f, 21.97f}, {12.91f, 21.62f}, {12.43f, 21.02f}, {12.17f, 20.53f}, {12.08f, 20.28f},
+         {11.98f, 19.76f}, {11.97f, 19.24f}, {12.0f, 18.98f}, {12.15f, 18.47f}, {12.26f, 18.22f}, {12.7f, 17.55f},
+         {13.31f, 16.94f}, {14.07f, 16.4f}, {14.95f, 15.95f}, {15.94f, 15.57f}, {17.01f, 15.28f}, {18.15f, 15.08f},
+         {19.33f, 14.98f}, {20.54f, 14.97f}, {21.75f, 15.07f}, {22.94f, 15.28f}, {24.1f, 15.6f}, {24.84f, 15.87f},
+         {25.5f, 16.19f}, {26.1f, 16.54f}, {26.62f, 16.92f}, {27.06f, 17.33f}, {27.42f, 17.76f}, {27.7f, 18.21f},
+         {27.89f, 18.68f}, {27.99f, 19.16f}, {28.0f, 19.65f}, {27.92f, 20.15f}, {27.74f, 20.64f}, {27.44f, 21.16f},
+         {27.03f, 21.65f}, {26.53f, 22.1f}, {25.94f, 22.51f}, {25.27f, 22.88f}, {24.53f, 23.2f}, {23.73f, 23.48f},
+         {22.88f, 23.7f}, {21.99f, 23.86f}, {21.06f, 23.97f}, {20.11f, 24.01f}, {19.14f, 23.98f}}}, {Zone::Ink,
+         {{5.26f, 22.91f}, {5.1f, 22.78f}, {4.94f, 22.5f}, {5.01f, 17.14f}, {5.07f, 16.5f}, {5.3f, 14.96f}, {5.63f,
+         13.51f}, {5.83f, 12.81f}, {6.05f, 12.13f}, {6.58f, 10.81f}, {6.89f, 10.17f}, {7.58f, 8.92f}, {8.35f,
+         7.75f}, {8.76f, 7.22f}, {9.61f, 6.26f}, {10.5f, 5.44f}, {11.39f, 4.79f}, {11.84f, 4.53f}, {12.7f, 4.17f},
+         {13.12f, 4.06f}, {15.08f, 4.0f}, {17.89f, 4.08f}, {18.36f, 4.2f}, {18.95f, 4.48f}, {19.76f, 5.07f},
+         {20.47f, 5.85f}, {21.34f, 7.23f}, {23.18f, 7.05f}, {23.37f, 7.07f}, {23.54f, 7.19f}, {23.6f, 7.29f},
+         {23.6f, 7.45f}, {23.43f, 7.91f}, {21.06f, 12.97f}, {20.72f, 13.62f}, {20.61f, 13.71f}, {20.4f, 13.76f},
+         {20.29f, 13.72f}, {20.15f, 13.61f}, {18.26f, 11.75f}, {15.86f, 9.34f}, {15.16f, 8.61f}, {15.05f, 8.45f},
+         {15.12f, 8.21f}, {15.26f, 8.07f}, {16.81f, 7.8f}, {16.46f, 7.26f}, {15.84f, 6.58f}, {16.21f, 6.31f},
+         {16.7f, 6.03f}, {17.23f, 5.85f}, {17.49f, 5.8f}, {18.01f, 5.83f}, {18.27f, 5.89f}, {18.54f, 5.99f},
+         {19.12f, 6.31f}, {19.9f, 6.9f}, {19.42f, 6.2f}, {18.85f, 5.63f}, {18.46f, 5.38f}, {17.97f, 5.13f}, {17.14f,
+         5.14f}, {16.67f, 5.22f}, {16.21f, 5.41f}, {15.32f, 5.98f}, {14.71f, 6.46f}, {14.13f, 7.02f}, {13.57f,
+         7.64f}, {13.04f, 8.32f}, {12.53f, 9.05f}, {12.06f, 9.82f}, {11.63f, 10.63f}, {11.25f, 11.48f}, {10.91f,
+         12.35f}, {10.62f, 13.24f}, {10.23f, 14.89f}, {10.04f, 16.23f}, {9.98f, 17.57f}, {9.93f, 21.89f}, {9.91f,
+         22.41f}, {9.82f, 22.75f}, {9.65f, 22.89f}, {9.53f, 22.92f}, {8.5f, 22.99f}, {6.06f, 22.99f}, {5.43f,
+         22.95f}}}, {Zone::Hole, {{21.76f, 21.91f}, {21.94f, 21.69f}, {21.97f, 21.43f}, {21.85f, 21.18f}, {21.69f,
+         21.05f}, {21.56f, 21.02f}, {20.55f, 20.99f}, {18.46f, 21.01f}, {18.3f, 21.04f}, {18.16f, 21.15f}, {18.05f,
+         21.3f}, {18.0f, 21.46f}, {18.01f, 21.63f}, {18.08f, 21.78f}, {18.22f, 21.91f}, {18.4f, 21.98f}, {20.75f,
+         22.01f}, {21.56f, 21.98f}}}, {Zone::Hole, {{16.88f, 20.79f}, {16.96f, 20.59f}, {16.95f, 20.31f}, {16.84f,
+         20.14f}, {16.64f, 20.04f}, {16.13f, 20.01f}, {15.37f, 20.03f}, {15.13f, 20.16f}, {15.0f, 20.38f}, {14.99f,
+         20.55f}, {15.03f, 20.71f}, {15.12f, 20.85f}, {15.28f, 20.96f}, {16.73f, 20.97f}}}, {Zone::Hole, {{24.83f,
+         20.85f}, {24.96f, 20.68f}, {24.99f, 20.49f}, {24.94f, 20.29f}, {24.73f, 20.03f}, {23.39f, 20.02f}, {23.16f,
+         20.14f}, {23.02f, 20.36f}, {23.0f, 20.55f}, {23.06f, 20.74f}, {23.15f, 20.87f}, {23.3f, 20.95f}, {23.68f,
+         20.98f}, {24.5f, 20.98f}, {24.68f, 20.95f}}}, {Zone::Hole, {{13.78f, 19.91f}, {13.91f, 19.76f}, {13.96f,
+         19.54f}, {13.95f, 18.38f}, {13.84f, 18.18f}, {13.73f, 18.08f}, {13.59f, 18.02f}, {13.38f, 18.02f}, {13.18f,
+         18.12f}, {12.99f, 18.33f}, {13.02f, 19.72f}, {13.11f, 19.86f}, {13.34f, 19.98f}, {13.6f, 19.99f}}},
+         {Zone::Hole, {{26.79f, 19.91f}, {26.9f, 19.82f}, {26.96f, 19.65f}, {26.98f, 18.33f}, {26.69f, 18.05f},
+         {26.56f, 18.01f}, {26.41f, 18.02f}, {26.15f, 18.15f}, {26.03f, 18.38f}, {25.99f, 19.69f}, {26.2f, 19.89f},
+         {26.38f, 19.99f}, {26.58f, 20.0f}}}, {Zone::Hole, {{16.8f, 17.87f}, {16.94f, 17.69f}, {16.97f, 17.41f},
+         {16.88f, 17.21f}, {16.69f, 17.01f}, {15.32f, 17.03f}, {15.11f, 17.17f}, {15.0f, 17.37f}, {14.99f, 17.59f},
+         {15.04f, 17.73f}, {15.14f, 17.85f}, {15.27f, 17.93f}, {15.64f, 17.99f}, {16.3f, 18.0f}, {16.67f, 17.94f}}},
+         {Zone::Hole, {{24.8f, 17.9f}, {24.95f, 17.72f}, {24.99f, 17.42f}, {24.89f, 17.21f}, {24.68f, 17.04f},
+         {24.04f, 17.0f}, {23.32f, 17.03f}, {23.14f, 17.15f}, {23.02f, 17.34f}, {22.99f, 17.48f}, {23.03f, 17.69f},
+         {23.16f, 17.87f}, {23.29f, 17.94f}, {23.64f, 17.99f}, {24.29f, 18.0f}, {24.66f, 17.96f}}}, {Zone::Hole,
+         {{21.79f, 16.87f}, {21.93f, 16.7f}, {21.96f, 16.41f}, {21.87f, 16.21f}, {21.65f, 15.98f}, {18.28f, 16.01f},
+         {18.09f, 16.22f}, {18.0f, 16.43f}, {18.01f, 16.63f}, {18.07f, 16.76f}, {18.23f, 16.91f}, {18.33f, 16.92f},
+         {20.78f, 16.97f}, {21.62f, 16.93f}}}},
+        // Exchange Points.
+        {{Zone::Ink, {{12.67f, 27.87f}, {12.06f, 27.54f}, {11.71f, 27.23f}, {11.41f, 26.85f}, {11.19f, 26.43f},
+         {10.89f, 25.37f}, {10.61f, 24.77f}, {9.68f, 23.35f}, {8.27f, 21.38f}, {7.72f, 20.76f}, {7.31f, 20.37f},
+         {5.27f, 18.69f}, {4.88f, 18.29f}, {4.55f, 17.88f}, {4.03f, 16.99f}, {3.74f, 16.26f}, {3.55f, 15.51f},
+         {3.46f, 14.75f}, {3.48f, 13.99f}, {3.59f, 13.25f}, {3.79f, 12.52f}, {4.08f, 11.83f}, {4.45f, 11.17f},
+         {4.91f, 10.56f}, {5.45f, 10.01f}, {6.06f, 9.53f}, {6.75f, 9.12f}, {7.37f, 8.84f}, {8.01f, 8.64f}, {8.66f,
+         8.52f}, {9.31f, 8.46f}, {9.97f, 8.48f}, {10.61f, 8.57f}, {11.25f, 8.72f}, {11.86f, 8.94f}, {12.45f, 9.23f},
+         {13.01f, 9.59f}, {13.53f, 10.01f}, {14.0f, 10.49f}, {14.6f, 11.26f}, {15.04f, 12.08f}, {15.21f, 12.51f},
+         {15.43f, 13.4f}, {15.49f, 13.87f}, {15.5f, 14.85f}, {15.3f, 16.34f}, {15.3f, 17.24f}, {15.43f, 18.03f},
+         {15.82f, 19.61f}, {16.06f, 20.77f}, {16.25f, 21.26f}, {16.44f, 21.53f}, {17.42f, 22.42f}, {17.7f, 22.75f},
+         {17.9f, 23.11f}, {18.04f, 23.52f}, {18.11f, 24.21f}, {18.0f, 24.87f}, {17.72f, 25.46f}, {17.29f, 25.96f},
+         {16.74f, 26.32f}, {16.42f, 26.45f}, {15.77f, 26.59f}, {15.41f, 27.07f}, {15.11f, 27.38f}, {14.77f, 27.63f},
+         {14.4f, 27.82f}, {13.96f, 27.95f}, {13.46f, 27.99f}, {12.99f, 27.96f}}}, {Zone::Ink, {{17.25f, 20.9f},
+         {17.1f, 20.73f}, {16.97f, 20.47f}, {16.98f, 9.48f}, {17.03f, 7.39f}, {17.16f, 7.21f}, {17.39f, 7.02f},
+         {22.09f, 7.03f}, {22.87f, 7.1f}, {23.37f, 7.24f}, {24.2f, 7.68f}, {24.62f, 8.01f}, {24.99f, 8.38f},
+         {25.31f, 8.8f}, {25.57f, 9.24f}, {25.77f, 9.72f}, {25.9f, 10.21f}, {25.97f, 10.72f}, {25.98f, 11.24f},
+         {25.91f, 11.77f}, {25.78f, 12.29f}, {25.57f, 12.8f}, {25.24f, 13.34f}, {24.66f, 13.98f}, {23.95f, 14.49f},
+         {23.3f, 14.8f}, {22.87f, 14.92f}, {22.5f, 14.96f}, {19.97f, 15.03f}, {19.96f, 19.94f}, {19.88f, 20.7f},
+         {19.8f, 20.83f}, {19.67f, 20.91f}, {19.24f, 20.98f}, {17.94f, 20.99f}, {17.5f, 20.96f}}}, {Zone::Hole,
+         {{13.8f, 24.93f}, {13.93f, 24.7f}, {13.97f, 24.57f}, {13.96f, 24.48f}, {12.95f, 22.62f}, {12.75f, 22.32f},
+         {12.63f, 22.22f}, {12.38f, 22.19f}, {12.18f, 22.26f}, {12.08f, 22.35f}, {11.96f, 22.51f}, {11.94f, 22.77f},
+         {13.0f, 24.73f}, {13.12f, 24.92f}, {13.33f, 25.04f}, {13.57f, 25.05f}}}, {Zone::Hole, {{15.83f, 23.78f},
+         {15.9f, 23.56f}, {15.78f, 23.17f}, {14.83f, 21.43f}, {14.67f, 21.24f}, {14.54f, 21.16f}, {14.3f, 21.15f},
+         {14.13f, 21.21f}, {14.01f, 21.32f}, {13.93f, 21.47f}, {13.91f, 21.65f}, {13.95f, 21.84f}, {15.02f, 23.82f},
+         {15.2f, 23.96f}, {15.4f, 24.01f}, {15.66f, 23.93f}}}, {Zone::Hole, {{11.24f, 17.08f}, {11.82f, 16.84f},
+         {12.1f, 16.69f}, {12.6f, 16.33f}, {13.04f, 15.9f}, {13.22f, 15.66f}, {13.51f, 15.14f}, {13.74f, 14.42f},
+         {13.79f, 13.97f}, {13.77f, 13.51f}, {13.7f, 13.06f}, {13.56f, 12.62f}, {13.38f, 12.2f}, {13.13f, 11.79f},
+         {12.84f, 11.42f}, {12.51f, 11.08f}, {12.12f, 10.77f}, {11.7f, 10.51f}, {11.24f, 10.29f}, {10.69f, 10.11f},
+         {10.14f, 10.0f}, {9.6f, 9.97f}, {9.07f, 10.0f}, {8.55f, 10.09f}, {8.06f, 10.25f}, {7.61f, 10.47f}, {7.19f,
+         10.75f}, {6.81f, 11.08f}, {6.48f, 11.46f}, {6.22f, 11.89f}, {5.97f, 12.5f}, {5.87f, 13.13f}, {5.89f,
+         13.96f}, {5.95f, 14.24f}, {6.12f, 14.74f}, {6.36f, 15.2f}, {6.65f, 15.63f}, {7.0f, 16.01f}, {7.4f, 16.35f},
+         {7.83f, 16.64f}, {8.3f, 16.88f}, {8.8f, 17.06f}, {9.31f, 17.19f}, {9.85f, 17.24f}, {10.39f, 17.24f}}},
+         {Zone::Hole, {{22.84f, 12.8f}, {23.14f, 12.62f}, {23.4f, 12.4f}, {23.61f, 12.14f}, {23.77f, 11.85f},
+         {23.88f, 11.54f}, {23.94f, 11.21f}, {23.94f, 10.87f}, {23.88f, 10.54f}, {23.77f, 10.21f}, {23.59f, 9.89f},
+         {23.34f, 9.6f}, {23.1f, 9.38f}, {22.84f, 9.22f}, {22.54f, 9.11f}, {21.66f, 9.02f}, {19.98f, 9.03f},
+         {19.98f, 12.94f}, {20.57f, 12.99f}, {21.96f, 12.98f}, {22.49f, 12.93f}}}},
+        // Item Storage.
+        {{Zone::Ink, {{16.54f, 27.7f}, {6.87f, 25.04f}, {6.53f, 24.92f}, {6.34f, 24.8f}, {6.07f, 24.45f}, {6.0f,
+         23.97f}, {5.98f, 23.27f}, {5.97f, 16.45f}, {11.47f, 11.0f}, {17.99f, 17.52f}, {17.99f, 28.05f}}},
+         {Zone::Ink, {{19.0f, 27.79f}, {18.99f, 20.29f}, {19.03f, 18.57f}, {19.91f, 19.42f}, {20.36f, 19.77f},
+         {20.55f, 19.85f}, {20.86f, 19.9f}, {21.25f, 19.9f}, {21.49f, 19.83f}, {21.81f, 19.61f}, {22.32f, 19.14f},
+         {26.99f, 14.51f}, {27.0f, 19.62f}, {26.96f, 20.23f}, {26.86f, 20.52f}, {26.63f, 20.81f}, {25.84f, 21.63f},
+         {19.94f, 27.47f}, {19.56f, 27.8f}, {19.29f, 27.92f}, {19.01f, 27.98f}}}, {Zone::Ink, {{20.83f, 19.11f},
+         {20.57f, 19.02f}, {19.89f, 18.4f}, {11.47f, 10.02f}, {5.52f, 15.96f}, {4.74f, 15.98f}, {4.48f, 15.93f},
+         {4.35f, 15.84f}, {4.25f, 15.68f}, {4.2f, 15.56f}, {4.22f, 15.43f}, {4.37f, 15.18f}, {4.89f, 14.62f},
+         {12.25f, 7.31f}, {19.13f, 4.3f}, {19.87f, 4.04f}, {20.18f, 4.03f}, {20.47f, 4.15f}, {21.13f, 4.74f},
+         {23.37f, 6.91f}, {26.75f, 10.29f}, {27.93f, 11.54f}, {28.0f, 11.76f}, {28.03f, 11.99f}, {27.97f, 12.38f},
+         {27.8f, 12.61f}, {25.51f, 14.97f}, {22.51f, 17.99f}, {21.42f, 19.03f}, {21.13f, 19.11f}}}, {Zone::Hole,
+         {{14.96f, 26.28f}, {14.97f, 21.02f}, {14.96f, 20.61f}, {14.85f, 20.42f}, {14.68f, 20.24f}, {14.48f,
+         20.14f}, {10.39f, 19.03f}, {9.56f, 18.85f}, {9.33f, 18.86f}, {9.19f, 18.93f}, {9.03f, 19.2f}, {8.99f,
+         19.53f}, {8.97f, 24.72f}, {14.69f, 26.3f}, {14.94f, 26.35f}}}, {Zone::Hole, {{11.97f, 16.65f}, {11.94f,
+         13.48f}, {11.67f, 13.27f}, {11.37f, 13.24f}, {11.11f, 13.38f}, {11.01f, 13.59f}, {11.0f, 16.69f}, {11.26f,
+         16.91f}, {11.48f, 16.98f}, {11.7f, 16.9f}}}},
     });
     return kFigures[sign.figure];
 }
@@ -3667,14 +3775,16 @@ Drawn riseAt(float x, float y)
 
 // The medal at a cell's corner: a disc of the frame's gold, the frame's two
 // lines running into it. The game's to the right meets that line a texel
-// too high, the one down half a one too far left.
+// too high, the one down at `column`, half a one too far left, or where
+// setMedalColumn says.
 constexpr uint64_t kMedal = 0xED1BF9EA2C9D0973ull;
 constexpr uint32_t kMedalSide = 29u;
-Drawn medalAt(float x, float y)
+constexpr float kStretchSteps = 4096.0f, kMedalSteps = 64.0f; // of a job's `stretch`
+Drawn medalAt(float x, float y, float column)
 {
-    constexpr float kMiddle = 14.0f, kRound = 13.0f, kRow = 14.0f, kColumn = 13.5f; // where the lines start
+    constexpr float kMiddle = 14.0f, kRound = 13.0f, kRow = 14.0f; // where the line to the right starts
     const float dx = x - kMiddle, dy = y - kMiddle, radius = std::hypot(dx, dy);
-    const float right = dx > 0.0f ? y - kRow : -1.0f, down = dy > 0.0f ? x - kColumn : -1.0f;
+    const float right = dx > 0.0f ? y - kRow : -1.0f, down = dy > 0.0f ? x - column : -1.0f;
     const bool inRight = right >= 1.0f && right < kBandWide - 1.0f, inDown = down >= 1.0f && down < kBandWide - 1.0f;
     if (radius < kRound - 1.0f)
     {
@@ -3916,6 +4026,44 @@ Drawn placeAt(uint64_t piece, const std::vector<uint8_t> &texels, uint32_t width
     });
 }
 
+// An open cell's ground, sent after the frame's corners: its own came over their
+// inner line, for a texel. It ends at the bend here (tileBand), in the units it
+// is drawn in, on the sides whose column src/ui_fit.cpp (markGrounds) left out.
+// The corners below come after it.
+struct Ground
+{
+    uint64_t texels;
+    uint32_t width;
+    bool left, right;
+};
+constexpr Ground kGrounds[] = {
+    {0x511EA0C588EA5523ull, 63u, true, false},
+    {0xADB56C9977140786ull, 63u, false, true},
+    {0xFE463D584B70DA4Bull, 62u, true, true},
+};
+constexpr uint32_t kGroundHigh = 64u;
+constexpr uint64_t kWholeGround = 0xDA9F93B1B38625C2ull; // 64 wide
+const Ground *groundOf(uint64_t texels, uint32_t width, uint32_t height)
+{
+    const auto it = std::find_if(std::begin(kGrounds), std::end(kGrounds), [&](const Ground &g) {
+        return g.texels == texels && g.width == width && height == kGroundHigh;
+    });
+    return it == std::end(kGrounds) ? nullptr : &*it;
+}
+Drawn groundAt(const Ground &ground, const std::vector<uint8_t> &texels, float x, float y)
+{
+    constexpr float kWide = 44.0f, kHigh = 48.0f, kMiddle = 1.5f, kRound = 1.5f;
+    const float u = x * kWide / float(ground.width), v = y * kHigh / float(kGroundHigh);
+    const float side = std::min(ground.left ? u : kWide, ground.right ? kWide - u : kWide);
+    const float dx = kMiddle - side, dy = kMiddle - v;
+    if (dx > 0.0f && dy > 0.0f && std::hypot(dx, dy) > kRound)
+    {
+        return std::nullopt;
+    }
+    const uint8_t *t = &texels[(size_t(y) * ground.width + size_t(x)) * 4u];
+    return Ink{{float(t[0]), float(t[1]), float(t[2])}, std::min(float(t[3]) / 128.0f, 1.0f)};
+}
+
 // Which pieces of the board are drawn.
 bool isBoard(const dq8::gfx::RegionRequest &request)
 {
@@ -3929,10 +4077,12 @@ bool isBoard(const dq8::gfx::RegionRequest &request)
     }
     return (sized(kArrowLong, kArrowWide) || sized(kArrowWide, kArrowTall)) ? among(kBoardArrows)
            : among(kBalloons) || request.texels == kRise || request.texels == kMedal || request.texels == kOval ||
-                 request.texels == kLitPlace || request.texels == kPicked || request.texels == kMark || request.texels == kSword;
+                 request.texels == kLitPlace || request.texels == kPicked || request.texels == kMark || request.texels == kSword ||
+                 groundOf(request.texels, request.width, request.height);
 }
 
-Drawn boardAt(uint64_t piece, const Tile *tile, const std::vector<uint8_t> &texels, uint32_t width, uint32_t height, float x, float y)
+Drawn boardAt(uint64_t piece, const Tile *tile, const std::vector<uint8_t> &texels, uint32_t width, uint32_t height, float x, float y,
+              float medalColumn)
 {
     if (tile)
     {
@@ -3956,7 +4106,11 @@ Drawn boardAt(uint64_t piece, const Tile *tile, const std::vector<uint8_t> &texe
     {
         return piece == kMark ? markAt(x, y) : swordAt(x, y);
     }
-    return piece == kRise ? riseAt(x, y) : piece == kMedal ? medalAt(x, y) : piece == kOval ? boardOvalAt(x, y)
+    if (const Ground *ground = groundOf(piece, width, height))
+    {
+        return groundAt(*ground, texels, x, y);
+    }
+    return piece == kRise ? riseAt(x, y) : piece == kMedal ? medalAt(x, y, medalColumn) : piece == kOval ? boardOvalAt(x, y)
                                                                                             : placeAt(piece, texels, width, height, x, y);
 }
 
@@ -4479,8 +4633,9 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     if (index == kBoard)
     {
         const Tile *tile = width == kTileSide && height == kTileSide ? tileOf(texels.data()) : nullptr;
+        const float column = 14.0f + (stretch - 1.0f) * kStretchSteps / kMedalSteps;
         return sampled(width, height, scale, kFrameDark, false,
-                       [&](float x, float y) { return boardAt(texelsHash, tile, texels, width, height, x, y); });
+                       [&](float x, float y) { return boardAt(texelsHash, tile, texels, width, height, x, y, column); });
     }
     if (index == kPlan)
     {
@@ -4784,7 +4939,7 @@ std::atomic<int> g_forced{-1}; // RG_MENU_FRAMES, over the menu: -1 unset
 bool g_trace = false;
 // setCornerStretch, over 1 in steps of 1/kStretchSteps, from -127 to 127.
 std::atomic<int> g_stretch[2]{}; // the frame's, the shadow's
-constexpr float kStretchSteps = 4096.0f;
+std::atomic<int> g_medalColumn{0}; // setMedalColumn's, from 14 in steps of 1/kMedalSteps
 
 // The drawings, made on threads of their own, by a hash of the scale, the piece
 // and, the corner's, stretch; from kStraightPanel on, of the texels, palette and
@@ -4869,7 +5024,10 @@ int lookup(const dq8::gfx::RegionRequest &asked, uint32_t &width, uint32_t &heig
     // The shadow is cut a column before the frame (kCorners).
     const bool shadow = corner && kCorners[size_t(drawing) - kFirstCorner].column == 0.0f;
     const bool silver = size_t(drawing) == kFirstSilver;
-    const uint32_t stretch = uint32_t(128 + (corner || silver ? g_stretch[shadow].load(std::memory_order_relaxed) : 0));
+    const bool medal = size_t(drawing) == kBoard && request.texels == kMedal;
+    const uint32_t stretch = uint32_t(128 + (medal              ? g_medalColumn.load(std::memory_order_relaxed)
+                                             : corner || silver ? g_stretch[shadow].load(std::memory_order_relaxed)
+                                                                : 0));
     uint64_t key = dq8::gfx::regionhash::step(dq8::gfx::regionhash::kSeed,
                                              uint64_t(stretch) << 32u | uint64_t(drawing) << 8u | request.scale);
     if (size_t(drawing) >= kStraightPanel)
@@ -4908,16 +5066,28 @@ int lookup(const dq8::gfx::RegionRequest &asked, uint32_t &width, uint32_t &heig
     return dq8::gfx::kRegionPending;
 }
 
-// The silver frame about "Press", its button and two arrows, in pictures of many palettes,
-// a language's each: known by its lines. Its outline's edges, or none.
+// The frame about "Press", its button and two arrows, in pictures of many palettes,
+// a language's each: known by its lines, silver ones or the Factory's gold.
+struct PressMetal
+{
+    Rgb lit, dim, top, middle, foot; // the sides' two lines, the three along
+};
+constexpr PressMetal kPressMetals[] = {
+    {{205, 205, 220}, {129, 129, 142}, {207, 207, 221}, {191, 191, 210}, {121, 121, 133}},
+    {{226, 206, 161}, {150, 130, 85}, {228, 208, 163}, {212, 192, 147}, {141, 121, 76}},
+};
+// Its outline's edges, or none.
 struct PressBox
 {
     int left, top, right, bottom;
+    const PressMetal *metal;
 };
-std::optional<PressBox> pressBoxOf(const uint8_t *texels, int width, int height)
+// `middle`: a row across its sides.
+std::optional<PressBox> pressBoxOf(const PressMetal &metal, const uint8_t *texels, int width, int height, int middle)
 {
-    constexpr uint8_t kSide[] = {30, 30, 205, 129, 30}, kOther[] = {30, 30, 129, 205, 30};
-    constexpr uint8_t kAlong[] = {30, 207, 191, 121, 30};
+    const uint8_t lit = uint8_t(metal.lit[0]), dim = uint8_t(metal.dim[0]);
+    const uint8_t kSide[] = {30, 30, lit, dim, 30}, kOther[] = {30, 30, dim, lit, 30};
+    const uint8_t kAlong[] = {30, uint8_t(metal.top[0]), uint8_t(metal.middle[0]), uint8_t(metal.foot[0]), 30};
     constexpr int kLines = 5, kLeastWide = 40, kLeastHigh = 20;
     const auto texel = [&](int x, int y) { return &texels[(size_t(y) * size_t(width) + size_t(x)) * 4u]; };
     const auto opaque = [&](int x, int y) { return texel(x, y)[3] >= 0x70u; };
@@ -4926,8 +5096,7 @@ std::optional<PressBox> pressBoxOf(const uint8_t *texels, int width, int height)
     {
         return std::nullopt;
     }
-    PressBox b{0, 0, width, height};
-    const int middle = height / 2;
+    PressBox b{0, 0, width, height, &metal};
     while (b.left < width && !opaque(b.left, middle))
     {
         ++b.left;
@@ -4988,10 +5157,48 @@ std::optional<PressBox> pressBoxOf(const uint8_t *texels, int width, int height)
     return b;
 }
 
+std::optional<PressBox> pressBoxOf(const uint8_t *texels, int width, int height)
+{
+    const auto empty = [&](int y) {
+        const uint8_t *row = &texels[size_t(y) * size_t(width) * 4u];
+        int x = 0;
+        while (x < width && row[x * 4 + 3] < 0x70u)
+        {
+            ++x;
+        }
+        return x == width;
+    };
+    // The Factory's picture is taller than its frame, which lies at the top.
+    int first = 0, last = height;
+    while (first < last && empty(first))
+    {
+        ++first;
+    }
+    while (last > first && empty(last - 1))
+    {
+        --last;
+    }
+    if (first == last)
+    {
+        return std::nullopt;
+    }
+    for (const PressMetal &metal : kPressMetals)
+    {
+        for (const int middle : {height / 2, (first + last) / 2})
+        {
+            if (const std::optional<PressBox> box = pressBoxOf(metal, texels, width, height, middle))
+            {
+                return box;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 // The frame at a point, `ground` inside it.
 Drawn pressFrameAt(const PressBox &b, const Rgb &ground, float x, float y)
 {
-    constexpr Rgb kLit{205, 205, 220}, kDim{129, 129, 142}, kTop{207, 207, 221}, kMiddle{191, 191, 210}, kFoot{121, 121, 133};
+    const PressMetal &metal = *b.metal;
     const float left = float(b.left), top = float(b.top), right = float(b.right), bottom = float(b.bottom);
     if (offBox(x, y, left, top, right, bottom, 4.0f).distance > 0.0f)
     {
@@ -5013,7 +5220,8 @@ Drawn pressFrameAt(const PressBox &b, const Rgb &ground, float x, float y)
     // Two lines at the sides, three along; the light from the upper left.
     const float share = off.y * off.y, deep = std::clamp(-off.distance / (2.0f + share), 0.0f, 0.999f);
     const float across = off.x < 0.0f ? deep : 1.0f - deep, down = off.y < 0.0f ? deep : 1.0f - deep;
-    const Rgb &side = across < 0.5f ? kLit : kDim, &along = down < 1.0f / 3.0f ? kTop : down < 2.0f / 3.0f ? kMiddle : kFoot;
+    const Rgb &side = across < 0.5f ? metal.lit : metal.dim;
+    const Rgb &along = down < 1.0f / 3.0f ? metal.top : down < 2.0f / 3.0f ? metal.middle : metal.foot;
     Rgb colour;
     for (size_t c = 0; c < colour.size(); ++c)
     {
@@ -5181,6 +5389,20 @@ bool showing()
     return enabled() && g_scale.load(std::memory_order_relaxed) > 1u;
 }
 
+bool drawsGrounds()
+{
+    if (!showing() || rg::textlanguage::language() != 0)
+    {
+        return false;
+    }
+    dq8::gfx::RegionRequest whole;
+    whole.texels = kWholeGround;
+    whole.clut = kBoardPalette;
+    whole.width = whole.height = kGroundHigh;
+    whole.scale = g_scale.load(std::memory_order_relaxed);
+    return !rg::texturePack::hasPicture(whole);
+}
+
 void drawPressFrame(const uint8_t *texels, uint32_t width, uint32_t height, uint32_t scale, std::vector<uint8_t> &picture)
 {
     if (scale < 2u || picture.size() != size_t(width) * scale * height * scale * 4u)
@@ -5220,6 +5442,15 @@ void drawPressFrame(const uint8_t *texels, uint32_t width, uint32_t height, uint
                 std::copy_n(frame.begin() + std::ptrdiff_t(at), size_t(scale) * 4u, picture.begin() + std::ptrdiff_t(at));
             }
         }
+    }
+}
+
+void setMedalColumn(float column)
+{
+    const int steps = std::clamp(int(std::lround((column - 14.0f) * kMedalSteps)), -127, 127);
+    if (g_medalColumn.exchange(steps, std::memory_order_relaxed) != steps && g_enabled.load(std::memory_order_relaxed))
+    {
+        rg::texturePack::refresh();
     }
 }
 

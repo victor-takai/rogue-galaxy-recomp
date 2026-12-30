@@ -34,7 +34,7 @@ bool enabled();
 void setScale(uint32_t scale);
 bool showing();
 
-// The silver frame about "Press" and its button, with its arrows, drawn over `picture`: the
+// The frame about "Press" and its button, with its arrows, drawn over `picture`: the
 // piece `texels`, `width` by `height`, enlarged `scale` times. For the makers
 // of the buttons' pictures; nothing where the piece has no such frame. Whether
 // the drawings show is the caller's to ask. Any thread.
@@ -47,5 +47,14 @@ void drawPressFrame(const uint8_t *texels, uint32_t width, uint32_t height, uint
 // lines missed each other. The corner is drawn that much narrower. `shadow`:
 // the shadow's, which the game draws apart, from the same picture.
 void setCornerStretch(bool shadow, float stretch);
+
+// The texel at which the frame's line down leaves the Revelation Flow's round
+// medal, 14 where nothing is narrowed: whole pixels again (src/ui_fit.cpp).
+void setMedalColumn(float column);
+
+// Whether the Revelation Flow's grounds have their drawings, which come with a
+// column of texels left out (src/ui_fit.cpp): not in the European sheets, which
+// are other texels, nor over a pack's own picture of the whole ground.
+bool drawsGrounds();
 
 } // namespace rg::menuframes
