@@ -128,10 +128,21 @@ writes in one design drawn with the same letters, each letter drawn once
   foot on the baseline, as the console's, its ends' outer corners round. The
   rows draw the letters 4 percent narrower than Gemini drew them (set=), for
   the room between them (place_letters.CLEAR).
+  Traced again on 2026-12-29 (the user: "o G nao ta da mesma altura, o A é
+  dierente, o S também é estranho"): each letter from the one of those
+  drawings nearest the console's pixels, its straight runs straight. The G is
+  a later drawing's, its top flat with the S's hook, its bottom round (the
+  user's pick, from sheets of several). The letters stand on the console's
+  columns, the tight pairs opened to about 1.25 texels (the user, from a sheet
+  of three spacings; place_letters.py would close them again). The Spanish
+  "Simón" is drawn lower on the console, under its accent: its ó, and an i, m
+  and n of its own (i.Low...).
 - hooded: Rogue Letters Hooded, "Hooded Man", which the console writes
   narrower than the other names. Its O and D are from one of Gemini's
   drawings of it, where they are round, the straight letters from another,
-  where their corners are sharp.
+  where their corners are sharp. The letters only "La Capuche", "Kapuzenm.",
+  "Encapuch." and "Incapucc." have are from a drawing of those four
+  (2026-12-29).
 
 A family's file, letters_NAME.json, is the source: "letters", each one's
 "width" (its advance) and "contours" (M, L and C commands, a thousandth of an

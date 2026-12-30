@@ -100,11 +100,17 @@ License asks:
   Heros Bold or Condensed Bold, each one's letters traced at the drawing's
   own size from Gemini's drawing of the console's, made on its website (the
   user, 2026-12-27: "sim" to the sheet of the four).
+- the weapons screen's "Armes de", "Waffen von", "Armas de" and "Armi di"
+  (WeaponsOf): TeX Gyre Heros Bold with their 13 letters traced from Gemini's
+  drawing of the four, lighter than "'s Weapons" as on the console, where
+  Weapons' own letters came out too heavy and thinning them (grow=) spoiled
+  their shapes (the user, 2026-12-29). Framed also holds the letters of
+  "Joueur", "Spieler", "Jugador" and "Giocatore", drawn so.
 
     python -I tools/typeface/strokes/battle_font.py FACE [--out FILE] [--letters FILE]
 
 FACE: warning, attack, gameover, suggestions, status, bigdigits, down, shop,
-infinity, money, level, story, pause, operating, weapons, tabs, icons, suffix, ex, l3, question,
+infinity, money, level, story, pause, operating, weapons, weaponsof, tabs, icons, suffix, ex, l3, question,
 abilities, questions, bonus, acquired, skills, endexp, pressstart, flow,
 framed, sell, damage, versus or challenge. Needs fontTools.
 
@@ -162,6 +168,8 @@ FACES = {
     "pause": (HEROSCN, "Pause", "PAUSE", "pause screen's \"PAUSE\"", "TeX Gyre Heros Condensed Bold's"),
     "operating": (HEROSCN, "Operating", "OPERATING", "Factory's \"OPERATING\"", "TeX Gyre Heros Condensed Bold's"),
     "weapons": (HEROS, "Weapons", "'sWeapons", "weapons screen's \"'s Weapons\"", "TeX Gyre Heros Bold's"),
+    "weaponsof": (HEROS, "WeaponsOf", "Armasde",
+                  "weapons screen's \"'s Weapons\" in French, German, Spanish and Italian", "TeX Gyre Heros Bold's"),
     "tabs": (HEROS, "Tabs", "MSW", "weapons screen's tabs \"M\", \"S\" and \"W\"", "TeX Gyre Heros Bold's"),
     "icons": (HEROS, "Icons", "MS?", "main and sub weapons' framed letter icons", "TeX Gyre Heros Bold's"),
     "suffix": (HEROS, "Suffix", "+SXZ\u03a3\u03a9", "weapon names' last signs", "TeX Gyre Heros Bold's"),

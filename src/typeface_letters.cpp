@@ -1,6 +1,7 @@
 #include "typeface_letters.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cctype>
 #include <chrono>
@@ -109,6 +110,8 @@ extern const unsigned char rg_typeface_rogue_letters_operating_regular[];
 extern const size_t rg_typeface_rogue_letters_operating_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_weapons_regular[];
 extern const size_t rg_typeface_rogue_letters_weapons_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_weapons_of_regular[];
+extern const size_t rg_typeface_rogue_letters_weapons_of_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_tabs_regular[];
 extern const size_t rg_typeface_rogue_letters_tabs_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_icons_regular[];
@@ -849,6 +852,9 @@ Typeface g_typefaces[] = {
     // (tools/typeface/strokes/battle_font.py).
     {"RogueLettersWeapons-Regular.otf", rg_typeface_rogue_letters_weapons_regular,
      &rg_typeface_rogue_letters_weapons_regular_size},
+    // The same words in the European languages, lighter on the console.
+    {"RogueLettersWeaponsOf-Regular.otf", rg_typeface_rogue_letters_weapons_of_regular,
+     &rg_typeface_rogue_letters_weapons_of_regular_size},
     {"RogueLettersTabs-Regular.otf", rg_typeface_rogue_letters_tabs_regular,
      &rg_typeface_rogue_letters_tabs_regular_size},
     {"RogueLettersIcons-Regular.otf", rg_typeface_rogue_letters_icons_regular,
@@ -4898,9 +4904,14 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             // letters no longer cover it). The texels passed over on the
             // way to it are the console word's edge outside the box, and take
             // the fill's colour too (a dark dot stayed right of the r).
-            auto fillAt = [&](uint32_t y, uint32_t from, int step) {
-                const uint8_t *best = nullptr;
-                int bestLight = -1, bestAt = 0;
+            struct SideFill
+            {
+                const uint8_t *texel = nullptr;
+                int at = 0; // texels passed over on the way to it
+            };
+            const auto fillAt = [&](uint32_t y, uint32_t from, int step, bool pure) {
+                SideFill best;
+                int bestLight = -1;
                 for (int n = 0; n < 3; ++n)
                 {
                     const int x = int(from) + n * step;
@@ -4910,23 +4921,124 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                     }
                     const uint8_t *t = &request.full[(size_t(y) * request.width + uint32_t(x)) * 4u];
                     const int light = 3 * t[0] + 6 * t[1] + t[2];
-                    if (backingKind(word.backing, t) == ButtonTexel::Fill && light > bestLight)
+                    if (backingKind(word.backing, t) == ButtonTexel::Fill && light > bestLight &&
+                        (!pure || int(t[1]) - int(t[0]) >= 0x18))
                     {
-                        best = t;
+                        best = {t, n};
                         bestLight = light;
-                        bestAt = n;
                     }
                 }
-                for (int n = 0; best && n < bestAt; ++n)
-                {
-                    std::memcpy(&job.console[(size_t(y) * request.width + uint32_t(int(from) + n * step)) * 4u], best, 4u);
-                }
-                return best ? best : &request.full[(size_t(y) * request.width + from) * 4u];
+                return best;
             };
+            // Each row's fill on a side of the box, a colour a row. Where the
+            // button's blue has its green well over its red (the framed
+            // Player's), only such texels: a frame's dark gold and a purple
+            // blend with the word's edge pass for fill too. Where no row has
+            // one (the Factory's Incomplete), any fill.
+            const auto fillsOf = [&](uint32_t from, int step) {
+                using Colour = std::array<uint8_t, 4>;
+                const auto consoleAt = [&](uint32_t row, int n) {
+                    return &job.console[(size_t(oy + row) * request.width + uint32_t(int(from) + n * step)) * 4u];
+                };
+                const auto fullAt = [&](uint32_t y) { return &request.full[(size_t(y) * request.width + from) * 4u]; };
+                std::vector<Colour> colours(word.height);
+                if (word.backing != kOnButton)
+                {
+                    return colours;
+                }
+                std::vector<SideFill> side(word.height);
+                bool found = false, blue = false;
+                for (const bool pure : {true, false})
+                {
+                    for (uint32_t row = 0; row < word.height && !found; ++row)
+                    {
+                        side[row] = fillAt(oy + row, from, step, pure);
+                    }
+                    found = std::any_of(side.begin(), side.end(), [](const SideFill &f) { return f.texel != nullptr; });
+                    blue = blue || (pure && found);
+                }
+                // The fill only darkens or only lightens down the button: a
+                // row darker than one above it and than one below it is a
+                // blend with the word's edge (beside the Italian
+                // "Giocatore"'s G, a violet and a dark band across the fill).
+                const std::vector<SideFill> read = side;
+                const auto lighter = [&](uint32_t a, uint32_t b) {
+                    return read[a].texel && int(read[a].texel[1]) > int(read[b].texel[1]) + 6;
+                };
+                for (uint32_t row = 0; row < word.height && blue; ++row)
+                {
+                    bool above = false, below = false;
+                    for (uint32_t other = 0; other < word.height && read[row].texel; ++other)
+                    {
+                        (other < row ? above : below) |= other != row && lighter(other, row);
+                    }
+                    if (above && below)
+                    {
+                        side[row] = {};
+                    }
+                }
+                for (uint32_t row = 0; row < word.height; ++row)
+                {
+                    if (side[row].texel)
+                    {
+                        std::memcpy(colours[row].data(), side[row].texel, 4u);
+                        for (int n = 0; n < side[row].at; ++n)
+                        {
+                            std::memcpy(consoleAt(row, n), side[row].texel, 4u);
+                        }
+                        continue;
+                    }
+                    // A row with no fill on this side, the word's edge
+                    // reaching the button's frame there ("Giocatore" again):
+                    // between the fills of the nearest rows that have one, or
+                    // the nearest's. The texel next to the box is that edge,
+                    // and takes the colour too; past the last row with fill,
+                    // only on a blue button and unless it is the frame's
+                    // corner, of the colour of the frame's line beyond the box.
+                    const uint8_t *above = nullptr, *below = nullptr;
+                    uint32_t up = 0u, down = 0u;
+                    for (uint32_t n = 1u; n <= row && !above; ++n)
+                    {
+                        above = side[row - n].texel;
+                        up = n;
+                    }
+                    for (uint32_t n = 1u; row + n < word.height && !below; ++n)
+                    {
+                        below = side[row + n].texel;
+                        down = n;
+                    }
+                    const uint8_t *beside = fullAt(oy + row);
+                    if (!above && !below)
+                    {
+                        std::memcpy(colours[row].data(), beside, 4u);
+                        continue;
+                    }
+                    for (int c = 0; c < 4; ++c)
+                    {
+                        colours[row][c] = !above   ? below[c]
+                                          : !below ? above[c]
+                                                   : static_cast<uint8_t>((above[c] * down + below[c] * up + (up + down) / 2u) / (up + down));
+                    }
+                    bool wipe = above && below;
+                    if (!wipe && blue)
+                    {
+                        const uint32_t beyond = above ? oy + word.height : oy - 1u; // (oy 0: wraps past the piece)
+                        const uint8_t *frame = beyond < request.height ? fullAt(beyond) : nullptr;
+                        wipe = frame && (std::abs(int(beside[0]) - int(frame[0])) > 2 || std::abs(int(beside[1]) - int(frame[1])) > 2 ||
+                                         std::abs(int(beside[2]) - int(frame[2])) > 2);
+                    }
+                    if (wipe)
+                    {
+                        std::memcpy(consoleAt(row, 0), colours[row].data(), 4u);
+                    }
+                }
+                return colours;
+            };
+            const auto lefts = fillsOf(ox - 1u, -1), rights = fillsOf(ox + word.width, 1);
             for (uint32_t y = oy; y < oy + word.height && word.backing == kOnButton; ++y)
             {
-                const uint8_t *left = fillAt(y, ox - 1u, -1);
-                const uint8_t *right = fillAt(y, ox + word.width, 1);
+                const auto &left = lefts[y - oy];
+                const auto &right = rights[y - oy];
                 for (uint32_t x = 0; x < word.width; ++x)
                 {
                     const float t = float(x + 1u) / float(word.width + 1u);
