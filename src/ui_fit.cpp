@@ -230,6 +230,7 @@ constexpr float kCursorOnPanels = 112.0f;
 // The Revelation Flow's board, larger than the screen: its squares, over a
 // background of tiles as large (a widget's) that scrolls with them.
 constexpr Range kRevelationBoardDraw{0x00348D60u, 0x0034C290u};
+constexpr double kMedalU = 138.0 * 16.0; // its round medal in the sheet, in 12.4
 
 // How a group's owner is fitted: about the frame's centre, as the 4:3
 // screen it was laid out for (Uncut: without cutting it to that screen, for
@@ -399,6 +400,7 @@ bool g_transMenuShown = false;
 // The Revelation Flow's board, the same.
 bool g_boardDrawn = false;
 bool g_boardShown = false;
+bool g_medalsFitted = false; // fitMedal, this frame
 rg::overlay::Function g_moviePlayOriginal = nullptr;
 rg::overlay::Function g_movieUpdateOriginal = nullptr;
 bool g_titleMovieNext = false; // the movie asked for is the title's
@@ -1497,6 +1499,99 @@ void noteCorner(uint8_t *rdram, float scale)
     }
 }
 
+// The Revelation Flow's medals (src/menu_frames.h). The frame's line down runs
+// 13 pixels in from a medal's left side, the one to the right starts at its
+// right side, and each was put on whole pixels apart: the lines met a medal
+// up to half a pixel off, now to one side, now to the other. Every medal now
+// lies as far out from its line down, all of a width, the line's place in it
+// one. Only while the drawings show.
+bool fitMedal(uint8_t *rdram, const Vertex &a, const Vertex &b, float scale)
+{
+    constexpr int32_t kSide = 29, kDown = 13;
+    int32_t xa = 0, xb = 0;
+    float ya = 0.0f, yb = 0.0f;
+    double ua = 0.0;
+    if (!rg::menuframes::showing() || !inside(kRevelationBoardDraw, g_owner) || a.texKind != Tex::UV ||
+        !readX(rdram, a, xa) || !readX(rdram, b, xb) || xb - xa != kSide * 16 || !readY(rdram, a, ya) ||
+        !readY(rdram, b, yb) || std::lround(yb - ya) != kSide || !readU(rdram, a, ua) || ua != kMedalU)
+    {
+        return false;
+    }
+    const int32_t before = static_cast<int32_t>(std::ceil(kDown * scale - 0.001f));
+    const int32_t wide = before + static_cast<int32_t>(std::ceil((kSide - kDown) * scale - 0.001f));
+    const int32_t left = squeeze(xa + kDown * 16, scale, g_centre) - before * 16;
+    writeX(rdram, a, left);
+    writeX(rdram, b, left + wide * 16);
+    g_medalsFitted = true;
+    // A texel into the line's own piece.
+    rg::menuframes::setMedalColumn((static_cast<float>(before) + scale) * kSide / static_cast<float>(wide));
+    return true;
+}
+
+// The Revelation Flow's open cells: a ground of 44 by 48 is sent after the
+// frame, over its inner line, and its square corner cuts the frame's bend. At a
+// panel's own corner, with no cell beside nor above, the piece gives up its
+// column of texels on that side: the drawing for that one ends at the bend
+// (menu_frames.cpp's kGrounds). The other cells' grounds, 42 by 46, clear it.
+// Narrowed, a ground and the line's own piece may round to the same pixel: the
+// ground then clears the line on that side, and keeps its corner.
+void markGrounds(uint8_t *rdram, float scale)
+{
+    struct Ground
+    {
+        size_t at;
+        float x, y;
+        double u;
+        bool open, overLeft, overRight; // over the line there
+    };
+    static std::vector<Ground> grounds;
+    grounds.clear();
+    for (size_t i = 0; i + 1 < g_vertices.size(); ++i)
+    {
+        const Vertex &a = g_vertices[i], &b = g_vertices[i + 1];
+        int32_t xa = 0, xb = 0;
+        float ya = 0.0f, yb = 0.0f;
+        double ua = 0.0, ub = 0.0;
+        if (a.prim != kPrimSprite || b.prim != kPrimSprite || a.texKind != Tex::UV || !readU(rdram, a, ua) ||
+            !readU(rdram, b, ub) || ub - ua != 64.0 * 16.0 || !readX(rdram, a, xa) || !readX(rdram, b, xb) ||
+            !readY(rdram, a, ya) || !readY(rdram, b, yb))
+        {
+            continue;
+        }
+        const int32_t wide = xb - xa;
+        const long high = std::lround(yb - ya);
+        if ((wide == 44 * 16 && high == 48) || (wide == 42 * 16 && high == 46))
+        {
+            const auto apart = [scale](int32_t x) {
+                return scale >= 0.999f || squeeze(x, scale, g_centre) < squeeze(x + 16, scale, g_centre);
+            };
+            grounds.push_back({i, static_cast<float>(xa) / 16.0f, ya, ua, wide == 44 * 16, apart(xa), apart(xb - 16)});
+            ++i;
+        }
+    }
+    constexpr float kAcross = 42.0f, kDown = 46.0f, kNear = 4.0f; // from a cell to the next
+    const auto cellAt = [](float x, float y) {
+        return std::any_of(grounds.begin(), grounds.end(), [x, y](const Ground &g) {
+            return std::fabs(g.x - x) < kNear && std::fabs(g.y - y) < kNear;
+        });
+    };
+    for (const Ground &g : grounds)
+    {
+        if (!g.open || cellAt(g.x, g.y - kDown))
+        {
+            continue;
+        }
+        if (g.overLeft && !cellAt(g.x - kAcross, g.y))
+        {
+            writeU(rdram, g_vertices[g.at], g.u + 16.0);
+        }
+        if (g.overRight && !cellAt(g.x + kAcross, g.y))
+        {
+            writeU(rdram, g_vertices[g.at + 1u], g.u + 63.0 * 16.0);
+        }
+    }
+}
+
 // The sprite lies wholly outside the 4:3 frame's sides.
 bool outsideFrame(uint8_t *rdram, const Vertex &a, const Vertex &b)
 {
@@ -1553,6 +1648,11 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
                 else if (uncut || (slides && !(window && outsideFrame(rdram, v, g_vertices[i + 1]))) ||
                          (g_backgrounds && wideSprite(rdram, v, g_vertices[i + 1])))
                 {
+                    if (uncut && fitMedal(rdram, v, g_vertices[i + 1], scale))
+                    {
+                        i += 2;
+                        continue;
+                    }
                     const bool toEdge = strip && strip->reach && readX(rdram, g_vertices[i + 1], x) && x >= kFrameRight;
                     narrowWhole(rdram, v, g_vertices[i + 1], scale, g_centre);
                     if (toEdge)
@@ -2364,6 +2464,11 @@ void closeGroup(uint8_t *rdram)
     {
         alignFrames(rdram);
     }
+    const bool grounds = inside(kRevelationBoardDraw, g_owner) && rg::menuframes::drawsGrounds();
+    if (grounds && g_fit == Fit::None)
+    {
+        markGrounds(rdram, 1.0f);
+    }
     if (g_widget != 0u && rg::typeface::enabled())
     {
         wholeLastLetter(rdram);
@@ -2384,6 +2489,10 @@ void closeGroup(uint8_t *rdram)
     {
         const Side side = sideOf(rdram);
         g_centre = centreOf(rdram, side);
+        if (grounds)
+        {
+            markGrounds(rdram, side != Side::Whole ? (4.0f / 3.0f) / rg::widescreen::aspect() : 1.0f);
+        }
         if (side != Side::Whole)
         {
             fitGroup(rdram, g_fit, stats);
@@ -2441,6 +2550,7 @@ void beginPrim(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
                 rg::widescreen::enabled() && rg::widescreen::shownWide() && half(rdram, g_widget + kWidgetId) == kFieldPicture;
     // Only the groups to fit or to align keep their vertices, unless traced.
     g_record = g_trace || g_picture || g_fit != Fit::None ||
+               (inside(kRevelationBoardDraw, g_owner) && rg::menuframes::showing()) ||
                (g_widget != 0u && ((!g_textGroup && rg::menuframes::showing()) || rg::typeface::enabled()));
     g_beginOriginal(rdram, ctx, runtime);
 }
@@ -2630,10 +2740,16 @@ void gfxEndFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         rg::menuframes::setCornerStretch(false, 1.0f);
         rg::menuframes::setCornerStretch(true, 1.0f);
+        rg::menuframes::setMedalColumn(14.0f);
     }
     g_mapDrawn = false;
     g_transMenuShown = g_transMenuDrawn;
     g_transMenuDrawn = false;
+    if (g_boardDrawn && !g_medalsFitted)
+    {
+        rg::menuframes::setMedalColumn(14.0f);
+    }
+    g_medalsFitted = false;
     g_boardShown = g_boardDrawn;
     g_boardDrawn = false;
     g_endFrameOriginal(rdram, ctx, runtime);
