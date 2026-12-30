@@ -118,6 +118,7 @@ Most of these set an option of the F1 menu for one run, without saving it.
 | `RG_MOUSE_CAMERA=1` | The mouse turns and tilts the camera (the menu's "Mouse camera", `src/mouse_camera.h`) |
 | `RG_MOUSE_SENSITIVITY=N` | The mouse camera's sensitivity, 25 to 400 percent or 0.25 to 4 (the menu's "Mouse sensitivity") |
 | `RG_MOUSE_INVERT=1` | Moving the mouse up looks down (the menu's "Invert mouse up and down") |
+| `RG_MENU_POINTER_SIZE=N` | The size of the mouse's pointer in the game's menus, 50 to 150 percent (the menu's "Menu pointer size", `src/menu_cursor.h`) |
 | `RG_DRAW_DISTANCE=N` | How far the scenery and objects are drawn, percent of the game's (the menu's "Draw distance") |
 | `RG_ENCOUNTER_RATE=N` | Random battles, percent of the game's rate; 0 turns them off (the menu's "Encounter rate") |
 | `RG_CHALLENGE_CHANCE=N` | The chance that a random battle comes with a Challenge, percent of the game's (the menu's "Challenge chance", `src/battle_rates.h`) |

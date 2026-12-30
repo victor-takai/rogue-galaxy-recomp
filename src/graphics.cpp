@@ -494,6 +494,8 @@ void applyGameNumber(const std::string &key, int value)
         rg::cameraview::setSensitivity(rg::cameraview::Axis::Vertical, value);
     else if (key == "mouse_sensitivity")
         rg::mousecamera::setSensitivity(value);
+    else if (key == "menu_pointer_size")
+        rg::menucursor::setSize(value);
     else if (key == "draw_distance")
         rg::drawdistance::setPercent(value);
     else if (key == "menus")
@@ -1236,6 +1238,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          25, 400, 100, kTimes, 25},
         {"mouse_invert_vertical", "Invert mouse up and down",
          "Moving the mouse up looks down.", false},
+        {"menu_pointer_size", "Menu pointer size",
+         "The size of the mouse's pointer in the game's menus.", false,
+         50, 150, 70, kTimes, 10},
         {"draw_distance", "Draw distance",
          "How far scenery and objects are drawn (1.0x is the game's). Applies from the next map.",
          false, 100, 400, 100, kTimes, 25},

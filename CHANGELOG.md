@@ -6,7 +6,8 @@
   to the wide screen, the title, load and story screens too, or shown in 4:3
   with Display > Borders beside them (Menus in F1 > Settings > Game).
 - With the keyboard and mouse, the game's menus have a pointer that moves
-  freely: point to select, click to choose.
+  freely: point to select, click to choose, in the Insectron's battles and
+  the insect cages too. Its size is Menu pointer size in F1 > Settings > Game.
 - Native renderer in F1 > Settings > Game, on by default: the game drawn with
   the PC's renderer instead of imitating the PS2's graphics chip, faster in
   heavy scenes

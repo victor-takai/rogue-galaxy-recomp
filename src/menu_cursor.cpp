@@ -15,6 +15,7 @@
 
 #include "Stubs/Pad.h"
 #include "mouse_camera.h"
+#include "overlay/overlay_manager.h"
 #include "ps2_runtime.h"
 #include "return_hook.h"
 #include "runtime/ps2_pad_host.h"
@@ -58,8 +59,9 @@ constexpr float kRightArrowWide = 32.0f, kRightArrowHigh = 26.0f;
 // some of the battle menu's, half, and the others of that one this much.
 constexpr float kArrowShares[] = {0.25f, 0.5f, 0.4f};
 
-// The list's current grid, whether it takes input (bit 1 of the flags, and a
+// The list's grids, how many, its current one, whether it takes input (bit 1 of the flags, and a
 // count of frames to wait).
+constexpr uint32_t kListGrids = 0x04u, kListCount = 0x08u, kGridSize = 0x20u;
 constexpr uint32_t kListGrid = 0x0Cu;
 constexpr uint32_t kListFlags = 0x20u;
 constexpr uint32_t kListWait = 0x22u;
@@ -260,8 +262,45 @@ constexpr uint32_t kBattleArrows[] = {0x002Au, 0x003Bu, 0x0040u, 0x0048u, 0x0050
 constexpr uint32_t kCommandGrid = 0x55F2u, kAllyGrid = 0x55F5u;
 constexpr float kCommandWide = 150.0f, kAllyTop = 360.0f, kAllyBottom = 440.0f;
 
-// The keys a name is typed on: its hand is the game's alone.
-constexpr uint32_t kNameGrid = 0x6D61u;
+// The screen a name is typed on (TextEntry): its object, with its widgets, its
+// list and what is in each cell of its keys and of the name (rows of 29, '_' and
+// '.' where there is none); its three grids, the keys, the name's letters and a
+// question's answers; and its hands. The keys' and the name's cells are counted
+// from their widgets, and their middles are this far from the hand's place.
+constexpr uint32_t kNameEntry = 0x00484104u;
+constexpr uint32_t kNameKeyCells = 0xE8u, kNameLetterCells = 0x197u;
+constexpr int kNameRow = 29;
+constexpr uint32_t kNameKeys = 0x6D61u, kNameLetters = 0x6D62u, kNameAnswers = 0x6D63u;
+constexpr uint32_t kNameKeysWidget = 0x0004u, kNameLettersWidget = 0x0002u, kNameAnswersWidget = 0x0011u;
+constexpr uint32_t kNameSwitchWidget = 0x0014u; // Triangle's sign, a button for the mouse
+constexpr float kNameSwitchWide = 112.0f, kNameSwitchHigh = 36.0f;
+constexpr uint64_t kNamesOver = 4u; // vsyncs
+constexpr uint32_t kNameHands[] = {0x000Cu, 0x000Du, 0x0012u};
+constexpr float kNameKeyMiddle[2] = {14.0f, 8.0f}, kNameLetterMiddle[2] = {7.0f, 10.0f};
+constexpr float kNameKeysWide = 480.0f, kNameKeysHigh = 88.0f, kNameLettersHigh = 38.0f;
+
+// The rearing cage's menus: their list, widgets and arrow. What each grid's
+// arrow is put at (InsectCageMenuSetCursorTarget) goes by which of these
+// callbacks it has: the commands, the cages, or the places in a cage.
+constexpr uint32_t kCageList = 0x004E94E0u, kCageUi = 0x00483308u, kCageArrowUi = 0x0048330Cu;
+constexpr uint32_t kCageArrow = 0x7602u;
+constexpr uint32_t kCageCommands = 0x0038FF70u, kCageCages[] = {0x0038CA70u, 0x0038D230u}, kCagePlaces = 0x0038D040u;
+constexpr uint32_t kCageCommandsWidget = 0x7562u, kCagePlacesWidget = 0x7580u;
+constexpr uint32_t kCageQuestion = 0x75E4u, kCageAnswers = 0x75EEu;
+// The cage chosen in the grid of them, for the one of its places.
+constexpr uint32_t kCageCagesGrid = 0x753Au;
+constexpr float kCageWide = 155.0f, kCageHigh = 232.0f; // a cage's picture and the places under it
+constexpr float kCageCommandHigh = 24.0f, kCageCommandMiddle = 19.0f, kCageCommandWide = 160.0f;
+constexpr uint32_t kWidgetTexts = 0x28u, kTextSize = 0x10u;
+// The insects in the cage, that the left and right buttons go along: their
+// models, whose place and height these are, and how near one the pointer is on it.
+// The insects' grid, and those that choose a partner for a training or a
+// breeding item.
+constexpr uint32_t kCageInsectsGrids[] = {0x7531u, 0x7538u, 0x7539u}, kCageInsects = 0x004E94A0u, kInsectPlace = 0x0180u, kInsectHigh = 0x04CCu;
+// A partner is chosen in the first step of those two; what follows, up to its
+// last message, is the same grid's: {its callback, its step}.
+constexpr uint32_t kCagePairs[][2] = {{0x0038DE90u, 0x0047FBD4u}, {0x0038D6B0u, 0x0047FBD8u}};
+constexpr float kCageInsectReach = 56.0f;
 // The game's pause, which holds every grid but at these steps.
 constexpr uint32_t kPauseStep = 0x0048276Cu;
 
@@ -311,6 +350,38 @@ constexpr int32_t kSmallPush = 0x80 + 49 + 13;
 constexpr float kBoardEdge = 44.0f;
 constexpr float kBoardPush = 1.6f;
 
+// The Insectron's battle has lists and a pad reader of its own (INSECT.BIN):
+// InsectCursorSetInput(set), and InsectBattleCursorUpdate(battle, page, list,
+// list, dx, dy, step x, step y, at once, widget...), which puts the one arrow at
+// the page's cell, counted from that widget.
+constexpr uint32_t kInsectInput = 0x00511090u;
+constexpr uint32_t kInsectArrowUpdate = 0x004F43A0u;
+constexpr uint32_t kInsectUis = 0x00525FF0u, kInsectUiSize = 0x14u; // its lists of widgets
+constexpr uint32_t kInsectArrowUi = kInsectUis + kInsectUiSize, kInsectArrow = 0xC37Du;
+// The set: its pads, the pages open (the last is the one that takes input), what
+// it does (2: nothing, 0x20: the other pad's turn) and where the camera is and
+// looks, which the board's directions go by.
+constexpr uint32_t kSetPads = 0x00u, kSetPages = 0x0Cu, kSetFlags = 0x2Cu, kSetFrom = 0x40u, kSetTo = 0x50u;
+constexpr uint32_t kSetPageCount = 8u;
+// A page: its number, and in bytes, x then y, the cell, the scroll, the cells
+// shown and the farthest scroll; its flags (0x10: the board's, whose directions
+// turn with the camera).
+constexpr uint32_t kPageCell = 0x08u, kPageScroll = 0x0Au, kPageShown = 0x0Cu, kPageEnd = 0x0Eu, kPageFlags = 0x18u;
+constexpr uint32_t kPageBoard = 0x10u;
+// The page a piece is first placed on is two rows of the board: the player's own
+// are the last ones. From the set, whose turn it is.
+constexpr int kPagePlace = 9, kPlaceRow = 5;
+constexpr uint32_t kSetPlayer = 0x5EF1u - 0x4F90u;
+// The board's cells, 4 wide, the middle of the third column and the fourth row at
+// 0; their height; the camera's matrix to the GS's screen, and that screen's corner.
+constexpr float kBoardCell = 4.0f, kBoardColumn = 2.0f, kBoardRow = 3.0f;
+constexpr uint32_t kBoardHeight = 0x0047D878u;
+constexpr uint32_t kView = 0x004810A4u, kViewCamera = 0x0F20u, kCameraMatrix = 0x01C0u;
+constexpr float kScreenLeft = 2048.0f - 256.0f, kScreenTop = 2048.0f - 224.0f;
+// The page of the player's insects, whose rows are wider than the others'.
+constexpr int kPageTeam = 1;
+constexpr float kTeamWide = 430.0f;
+
 constexpr float kFrameWidth = 512.0f;
 constexpr float kFrameHeight = 448.0f;
 // How far past the middle between two cells the pointer goes before the other
@@ -349,9 +420,12 @@ PS2Runtime::RecompiledFunction g_tabCycleOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_selectTabOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_boardOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_boardGetOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_insectInputOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_insectArrowOriginal = nullptr;
 
 bool g_enabled = false;
 bool g_trace = false;
+std::atomic<int> g_size{70}; // the option's
 
 // The window's thread to the game's: the pointer's place in the picture's
 // pixels, how often it has moved, whether it is over the picture and the
@@ -369,7 +443,6 @@ std::atomic<uint32_t> g_backs{0u};
 std::atomic<uint64_t> g_menuAt{0u};
 std::atomic<bool> g_mouse{false};
 std::atomic<uint64_t> g_floorAt{0u}; // the vsync the mouse last moved the floor at
-std::atomic<uint64_t> g_namesAt{0u}; // and the keys of a name last ran at
 
 // The game's thread from here on.
 uint32_t g_movesSeen = 0u;
@@ -377,6 +450,7 @@ uint32_t g_clicksSeen = 0u;
 bool g_crossDue = false;   // a click was seen, not its Cross yet
 uint64_t g_answerDue = 0u; // when an answer was clicked, to be given; 0 for none
 uint64_t g_clickAt = 0u;   // when it last did, in vsyncs
+uint64_t g_namesAt = 0u;   // the vsync the screen a name is typed on last ran at
 bool g_byKey = false;      // Cross was pressed, at this call, and not by the mouse
 bool g_again = false;      // look for the cell though the pointer is still
 bool g_inGrid = false;     // inside MenuGridCursorInput
@@ -525,6 +599,27 @@ bool follow(uint32_t directions)
 bool mouse()
 {
     return g_mouse.load(std::memory_order_relaxed) && g_over.load(std::memory_order_relaxed);
+}
+
+// The pointer for a menu's call, `fresh` the pad's new buttons: whether it moved
+// or clicked, and whether it clicked. Sets g_byKey.
+bool takePointer(uint32_t fresh, bool &click)
+{
+    const bool moved = follow(fresh & kDirections);
+    const uint32_t clicks = g_clicks.load(std::memory_order_acquire);
+    click = clicks != g_clicksSeen;
+    g_clicksSeen = clicks;
+    if (click || g_leftDown.load(std::memory_order_relaxed))
+    {
+        g_clickAt = ps2PadCurrentGuestFrame();
+    }
+    g_crossDue = g_crossDue || click;
+    // The keyboard's takes what is selected, wherever the pointer is.
+    const bool crossed = (fresh & kCross) != 0u;
+    g_byKey = crossed && ps2PadCurrentGuestFrame() - g_clickAt > (g_crossDue ? kCrossLate : kClickLasts);
+    g_crossDue = g_crossDue && !crossed;
+    // A click takes the cell under the pointer, moved to it or not.
+    return moved || (mouse() && (click || (crossed && !g_byKey)));
 }
 
 // A widget's record in the list `ui` (UiFindWidget): a node's record, and
@@ -1299,6 +1394,323 @@ void afterFloor(uint8_t *, R5900Context *, PS2Runtime *, uint32_t)
     g_inGrid = false;
 }
 
+int16_t pictureSize(const uint8_t *rdram, uint32_t ui, uint32_t record, uint32_t axis)
+{
+    const uint32_t sprites = get<uint32_t>(rdram, drawnWidget(rdram, ui, record) + kWidgetSprites);
+    return sprites != 0u ? get<int16_t>(rdram, sprites + 4u + axis * 2u) : int16_t{0};
+}
+
+Arrow &arrowOf(const uint8_t *rdram, uint32_t ui, uint32_t id, uint32_t record)
+{
+    const auto known = std::find_if(g_arrows.begin(), g_arrows.end(),
+                                    [&](const Arrow &arrow) { return arrow.ui == ui && arrow.id == id; });
+    Arrow &arrow = known != g_arrows.end() ? *known : g_arrows.emplace_back(Arrow{ui, id});
+    arrow.size[0] = pictureSize(rdram, ui, record, 0u);
+    arrow.size[1] = pictureSize(rdram, ui, record, 1u);
+    return arrow;
+}
+
+// A widget's own place in the picture, its parents' in it; false for none.
+bool widgetPlace(const uint8_t *rdram, uint32_t ui, uint32_t id, float (&place)[2])
+{
+    const uint32_t record = findWidget(rdram, ui, id);
+    if (record == 0u)
+    {
+        return false;
+    }
+    widgetOrigin(rdram, ui, record, place);
+    place[0] += get<float>(rdram, record + kWidgetPlace);
+    place[1] += get<float>(rdram, record + kWidgetPlace + 4u);
+    return true;
+}
+
+// A point of the world in the picture; false behind the camera.
+bool worldShown(const uint8_t *rdram, const float (&world)[3], float (&at)[2])
+{
+    const uint32_t view = get<uint32_t>(rdram, kView);
+    const uint32_t camera = view != 0u ? get<uint32_t>(rdram, view + kViewCamera) : 0u;
+    if (camera == 0u)
+    {
+        return false;
+    }
+    const float place[4] = {world[0], world[1], world[2], 1.0f};
+    float out[4] = {};
+    for (uint32_t i = 0; i < 4u; ++i)
+    {
+        for (uint32_t j = 0; j < 4u; ++j)
+        {
+            out[i] += place[j] * get<float>(rdram, camera + kCameraMatrix + (j * 4u + i) * 4u);
+        }
+    }
+    if (out[3] <= 0.0f)
+    {
+        return false;
+    }
+    at[0] = out[0] / out[3] - kScreenLeft;
+    at[1] = out[1] / out[3] - kScreenTop;
+    return true;
+}
+
+// Has the grid go to the cell under the pointer, if it moved, and take Cross
+// there alone: away from the cells it stays held from before until the pad's
+// next read, for the menu after the grid too.
+void pointCell(uint8_t *rdram, uint32_t pad, const int (&target)[2], bool on)
+{
+    const uint32_t held = get<uint32_t>(rdram, pad + kPadHeld), before = get<uint32_t>(rdram, pad + kPadBefore);
+    uint32_t press = 0u;
+    for (uint32_t axis = 0; on && g_pointed && axis < 2u; ++axis)
+    {
+        if (target[axis] != gridValue(rdram, kGridCell, axis))
+        {
+            press |= stepTo(rdram, axis, target[axis]);
+        }
+    }
+    if (!on)
+    {
+        put<uint32_t>(rdram, pad + kPadBefore, before | kCross);
+    }
+    keepPad(rdram, pad);
+    put<uint32_t>(rdram, pad + kPadHeld, (held & ~kDirections) | press);
+    put<uint32_t>(rdram, pad + kPadBefore, (before & ~press) | (on ? 0u : kCross));
+    if (g_trace && g_pointed)
+    {
+        std::fprintf(stderr, "[rg] menu cursor: %.0f, %.0f: press %x to %d, %d%s\n", g_x.load(std::memory_order_relaxed),
+                     g_y.load(std::memory_order_relaxed), press, target[0], target[1], on ? "" : " (away)");
+    }
+}
+
+// A list's grid by its tag, 0 for none.
+uint32_t gridOf(const uint8_t *rdram, uint32_t list, uint32_t tag)
+{
+    const uint32_t grids = get<uint32_t>(rdram, list + kListGrids), count = get<uint32_t>(rdram, list + kListCount);
+    for (uint32_t i = 0; grids != 0u && i < std::min(count, 256u); ++i)
+    {
+        const uint32_t grid = grids + i * kGridSize, entry = get<uint32_t>(rdram, grid);
+        if (entry != 0u && get<uint16_t>(rdram, entry) == tag)
+        {
+            return grid;
+        }
+    }
+    return 0u;
+}
+
+// The screen a name is typed on, if the list is its; 0 for none.
+uint32_t nameScreen(const uint8_t *rdram, uint32_t list)
+{
+    const uint32_t names = get<uint32_t>(rdram, kNameEntry);
+    return names != 0u && list == get<uint32_t>(rdram, names + 4u) ? names : 0u;
+}
+
+// A key under the pointer, or a letter of the name: the nearest cell with one.
+// The last column's keys are words.
+bool nameCellAt(const uint8_t *rdram, uint32_t names, bool keys, float x, float y, int (&target)[2])
+{
+    const uint32_t ui = get<uint32_t>(rdram, names), id = keys ? kNameKeysWidget : kNameLettersWidget;
+    float place[2];
+    if (!widgetPlace(rdram, ui, id, place))
+    {
+        return false;
+    }
+    const float (&middle)[2] = keys ? kNameKeyMiddle : kNameLetterMiddle;
+    const uint32_t cells = names + (keys ? kNameKeyCells : kNameLetterCells);
+    const float stepX = gridValue(rdram, kGridStep, 0u), stepY = gridValue(rdram, kGridStep, 1u);
+    const int lastX = std::min<int>(gridValue(rdram, kGridLast, 0u), kNameRow - 1), lastY = gridValue(rdram, kGridLast, 1u);
+    const float left = place[0] + gridValue(rdram, kGridPlace, 0u), top = place[1] + gridValue(rdram, kGridPlace, 1u);
+    float nearest = 1e9f;
+    for (int row = 0; row <= lastY; ++row)
+    {
+        for (int column = 0; column <= lastX; ++column)
+        {
+            const char cell = get<char>(rdram, cells + static_cast<uint32_t>(row * kNameRow + column));
+            if (cell == '_' || cell == '.' || cell == 0)
+            {
+                continue;
+            }
+            const float at = left + stepX * static_cast<float>(column) + middle[0];
+            const float word = keys && column == lastX ? place[0] + kNameKeysWide : at;
+            const float from = rg::uifit::shownX(at, at, ui, id), to = rg::uifit::shownX(word, word, ui, id);
+            const float dx = std::max({from - x, x - to, 0.0f});
+            const float dy = std::abs(y - top - stepY * static_cast<float>(row) - middle[1]);
+            if (dx <= 0.8f * stepX && dy <= 0.6f * stepY && dx + dy < nearest)
+            {
+                nearest = dx + dy;
+                target[0] = column;
+                target[1] = row;
+            }
+        }
+    }
+    return nearest < 1e9f;
+}
+
+// How many letters the first row of the name has room for.
+int nameLetters(const uint8_t *rdram, uint32_t names)
+{
+    int count = 0;
+    for (int i = 0; i < kNameRow; ++i)
+    {
+        const char cell = get<char>(rdram, names + kNameLetterCells + static_cast<uint32_t>(i));
+        count = cell != '_' && cell != '.' && cell != 0 ? i + 1 : count;
+    }
+    return count;
+}
+
+void pointNames(uint8_t *rdram, uint32_t names, uint32_t pad, uint32_t tag, bool click)
+{
+    const uint32_t ui = get<uint32_t>(rdram, names);
+    const float x = g_x.load(std::memory_order_relaxed), y = g_y.load(std::memory_order_relaxed);
+    const auto inBox = [&](uint32_t id, float wide, float high) {
+        const uint32_t record = findWidget(rdram, ui, id);
+        float place[2];
+        return record != 0u && shown(rdram, ui, record) && widgetPlace(rdram, ui, id, place) && y >= place[1] &&
+               y <= place[1] + high && x >= rg::uifit::shownX(place[0], place[0], ui, id) &&
+               x <= rg::uifit::shownX(place[0] + wide, place[0] + wide, ui, id);
+    };
+    for (const uint32_t id : kNameHands)
+    {
+        // The keys' own is put there before this grid first runs.
+        if (const uint32_t hand = findWidget(rdram, ui, id))
+        {
+            put<float>(rdram, hand + kWidgetPlace + 4u, kAway);
+            arrowOf(rdram, ui, id, hand).away = true;
+        }
+    }
+    if (tag == kNameAnswers)
+    {
+        const uint32_t question = findWidget(rdram, ui, kNameAnswersWidget);
+        if (question == 0u || !shown(rdram, ui, question))
+        {
+            return; // the first message, which any click closes
+        }
+        const int answer = inSprite(rdram, ui, kNameAnswersWidget, 0u) ? 0 : inSprite(rdram, ui, kNameAnswersWidget, 1u) ? 1 : -1;
+        pointAnswer(rdram, pad, answer, gridValue(rdram, kGridCell, 0u));
+        return;
+    }
+    const uint32_t keysWidget = findWidget(rdram, ui, kNameKeysWidget);
+    if ((tag != kNameKeys && tag != kNameLetters) || keysWidget == 0u || !shown(rdram, ui, keysWidget))
+    {
+        return;
+    }
+    int target[2] = {gridValue(rdram, kGridCell, 0u), gridValue(rdram, kGridCell, 1u)};
+    const bool on = nameCellAt(rdram, names, tag == kNameKeys, x, y, target);
+    // Triangle goes from the keys to the name and back: by a click on its sign
+    // or on the name, and back as the pointer comes to the keys.
+    const bool cross = click && inBox(kNameSwitchWidget, kNameSwitchWide, kNameSwitchHigh);
+    const uint32_t letters = gridOf(rdram, get<uint32_t>(rdram, names + 4u), kNameLetters);
+    const float nameWide = letters == 0u ? 0.0f
+                                         : static_cast<float>(2 * get<int16_t>(rdram, letters + kGridPlace) +
+                                                              get<int16_t>(rdram, letters + kGridStep) *
+                                                                  nameLetters(rdram, names));
+    const bool toName = tag == kNameKeys && click && !on && inBox(kNameLettersWidget, nameWide, kNameLettersHigh);
+    const bool toKeys = tag == kNameLetters && g_pointed && inBox(kNameKeysWidget, kNameKeysWide, kNameKeysHigh);
+    if (cross || toName || toKeys)
+    {
+        const uint32_t held = get<uint32_t>(rdram, pad + kPadHeld), before = get<uint32_t>(rdram, pad + kPadBefore);
+        g_crossing = true;
+        put<uint32_t>(rdram, pad + kPadHeld, (held & ~(kDirections | kCross)) | kTriangle);
+        put<uint32_t>(rdram, pad + kPadBefore, before & ~kTriangle);
+        return;
+    }
+    pointCell(rdram, pad, target, on);
+}
+
+// Answers whether the grid is one of the cage's own: not its bag's, nor a
+// message, which Cross closes from anywhere.
+bool pointCage(uint8_t *rdram, uint32_t pad, uint32_t tag)
+{
+    const uint32_t ui = get<uint32_t>(rdram, kCageUi), entry = get<uint32_t>(rdram, g_grid);
+    const float x = g_x.load(std::memory_order_relaxed), y = g_y.load(std::memory_order_relaxed);
+    const auto has = [&](uint32_t callback) {
+        for (uint32_t i = 0; i < 8u; ++i)
+        {
+            if (get<uint32_t>(rdram, entry + kEntryCallbacks + i * 4u) == callback)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    const int lastX = gridValue(rdram, kGridLast, 0u), lastY = gridValue(rdram, kGridLast, 1u);
+    int target[2] = {gridValue(rdram, kGridCell, 0u), gridValue(rdram, kGridCell, 1u)};
+    bool on = false;
+    float place[2];
+    const uint32_t question = findWidget(rdram, ui, kCageQuestion);
+    if (lastX == 1 && question != 0u && shown(rdram, ui, question))
+    {
+        const int answer = inSprite(rdram, ui, kCageAnswers, 0u) ? 0 : inSprite(rdram, ui, kCageAnswers, 1u) ? 1 : -1;
+        pointAnswer(rdram, pad, answer, target[0]);
+        return true;
+    }
+    for (const uint32_t (&pair)[2] : kCagePairs)
+    {
+        if (has(pair[0]) && get<int32_t>(rdram, pair[1]) != 0)
+        {
+            return false;
+        }
+    }
+    if (std::find(std::begin(kCageInsectsGrids), std::end(kCageInsectsGrids), tag) != std::end(kCageInsectsGrids))
+    {
+        float nearest = kCageInsectReach;
+        for (int i = 0; i <= lastX && i < 5; ++i)
+        {
+            const uint32_t insect = get<uint32_t>(rdram, kCageInsects + static_cast<uint32_t>(i) * 4u);
+            const float world[3] = {get<float>(rdram, insect + kInsectPlace), get<float>(rdram, insect + kInsectPlace + 4u) + 0.5f * get<float>(rdram, insect + kInsectHigh),
+                                    get<float>(rdram, insect + kInsectPlace + 8u)};
+            if (insect != 0u && worldShown(rdram, world, place))
+            {
+                if (g_trace && g_pointed)
+                {
+                    std::fprintf(stderr, "[rg] menu cursor: insect %d at %.0f, %.0f\n", i, place[0], place[1]);
+                }
+                if (const float far = std::hypot(x - place[0], y - place[1]); far < nearest)
+                {
+                    nearest = far;
+                    target[0] = i;
+                    on = true;
+                }
+            }
+        }
+    }
+    else if (has(kCageCommands) && widgetPlace(rdram, ui, kCageCommandsWidget, place))
+    {
+        const auto shownAt = [&](float at) { return rg::uifit::shownX(at, at, ui, kCageCommandsWidget); };
+        const int row = static_cast<int>(std::lround((y - place[1] - kCageCommandMiddle) / kCageCommandHigh));
+        on = row >= 0 && row <= lastY && x >= shownAt(place[0] - kArrowMiddle) && x <= shownAt(place[0] + kCageCommandWide);
+        target[1] = on ? row : target[1];
+    }
+    else if (has(kCageCages[0]) || has(kCageCages[1]))
+    {
+        for (int i = 0; i <= lastX && !on; ++i)
+        {
+            const uint32_t id = kCagePlacesWidget + static_cast<uint32_t>(i);
+            on = widgetPlace(rdram, ui, id, place) && y >= place[1] && y <= place[1] + kCageHigh &&
+                 x >= rg::uifit::shownX(place[0], place[0], ui, id) &&
+                 x <= rg::uifit::shownX(place[0] + kCageWide, place[0] + kCageWide, ui, id);
+            target[0] = on ? i : target[0];
+        }
+    }
+    else if (has(kCagePlaces))
+    {
+        const uint32_t cages = gridOf(rdram, kCageList, kCageCagesGrid);
+        const uint32_t id = kCagePlacesWidget + (cages != 0u ? get<uint16_t>(rdram, cages + kGridCell) : 0u);
+        const uint32_t record = findWidget(rdram, ui, id), texts = record != 0u ? get<uint32_t>(rdram, record + kWidgetTexts) : 0u;
+        const auto shownAt = [&](float at) { return rg::uifit::shownX(at, at, ui, id); };
+        for (int i = 0; texts != 0u && widgetPlace(rdram, ui, id, place) && i <= lastY && !on; ++i)
+        {
+            const uint32_t text = texts + static_cast<uint32_t>(i) * kTextSize;
+            const float left = place[0] + get<int16_t>(rdram, text);
+            const float middle = place[1] + get<int16_t>(rdram, text + 2u) - 2.0f + kArrowMiddle;
+            on = std::abs(y - middle) <= kArrowMiddle && x >= shownAt(left - kArrowMiddle) && x <= shownAt(left + kCageCommandWide);
+            target[1] = on ? i : target[1];
+        }
+    }
+    else
+    {
+        return false;
+    }
+    pointCell(rdram, pad, target, on);
+    return true;
+}
+
 void gridInput(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     const uint32_t list = getRegU32(ctx, 4);
@@ -1309,10 +1721,14 @@ void gridInput(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         g_gridOriginal(rdram, ctx, runtime);
         return;
     }
-    if (const uint32_t entry = get<uint32_t>(rdram, grid); entry != 0u && get<uint16_t>(rdram, entry) == kNameGrid)
+    const uint32_t names = nameScreen(rdram, list);
+    if (names != 0u)
     {
-        g_namesAt.store(ps2PadCurrentGuestFrame(), std::memory_order_relaxed);
-        g_mouse.store(false, std::memory_order_relaxed);
+        g_namesAt = ps2PadCurrentGuestFrame();
+    }
+    else if (g_namesAt != 0u && ps2PadCurrentGuestFrame() - g_namesAt <= kNamesOver)
+    {
+        // The menu under that screen still reads its own grid.
         g_gridOriginal(rdram, ctx, runtime);
         return;
     }
@@ -1361,23 +1777,10 @@ void gridInput(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         }
     }
     const uint32_t fresh = held & ~before;
-    bool moved = follow(fresh & kDirections);
-    const uint32_t clicks = g_clicks.load(std::memory_order_acquire);
-    const bool click = clicks != g_clicksSeen;
-    g_clicksSeen = clicks;
-    if (click || g_leftDown.load(std::memory_order_relaxed))
-    {
-        g_clickAt = ps2PadCurrentGuestFrame();
-    }
-    g_crossDue = g_crossDue || click;
-    // The keyboard's takes what is selected, wherever the pointer is.
     const bool crossed = (fresh & kCross) != 0u;
-    g_byKey = crossed && ps2PadCurrentGuestFrame() - g_clickAt > (g_crossDue ? kCrossLate : kClickLasts);
-    g_crossDue = g_crossDue && !crossed;
+    bool click = false;
+    const bool moved = takePointer(fresh, click);
     g_tab = -1;
-    // A click takes the cell under the pointer, moved to it or not.
-    moved = moved || (mouse() && (click || (crossed && !g_byKey)));
-
     g_pointed = moved;
 
     const int32_t pause = get<int32_t>(rdram, kPauseStep);
@@ -1436,6 +1839,31 @@ void gridInput(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         g_dropCross = 0;
         g_inGrid = true;
         rg::hooks::callThen(g_gridOriginal, rdram, ctx, runtime, &afterFloor, 0u);
+        return;
+    }
+    bool pointed = false;
+    if (mouse() && !waiting && (names != 0u || list == kCageList))
+    {
+        const bool again = g_again;
+        g_pointed = g_pointed || again;
+        if (names != 0u)
+        {
+            g_again = false;
+            pointNames(rdram, names, pad, tag, click);
+            pointed = true;
+        }
+        else
+        {
+            pointed = pointCage(rdram, pad, tag);
+            g_again = again && !pointed;
+        }
+    }
+    if (pointed)
+    {
+        g_wheel.store(0, std::memory_order_relaxed);
+        g_inGrid = true;
+        const bool kept = g_kept.pad != 0u;
+        rg::hooks::callThen(g_gridOriginal, rdram, ctx, runtime, kept ? &afterGrid : &afterFloor, 0u);
         return;
     }
     const Amount *const amount = mouse() ? amountOf(rdram, list, tag) : nullptr;
@@ -1777,22 +2205,6 @@ void placeArrow(uint8_t *rdram, R5900Context *ctx, Arrow &arrow, uint32_t record
     }
 }
 
-int16_t pictureSize(const uint8_t *rdram, uint32_t ui, uint32_t record, uint32_t axis)
-{
-    const uint32_t sprites = get<uint32_t>(rdram, drawnWidget(rdram, ui, record) + kWidgetSprites);
-    return sprites != 0u ? get<int16_t>(rdram, sprites + 4u + axis * 2u) : int16_t{0};
-}
-
-Arrow &arrowOf(const uint8_t *rdram, uint32_t ui, uint32_t id, uint32_t record)
-{
-    const auto known = std::find_if(g_arrows.begin(), g_arrows.end(),
-                                    [&](const Arrow &arrow) { return arrow.ui == ui && arrow.id == id; });
-    Arrow &arrow = known != g_arrows.end() ? *known : g_arrows.emplace_back(Arrow{ui, id});
-    arrow.size[0] = pictureSize(rdram, ui, record, 0u);
-    arrow.size[1] = pictureSize(rdram, ui, record, 1u);
-    return arrow;
-}
-
 // A widget about to be moved: the grid's arrow (`arrow`) or perhaps, whose place
 // on its cell is learnt, or the board's; out of the picture for the pointer.
 void arrowMoves(uint8_t *rdram, R5900Context *ctx, uint32_t ui, uint32_t id, bool arrow, bool boardArrow)
@@ -1868,13 +2280,251 @@ void arrowMoves(uint8_t *rdram, R5900Context *ctx, uint32_t ui, uint32_t id, boo
     }
 }
 
+void afterBoard(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t)
+{
+    putPadBack(rdram);
+}
+
+// Where the battle put the arrow of a page last, for its first cell.
+struct InsectPage
+{
+    int number = -1;
+    uint32_t ui = 0u, widget = 0u;
+    float x = 0.0f, y = 0.0f; // the arrow's corner
+    int step[2] = {};
+};
+InsectPage g_insectPage;
+
+void insectArrow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t stack = getRegU32(ctx, 29);
+    const uint32_t ui = kInsectUis + getRegU32(ctx, 6) * kInsectUiSize;
+    const uint32_t widget = get<uint32_t>(rdram, stack + 8u);
+    float place[2] = {};
+    if (widget != 0xFFFFFFFFu)
+    {
+        if (const uint32_t record = findWidget(rdram, ui, widget & 0xFFFFu))
+        {
+            widgetOrigin(rdram, ui, record, place);
+            place[0] += get<float>(rdram, record + kWidgetPlace);
+            place[1] += get<float>(rdram, record + kWidgetPlace + 4u);
+        }
+    }
+    const int number = static_cast<int>(getRegU32(ctx, 5));
+    if (g_trace && number != g_insectPage.number)
+    {
+        std::fprintf(stderr, "[rg] menu cursor: insect page %d: widget %x at %.0f, %.0f, arrow %d, %d from it, step %d, %d\n",
+                     number, widget, place[0], place[1], static_cast<int>(getRegU32(ctx, 8)),
+                     static_cast<int>(getRegU32(ctx, 9)), static_cast<int>(getRegU32(ctx, 10)),
+                     static_cast<int>(getRegU32(ctx, 11)));
+    }
+    g_insectPage = {number,
+                    ui,
+                    widget & 0xFFFFu,
+                    place[0] + static_cast<float>(static_cast<int32_t>(getRegU32(ctx, 8))),
+                    place[1] + static_cast<float>(static_cast<int32_t>(getRegU32(ctx, 9))),
+                    {static_cast<int>(getRegU32(ctx, 10)), static_cast<int>(getRegU32(ctx, 11))}};
+    g_insectArrowOriginal(rdram, ctx, runtime);
+}
+
+// The cell of the page's list under the pointer.
+bool insectListAt(const InsectPage &page, const int (&shownCells)[2], float x, float y, int (&target)[2])
+{
+    const auto shownAt = [&](float at) { return rg::uifit::shownX(at, at, page.ui, page.widget); };
+    const float tip = page.x + kRightArrowWide, middle = page.y + kArrowMiddle;
+    const float wide = static_cast<float>(page.step[0]), high = static_cast<float>(page.step[1]);
+    target[0] = target[1] = 0;
+    if (shownCells[0] > 1)
+    {
+        target[0] = std::clamp(static_cast<int>(std::floor((x - shownAt(tip)) / (shownAt(tip + wide) - shownAt(tip)))), 0,
+                               shownCells[0] - 1);
+    }
+    if (shownCells[1] > 1)
+    {
+        target[1] = std::clamp(static_cast<int>(std::lround((y - middle) / high)), 0, shownCells[1] - 1);
+    }
+    const float left = tip + wide * static_cast<float>(target[0]);
+    const float reach = shownCells[0] > 1 ? wide : page.number == kPageTeam ? kTeamWide : kReachAfter;
+    return x >= shownAt(left - kArrowMiddle) && x <= shownAt(left + reach) &&
+           std::abs(y - middle - high * static_cast<float>(target[1])) <= std::max(0.5f * high, kArrowMiddle);
+}
+
+// The middle of a cell of the board, in the picture; false behind the camera.
+bool boardCellShown(const uint8_t *rdram, int column, int row, float (&at)[2])
+{
+    const float world[3] = {kBoardCell * (static_cast<float>(column) - kBoardColumn), get<float>(rdram, kBoardHeight),
+                            kBoardCell * (static_cast<float>(row) - kBoardRow)};
+    return worldShown(rdram, world, at);
+}
+
+// The cell of the board under the pointer, by the nearest middle.
+bool insectBoardAt(const uint8_t *rdram, const int (&shownCells)[2], int firstRow, float x, float y, int (&target)[2])
+{
+    float nearest = 1e9f;
+    for (int row = 0; row < shownCells[1]; ++row)
+    {
+        for (int column = 0; column < shownCells[0]; ++column)
+        {
+            float at[2], beside[2], below[2];
+            if (!boardCellShown(rdram, column, firstRow + row, at) ||
+                !boardCellShown(rdram, column + 1, firstRow + row, beside) ||
+                !boardCellShown(rdram, column, firstRow + row + 1, below))
+            {
+                continue;
+            }
+            // In cells, along the board's own two ways: either is short in
+            // the picture when the camera has turned to look along it.
+            const float across[2] = {beside[0] - at[0], beside[1] - at[1]}, down[2] = {below[0] - at[0], below[1] - at[1]};
+            const float area = across[0] * down[1] - across[1] * down[0];
+            if (std::abs(area) < 1.0f)
+            {
+                continue;
+            }
+            const float dx = x - at[0], dy = y - at[1];
+            const float far = std::max(std::abs(dx * down[1] - dy * down[0]), std::abs(dy * across[0] - dx * across[1])) /
+                              std::abs(area);
+            if (far < nearest)
+            {
+                nearest = far;
+                target[0] = column;
+                target[1] = row;
+            }
+        }
+    }
+    return nearest <= kReachCells;
+}
+
+// How many quarters the board's directions are turned by, as
+// InsectCursorSetUpdatePadRotation finds it before it reads the pad.
+uint32_t boardTurned(const uint8_t *rdram, uint32_t set)
+{
+    const float x = get<float>(rdram, set + kSetTo) - get<float>(rdram, set + kSetFrom);
+    const float z = get<float>(rdram, set + kSetTo + 8u) - get<float>(rdram, set + kSetFrom + 8u);
+    if (std::abs(x) > std::abs(z))
+    {
+        return x < 0.0f ? 1u : 3u;
+    }
+    return z > 0.0f ? 2u : 0u;
+}
+
+void insectInput(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t set = getRegU32(ctx, 4);
+    const uint32_t flags = get<uint8_t>(rdram, set + kSetFlags);
+    uint32_t page = 0u;
+    for (uint32_t i = kSetPageCount; page == 0u && i-- > 0u;)
+    {
+        page = get<uint32_t>(rdram, set + kSetPages + i * 4u);
+    }
+    // InsectCursorSetGetPad: the second player's turn is the second pad's.
+    const bool second = (flags & 0x10u) == 0u && ((flags & 1u) != 0u ? (flags & 8u) != 0u : (flags & 4u) != 0u);
+    const uint32_t pad = get<uint32_t>(rdram, set + kSetPads);
+    // The mouse is the first player's.
+    if ((flags & 0x22u) != 0u || page == 0u || pad == 0u || second)
+    {
+        g_insectInputOriginal(rdram, ctx, runtime);
+        return;
+    }
+    const uint32_t held = get<uint32_t>(rdram, pad + kPadHeld), before = get<uint32_t>(rdram, pad + kPadBefore);
+    bool click = false;
+    const bool moved = takePointer(held & ~before, click);
+    const int number = get<int16_t>(rdram, page);
+    const bool board = (get<uint32_t>(rdram, page + kPageFlags) & kPageBoard) != 0u;
+    const bool list = !board && g_insectPage.number == number;
+    const int cells[2] = {get<int8_t>(rdram, page + kPageShown), get<int8_t>(rdram, page + kPageShown + 1u)};
+    if (g_trace)
+    {
+        static int told = -1;
+        if (std::exchange(told, number) != number)
+        {
+            std::fprintf(stderr, "[rg] menu cursor: insect page %d takes input: %d by %d, %s\n", number, cells[0], cells[1],
+                         board ? "the board" : list ? "a list" : "no arrow");
+        }
+    }
+    if (!mouse() || g_byKey || (!board && !list))
+    {
+        g_wheel.store(0, std::memory_order_relaxed);
+        g_insectInputOriginal(rdram, ctx, runtime);
+        return;
+    }
+    const float x = g_x.load(std::memory_order_relaxed), y = g_y.load(std::memory_order_relaxed);
+    const int now[2] = {get<int8_t>(rdram, page + kPageCell), get<int8_t>(rdram, page + kPageCell + 1u)};
+    const int firstRow = number == kPagePlace && get<uint8_t>(rdram, set + kSetPlayer) == 0u ? kPlaceRow : 0;
+    int target[2] = {now[0], now[1]};
+    const bool on = board ? insectBoardAt(rdram, cells, firstRow, x, y, target)
+                          : insectListAt(g_insectPage, cells, x, y, target);
+    // As with the grids: one cell short of the one wanted, and the direction
+    // that takes the last step, turned as the board is.
+    constexpr uint32_t kWays[4] = {kUp, kRight, kDown, kLeft};
+    const uint32_t turned = board ? boardTurned(rdram, set) : 0u;
+    const auto way = [&](uint32_t which) { return kWays[(which + turned) & 3u]; };
+    const int wheel = std::clamp(g_wheel.exchange(0, std::memory_order_relaxed), -1, 1);
+    const int scroll = get<int8_t>(rdram, page + kPageScroll + 1u), end = get<int8_t>(rdram, page + kPageEnd + 1u);
+    uint32_t press = 0u;
+    // After a notch, back to the cell under the pointer.
+    static int again = -1;
+    const bool look = std::exchange(again, -1) == number || moved;
+    if (list && wheel != 0 && !click && cells[1] > 1 && (wheel > 0 ? scroll < end : scroll > 0))
+    {
+        put<int8_t>(rdram, page + kPageCell + 1u, static_cast<int8_t>(wheel > 0 ? cells[1] - 1 : 0));
+        press = wheel > 0 ? kDown : kUp;
+        again = number;
+    }
+    else if (on && look)
+    {
+        for (uint32_t axis = 0; axis < 2u; ++axis)
+        {
+            if (target[axis] != now[axis] && cells[axis] > 1)
+            {
+                put<int8_t>(rdram, page + kPageCell + axis, static_cast<int8_t>(target[axis] > 0 ? target[axis] - 1 : 1));
+                press |= way(axis == 0u ? (target[axis] > 0 ? 1u : 3u) : (target[axis] > 0 ? 2u : 0u));
+            }
+        }
+    }
+    if (g_trace && (press != 0u || click))
+    {
+        std::fprintf(stderr, "[rg] menu cursor: %.0f, %.0f insect page %d: press %x to %d, %d%s%s\n", x, y, number, press,
+                     target[0], target[1], on ? "" : " (away)", click ? ", click" : "");
+    }
+    keepPad(rdram, pad);
+    put<uint32_t>(rdram, pad + kPadHeld, (held & ~kDirections) | press);
+    put<uint32_t>(rdram, pad + kPadBefore, (before & ~press) | (on ? 0u : kCross));
+    rg::hooks::callThen(g_insectInputOriginal, rdram, ctx, runtime, &afterBoard, 0u);
+}
+
+// An arrow put on a cell by its menu, not by a grid's callback.
+bool putByMenu(const uint8_t *rdram, uint32_t ui, uint32_t id)
+{
+    const uint32_t names = ps2PadCurrentGuestFrame() - g_namesAt <= kMenuGone ? get<uint32_t>(rdram, kNameEntry) : 0u;
+    return (id == kInsectArrow && ui == kInsectArrowUi) || (id == kCageArrow && ui == get<uint32_t>(rdram, kCageArrowUi)) ||
+           (names != 0u && ui == get<uint32_t>(rdram, names) &&
+            std::find(std::begin(kNameHands), std::end(kNameHands), id) != std::end(kNameHands));
+}
+
+void placeMenuArrow(uint8_t *rdram, R5900Context *ctx, uint32_t ui, uint32_t id)
+{
+    if (const uint32_t record = findWidget(rdram, ui, id))
+    {
+        float origin[2];
+        widgetOrigin(rdram, ui, record, origin);
+        placeArrow(rdram, ctx, arrowOf(rdram, ui, id, record), record, origin[1]);
+    }
+}
+
 void moveWidget(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     const uint32_t ui = getRegU32(ctx, 4), id = getRegU32(ctx, 5) & 0xFFFFu;
     const bool arrow = g_inGrid && std::find(std::begin(kArrowShares), std::end(kArrowShares), ctx->f[12]) != std::end(kArrowShares) &&
                        getRegU32(ctx, 8) == 0u &&
                        std::find(std::begin(kNotArrows), std::end(kNotArrows), id) == std::end(kNotArrows);
-    arrowMoves(rdram, ctx, ui, id, arrow, ui == kMainMenuUi && id == kBoardArrow);
+    if (putByMenu(rdram, ui, id))
+    {
+        placeMenuArrow(rdram, ctx, ui, id);
+    }
+    else
+    {
+        arrowMoves(rdram, ctx, ui, id, arrow, ui == kMainMenuUi && id == kBoardArrow);
+    }
     g_moveOriginal(rdram, ctx, runtime);
 }
 
@@ -1885,14 +2535,9 @@ void setWidgetPos(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         arrowMoves(rdram, ctx, ui, id, true, false);
     }
-    else if (g_inGrid && id == kWarpMapArrow && ui == get<uint32_t>(rdram, kTransporterUi))
+    else if (putByMenu(rdram, ui, id) || (g_inGrid && id == kWarpMapArrow && ui == get<uint32_t>(rdram, kTransporterUi)))
     {
-        if (const uint32_t record = findWidget(rdram, ui, id))
-        {
-            float origin[2];
-            widgetOrigin(rdram, ui, record, origin);
-            placeArrow(rdram, ctx, arrowOf(rdram, ui, id, record), record, origin[1]);
-        }
+        placeMenuArrow(rdram, ctx, ui, id);
     }
     else if (!filesArrow(rdram, ctx, ui, id) && mouse())
     {
@@ -1935,11 +2580,6 @@ void selectTab(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         g_tab = -1;
     }
     g_selectTabOriginal(rdram, ctx, runtime);
-}
-
-void afterBoard(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t)
-{
-    putPadBack(rdram);
 }
 
 void boardCursor(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -2002,6 +2642,10 @@ void install(PS2Runtime &runtime)
     const char *trace = std::getenv("RG_MENU_CURSOR_TRACE");
     g_trace = trace && *trace && *trace != '0';
     readTest();
+    if (const char *size = std::getenv("RG_MENU_POINTER_SIZE"); size && *size)
+    {
+        setSize(std::atoi(size));
+    }
     g_enabled = rg::timing::hookFunction(runtime, kMoveWidget, &moveWidget, g_moveOriginal) &&
                 rg::timing::hookFunction(runtime, kSetWidgetPos, &setWidgetPos, g_setPosOriginal) &&
                 rg::timing::hookFunction(runtime, kYesNo, &yesNo, g_yesNoOriginal) &&
@@ -2009,11 +2653,18 @@ void install(PS2Runtime &runtime)
                 rg::timing::hookFunction(runtime, kSelectTab, &selectTab, g_selectTabOriginal) &&
                 rg::timing::hookFunction(runtime, kBoardGetCursor, &boardGetCursor, g_boardGetOriginal) &&
                 rg::timing::hookFunction(runtime, kBoardCursor, &boardCursor, g_boardOriginal) &&
-                rg::timing::hookFunction(runtime, kGridInput, &gridInput, g_gridOriginal);
+                rg::timing::hookFunction(runtime, kGridInput, &gridInput, g_gridOriginal) &&
+                rg::overlay::hookFunction("insect", kInsectArrowUpdate, &insectArrow, g_insectArrowOriginal) &&
+                rg::overlay::hookFunction("insect", kInsectInput, &insectInput, g_insectInputOriginal);
     if (!g_enabled)
     {
         std::fprintf(stderr, "[rg] the menus keep the game's arrow\n");
     }
+}
+
+void setSize(int percent)
+{
+    g_size.store(std::clamp(percent, 50, 150), std::memory_order_relaxed);
 }
 
 bool inMenu(const uint8_t *rdram)
@@ -2029,11 +2680,6 @@ bool inMenu(const uint8_t *rdram)
         return false;
     }
     const uint64_t at = g_menuAt.load(std::memory_order_relaxed);
-    const uint64_t namesAt = g_namesAt.load(std::memory_order_relaxed);
-    if (namesAt > at && ps2PadCurrentGuestFrame() - namesAt <= kMenuGone)
-    {
-        return false;
-    }
     const uint32_t mode = get<uint32_t>(rdram, kGameMode);
     if (at != 0u && ps2PadCurrentGuestFrame() - at <= kMenuGone)
     {
@@ -2183,7 +2829,7 @@ SDL_Cursor *cursor(int height)
     static SDL_Cursor *drawn = nullptr;
     static int drawnSize = 0;
     // The game's arrow is about 1/14 of the picture's height.
-    const int size = std::clamp(height / 15, 24, 128);
+    const int size = std::clamp(height * g_size.load(std::memory_order_relaxed) / 1500, 16, 192);
     if (size != drawnSize)
     {
         SDL_Cursor *made = drawCursor(size);
