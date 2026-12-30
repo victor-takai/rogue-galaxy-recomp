@@ -95,6 +95,7 @@ F1 > Settings > Game, in these sections:
 | Mouse camera | On by default. The mouse turns and tilts the camera, exploring, in battle and in the first-person view: to the right looks right and up looks up, whatever the game's camera options. The tilt stays where the mouse leaves it; locked on a target in battle, the camera only turns, as with the stick. Once you press a key of the game's or click, the mouse stays in the window with the cursor hidden; F1, the pause (F2), Alt+Tab or five seconds on the controller alone let it go. Playing on a controller only, the cursor is never taken. |
 | Mouse sensitivity | 0.25x to 4.0x; at 1.0x an inch at 1,600 dpi turns about 100 degrees. |
 | Invert mouse up and down | Off by default. Moving the mouse up looks down. |
+| Menu pointer size | 0.5x to 1.5x, 0.7x by default: the size of the mouse's pointer in the game's menus. |
 | Draw distance | 1.0x to 4.0x the game's, from the next map loaded. |
 | Free camera (F6) | The party stands still and the controller moves the camera. Start or F6 to leave. |
 
@@ -169,7 +170,7 @@ Most of the same options are on the game's Settings screen (System >
 Settings in the main menu): L1 and R1 turn the page, and a number's - and
 + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
-Menus, Button icons, Typeface letters, Sharp menu frames, the mouse camera's three options, Check for new
+Menus, Button icons, Typeface letters, Sharp menu frames, the mouse camera's three options, Menu pointer size, Check for new
 versions, Quick combine, Challenge chance, the three Director's Cut options, Native renderer, the text's
 language, the undub, the texture packs and Display > Borders are in F1
 alone.
