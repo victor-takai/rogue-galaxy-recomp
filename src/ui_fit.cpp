@@ -2447,6 +2447,60 @@ void wholeLastLetter(uint8_t *rdram)
     }
 }
 
+// The Acquired Items frame at the battle's end: its left side, 10 pixels cut from
+// the corner's 12 columns, was put on whole pixels apart from it on a wide
+// screen, and came out wider than the corner's foot. It takes the corner's own
+// scale, with the texels it has, for a texture pack's picture of it. The corner
+// below is the same piece upside down, which the renderer draws a pixel of the
+// internal scale low. Only while the corners are drawn sharp, which shows both
+// steps.
+void joinItemsFrame(uint8_t *rdram)
+{
+    constexpr double kFrom = 26.0 * 16.0, kCornerEnd = 38.0 * 16.0, kSideEnd = 36.0 * 16.0;
+    constexpr int32_t kCornerColumns = 12, kSideColumns = 10;
+    if (g_list != kBattleEndList || g_widget == 0u || half(rdram, g_widget + kWidgetId) != 0x0002u ||
+        g_textGroup || !rg::menuframes::showing())
+    {
+        return;
+    }
+    int32_t from = 0, wide = 0; // the corner above, already in place
+    bool below = false;
+    // In sixteenths; never 2, which the renderer takes for a letter's shadow.
+    const long up = std::max(std::lround(16.0 / rg::menuframes::scale()), 3l);
+    for (size_t i = 0; i + 1u < g_vertices.size(); i += 2u)
+    {
+        const Vertex &a = g_vertices[i], &b = g_vertices[i + 1u];
+        int32_t left = 0, right = 0;
+        double u = 0.0, uEnd = 0.0;
+        if (a.prim != kPrimSprite || a.texKind != Tex::UV || !readX(rdram, a, left) || !readX(rdram, b, right) ||
+            !readU(rdram, a, u) || !readU(rdram, b, uEnd) || u != kFrom)
+        {
+            continue;
+        }
+        if (uEnd == kSideEnd && wide > 0 && left == from)
+        {
+            writeX(rdram, b, from + wide * kSideColumns / kCornerColumns);
+            below = true;
+        }
+        else if (uEnd == kCornerEnd && !below)
+        {
+            from = left;
+            wide = right - left;
+        }
+        else if (uEnd == kCornerEnd)
+        {
+            for (const Vertex *v : {&a, &b})
+            {
+                uint16_t y = 0u;
+                if (load(rdram, v->address + 2u, y))
+                {
+                    store(rdram, v->address + 2u, static_cast<uint16_t>(y - up));
+                }
+            }
+        }
+    }
+}
+
 void closeGroup(uint8_t *rdram)
 {
     if (!g_open)
@@ -2504,6 +2558,7 @@ void closeGroup(uint8_t *rdram)
         }
     }
     joinWindowLines(rdram);
+    joinItemsFrame(rdram);
     if (g_trace)
     {
         dump();
