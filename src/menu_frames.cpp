@@ -793,8 +793,8 @@ constexpr Silver kSilvers[] = {
     {0xD10179458007649Cull, 64u, 20u, Silver::Top},
     {0x6374CD8EFD691EDFull, 65u, 20u, Silver::Top},
     {0xABC8D1BB2F199256ull, 56u, 38u, Silver::Edge, -2.0f, 37.0f, true, kNowhere, 4.0f, 9.0f, 32.0f, 9.0f},
-    {0x7AAE5B47DB5B7BBFull, 56u, 36u, Silver::Edge, -2.0f, 37.0f, false, 18.5f, 4.0f, 9.0f, 31.0f, 44.0f},
-    {0xD68EFC6212EB19A7ull, 56u, 38u, Silver::Edge, -kNowhere, kNowhere * 3.0f, false, 0.0f, 5.0f, 44.0f, 33.0f, 44.0f},
+    {0x7AAE5B47DB5B7BBFull, 56u, 36u, Silver::Edge, -2.0f, 37.0f, false, 18.5f, 4.0f, 9.0f, 31.0f, 50.0f},
+    {0xD68EFC6212EB19A7ull, 56u, 38u, Silver::Edge, -kNowhere, kNowhere * 3.0f, false, 0.0f, 5.0f, 50.0f, 33.0f, 50.0f},
     {0x0014DD780D249AF2ull, 56u, 20u, Silver::Edge, 19.0f, kNowhere, false, kNowhere, 0.0f, 0.0f, 14.0f, 9.0f},
     {0xAB2EF5A914E229AFull, 56u, 38u, Silver::Edge, -1.0f, 37.0f, true, kNowhere, 4.0f, 10.0f, 32.0f, 10.0f, kFactoryPalette},
     {0xAD7D6547642FC818ull, 56u, 30u, Silver::Edge, -1.0f, 37.0f, false, 18.5f, 4.0f, 10.0f, kNowhere, 0.0f, kFactoryPalette},
@@ -1981,8 +1981,15 @@ Drawn blended(const std::vector<uint8_t> &texels, uint32_t width, uint32_t heigh
 // The places sunk into a panel (an item's, a list's, a scroll bar's), a faint
 // light line about a shadow, and the bar in the last, a dark line about it.
 // They are cut to many sizes, so what they are is read off their line.
-constexpr uint64_t kSunkPalette = 0xCF60A75AC06F7E0Aull, kRareSlot = 0xD7CB9FD192F34FFCull,
+constexpr uint64_t kRareSlot = 0xD7CB9FD192F34FFCull,
                    kNumberPalette = 0x768545830E86B02Bull, kMaterialPalette = 0x904EFA807F8B3204ull;
+// A language's each: English, German, French, Spanish, Italian.
+constexpr uint64_t kSunkPalettes[] = {0xCF60A75AC06F7E0Aull, 0xB4C8721037BCE460ull, 0x597828468371FBBDull,
+                                      0xA1C56F036CE16AABull, 0x375FAC4B719BADD5ull};
+bool isSunkPalette(uint64_t clut)
+{
+    return std::find(std::begin(kSunkPalettes), std::end(kSunkPalettes), clut) != std::end(kSunkPalettes);
+}
 struct Sunk
 {
     float left = -kOn, top = -kOn, right = kOn, bottom = kOn;
@@ -2380,6 +2387,88 @@ Drawn filePieceAt(const FilePiece &p, const std::vector<uint8_t> &texels, float 
     return blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
         return tx >= 2u && ty >= 2u && tx < p.width - 2u && ty < p.height - 2u;
     });
+}
+
+// The scroll bar beside the files: a round-ended frame of the small frames'
+// walls and bars about a dark place, in three pieces, the ends 16 rows and
+// what is between them. Its palette is the transporter's, a language's each:
+// known by its walls' colours.
+constexpr Metal kScrollFrame{{205, 204, 221}, {107, 108, 123}, {195, 194, 213}, {183, 183, 205}, {137, 136, 153}};
+struct ScrollBar
+{
+    bool top = false, bottom = false; // the frame ends in this piece
+};
+std::optional<ScrollBar> scrollBarOf(const uint8_t *texels, uint32_t width, uint32_t height)
+{
+    constexpr uint32_t kWide = 16u, kEnd = 16u, kCurve = 6u;
+    if (width != kWide || height < 1u || height > 64u)
+    {
+        return std::nullopt;
+    }
+    const auto texel = [&](uint32_t x, uint32_t y) { return texels + (size_t(y) * width + x) * 4u; };
+    const auto clear = [&](uint32_t y) {
+        for (uint32_t x = 0; x < width; ++x)
+        {
+            if (texel(x, y)[3] >= 0x40u)
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    ScrollBar bar;
+    bar.top = clear(0u);
+    bar.bottom = clear(height - 1u);
+    if ((bar.top || bar.bottom) && (height != kEnd || bar.top == bar.bottom))
+    {
+        return std::nullopt;
+    }
+    const auto is = [&](uint32_t x, uint32_t y, const Rgb &colour) {
+        const uint8_t *t = texel(x, y);
+        return t[3] >= 0x70u && std::abs(float(t[0]) - colour[0]) < 6.0f && std::abs(float(t[1]) - colour[1]) < 6.0f &&
+               std::abs(float(t[2]) - colour[2]) < 6.0f;
+    };
+    for (uint32_t y = bar.top ? kCurve : 0u; y < height - (bar.bottom ? kCurve : 0u); ++y)
+    {
+        for (const uint32_t wall : {2u, 11u})
+        {
+            if (!is(wall - 1u, y, kFrameDark) || !is(wall, y, kScrollFrame.wallLight) ||
+                !is(wall + 1u, y, kScrollFrame.wallMiddle) || !is(wall + 2u, y, kScrollFrame.wallShade))
+            {
+                return std::nullopt;
+            }
+        }
+    }
+    return bar;
+}
+
+Drawn scrollBarAt(const ScrollBar &bar, uint32_t height, float x, float y)
+{
+    // In from the metal's outer edges.
+    const bool right = x > 8.0f;
+    const float a = right ? 14.0f - x : x - 2.0f;
+    const float b = bar.top ? y - 2.0f : bar.bottom ? float(height) - 2.0f - y : kOn;
+    if (!inCorner(a + 1.0f, b + 1.0f, 3.0f))
+    {
+        return std::nullopt;
+    }
+    if (!inCorner(a, b, 2.0f))
+    {
+        return kFrameDark;
+    }
+    if (!inCorner(a - 3.0f, b - 2.0f, 1.2f))
+    {
+        const bool wall = a < 3.5f && (b >= 2.0f || a * 2.0f < b * 3.0f);
+        return wall ? wallColour(kScrollFrame, std::clamp(right ? 3.0f - a : a, 0.0f, 2.9f))
+                    : barColour(kScrollFrame, bar.top ? b : 2.0f - b);
+    }
+    if (!inCorner(a - 4.0f, b - 3.0f, 1.0f))
+    {
+        return kFrameDark;
+    }
+    // The place, lighter to the right, and dark under an end.
+    const float light = std::clamp((x - 6.5f) / 3.0f, 0.0f, 1.0f) * std::clamp((b - 3.0f) / 2.0f, 0.0f, 1.0f);
+    return mixed({30, 33, 38}, {44, 45, 55}, light);
 }
 
 // The files' two icons, the clock by the time played and the transporter by the
@@ -5361,7 +5450,8 @@ constexpr size_t kFirstSmall = std::size(kPieces), kFirstEdge = kFirstSmall + st
                  kSunk = kTag + 1u,                                             // sunkOf
                  kOkBox = kSunk + 1u, kOkLight = kOkBox + 1u, kDash = kOkLight + 1u, kRoughLine = kDash + 1u, kRow = kRoughLine + 1u,
                  kButton = kRow + 1u, kBoard = kButton + 1u, kPlan = kBoard + 1u, kBattle = kPlan + 1u,
-                 kFirstRowEnd = kBattle + 1u,
+                 kScrollBar = kBattle + 1u, // scrollBarOf
+                 kFirstRowEnd = kScrollBar + 1u,
                  kFirstRoundSign = kFirstRowEnd + std::size(kRowEnds),
                  kFirstFilePiece = kFirstRoundSign + std::size(kRoundSigns);
 static_assert(kFirstFilePiece + std::size(kFilePieces) <= 1u << 24u); // the key's three bytes
@@ -5397,6 +5487,21 @@ void joinTones(const Silver &s, const Rgb &part, float x, float y, Rgb &colour)
     }
 }
 
+// The save menu's thin line. The console's darkens down each of the edge's
+// pieces and starts light again at the next, broken by the bars it crosses:
+// drawn sharp, a line in patches. Here it is of one tone all the way, from
+// where it leaves the corner's band.
+void evenLine(const Silver &s, const Rgb &part, float x, float y, Rgb &colour)
+{
+    constexpr float kLeaves = 44.0f, kEven = 52.0f; // the corner's rows
+    if (s.palette != kSilverPalette || part != kGold || (s.kind != Silver::Edge && (s.kind != Silver::Turn || x >= 48.0f)))
+    {
+        return;
+    }
+    const float t = s.kind == Silver::Edge ? 1.0f : std::clamp((y - kLeaves) / (kEven - kLeaves), 0.0f, 1.0f);
+    colour = mixed(colour, kSilverFrame.wallMiddle, t * t * (3.0f - 2.0f * t));
+}
+
 std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8_t> &texels, uint32_t scale, float stretch,
                                    uint32_t larger = 0u, bool worded = false)
 {
@@ -5424,9 +5529,10 @@ std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8
         {
             return ring->at(x, y);
         }
-        const std::optional<Rgb> texel = own ? guided.texel(x, y) : std::nullopt;
+        const std::optional<Rgb> texel = own && (silver.palette != kSilverPalette || *at != kGold) ? guided.texel(x, y) : std::nullopt;
         Rgb colour = texel ? *texel : guided.at(*at, x, y);
         joinTones(silver, *at, x, y, colour);
+        evenLine(silver, *at, x, y, colour);
         return colour;
     }, larger);
 }
@@ -5503,6 +5609,13 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         const std::optional<Sunk> sunk = sunkOf(texels.data(), width, height);
         return sampled(width, height, scale, kFrameDark, false, [&](float x, float y) {
             return sunk ? sunkAt(*sunk, texels, width, height, x, y) : std::nullopt;
+        });
+    }
+    if (index == kScrollBar)
+    {
+        const std::optional<ScrollBar> bar = scrollBarOf(texels.data(), width, height);
+        return sampled(width, height, scale, kFrameDark, false, [&](float x, float y) {
+            return bar ? scrollBarAt(*bar, height, x, y) : std::nullopt;
         });
     }
     if (index == kOkBox)
@@ -5804,6 +5917,11 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
                : isBoard(request)                                                                                 ? int(kBoard)
                                                                                                                   : -1;
     }
+    if (at < 0 && std::find(std::begin(kTransporterPalettes), std::end(kTransporterPalettes), request.clut) !=
+                      std::end(kTransporterPalettes))
+    {
+        return scrollBarOf(request.full, request.width, request.height) ? int(kScrollBar) : -1;
+    }
     if (request.clut == kButtonPalette)
     {
         return request.height == kButtonHigh && request.width >= kButtonLeast ? int(kButton) : -1;
@@ -5824,7 +5942,7 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
                : isOkLight(request.full, request.width, request.height) ? int(kOkLight)
                                                                         : -1;
     }
-    if (request.clut == kSunkPalette || request.clut == kNumberPalette ||
+    if (isSunkPalette(request.clut) || request.clut == kNumberPalette ||
         request.clut == kMaterialPalette || request.texels == kRareSlot)
     {
         return sunkOf(request.full, request.width, request.height) ? int(kSunk) : -1;
@@ -5898,7 +6016,7 @@ bool wantedPalette(uint64_t clut)
     toEnglish(clut);
     return (clut == kPalette || clut == kPanelPalette || clut == kTagPalette || clut == kSilverPalette ||
             clut == kShopPalette || clut == kGreenPalette || clut == kRarePalette || clut == kBrownPalette ||
-            clut == kSunkPalette || clut == kNumberPalette || clut == kRecorderPalette || clut == kDashPalette ||
+            isSunkPalette(clut) || clut == kNumberPalette || clut == kRecorderPalette || clut == kDashPalette ||
             clut == kRowPalette || clut == kFactoryPalette || clut == kMaterialsPalette ||
             clut == kPlanPalette || clut == kPlanBoxPalette || clut == kMaterialPalette || clut == kButtonPalette || clut == kBoardPalette ||
             battleSheet(clut) ||
