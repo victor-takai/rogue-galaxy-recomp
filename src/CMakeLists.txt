@@ -169,6 +169,8 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_party_regular.cpp" rg_typeface_rogue_letters_party_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersHooded-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_hooded_regular.cpp" rg_typeface_rogue_letters_hooded_regular)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersTurn-Regular.otf"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_turn_regular.cpp" rg_typeface_rogue_letters_turn_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp" rg_typeface_rogue_letters_names_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf"
@@ -274,6 +276,7 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_party_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_hooded_regular.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_turn_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_title_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_factory_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_tex_gyre_heros_bold.cpp"

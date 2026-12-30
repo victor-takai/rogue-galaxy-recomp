@@ -57,6 +57,8 @@ extern const unsigned char rg_typeface_rogue_letters_party_regular[];
 extern const size_t rg_typeface_rogue_letters_party_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_hooded_regular[];
 extern const size_t rg_typeface_rogue_letters_hooded_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_turn_regular[];
+extern const size_t rg_typeface_rogue_letters_turn_regular_size;
 extern const size_t rg_typeface_rogue_letters_names_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_title_regular[];
 extern const size_t rg_typeface_rogue_letters_title_regular_size;
@@ -619,18 +621,21 @@ int lightTenths(const uint8_t *t)
 }
 
 // A word on a tag: which texels are the word's light ones (the rest all its
-// dark ones, read against its edge), and each row's colour in `rows`, false
-// when a row has none clean or the box holds a clear texel.
+// dark ones, read against its edge), and each row's colour in `rows` (a row with
+// none clean takes the clean one's above it, or the first below; one darker
+// than the row below it, that row's, the tags only darkening downward), false
+// when no row has one or the box holds a clear texel.
 // tools/typeface/pieces.py tag_word is the same, with the numbers' reasons.
 bool tagWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height, std::vector<uint8_t> &kinds,
              std::vector<uint32_t> &rows)
 {
     const auto at = [&](int x, int y) { return &box[(size_t(y) * width + uint32_t(x)) * 4u]; };
     const auto core = [&](int x, int y) {
-        return x >= 0 && y >= 0 && x < int(width) && y < int(height) && lightTenths(at(x, y)) >= 1400;
+        return x >= 0 && y >= 0 && x < int(width) && y < int(height) && lightTenths(at(x, y)) >= 1420;
     };
     kinds.assign(size_t(width) * height, kWordDark);
     rows.assign(height, 0u);
+    int clean = -1; // the last row with a clean texel
     for (int y = 0; y < int(height); ++y)
     {
         int best = -1;
@@ -658,12 +663,28 @@ bool tagWord(const std::vector<uint8_t> &box, uint32_t width, uint32_t height, s
                 std::memcpy(&rows[uint32_t(y)], t, 4u);
             }
         }
-        if (best < 0)
+        if (best >= 0)
         {
-            return false;
+            if (clean < 0)
+            {
+                std::fill(rows.begin(), rows.begin() + y, rows[uint32_t(y)]);
+            }
+            clean = y;
+        }
+        else if (clean >= 0)
+        {
+            rows[uint32_t(y)] = rows[uint32_t(clean)];
         }
     }
-    return true;
+    const auto lightness = [&](int y) { return lightTenths(reinterpret_cast<const uint8_t *>(&rows[uint32_t(y)])); };
+    for (int y = int(height) - 2; y >= 0; --y)
+    {
+        if (lightness(y) < lightness(y + 1))
+        {
+            rows[uint32_t(y)] = rows[uint32_t(y) + 1u];
+        }
+    }
+    return clean >= 0;
 }
 
 // A word on a flat shape: its light texels, its others (those touching them,
@@ -815,6 +836,10 @@ Typeface g_typefaces[] = {
     // traced from one drawing Gemini made of the console's ten words
     // (tools/typeface/strokes/family_font.py).
     {"RogueLettersInsect-Regular.otf", rg_typeface_rogue_letters_insect_regular, &rg_typeface_rogue_letters_insect_regular_size},
+    // The Insectron's Spanish and Italian turn notices, in capitals and small
+    // capitals (the font's lower case): TeX Gyre Heros Condensed Bold with
+    // their letters traced from a drawing Gemini made of the console's.
+    {"RogueLettersTurn-Regular.otf", rg_typeface_rogue_letters_turn_regular, &rg_typeface_rogue_letters_turn_regular_size},
     // The battle's "WARNING!!" and "ATTACK!": Rogue Letters Main Menu with
     // the word's letters traced from sharp drawings of the console's word
     // (tools/typeface/strokes/battle_font.py).
@@ -1534,7 +1559,8 @@ struct Job
     uint16_t screenWidth = 0u, screenHeight = 0u, screenX = 0u, screenY = 0u;
     std::vector<uint8_t> screen;
     // A name card's words (cardJob), each a job of its own in a box of the
-    // card around it (at screenX, screenY).
+    // card around it (at screenX, screenY); or the two lines of a tag's word,
+    // each in the whole piece (lookupWord).
     std::vector<Job> parts;
 };
 
@@ -4122,6 +4148,31 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
         {
             rise[last - i] = 0.0f;
         }
+        // Rows about half as light as one above and one below hold no face, nor
+        // the darkish ones beside them: an accent's foot and the dark letters'
+        // tops under it (the À of "À L'ENNEMI", which came out green, its
+        // rows' colours fitted to them).
+        float under[kPieceRows + 1u] = {}; // the lightest from each row down
+        for (uint32_t y = rows; y-- > 0u;)
+        {
+            under[y] = std::max(under[y + 1u], rise[y]);
+        }
+        float over = 0.0f;
+        for (uint32_t y = 0; y < rows; ++y)
+        {
+            uint32_t end = y;
+            bool deep = false;
+            for (; end < rows && rise[end] < 0.7f * std::min(over, under[end + 1u]); ++end)
+            {
+                deep = deep || rise[end] < 0.55f * std::min(over, under[end + 1u]);
+            }
+            if (deep)
+            {
+                std::fill(rise + y, rise + end, 0.0f);
+            }
+            y = std::max(y, end > 0u ? end - 1u : 0u);
+            over = std::max(over, rise[y]);
+        }
     }
     bool has[kPieceRows] = {};
     uint32_t texels[kPieceRows] = {};
@@ -4461,9 +4512,11 @@ constexpr uint64_t kIconsPalette = 0x844F1E0969532C9Dull;
 // a clear background, other art two texels or more away kept; a word the
 // table marks as printed on a button (the framed Player) with the button's
 // fill put back under it; any other word printed on art stays the game's.
-// kNoWord when no word of the table is there.
+// kNoWord when no word of the table is there. With `onlyWord`, that word alone is
+// looked for, and its job goes to `line` instead of being drawn: the second
+// line of a tag's word (the German "Erwach-", "sen").
 int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &width, uint32_t &height,
-               std::vector<uint8_t> &rgba)
+               std::vector<uint8_t> &rgba, const PieceWord *onlyWord = nullptr, Job *line = nullptr)
 {
     // A word is redrawn in a piece up to kWordRows tall, but on art: the
     // Revelation Flow's title is drawn with its frame's wood, 46 rows. A piece
@@ -4472,7 +4525,8 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
     const bool whole = request.width > kPieceColumns || request.height > kPieceRows;
     for (const PieceWord &word : kWords)
     {
-        if (!word.style || word.onCard || word.palette != clut || word.x < request.x || word.y < request.y ||
+        if ((onlyWord && &word != onlyWord) || !word.style || word.onCard || word.palette != clut || word.x < request.x ||
+            word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
             (request.height > kWordRows && !word.ruled && !word.halo && !word.boxed && word.backing != kOnArt && word.backing != kOnPlate &&
@@ -5697,6 +5751,26 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             job.regionX = request.x + x0;
             job.regionY = request.y + y0;
             job.colours.rowsFrom = job.offsetY;
+        }
+        if (line)
+        {
+            *line = std::move(job);
+            return dq8::gfx::kRegionReady;
+        }
+        // A tag's word in two lines, a row of the table each, the second right
+        // under the first: the game draws the tag whole, so both are drawn in
+        // its piece, as a name card's words are.
+        const PieceWord *under = &word + 1;
+        if (Job second{}; word.backing == kOnTag && under != std::end(kWords) && under->backing == kOnTag &&
+                          under->x == word.x && under->y == word.y + word.height &&
+                          lookupWord(request, clut, width, height, rgba, under, &second) == dq8::gfx::kRegionReady)
+        {
+            const size_t from = size_t(under->y - request.y) * request.width * 4u;
+            std::copy_n(second.console.begin() + from, size_t(under->height) * request.width * 4u,
+                        job.console.begin() + from);
+            Job first = job;
+            job.parts.push_back(std::move(first));
+            job.parts.push_back(std::move(second));
         }
         const int answered = answer(job, width, height, rgba);
         // An icon handed over with its frame: unfiltered, as the game draws

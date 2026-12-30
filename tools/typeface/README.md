@@ -41,6 +41,7 @@ python -I tools/typeface/make_table.py \
     words_rogue=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
     words_party=thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.otf \
     words_hooded=thirdparty/fonts/rogue-letters/RogueLettersHooded-Regular.otf \
+    words_turn=thirdparty/fonts/rogue-letters/RogueLettersTurn-Regular.otf \
     words_roguemenu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
     words_heros=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
     words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
@@ -846,8 +847,8 @@ source and renames it:
   a font of its own, its letters narrower on the console. The small capitals
   are the fonts' lower-case letters.
   `letters_labels.json`, `letters_battle.json`, `letters_mainmenu.json`,
-  `letters_insect.json`, `letters_party.json` and `letters_hooded.json` are
-  the sources. The glyphs' order is fixed, with a slot at its
+  `letters_insect.json`, `letters_party.json`, `letters_hooded.json` and
+  `letters_turn.json` (below) are the sources. The glyphs' order is fixed, with a slot at its
   end for each accent of the European texts, empty until its letter is drawn,
   so that drawing them later moves no glyph's number in the table.
 - `place_letters.py`: the places of those letters in each word, on the
@@ -934,6 +935,14 @@ source and renames it:
   conseguido!" takes a lower ¡ (`uni00A1.Under`). The title
   ("Usine", "Fabrik", "Fábrica", "Officina") has a font of its own, Rogue
   Letters Factory Title, whose F, a, c and r are Rogue Letters Factory's.
+  Those of the Insectron (2026-12-30) too, their missing letters traced from
+  Gemini's drawings of the words: seventeen of Rogue Letters Insect
+  ("Rückstoß", "Sättigung", "Satiété"...), the ñ and ö of Rogue Letters
+  Labels and the É and À of Rogue Letters Main Menu, each accented letter at
+  its plain letter's size. The Spanish and Italian turn notices ("TURNO DEL
+  JUGADOR", "TURNO GIOCATORE") are in capitals and small capitals as thick
+  as they, which no other word here is: a font of its own, Rogue Letters
+  Turn, whose lower case is the small capitals.
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,
