@@ -134,6 +134,11 @@ What each step keeps:
   itself when a `CMakeLists.txt` changes or a patch is added or removed;
   after changing a patch, run `cmake -S . -B build/game` once) and lets
   Ninja rebuild what depends on the changed files.
+- A game folder moved or copied after it was built: the build folders name
+  the old place, so `tools` and `build` delete `build/tools` and
+  `build/game` (but for the game itself, until the new one is built) and
+  build them from the start. One built through a short name
+  (below) is configured again instead, and most of it is compiled again.
 - `install` skips the disc once `disc/manifest.json` and the ELF are there
   (delete the manifest to extract again), then runs `tools`, `recompile` and
   `build` as above. `Install.bat` also keeps the toolchain it downloaded

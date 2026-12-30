@@ -17,7 +17,7 @@ version (F1 > Rogue Galaxy > About) and `build\last-run.log`.
 An issue stays open until a release ships its fix or feature. When it is
 merged, the issue gets the `in main` label and a comment; it is closed on
 the day a release with it comes out. An issue waiting on its author
-(`waiting`) may be closed after two weeks without an answer, and reopened
+(`waiting`) may be closed after one week without an answer, and reopened
 when the answer comes.
 
 ## Pull requests
