@@ -265,6 +265,8 @@ WORDS = [
     # word's width is its own. Not grown (grow=0: the fit's weight read
     # fatter than the console's, the user, 2026-12-01), but the slots and
     # "Hunter's License", which the console has a step heavier.
+    # The tag beside a Help card not read yet.
+    ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 1, [("New", 142, 36, 28, 13, "i type=labels grow=1 set=10.3,11,0.18")]),
     ("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("Items", 0, 45, 40, 18, "flat type=mainmenu grow=0 set=16.05,18.51,0 pens=mainmenu"), ("Allies", 0, 65, 41, 18, "flat type=mainmenu grow=0 set=16.74,18.51,0 pens=mainmenu"), ("Strategy", 0, 84, 60, 20, "flat type=mainmenu grow=0 set=16.38,16.72,0 pens=mainmenu"),
         ("Revelation", 0, 105, 73, 18, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"), ("Battle Recorder", 86, 45, 86, 18, "flat type=mainmenu grow=0 set=13.07,18.51,0 pens=mainmenu"), ("Frog Log", 86, 64, 62, 20, "flat type=mainmenu grow=0 set=16.62,16.72,0 pens=mainmenu"),
@@ -1042,6 +1044,7 @@ EUR_WORDS = [
         ("Mancato!", 68, 84, 122, 33, "i shadow edge !=exclam.Straight a=a.Miss o=o.Miss type=battle grow=-2 set=34.85,39.09,0.276 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("PERFETTO!", 55, 52, 147, 32, "i shadow edge !=exclam.Straight type=battle grow=-2 set=34.07,36.69,0.27 pens=battle band=1,2,0.30,4.0 ring=1.5"),
         ("SFIDA!", 88, 25, 80, 26, "shadow edge bevel type=challenge grow=1 set=24.92,26.88,0 band=1,2,0.30,4.0 ring=1.5")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 1, [("Nou.", 142, 36, 28, 13, "i type=labels grow=1 set=10.3,11,0.18")]),
     ("FR", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("Objets", 0, 45, 46, 18, "flat type=mainmenu grow=0 set=16.0,16.6,0"),
         ("Alliés", 0, 65, 39, 18, "flat type=mainmenu grow=0 set=16.1,18.3,0"),
@@ -1062,6 +1065,7 @@ EUR_WORDS = [
         ("Nv", 239, 43, 16, 11, "flat type=rogue"),
         ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
         ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 1, [("Neu", 142, 36, 28, 13, "i type=labels grow=1 set=10.3,11,0.18")]),
     ("DE", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("Gegenstände", 1, 45, 80, 18, "flat type=mainmenu grow=0"),
         ("Verbündete", 1, 66, 79, 17, "flat type=mainmenu grow=0 set=15.7,18.3,0"),
@@ -1082,6 +1086,7 @@ EUR_WORDS = [
         ("Lv", 239, 43, 14, 11, "flat type=rogue"),
         ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
         ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 1, [("Nue.", 142, 36, 28, 13, "i type=labels grow=1 set=10.3,11,0.18")]),
     ("ES", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("Objetos", 1, 45, 53, 18, "flat type=mainmenu grow=0 set=15.9,16.6,0"),
         ("Aliados", 1, 66, 51, 17, "flat type=mainmenu grow=0 set=15.8,18.3,0"),
@@ -1102,6 +1107,7 @@ EUR_WORDS = [
         ("Nv", 239, 43, 16, 11, "flat type=rogue"),
         ("?", 174, 66, 11, 15, "flat type=question grow=0 set=18.0556,18.0556,0"),
         ("∞", 205, 49, 24, 14, "flat type=infinity grow=0 set=16.6667,16.6667,0")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 1, [("Nuo.", 142, 36, 28, 13, "i type=labels grow=1 set=10.3,11,0.18")]),
     ("IT", "menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, [
         ("Oggetti", 1, 45, 50, 18, "flat type=mainmenu grow=0 set=15.6,16.6,0"),
         ("Alleati", 1, 66, 43, 17, "flat type=mainmenu grow=0 set=15.3,18.3,0"),

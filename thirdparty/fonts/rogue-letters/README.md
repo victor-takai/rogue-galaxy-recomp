@@ -201,7 +201,8 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersLabels-Regular.otf` (the menus' list and column titles:
   "Settings", "Hunter", "Equipment", "Item List" and the others, 24 words,
   the shop's "Shop", "(Buy)" and "(Sell)", and the battle's "SKIP:",
-  "CAMERA: HIGH", "CAMERA: LOW" and "AUTO Lock-On"): TeX Gyre Heros Bold's
+  "CAMERA: HIGH", "CAMERA: LOW" and "AUTO Lock-On", and the Help list's tag
+  "New", in the five languages): TeX Gyre Heros Bold's
   printable ASCII with 42 letters traced from drawings that Gemini made of
   the console's words, the drawings not kept here, the colon drawn after
   the console's, the G, the parentheses, the R, the S and the c traced from
