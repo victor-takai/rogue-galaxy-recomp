@@ -4432,6 +4432,7 @@ void cardRequested(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t path)
     file.erase(0u, file.find_last_of('/') + 1u);
     std::transform(file.begin(), file.end(), file.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    rg::texturePack::gameFileRequested(file);
     const std::string asked = ' ' + file + ' ';
     for (const NameCard &card : kNameCards)
     {

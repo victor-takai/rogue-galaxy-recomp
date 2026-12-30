@@ -6,7 +6,10 @@
 #include "gfx/native/native_pipeline.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -245,6 +248,45 @@ uint64_t texelHash(const Source &t, const Rect &region)
     return h;
 }
 
+// RG_OLD_ART_TRACE=1: a line for each picture the game's own art was drawn
+// in place of while it was made: for how long, and in how many draws.
+bool tracing()
+{
+    static const bool on = [] {
+        const char *value = std::getenv("RG_OLD_ART_TRACE");
+        return value && *value && *value != '0';
+    }();
+    return on;
+}
+
+struct Awaited
+{
+    std::chrono::steady_clock::time_point first;
+    uint32_t draws = 0;
+};
+std::unordered_map<uint64_t, Awaited> g_awaited; // the renderer's thread
+
+void traceWait(uint64_t id, bool ready, uint64_t texels, uint64_t clut, uint32_t width, uint32_t height)
+{
+    if (!tracing())
+        return;
+    const auto now = std::chrono::steady_clock::now();
+    if (!ready)
+    {
+        ++g_awaited.try_emplace(id, Awaited{now, 0u}).first->second.draws;
+        return;
+    }
+    const auto found = g_awaited.find(id);
+    if (found == g_awaited.end())
+        return;
+    const auto since = [&](auto from) { return std::chrono::duration<double, std::milli>(now - from).count(); };
+    std::fprintf(stderr, "[old-art] %.3f %016llX_%016llX_%ux%u shown %.1f ms, %u draws\n",
+                 std::chrono::duration<double>(found->second.first.time_since_epoch()).count(),
+                 static_cast<unsigned long long>(texels), static_cast<unsigned long long>(clut), width, height,
+                 since(found->second.first), found->second.draws);
+    g_awaited.erase(found);
+}
+
 // The picture in s.pixels, given to the renderer and kept by `id`.
 Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t factor, int reply, native::Id &nextTexture)
 {
@@ -331,6 +373,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     uint32_t width = 0, height = 0;
     const int reply = rg::texturePack::lookupRegion(request, width, height, s.pixels);
     const int answer = reply & ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionUnmasked);
+    traceWait(id, answer != dq8::gfx::kRegionPending, texels, clut, w, h);
     if (answer == dq8::gfx::kRegionPending)
         return false;
     const uint32_t margin = border || shadow ? 2u * kRegionBorderMargin : 0u;
@@ -380,6 +423,7 @@ bool sheetPicture(State &s, const Source &t, const Rect &sheet, native::Id &next
     }
     uint32_t width = 0, height = 0;
     const int reply = rg::texturePack::sheetPicture(clut, width, height, s.pixels);
+    traceWait(id, reply != dq8::gfx::kRegionPending, 0u, clut, sheet.x1, sheet.y1);
     if ((reply & ~dq8::gfx::kRegionNearest) != dq8::gfx::kRegionReady)
         return false; // being read, or not a picture for it (its reader says so)
     out = keep(s, id, width, height, width / sheet.x1, reply, nextTexture);

@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -106,6 +107,9 @@ struct Pack
     std::unordered_map<uint64_t, Entry> exact;    // by regionKey
     std::unordered_map<uint64_t, Entry> wildcard; // by regionKey, clut 0
     std::unordered_map<uint64_t, Sheet> sheets;   // by palette
+    // pack.json's "game_files": the palette of the sheet that stands for a
+    // file of the game's, by its name (no folder, in small letters).
+    std::map<std::string, uint64_t> gameFiles;
     std::unordered_set<uint64_t> ignore;          // regionKeys left as the game draws them
     std::unordered_set<uint64_t> ignoreWildcard;
     std::unordered_set<uint64_t> ignoreSheets; // by palette
@@ -119,6 +123,7 @@ struct Merged
 {
     std::unordered_map<uint64_t, Entry> exact, wildcard;
     std::unordered_map<uint64_t, Sheet> sheets;
+    std::map<std::string, uint64_t> gameFiles;
     std::unordered_set<uint64_t> ignored;
     // The last pack to ignore each region, and each region with any palette:
     // a sheet of a pack read later goes over it.
@@ -160,7 +165,7 @@ std::unordered_set<uint64_t> g_asked;
 std::unordered_map<uint64_t, Image> g_ready;
 // The sheets last cut from or read, the latest first: the GS path asks for
 // each part shown on its own, a new one every frame of a slide.
-constexpr size_t kSheetsKept = 2u;
+constexpr size_t kSheetsKept = 4u;
 std::deque<std::pair<uint64_t, Image>> g_sheetsKept;
 
 // "TEXELS_CLUT_WxH", CLUT being 16 hex digits or "any"; no extension.
@@ -431,6 +436,24 @@ bool loadPack(const Source &source, const std::string &id, Pack &pack)
             add(aliasName, aliasValue.string);
         }
     }
+    if (const auto *files = index.find("game_files"); files && files->type == rg::json::Value::Type::Object)
+    {
+        for (size_t i = 0; i < files->names.size(); ++i)
+        {
+            uint64_t clut = 0u;
+            uint32_t width = 0u, height = 0u;
+            const rg::json::Value &sheet = files->values[i];
+            if (sheet.type == rg::json::Value::Type::String && parseSheetName(sheet.string, clut, width, height))
+            {
+                pack.gameFiles[lowerCase(files->names[i])] = clut;
+            }
+            else
+            {
+                std::fprintf(stderr, "[rg] texture pack %s: game file %s left out\n", id.c_str(),
+                             files->names[i].c_str());
+            }
+        }
+    }
     if (const auto *ignore = index.find("ignore"); ignore && ignore->type == rg::json::Value::Type::Array)
     {
         for (const auto &item : ignore->items)
@@ -583,6 +606,10 @@ void rebuild()
         {
             Sheet &sheet = merged->sheets[item.first] = item.second;
             sheet.entry.pack = order;
+        }
+        for (const auto &item : pack.gameFiles)
+        {
+            merged->gameFiles[item.first] = item.second;
         }
         for (const uint64_t key : pack.ignore)
         {
@@ -924,6 +951,32 @@ bool inPack(const dq8::gfx::RegionRequest &request)
     return findEntry(*g_merged, request, key) != nullptr || findSheet(*g_merged, request) != nullptr;
 }
 
+// A sheet's picture queued to be read, unless it is, with g_mutex held.
+void queueSheet(uint64_t key, const Sheet &sheet)
+{
+    if (!g_asked.insert(key).second)
+    {
+        return;
+    }
+    // The sheets still waiting that newer ones have passed (cards turned
+    // faster than they are read) go: one still on the screen is asked for
+    // again.
+    size_t waiting = 0u;
+    for (size_t i = g_queue.size(); i-- > 0u;)
+    {
+        if (g_queue[i].sheetWidth != 0u && ++waiting >= kSheetsKept)
+        {
+            g_asked.erase(g_queue[i].key);
+            g_queue.erase(g_queue.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+    }
+    Pending job{key, g_generation, sheet.entry};
+    job.sheetWidth = sheet.width;
+    job.sheetHeight = sheet.height;
+    g_queue.push_back(std::move(job));
+    g_wake.notify_one();
+}
+
 // A part of a sheet's picture, with g_mutex held; clear past the image's edge.
 int fromSheet(const Sheet &sheet, uint64_t clut, uint32_t left, uint32_t top, uint32_t across, uint32_t down,
               uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
@@ -933,26 +986,7 @@ int fromSheet(const Sheet &sheet, uint64_t clut, uint32_t left, uint32_t top, ui
                                    [&](const auto &item) { return item.first == key; });
     if (kept == g_sheetsKept.end())
     {
-        if (g_asked.insert(key).second)
-        {
-            // The sheets still waiting that newer ones have passed (cards
-            // turned faster than they are read) go: one still on the screen
-            // is asked for again.
-            size_t waiting = 0u;
-            for (size_t i = g_queue.size(); i-- > 0u;)
-            {
-                if (g_queue[i].sheetWidth != 0u && ++waiting >= kSheetsKept)
-                {
-                    g_asked.erase(g_queue[i].key);
-                    g_queue.erase(g_queue.begin() + static_cast<std::ptrdiff_t>(i));
-                }
-            }
-            Pending job{key, g_generation, sheet.entry};
-            job.sheetWidth = sheet.width;
-            job.sheetHeight = sheet.height;
-            g_queue.push_back(std::move(job));
-            g_wake.notify_one();
-        }
+        queueSheet(key, sheet);
         return dq8::gfx::kRegionPending;
     }
     std::rotate(g_sheetsKept.begin(), kept, kept + 1);
@@ -1116,6 +1150,32 @@ int sheetPicture(uint64_t clut, uint32_t &width, uint32_t &height, std::vector<u
     }
     const Sheet &sheet = found->second;
     return fromSheet(sheet, clut, 0u, 0u, sheet.width, sheet.height, width, height, rgba);
+}
+
+void gameFileRequested(const std::string &name)
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    const Merged &merged = *g_merged;
+    if (merged.gameFiles.empty())
+    {
+        return;
+    }
+    // The file's own, then the next one's by name: a card's next page.
+    auto file = merged.gameFiles.find(lowerCase(name));
+    for (int n = 0; n < 2 && file != merged.gameFiles.end(); ++n, ++file)
+    {
+        const auto sheet = merged.sheets.find(file->second);
+        if (sheet == merged.sheets.end())
+        {
+            continue;
+        }
+        const uint64_t key = sheetKey(file->second, sheet->second.width, sheet->second.height);
+        if (std::none_of(g_sheetsKept.begin(), g_sheetsKept.end(),
+                         [&](const auto &kept) { return kept.first == key; }))
+        {
+            queueSheet(key, sheet->second);
+        }
+    }
 }
 
 bool anyWhole()
