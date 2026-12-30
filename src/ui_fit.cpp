@@ -1499,6 +1499,53 @@ void noteCorner(uint8_t *rdram, float scale)
     }
 }
 
+// The save menu's shadow is cut from the sheet as the frame is, corner and all,
+// so one picture is drawn for both corners, as wide as the frame's asks
+// (noteCorner): the shadow, five pixels in, rounds on its own, and its edge
+// came out up to a pixel off its corner. The edge's free side goes where the
+// corner's drawing has it. True for that shadow, before it is narrowed.
+bool sharedShadow(uint8_t *rdram)
+{
+    constexpr int32_t kShadow = kFrameLeft + 5 * 16, kCorner = 106 * 16;
+    constexpr double kCut = 16.0; // the frame's first column; the other menus' shadow is cut a column before
+    if (!rg::menuframes::showing())
+    {
+        return false;
+    }
+    for (size_t i = 0; i + 1u < g_vertices.size(); i += 2u)
+    {
+        int32_t left = 0, right = 0;
+        double u = 0.0;
+        if (g_vertices[i].texKind == Tex::UV && readX(rdram, g_vertices[i], left) && left == kShadow &&
+            readX(rdram, g_vertices[i + 1u], right) && right == left + kCorner && readU(rdram, g_vertices[i], u))
+        {
+            return u == kCut;
+        }
+    }
+    return false;
+}
+void joinShadow(uint8_t *rdram, float scale)
+{
+    constexpr int32_t kShadow = kFrameLeft + 5 * 16, kCorner = 106 * 16, kEdge = 56 * 16;
+    const auto at = [&](int32_t x) { return squeeze(x, scale, g_centre); };
+    const int32_t left = at(kShadow), edge = at(kShadow + kEdge), frame = at(kFrameLeft);
+    const float corner = float(at(kFrameLeft + kCorner) - frame);
+    if (corner <= 0.0f)
+    {
+        return;
+    }
+    const int32_t joined =
+        left + int32_t(std::lround(float(at(kShadow + kCorner) - left) * float(at(kFrameLeft + kEdge) - frame) / corner));
+    for (size_t i = 0; i + 1u < g_vertices.size(); i += 2u)
+    {
+        int32_t from = 0, to = 0;
+        if (readX(rdram, g_vertices[i], from) && from == left && readX(rdram, g_vertices[i + 1u], to) && to == edge)
+        {
+            writeX(rdram, g_vertices[i + 1u], joined);
+        }
+    }
+}
+
 // The Revelation Flow's medals (src/menu_frames.h). The frame's line down runs
 // 13 pixels in from a medal's left side, the one to the right starts at its
 // right side, and each was put on whole pixels apart: the lines met a medal
@@ -1632,6 +1679,7 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
         {
             noteCorner(rdram, scale);
         }
+        const bool shadow = strip && strip->strip && menusFitted() && sharedShadow(rdram);
         for (size_t i = 0; i < g_vertices.size();)
         {
             const Vertex &v = g_vertices[i];
@@ -1673,6 +1721,10 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
                 writeX(rdram, v, squeeze(x, scale, g_centre));
             }
             ++i;
+        }
+        if (shadow)
+        {
+            joinShadow(rdram, scale);
         }
         if (strip && strip->strip)
         {
