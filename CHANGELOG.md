@@ -98,6 +98,9 @@
   after many movies in one session.
 - Quick combine in F1 > Settings > Game: a weapon's commands in the item menu
   get Combine, which opens Toady with that weapon already chosen.
+- A game folder moved to another place after the install updates again,
+  instead of stopping and blaming the antivirus
+  ([#114](https://github.com/victor-takai/rogue-galaxy-recomp/issues/114)).
 
 ## 0.4.1 (pre-release)
 

@@ -44,6 +44,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -840,9 +841,86 @@ def run_step(what: str, command: list[str]) -> None:
         sys.exit(f"failed: {what}")
 
 
+def cached_folder(build: Path) -> str:
+    """The folder `build` was configured as, from its CMakeCache.txt, or ""."""
+    try:
+        with open(build / "CMakeCache.txt", encoding="utf-8", errors="replace") as cache:
+            for line in cache:
+                if line.startswith("CMAKE_CACHEFILE_DIR:INTERNAL="):
+                    return line.partition("=")[2].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def same_folder(a: str, b: str) -> bool:
+    """Whether two paths lead to one folder, through junctions, links and drive letters too."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:  # one of them is not there
+        return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def remove_tree(path: Path) -> None:
+    """shutil.rmtree, read-only files too: git's packs are, and Windows deletes no such file."""
+    def writable(func, name, _):
+        if os.name != "nt":
+            raise  # noqa: PLE0704 (rmtree calls this while it handles the error)
+        os.chmod(name, stat.S_IWRITE)
+        func(name)
+
+    handler = "onexc" if sys.version_info >= (3, 12) else "onerror"
+    shutil.rmtree(path, **{handler: writable})
+
+
+# CMake and Ninja write the build folder's full path all over it, so one whose
+# game folder was moved or copied after the build calls the old place's tools
+# and sources (#114). It is taken out of the way whole, by a rename, so that
+# an interruption leaves no half of it, and configured again. "old" is no
+# longer than the names it replaces: Windows' path limit.
+def drop_moved(build: Path) -> None:
+    was = cached_folder(build)
+    if not was or same_folder(was, str(build)):
+        return
+    if bool(re.match(r"[A-Za-z]:", was)) != (os.name == "nt"):
+        # The same folder seen from Windows and from Linux (WSL, a second
+        # system): the other one's build is good there.
+        sys.exit(f"{build} was built by the other system, as {was}: build in a copy of the game's folder "
+                 f"without build, or delete {build} to build here instead")
+    try:
+        short = (ROOT / "build" / "short-name.txt").read_text(encoding="ascii", errors="replace").strip()
+    except OSError:
+        short = ""
+    if short and os.path.normcase(os.path.abspath(was)).startswith(os.path.normcase(short) + os.sep):
+        # Built through install.ps1's short name, which exists only while it
+        # runs: the build is good, this is not the way to it.
+        sys.exit(f"{build} was built through the short name {short}: run Install.bat -Updating, "
+                 "which makes that name again (docs/BUILDING.md)")
+    print(f"== {build} was built in another folder ({was}): this folder was moved or copied since, "
+          "so that part is built again from the start", flush=True)
+    old = build.parent / "old"
+    for wait in (1, 2, 4, 8, 0):  # an antivirus or the indexer may hold a file for a moment
+        try:
+            if old.exists():
+                remove_tree(old)
+            build.rename(old)
+            break
+        except OSError as e:
+            if not wait:
+                what = old if old.exists() else build
+                sys.exit(f"cannot take {what} out of the way (error {e.errno}): close the game and any "
+                         "window open in that folder, then run this again")
+            time.sleep(wait)
+    try:
+        remove_tree(old)
+    except OSError:  # the next move tries again
+        pass
+
+
 # A configure that failed leaves CMakeCache.txt but no build.ninja; the next
 # run must configure again.
 def configured(build: Path) -> bool:
+    drop_moved(build)
     return (build / "build.ninja").is_file()
 
 

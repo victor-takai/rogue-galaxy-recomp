@@ -581,7 +581,13 @@ function Main {
             -not (Test-Path -LiteralPath (Join-Path $Root "build\game\src\roguegalaxy.exe"))) {
             $hint = ""
             $text = Get-Content -LiteralPath $log -Raw
-            if ($text -match "No such file or directory|is not recognized|Access is denied") {
+            if ($text -match "is different than the directory") {
+                # CMake's words for a build folder made in another place
+                # (setup.py's drop_moved sees to build\tools and build\game).
+                $hint = " This folder was moved or copied after it was built: delete $(Join-Path $Root 'build\tools') and $(Join-Path $Root 'build\game')."
+            } elseif ($text -match "cannot take .+ out of the way") {
+                # setup.py's own message, just above, says what to do.
+            } elseif ($text -match "No such file or directory|is not recognized|Access is denied") {
                 $hint = " A build tool went missing or was blocked: an antivirus may have quarantined it (restore it, or allow $ShownToolDir)."
             }
             Stop-Install "The install stopped (code $code).$hint The full output is in $log. Run Install.bat again to continue from where it stopped."
