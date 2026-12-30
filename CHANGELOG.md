@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- F1 > View > Files opened lists the files the game opens as it runs, and
+  where each came from, for people who change the game's files
+  ([#9](https://github.com/victor-takai/rogue-galaxy-recomp/issues/9)).
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
   with Display > Borders beside them (Menus in F1 > Settings > Game).

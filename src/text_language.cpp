@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "button_glyphs.h"
+#include "file_trace.h"
 #include "return_hook.h"
 #include "scene_timing.h"
 #include "widescreen.h"
@@ -89,6 +90,8 @@ struct Index
     bool ok = false;
     uint32_t baseLbn = 0;
     std::unordered_map<std::string, Entry> files;
+    // Its file, for the file trace: EU/<LANG>.DAT.
+    std::string source;
 };
 
 Index g_us[2];
@@ -292,6 +295,7 @@ Index &textIndex(uint8_t *rdram, R5900Context *ctx)
     if (!g_text.files.empty())
     {
         g_text.baseLbn = discSector(rdram, ctx, std::string("cdrom0:\\") + kFolder + "\\" + upper + ".DAT;1");
+        g_text.source = std::string(kFolder) + "/" + upper + ".DAT";
         g_text.ok = g_text.baseLbn != 0;
     }
     g_chainPictures.store(g_text.ok && g_text.files.count(kChainPack) != 0u, std::memory_order_relaxed);
@@ -366,6 +370,7 @@ void dirTableFindFile(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
             writeWord(rdram, entryAddress + 0x8, found->second.size);
             writeWord(rdram, entryAddress + 0xC, 0);
             writeWord(rdram, entryAddress + 0x10, 0);
+            rg::filetrace::served(entryAddress, text.source.c_str(), text.baseLbn);
             if (trace)
             {
                 std::fprintf(stderr, "[rg] text file: %s\n", name.c_str());

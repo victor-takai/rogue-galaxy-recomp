@@ -5,7 +5,8 @@
 **F1** opens the top bar, along the top of the window: Rogue Galaxy
 (About, Shortcuts, Quit), Game (pause, fast-forward, mute, screenshots),
 Settings, View (fullscreen, the frame-rate counter, the renderer
-statistics) and Help. The Guide button, or Back + Start, opens the
+statistics, the files the game opens: [GAME-FILES.md](GAME-FILES.md)) and
+Help. The Guide button, or Back + Start, opens the
 Settings window at once; L1 and R1 turn its pages.
 
 With only a controller (the menu names its buttons as the controller does:

@@ -15,6 +15,8 @@
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <unordered_set>
+#include <vector>
 
 namespace dq8::ui {
 namespace {
@@ -1201,6 +1203,149 @@ void Overlay::drawStats() {
             row("Destination alpha", m_stats.destinationAlphaFactors);
             row("Partial masks", m_stats.partialChannelMasks);
             row("Alpha fail modes", m_stats.alphaFailModes);
+            ImGui::EndTable();
+        }
+    }
+    ImGui::End();
+    ImGui::PopStyleVar();
+}
+
+// What the game opened, newest first: a window for people who change its
+// files (Rogue Galaxy: added). Like the statistics, it stays on screen with
+// the menu closed, and takes no input then: its table does not scroll then,
+// since a scrolling table is a child window, which ImGui does not give the
+// window's NoInputs, and its rows are not buttons.
+void Overlay::drawFiles() {
+    m_host.openedFiles(m_filesVersion, m_files);
+    const ImGuiViewport *viewport = ImGui::GetMainViewport();
+    const ImVec2 size(std::min(em(54.0f), viewport->WorkSize.x - em(1.6f)),
+                      std::min(em(26.0f), viewport->WorkSize.y - em(1.6f)));
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - size.x - em(0.8f),
+                                   viewport->WorkPos.y + em(0.8f)),
+                            ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(size, ImGuiCond_FirstUseEver);
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse |
+                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
+    if (!m_menuOpen)
+        flags |= ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoScrollbar;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(1.0f), em(0.8f)));
+    if (beginWindow("##files", nullptr, flags)) {
+        dialogHeader(Icon::Folder, "Files opened", m_menuOpen ? &m_filesOpen : nullptr);
+        // The rows shown, newest first: by name, each name's last open.
+        const std::string filter = m_filesFilter;
+        std::vector<const OpenedFile *> rows;
+        std::unordered_set<std::string> named;
+        for (auto file = m_files.rbegin(); file != m_files.rend(); ++file) {
+            if (!m_filesSizes && file->how == "size")
+                continue;
+            if (!filter.empty() && file->path.find(filter) == std::string::npos &&
+                file->renamed.find(filter) == std::string::npos && file->source.find(filter) == std::string::npos &&
+                file->how.find(filter) == std::string::npos)
+                continue;
+            if (m_filesByName && !named.insert(file->path).second)
+                continue;
+            rows.push_back(&*file);
+        }
+        const auto sizeText = [](const OpenedFile &file) {
+            return file.size >= 0 ? std::to_string(file.size) : std::string();
+        };
+        const auto sectorText = [](const OpenedFile &file) {
+            return file.inArchive ? std::to_string(file.sector) : std::string();
+        };
+        const auto timesText = [](const OpenedFile &file) {
+            return file.times > 0 ? std::to_string(file.times) : std::string();
+        };
+        const auto line = [&](const OpenedFile &file) {
+            char seconds[32];
+            std::snprintf(seconds, sizeof(seconds), "%.2f", file.seconds);
+            return std::string(seconds) + "\t" + file.how + "\t" + file.device + "\t" + file.path + "\t" +
+                   file.renamed + "\t" + sizeText(file) + "\t" + file.source + "\t" + sectorText(file) + "\t" +
+                   timesText(file) + "\n";
+        };
+        static constexpr const char *kHeader = "seconds\thow\tdevice\tpath\tfound as\tbytes\tsource\tsector\ttimes\n";
+        if (m_menuOpen) {
+            ImGui::SetNextItemWidth(em(14.0f));
+            ImGui::InputTextWithHint("##filter", "Filter (part of a name)", m_filesFilter, sizeof(m_filesFilter));
+            ImGui::SameLine();
+            if (iconButton("Copy", Icon::Copy)) {
+                std::string text = kHeader;
+                for (const OpenedFile *file : rows)
+                    text += line(*file);
+                ImGui::SetClipboardText(text.c_str());
+                notify("Copied the files shown", Icon::Copy);
+            }
+            ImGui::SameLine();
+            if (m_host.clearOpenedFiles && iconButton("Clear", Icon::Reset))
+                m_host.clearOpenedFiles();
+            const auto labelledToggle = [](const char *id, const char *label, bool *value) {
+                ImGui::SameLine();
+                toggle(id, value);
+                ImGui::SameLine();
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(label);
+            };
+            labelledToggle("##byname", "By name", &m_filesByName);
+            labelledToggle("##sizes", "Size checks", &m_filesSizes);
+        }
+        mutedText("%zu %s%s", rows.size(), m_filesByName ? "files, each by its last open" : "opened, newest first",
+                  m_menuOpen ? "; click a row to copy it" : "");
+        ImGuiTableFlags tableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV |
+                                     ImGuiTableFlags_SizingFixedFit;
+        if (m_menuOpen)
+            tableFlags |= ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
+        if (ImGui::BeginTable("##files", 7, tableFlags,
+                              ImVec2(0.0f, m_menuOpen ? std::max(ImGui::GetContentRegionAvail().y, em(6.0f)) : 0.0f))) {
+            ImGui::TableSetupScrollFreeze(0, 1);
+            ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, em(4.0f));
+            ImGui::TableSetupColumn("File", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("Bytes", ImGuiTableColumnFlags_WidthFixed, em(5.0f));
+            ImGui::TableSetupColumn("From", ImGuiTableColumnFlags_WidthFixed, em(7.5f));
+            ImGui::TableSetupColumn("Sector", ImGuiTableColumnFlags_WidthFixed, em(4.5f));
+            ImGui::TableSetupColumn("How", ImGuiTableColumnFlags_WidthFixed, em(3.5f));
+            ImGui::TableSetupColumn("Times", ImGuiTableColumnFlags_WidthFixed, em(3.0f));
+            ImGui::TableHeadersRow();
+            ImGuiListClipper clipper;
+            clipper.Begin(static_cast<int>(rows.size()));
+            while (clipper.Step()) {
+                for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+                    const OpenedFile &file = *rows[static_cast<size_t>(row)];
+                    const bool missing = file.size < 0 && file.source == "missing";
+                    const bool ours = !missing && file.inArchive && file.source.rfind("DATA", 0) != 0;
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::PushID(row);
+                    char seconds[32];
+                    std::snprintf(seconds, sizeof(seconds), "%.1f", file.seconds);
+                    if (m_menuOpen) {
+                        ImGui::PushStyleColor(ImGuiCol_Text, palette::kTextMuted);
+                        if (ImGui::Selectable(seconds, false, ImGuiSelectableFlags_SpanAllColumns)) {
+                            ImGui::SetClipboardText((kHeader + line(file)).c_str());
+                            notify("Copied " + file.path, Icon::Copy);
+                        }
+                        ImGui::PopStyleColor();
+                    } else {
+                        mutedText("%s", seconds);
+                    }
+                    ImGui::PopID();
+                    ImGui::TableNextColumn();
+                    ImGui::TextColored(color(missing ? palette::kBad : palette::kText), "%s", file.path.c_str());
+                    if (!file.renamed.empty()) {
+                        ImGui::SameLine();
+                        mutedText("as %s", file.renamed.c_str());
+                    }
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(sizeText(file).c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::TextColored(color(missing ? palette::kBad : ours ? palette::kSky : palette::kTextMuted), "%s",
+                                       file.source.c_str());
+                    ImGui::TableNextColumn();
+                    mutedText("%s", sectorText(file).c_str());
+                    ImGui::TableNextColumn();
+                    mutedText("%s", file.how.c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(timesText(file).c_str());
+                }
+            }
             ImGui::EndTable();
         }
     }

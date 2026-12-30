@@ -25,6 +25,7 @@
 #include "dc_balance.h"
 #include "dev_tools.h"
 #include "draw_distance.h"
+#include "file_trace.h"
 #include "free_camera.h"
 #include "mouse_camera.h"
 #include "instant_text.h"
@@ -1411,6 +1412,23 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         rg::updates::Release newer = rg::updates::newer();
         return std::make_pair(std::move(newer.version), std::move(newer.url));
     };
+    // View > Files opened: the file trace's opens, as the menu shows them.
+    host.openedFiles = [](uint64_t &version, std::vector<dq8::ui::OpenedFile> &files) {
+        static std::vector<rg::filetrace::Open> opens;
+        if (!rg::filetrace::snapshot(version, opens))
+        {
+            return false;
+        }
+        files.resize(opens.size());
+        for (size_t i = 0; i < opens.size(); ++i)
+        {
+            const rg::filetrace::Open &open = opens[i];
+            files[i] = {open.seconds, open.device, open.path,   open.renamed, open.how,
+                        open.source,  open.size,   open.inArchive, open.sector,  open.times};
+        }
+        return true;
+    };
+    host.clearOpenedFiles = [] { rg::filetrace::clear(); };
     auto menu = std::make_unique<dq8::ui::Overlay>(backend, std::move(settings), settingsPath, std::move(host));
     std::string error;
     if (!menu->initialize(backend.window(), backend.windowTextureFormat(), error))

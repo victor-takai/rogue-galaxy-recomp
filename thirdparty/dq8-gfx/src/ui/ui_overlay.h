@@ -91,6 +91,20 @@ struct GameOption {
     }
 };
 
+// A file the game opened, for View > Files opened (Rogue Galaxy: added).
+struct OpenedFile {
+    double seconds = 0.0; // since the game started
+    std::string device;   // "cddat", "cdrom"...
+    std::string path;     // as asked, without the device
+    std::string renamed;  // the name found instead, when the host changed it
+    std::string how;      // who asked: read, size, queue, stream, open
+    std::string source;   // where it came from; "missing" when not found
+    int64_t size = -1;    // bytes; -1 when not found or not known
+    bool inArchive = false; // whether `sector` is known: a file inside `source`
+    uint32_t sector = 0;  // where it starts in `source`, in 2048-byte sectors
+    uint32_t times = 0;   // the opens of this name so far, this one too; 0 for a size check
+};
+
 struct HostServices {
     std::string version;
     // The commit it was built from, beside the version in the About window
@@ -130,6 +144,12 @@ struct HostServices {
     // A newer release than this build, its version and page, empty while
     // none is known: the About window says so (Rogue Galaxy: added).
     std::function<std::pair<std::string, std::string>()> newerRelease;
+    // The files the game opened, oldest first, into `files` when
+    // `version` is not the current one, which it then becomes; false when
+    // nothing changed. Empty: View has no Files opened (Rogue Galaxy:
+    // added). And what forgets them (its Clear).
+    std::function<bool(uint64_t &version, std::vector<OpenedFile> &files)> openedFiles;
+    std::function<void()> clearOpenedFiles;
     // A Steam Deck, whose Steam button belongs to Steam: Back + Start is the
     // only way to the menu there, so it cannot be turned off, and the menu
     // names the Deck's buttons (Rogue Galaxy: added).
@@ -292,6 +312,7 @@ private:
     void drawAbout();
     void drawShortcuts();
     void drawStats();
+    void drawFiles();
     void windowBounds(ImVec2 &min, ImVec2 &max) const;
     void drawFps();
     void drawSpeedBadge();
@@ -355,6 +376,7 @@ private:
     bool m_aboutOpen = false;
     bool m_shortcutsOpen = false;
     bool m_statsOpen = false;
+    bool m_filesOpen = false;
     // RG_UI_SCRIPT's "icons": every icon on screen, for a screenshot.
     bool m_iconSheet = false;
     std::string m_showMenu;
@@ -406,6 +428,14 @@ private:
     gfx::SdlGpuStats m_statsPrevious{};
     double m_statsAt = -1.0;
     double m_statsSpan = 0.0;
+    // View > Files opened: the host's list as last fetched, and the filter.
+    std::vector<OpenedFile> m_files;
+    uint64_t m_filesVersion = 0u;
+    char m_filesFilter[128] = {};
+    // Its size checks (the size asked for before a read of the same file) shown.
+    bool m_filesSizes = false;
+    // One row a name, its last open, instead of every open.
+    bool m_filesByName = false;
     double m_lastMouseMotion = 0.0;
     SDL_Cursor *m_hostCursor = nullptr;
     bool m_hostCursorShown = false;

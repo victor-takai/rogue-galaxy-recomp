@@ -235,6 +235,7 @@ bool Overlay::wantsFrames() {
     const bool scriptWaiting = std::any_of(m_script.begin(), m_script.end(),
                                            [](const ScriptStep &step) { return !step.done && step.seconds >= 0.0; });
     return m_menuOpen || m_capture.active || !m_toasts.empty() || m_settings.showFps || m_statsOpen ||
+           (m_filesOpen && m_host.openedFiles) ||
            m_iconSheet || pausing() || scriptWaiting || !m_context->InputEventsQueue.empty();
 }
 
@@ -839,6 +840,8 @@ void Overlay::drawFrame() {
         drawShortcuts();
     if (m_statsOpen)
         drawStats();
+    if (m_filesOpen && m_host.openedFiles)
+        drawFiles();
     drawQuitPrompt();
     drawCapturePrompt();
     drawFps();
@@ -942,6 +945,8 @@ void Overlay::drawMenuBar() {
             }
             if (menuItem("Renderer statistics", nullptr, m_statsOpen))
                 m_statsOpen = !m_statsOpen;
+            if (m_host.openedFiles && menuItem("Files opened", nullptr, m_filesOpen))
+                m_filesOpen = !m_filesOpen;
             ImGui::EndMenu();
         }
         if (beginMenu("Help")) {
