@@ -26,7 +26,9 @@ writes in one design drawn with the same letters, each letter drawn once
   "Insect", "Watch" and the Italian "VISUALE:": the S of the last, the c of
   "Insect", in the boxes of the ones before. Those had wedges for ends; the
   console's strokes are thick in the middle and thinner at plain ends (the
-  user, of "VISUALE:" and "Hoch"). The O
+  user, of "VISUALE:" and "Hoch"). The Z, which only the Battle
+  Recorder's German "Ziel" has, is from a drawing of that word (2026-12-30),
+  at the capitals' height. The O
   and U, which only "LOW" and "AUTO Lock-On" have, are Heros Bold's own
   brought to the family's height, its stems and bars, as wide as the
   console's: the drawing's were lighter than the console's (the same
@@ -93,7 +95,8 @@ writes in one design drawn with the same letters, each letter drawn once
   family's, 15% wider (the user, 2026-12-26, from a sheet: the later
   drawing's was a wedge the console's is not). The j, á, ä, è, é, ó and ü of
   the European menus are from two later drawings (2026-12-29), each at
-  its plain letter's size. The drawings are not
+  its plain letter's size, and the ô of the Galaxy Map's "Vaisseau fantôme"
+  from a third (2026-12-30). The drawings are not
   kept here (the user, 2026-12-13, of letters redrawn by code: "voce precisa
   usar gemini, sempre"). Each was cleaned, brought to one baseline, x-height and
   capitals' height, to the cards' own stem (five pixels, 143 units) and to
