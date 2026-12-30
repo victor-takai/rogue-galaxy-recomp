@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <vector>
 
 // The pictures Sharp menu frames and Typeface letters drew, kept in a file
@@ -41,5 +42,22 @@ void keep(Maker maker, uint64_t key, uint32_t scale, const Picture &picture);
 
 // Each picture of a maker at a scale, once the file is read (waits for it).
 void each(Maker maker, uint32_t scale, const std::function<void(uint64_t key, Picture &&)> &take);
+
+// What was asked of the makers, kept in a file of its own (asked.cache,
+// beside the drawings') whatever the build: a build that draws otherwise
+// starts with no drawing, and makes these ahead instead of when they show.
+struct Asked
+{
+    uint64_t id = 0u; // the renderer's, of all below
+    uint64_t texels = 0u, clut = 0u;
+    uint32_t x = 0u, y = 0u, width = 0u, height = 0u;
+    uint32_t shown[4] = {}; // the texels the draw shows: left, top, right, bottom
+    uint32_t scale = 0u, version = 0u; // the renderer's flags
+    std::vector<uint8_t> full; // the region, RGBA
+};
+void remember(const Asked &asked);
+// Those of a scale, in the order they were first asked; false until the file
+// is read.
+bool remembered(uint32_t scale, std::vector<std::shared_ptr<const Asked>> &out);
 
 } // namespace rg::pictureCache

@@ -15,6 +15,7 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace rg::pictureCache
 {
@@ -52,6 +53,24 @@ size_t g_bytes = 0u;
 std::mutex g_fileMutex;
 std::filesystem::path g_path;
 std::FILE *g_file = nullptr;
+
+// asked.cache: this, then `packed` bytes.
+struct AskedHeader
+{
+    uint32_t magic, sum;
+    uint64_t id, texels, clut;
+    uint32_t x, y, width, height, shown[4], scale, version, packed, unused;
+};
+static_assert(sizeof(AskedHeader) == 80u);
+constexpr uint32_t kAskedMagic = 0x31414752u; // "RGA1"
+constexpr size_t kAskedBytes = size_t(64u) << 20u;
+constexpr uint32_t kAskedSide = 1024u;
+std::vector<std::shared_ptr<const Asked>> g_askedList;
+std::unordered_set<uint64_t> g_askedIds;
+size_t g_askedSize = 0u;
+bool g_askedLoaded = false;
+std::filesystem::path g_askedPath;
+std::FILE *g_askedFile = nullptr;
 
 std::FILE *open(const std::filesystem::path &path, bool append)
 {
@@ -114,16 +133,11 @@ std::vector<uint8_t> pack(const std::vector<uint8_t> &bytes, size_t size)
     return out;
 }
 
-bool unpack(const Entry &entry, Picture &out)
+// `whole` bytes of texels of `size`, from what pack() made of them.
+bool unpack(const uint8_t *from, size_t packed, size_t size, uint8_t *to, size_t whole)
 {
-    const Header &h = entry.header;
-    const size_t size = h.coverage ? 1u : 4u, whole = size_t(h.width) * h.height * size;
-    out.width = h.width;
-    out.height = h.height;
-    out.coverage = h.coverage != 0u;
-    out.bytes.resize(whole);
-    const uint8_t *from = entry.packed.data(), *const end = from + entry.packed.size();
-    uint8_t *to = out.bytes.data(), *const last = to + whole;
+    const uint8_t *const end = from + packed;
+    uint8_t *const last = to + whole;
     while (from != end)
     {
         const uint8_t n = *from++;
@@ -153,6 +167,89 @@ bool unpack(const Entry &entry, Picture &out)
     return to == last;
 }
 
+bool unpack(const Entry &entry, Picture &out)
+{
+    const Header &h = entry.header;
+    const size_t size = h.coverage ? 1u : 4u;
+    out.width = h.width;
+    out.height = h.height;
+    out.coverage = h.coverage != 0u;
+    out.bytes.resize(size_t(h.width) * h.height * size);
+    return unpack(entry.packed.data(), entry.packed.size(), size, out.bytes.data(), out.bytes.size());
+}
+
+uint32_t sumOf(AskedHeader header, const uint8_t *packed)
+{
+    header.sum = 0u;
+    uint64_t sum = 0xCBF29CE484222325ull;
+    const auto step = [&](const uint8_t *bytes, size_t count) {
+        for (size_t i = 0; i < count; ++i)
+        {
+            sum = (sum ^ bytes[i]) * 0x100000001B3ull;
+        }
+    };
+    step(reinterpret_cast<const uint8_t *>(&header), sizeof(header));
+    step(packed, header.packed);
+    return uint32_t(sum ^ sum >> 32u);
+}
+
+std::vector<uint8_t> readAll(const std::filesystem::path &path, size_t most)
+{
+    std::vector<uint8_t> bytes;
+    if (std::FILE *file = open(path, false))
+    {
+        std::error_code error;
+        const auto size = std::filesystem::file_size(path, error);
+        bytes.resize(error ? 0u : size_t(std::min<uintmax_t>(size, most)));
+        bytes.resize(bytes.empty() ? 0u : std::fread(bytes.data(), 1u, bytes.size(), file));
+        std::fclose(file);
+    }
+    return bytes;
+}
+
+void loadAsked()
+{
+    const std::vector<uint8_t> bytes = readAll(g_askedPath, kAskedBytes * 2u);
+    std::vector<std::shared_ptr<const Asked>> list;
+    std::unordered_set<uint64_t> ids;
+    for (size_t at = 0; at + sizeof(AskedHeader) <= bytes.size();)
+    {
+        AskedHeader h;
+        std::memcpy(&h, &bytes[at], sizeof(h));
+        const uint8_t *packed = &bytes[at] + sizeof(h);
+        if (h.magic != kAskedMagic || h.width == 0u || h.height == 0u || h.width > kAskedSide ||
+            h.height > kAskedSide || h.packed > bytes.size() - at - sizeof(h) || sumOf(h, packed) != h.sum)
+        {
+            ++at;
+            continue;
+        }
+        at += sizeof(h) + h.packed;
+        auto asked = std::make_shared<Asked>();
+        *asked = {h.id, h.texels, h.clut, h.x, h.y, h.width, h.height,
+                  {h.shown[0], h.shown[1], h.shown[2], h.shown[3]}, h.scale, h.version, {}};
+        asked->full.resize(size_t(h.width) * h.height * 4u);
+        if (unpack(packed, h.packed, 4u, asked->full.data(), asked->full.size()) && ids.insert(h.id).second)
+        {
+            list.push_back(std::move(asked));
+        }
+    }
+    std::lock_guard lock(g_mutex);
+    g_askedSize += bytes.size();
+    // What this run asked before the file was read, after it.
+    for (auto &asked : g_askedList)
+    {
+        if (ids.insert(asked->id).second)
+        {
+            list.push_back(std::move(asked));
+        }
+    }
+    g_askedList = std::move(list);
+    g_askedIds = std::move(ids);
+    g_askedLoaded = true;
+    std::printf("[rg] pictures asked for in the runs before: %zu (%.1f MB)\n", g_askedList.size(),
+                double(bytes.size()) / double(1u << 20u));
+}
+
 // The other builds' files past the few used last, deleted.
 void dropOld()
 {
@@ -176,6 +273,7 @@ void dropOld()
 
 void load()
 {
+    loadAsked();
     std::vector<uint8_t> bytes;
     if (std::FILE *file = open(g_path, false))
     {
@@ -227,6 +325,7 @@ void start()
     }
     g_path = std::filesystem::absolute(dq8::ui::defaultSettingsPath()).parent_path() /
              (std::string("drawn-") + kDrawingsStamp + ".cache");
+    g_askedPath = g_path.parent_path() / "asked.cache";
     g_on = true;
     std::thread(load).detach();
 }
@@ -292,6 +391,63 @@ void keep(Maker maker, uint64_t key, uint32_t scale, const Picture &picture)
         std::setvbuf(g_file, nullptr, _IONBF, 0u);
     }
     std::fwrite(record.data(), 1u, record.size(), g_file);
+}
+
+void remember(const Asked &asked)
+{
+    const size_t whole = size_t(asked.width) * asked.height * 4u;
+    if (!g_on || asked.width == 0u || asked.height == 0u || asked.width > kAskedSide || asked.height > kAskedSide ||
+        asked.full.size() != whole)
+    {
+        return;
+    }
+    const std::vector<uint8_t> packed = pack(asked.full, 4u);
+    AskedHeader h = {kAskedMagic, 0u, asked.id, asked.texels, asked.clut, asked.x, asked.y, asked.width, asked.height,
+                     {asked.shown[0], asked.shown[1], asked.shown[2], asked.shown[3]}, asked.scale, asked.version,
+                     uint32_t(packed.size()), 0u};
+    h.sum = sumOf(h, packed.data());
+    std::vector<uint8_t> record(sizeof(h) + packed.size());
+    std::memcpy(record.data(), &h, sizeof(h));
+    std::copy(packed.begin(), packed.end(), record.begin() + sizeof(h));
+    {
+        std::lock_guard lock(g_mutex);
+        if (g_askedSize + record.size() > kAskedBytes || !g_askedIds.insert(asked.id).second)
+        {
+            return;
+        }
+        g_askedSize += record.size();
+        if (!g_askedLoaded)
+        {
+            g_askedList.push_back(std::make_shared<const Asked>(asked));
+        }
+    }
+    std::lock_guard lock(g_fileMutex);
+    if (!g_askedFile && (g_askedFile = open(g_askedPath, true)))
+    {
+        std::setvbuf(g_askedFile, nullptr, _IONBF, 0u);
+    }
+    if (g_askedFile)
+    {
+        std::fwrite(record.data(), 1u, record.size(), g_askedFile);
+    }
+}
+
+bool remembered(uint32_t scale, std::vector<std::shared_ptr<const Asked>> &out)
+{
+    out.clear();
+    std::lock_guard lock(g_mutex);
+    if (!g_askedLoaded)
+    {
+        return false;
+    }
+    for (const auto &asked : g_askedList)
+    {
+        if (asked->scale == scale)
+        {
+            out.push_back(asked);
+        }
+    }
+    return true;
 }
 
 void each(Maker maker, uint32_t scale, const std::function<void(uint64_t key, Picture &&)> &take)

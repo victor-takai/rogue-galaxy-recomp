@@ -1,5 +1,6 @@
 #include "native_regions.h"
 
+#include "picture_cache.h"
 #include "texture_pack.h"
 
 #include "gfx/backends/sdlgpu/sdlgpu_region_hash.h"
@@ -10,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <deque>
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -54,7 +56,7 @@ struct Primitive
 struct Part
 {
     Primitive p;
-    bool dropped = false; // a border copy its picture stands for
+    bool dropped = false; // a border copy its picture stands for, or its picture is awaited
     bool larger = false;
     Made made;
     Rect region;
@@ -79,6 +81,16 @@ struct State
     bool borderRounded = false;
     int borderBefore = 0, borderMarks = 0;
     std::vector<uint8_t> shown, full, pixels;
+    // The pictures being made: since when each is awaited, and whether the
+    // last one asked for is.
+    std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> awaited;
+    bool waiting = false;
+    // The pictures of the runs before, asked for ahead (askAhead).
+    std::vector<std::shared_ptr<const rg::pictureCache::Asked>> ahead;
+    std::deque<std::shared_ptr<const rg::pictureCache::Asked>> aheadMade; // being made
+    size_t aheadNext = 0;
+    uint32_t aheadScale = 0;
+    std::chrono::steady_clock::time_point aheadAsked;
     Counts counts;
 };
 
@@ -307,11 +319,84 @@ Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t facto
     return out;
 }
 
+// While a picture is made the game's own art is not drawn in its place: it
+// would show for a moment and change (the player saw every card, word and
+// frame do so). Past this long it is, as the maker may never answer.
+constexpr auto kLongestWait = std::chrono::seconds(2);
+bool waitFor(State &s, uint64_t id)
+{
+    static const bool own = [] {
+        const char *value = std::getenv("RG_OLD_ART");
+        return value && *value && *value != '0';
+    }();
+    const auto now = std::chrono::steady_clock::now();
+    return !own && now - s.awaited.try_emplace(id, now).first->second < kLongestWait;
+}
+
+// The versions of a request, as `version` in rg::pictureCache::Asked.
+constexpr uint32_t kBold = 1u, kBorder = 2u, kShadow = 4u, kOverBlack = 8u;
+
+// The pictures of the runs before that this build has not drawn, asked of the
+// makers a few at a time, so that what shows meanwhile is not kept waiting
+// behind them.
+void askAhead(State &s, uint32_t scale)
+{
+    constexpr size_t kAtOnce = 4u;
+    constexpr auto kEvery = std::chrono::milliseconds(4), kLongest = std::chrono::milliseconds(1);
+    const auto start = std::chrono::steady_clock::now();
+    if (start - s.aheadAsked < kEvery)
+        return;
+    s.aheadAsked = start;
+    if (s.aheadScale != scale)
+    {
+        if (!rg::pictureCache::remembered(scale, s.ahead))
+            return;
+        s.aheadScale = scale;
+        s.aheadNext = 0;
+        s.aheadMade.clear();
+    }
+    std::vector<uint8_t> shown, pixels;
+    // True while the makers are at it.
+    const auto ask = [&](const rg::pictureCache::Asked &asked) {
+        if (!rg::texturePack::wantsPalette(asked.clut))
+            return false;
+        shown = asked.full;
+        for (uint32_t y = 0; y < asked.height; ++y)
+            for (uint32_t x = 0; x < asked.width; ++x)
+                if (const uint32_t u = x + asked.x, v = y + asked.y;
+                    u < asked.shown[0] || u >= asked.shown[2] || v < asked.shown[1] || v >= asked.shown[3])
+                    shown[(size_t(y) * asked.width + x) * 4u + 3u] = 0u;
+        dq8::gfx::RegionRequest request;
+        request.texels = asked.texels;
+        request.clut = asked.clut;
+        request.width = asked.width;
+        request.height = asked.height;
+        request.x = asked.x;
+        request.y = asked.y;
+        request.rgba = shown.data();
+        request.full = asked.full.data();
+        request.scale = asked.scale;
+        request.bold = (asked.version & kBold) != 0u;
+        request.border = (asked.version & kBorder) != 0u;
+        request.shadow = (asked.version & kShadow) != 0u;
+        request.overBlack = (asked.version & kOverBlack) != 0u;
+        uint32_t width = 0, height = 0;
+        return rg::texturePack::lookupRegion(request, width, height, pixels) == dq8::gfx::kRegionPending;
+    };
+    while (!s.aheadMade.empty() && !ask(*s.aheadMade.front()))
+        s.aheadMade.pop_front();
+    while (s.aheadNext < s.ahead.size() && s.aheadMade.size() < kAtOnce &&
+           std::chrono::steady_clock::now() - start < kLongest)
+        if (const auto &asked = s.ahead[s.aheadNext++]; ask(*asked))
+            s.aheadMade.push_back(asked);
+}
+
 // The picture of a region, or its border or shadow version: kept, or asked
 // of the makers (GsTextureCache::replacement).
 bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled, uint32_t scale, bool border,
              bool shadow, bool bold, bool overBlack, native::Id &nextTexture, Made &out)
 {
+    s.waiting = false;
     if (region.x1 > t.heldWidth || region.y1 > t.heldHeight)
         return false; // rows of other data, which the producer does not have with it
     const uint64_t clut = clutHashOf(s, t);
@@ -375,7 +460,17 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     const int answer = reply & ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionUnmasked);
     traceWait(id, answer != dq8::gfx::kRegionPending, texels, clut, w, h);
     if (answer == dq8::gfx::kRegionPending)
+    {
+        if (!s.awaited.contains(id) && !rg::texturePack::hasPicture(request))
+            rg::pictureCache::remember({id, texels, clut, region.x0, region.y0, w, h,
+                                        {sampled.x0, sampled.y0, sampled.x1, sampled.y1}, scale,
+                                        (bold ? kBold : 0u) | (border ? kBorder : 0u) | (shadow ? kShadow : 0u) |
+                                            (overBlack ? kOverBlack : 0u),
+                                        s.full});
+        s.waiting = waitFor(s, id);
         return false;
+    }
+    s.awaited.erase(id);
     const uint32_t margin = border || shadow ? 2u * kRegionBorderMargin : 0u;
     const uint32_t baseWidth = w + margin, baseHeight = h + margin, factor = width / baseWidth;
     if (answer != dq8::gfx::kRegionReady || factor < 2u || factor > 8u || width != baseWidth * factor ||
@@ -413,6 +508,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
 // A sheet's picture, made once for whatever part of it is drawn.
 bool sheetPicture(State &s, const Source &t, const Rect &sheet, native::Id &nextTexture, Made &out)
 {
+    s.waiting = false;
     const uint64_t clut = clutHashOf(s, t);
     const uint64_t id = dq8::gfx::regionhash::step(dq8::gfx::regionhash::step(dq8::gfx::regionhash::kSeed, clut),
                                                    0x73686565u); // no region's: "shee"
@@ -424,6 +520,10 @@ bool sheetPicture(State &s, const Source &t, const Rect &sheet, native::Id &next
     uint32_t width = 0, height = 0;
     const int reply = rg::texturePack::sheetPicture(clut, width, height, s.pixels);
     traceWait(id, reply != dq8::gfx::kRegionPending, 0u, clut, sheet.x1, sheet.y1);
+    if (reply == dq8::gfx::kRegionPending)
+        s.waiting = waitFor(s, id);
+    else
+        s.awaited.erase(id);
     if ((reply & ~dq8::gfx::kRegionNearest) != dq8::gfx::kRegionReady)
         return false; // being read, or not a picture for it (its reader says so)
     out = keep(s, id, width, height, width / sheet.x1, reply, nextTexture);
@@ -538,8 +638,13 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
         s.missing.clear();
         s.wanted.clear();
         s.sheets.clear();
+        s.awaited.clear();
+        s.aheadNext = 0;
+        s.aheadMade.clear();
     }
     const bool larger = frame && scale > 1u && source.indices && source.colors && source.entries != 0u;
+    if (larger)
+        askAhead(s, scale);
     static thread_local std::vector<Part> parts;
     parts.clear();
     bool any = false;
@@ -575,8 +680,9 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
             else
                 part.larger = picture(s, source, part.region, sampled, scale, false, false, bold, overBlack,
                                       nextTexture, part.made);
+            part.dropped = !part.larger && s.waiting;
         }
-        any = any || part.larger;
+        any = any || part.larger || part.dropped;
         parts.push_back(part);
     };
     // A glyph's border or shadow version in place of a marked copy, moved
@@ -585,10 +691,17 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
         Part part;
         part.p = p;
         const bool bold = !border && p.b.color[3] > 128.0f;
-        if (!larger || p.a.uv[0] == p.b.uv[0] || p.a.uv[1] == p.b.uv[1] || !texelRect(v, p, source, part.region) ||
-            !picture(s, source, part.region, s.borderShown, scale, border, !border, bold, false, nextTexture,
-                     part.made))
+        if (!larger || p.a.uv[0] == p.b.uv[0] || p.a.uv[1] == p.b.uv[1] || !texelRect(v, p, source, part.region))
             return false;
+        if (!picture(s, source, part.region, s.borderShown, scale, border, !border, bold, false, nextTexture,
+                     part.made))
+        {
+            if (!s.waiting)
+                return false;
+            part.dropped = any = true;
+            parts.push_back(part);
+            return true;
+        }
         for (size_t k = p.first; k < p.first + p.count; ++k)
         {
             v[k].position[0] += right;
