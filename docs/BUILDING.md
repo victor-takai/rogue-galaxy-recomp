@@ -136,7 +136,8 @@ What each step keeps:
   Ninja rebuild what depends on the changed files.
 - A game folder moved or copied after it was built: the build folders name
   the old place, so `tools` and `build` delete `build/tools` and
-  `build/game` and build them from the start. One built through a short name
+  `build/game` (but for the game itself, until the new one is built) and
+  build them from the start. One built through a short name
   (below) is configured again instead, and most of it is compiled again.
 - `install` skips the disc once `disc/manifest.json` and the ELF are there
   (delete the manifest to extract again), then runs `tools`, `recompile` and

@@ -876,8 +876,10 @@ def remove_tree(path: Path) -> None:
 # CMake and Ninja write the build folder's full path all over it, so one whose
 # game folder was moved or copied after the build calls the old place's tools
 # and sources (#114). It is taken out of the way whole, by a rename, so that
-# an interruption leaves no half of it, and configured again. "old" is no
-# longer than the names it replaces: Windows' path limit.
+# an interruption leaves no half of it, and configured again. The name is no
+# longer than those it replaces (Windows' path limit), nor one to pick by hand.
+# The game built before still plays where it is now: it stays until the new
+# one replaces it, for an update that does not finish.
 def drop_moved(build: Path) -> None:
     was = cached(build, "CMAKE_CACHEFILE_DIR")
     if not was or same_folder(was, str(build)):
@@ -898,7 +900,7 @@ def drop_moved(build: Path) -> None:
                  "which makes that name again (docs/BUILDING.md)")
     print(f"== {build} was built in another folder ({was}): this folder was moved or copied since, "
           "so that part is built again from the start", flush=True)
-    old = build.parent / "old"
+    old = build.parent / ".mv"
     for wait in (1, 2, 4, 8, 0):  # an antivirus or the indexer may hold a file for a moment
         try:
             if old.exists():
@@ -911,6 +913,10 @@ def drop_moved(build: Path) -> None:
                 sys.exit(f"cannot take {what} out of the way (error {e.errno}): close the game and any "
                          "window open in that folder, then run this again")
             time.sleep(wait)
+    if (old / "src" / GAME_EXE).is_file():
+        (build / "src").mkdir(parents=True, exist_ok=True)
+        for kept in (old / "src" / GAME_EXE, *(old / "src").glob("*.dll")):
+            os.replace(kept, build / "src" / kept.name)
     try:
         remove_tree(old)
     except OSError:  # the next move tries again
@@ -919,9 +925,9 @@ def drop_moved(build: Path) -> None:
 
 # CMake records its own program by its real path, not through install.ps1's
 # short name: once a folder built through that name is moved, build.ninja calls
-# a CMake that is gone, or the one of the folder it was copied from. Configuring
-# again is enough; Ninja then compiles most of the C++ again all the same, as
-# a step before each file calls CMake too.
+# a CMake that is gone, or the one of the folder it was copied from. The
+# folder is configured afresh; Ninja then compiles nearly everything again, as
+# clang recorded its own headers by their real path too.
 def cmake_moved(build: Path) -> bool:
     program = cached(build, "CMAKE_COMMAND")
     if not program:
@@ -937,7 +943,15 @@ def cmake_moved(build: Path) -> bool:
 # run must configure again.
 def configured(build: Path) -> bool:
     drop_moved(build)
-    return (build / "build.ninja").is_file() and not cmake_moved(build)
+    if cmake_moved(build):
+        print(f"== {build} names a CMake from before this folder was moved: configuring it afresh", flush=True)
+        # build.ninja first: without it the next run configures, whatever
+        # stops this one. The cache too: with a compiler that also moved,
+        # CMake would drop the options given here.
+        for name in ("build.ninja", "CMakeCache.txt"):
+            (build / name).unlink(missing_ok=True)
+        shutil.rmtree(build / "CMakeFiles", ignore_errors=True)
+    return (build / "build.ninja").is_file()
 
 
 # Ninja regenerates build.ninja while a CMake input is dated after it, and an
