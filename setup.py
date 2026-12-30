@@ -841,12 +841,12 @@ def run_step(what: str, command: list[str]) -> None:
         sys.exit(f"failed: {what}")
 
 
-def cached_folder(build: Path) -> str:
-    """The folder `build` was configured as, from its CMakeCache.txt, or ""."""
+def cached(build: Path, name: str) -> str:
+    """An internal entry of `build`'s CMakeCache.txt, or ""."""
     try:
         with open(build / "CMakeCache.txt", encoding="utf-8", errors="replace") as cache:
             for line in cache:
-                if line.startswith("CMAKE_CACHEFILE_DIR:INTERNAL="):
+                if line.startswith(f"{name}:INTERNAL="):
                     return line.partition("=")[2].strip()
     except OSError:
         pass
@@ -879,7 +879,7 @@ def remove_tree(path: Path) -> None:
 # an interruption leaves no half of it, and configured again. "old" is no
 # longer than the names it replaces: Windows' path limit.
 def drop_moved(build: Path) -> None:
-    was = cached_folder(build)
+    was = cached(build, "CMAKE_CACHEFILE_DIR")
     if not was or same_folder(was, str(build)):
         return
     if bool(re.match(r"[A-Za-z]:", was)) != (os.name == "nt"):
@@ -917,11 +917,27 @@ def drop_moved(build: Path) -> None:
         pass
 
 
+# CMake records its own program by its real path, not through install.ps1's
+# short name: once a folder built through that name is moved, build.ninja calls
+# a CMake that is gone, or the one of the folder it was copied from. Configuring
+# again is enough; Ninja then compiles most of the C++ again all the same, as
+# a step before each file calls CMake too.
+def cmake_moved(build: Path) -> bool:
+    program = cached(build, "CMAKE_COMMAND")
+    if not program:
+        return False
+    if not os.path.isfile(program):
+        return True
+    ours = ROOT / "toolchain" / "cmake" / "bin"
+    folder = os.path.dirname(program)
+    return folder.replace("\\", "/").lower().endswith("/toolchain/cmake/bin") and not same_folder(folder, str(ours))
+
+
 # A configure that failed leaves CMakeCache.txt but no build.ninja; the next
 # run must configure again.
 def configured(build: Path) -> bool:
     drop_moved(build)
-    return (build / "build.ninja").is_file()
+    return (build / "build.ninja").is_file() and not cmake_moved(build)
 
 
 # Ninja regenerates build.ninja while a CMake input is dated after it, and an
