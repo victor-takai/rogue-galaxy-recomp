@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 // The pictures Sharp menu frames and Typeface letters drew, kept in a file
@@ -59,5 +60,22 @@ void remember(const Asked &asked);
 // Those of a scale, in the order they were first asked; false until the file
 // is read.
 bool remembered(uint32_t scale, std::vector<std::shared_ptr<const Asked>> &out);
+
+// A number the pictures depend on that the game only gives once a menu opens
+// (the frames' stretch), kept with the list: the last one noted.
+void note(uint32_t name, int value);
+// Waits for the file; false when none was noted.
+bool noted(uint32_t name, int &value);
+
+// The game's font pages, as it loaded them (fonts.cache): known from the
+// start, its letters are made ahead too. The whole list, each time.
+struct FontPage
+{
+    std::string name;                // the game's file
+    std::vector<uint8_t> characters; // of each code, as the game's table has them
+    std::vector<uint8_t> picture;    // the TIM2
+};
+std::vector<FontPage> fontPages();
+void keepFontPages(const std::vector<FontPage> &pages);
 
 } // namespace rg::pictureCache

@@ -209,4 +209,8 @@ uint32_t captureTarget(uint32_t base, bool &open);
 
 // The scene target's id (the frame's).
 constexpr uint32_t kSceneTarget = 1u;
+// From the start, before the game sends anything: the pictures of the runs
+// before are made ahead (rg::nativeregions::tick) on a thread that ends once
+// the game draws, or after two minutes.
+void prepareRegions();
 } // namespace rg::nativeproducer

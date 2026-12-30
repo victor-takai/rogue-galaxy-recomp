@@ -89,6 +89,9 @@ struct State
     std::vector<std::shared_ptr<const rg::pictureCache::Asked>> ahead;
     std::deque<std::shared_ptr<const rg::pictureCache::Asked>> aheadMade; // being made
     size_t aheadNext = 0;
+    std::vector<std::shared_ptr<const rg::pictureCache::Asked>> aheadMissed; // no maker knew them yet
+    int aheadPasses = 0;
+    std::chrono::steady_clock::time_point aheadPassed;
     uint32_t aheadScale = 0;
     std::chrono::steady_clock::time_point aheadAsked;
     Counts counts;
@@ -338,10 +341,12 @@ constexpr uint32_t kBold = 1u, kBorder = 2u, kShadow = 4u, kOverBlack = 8u;
 
 // The pictures of the runs before that this build has not drawn, asked of the
 // makers a few at a time, so that what shows meanwhile is not kept waiting
-// behind them.
-void askAhead(State &s, uint32_t scale)
+// behind them; many before the game draws (`boot`), when nothing does.
+void askAhead(State &s, uint32_t scale, bool boot)
 {
-    constexpr size_t kAtOnce = 4u;
+    const size_t atOnce = boot ? 256u : 4u;
+    constexpr int kPasses = 400;
+    constexpr auto kRetry = std::chrono::milliseconds(250), kRetryBoot = std::chrono::milliseconds(30);
     constexpr auto kEvery = std::chrono::milliseconds(4), kLongest = std::chrono::milliseconds(1);
     const auto start = std::chrono::steady_clock::now();
     if (start - s.aheadAsked < kEvery)
@@ -354,12 +359,27 @@ void askAhead(State &s, uint32_t scale)
         s.aheadScale = scale;
         s.aheadNext = 0;
         s.aheadMade.clear();
+        s.aheadMissed.clear();
+        s.aheadPasses = 0;
     }
+    // A maker knows a font's glyphs only once the game has loaded the font:
+    // those nobody knew are asked for again for a while, before the rest.
+    if (!s.aheadMissed.empty() && start - s.aheadPassed >= (boot ? kRetryBoot : kRetry) && s.aheadPasses < kPasses)
+    {
+        ++s.aheadPasses;
+        s.aheadPassed = start;
+        s.aheadMissed.insert(s.aheadMissed.end(), s.ahead.begin() + std::ptrdiff_t(s.aheadNext), s.ahead.end());
+        s.ahead = std::move(s.aheadMissed);
+        s.aheadMissed.clear();
+        s.aheadNext = 0;
+    }
+    if (s.aheadNext >= s.ahead.size() && s.aheadMade.empty())
+        return;
     std::vector<uint8_t> shown, pixels;
-    // True while the makers are at it.
+    // The makers' answer.
     const auto ask = [&](const rg::pictureCache::Asked &asked) {
         if (!rg::texturePack::wantsPalette(asked.clut))
-            return false;
+            return dq8::gfx::kRegionNone;
         shown = asked.full;
         for (uint32_t y = 0; y < asked.height; ++y)
             for (uint32_t x = 0; x < asked.width; ++x)
@@ -381,14 +401,37 @@ void askAhead(State &s, uint32_t scale)
         request.shadow = (asked.version & kShadow) != 0u;
         request.overBlack = (asked.version & kOverBlack) != 0u;
         uint32_t width = 0, height = 0;
-        return rg::texturePack::lookupRegion(request, width, height, pixels) == dq8::gfx::kRegionPending;
+        return rg::texturePack::lookupRegion(request, width, height, pixels) &
+               ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionUnmasked);
     };
-    while (!s.aheadMade.empty() && !ask(*s.aheadMade.front()))
+    while (!s.aheadMade.empty() && ask(*s.aheadMade.front()) != dq8::gfx::kRegionPending)
         s.aheadMade.pop_front();
-    while (s.aheadNext < s.ahead.size() && s.aheadMade.size() < kAtOnce &&
+    while (s.aheadNext < s.ahead.size() && s.aheadMade.size() < atOnce &&
            std::chrono::steady_clock::now() - start < kLongest)
-        if (const auto &asked = s.ahead[s.aheadNext++]; ask(*asked))
+    {
+        const auto asked = s.ahead[s.aheadNext++];
+        const int answer = ask(*asked);
+        if (answer == dq8::gfx::kRegionPending)
             s.aheadMade.push_back(asked);
+        else if (answer == dq8::gfx::kRegionNone)
+            s.aheadMissed.push_back(asked);
+    }
+}
+
+// The makers' answers changed: the old pictures go with the renderer's
+// budget, and the ones of the runs before are asked for again.
+void follow(State &s)
+{
+    const uint64_t now = rg::texturePack::generation();
+    if (now == s.generation)
+        return;
+    s.generation = now;
+    s.made.clear();
+    s.missing.clear();
+    s.wanted.clear();
+    s.sheets.clear();
+    s.awaited.clear();
+    s.aheadScale = 0;
 }
 
 // The picture of a region, or its border or shadow version: kept, or asked
@@ -625,26 +668,21 @@ bool available()
     return rg::texturePack::installed();
 }
 
+void tick(uint32_t scale, bool boot)
+{
+    if (scale < 2u || !available())
+        return;
+    State &s = state();
+    follow(s);
+    askAhead(s, scale, boot);
+}
+
 bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool frame, float offsetY,
           native::Id &nextTexture)
 {
     State &s = state();
-    if (const uint64_t now = rg::texturePack::generation(); now != s.generation)
-    {
-        // The makers' answers changed: the old pictures go with the
-        // renderer's budget.
-        s.generation = now;
-        s.made.clear();
-        s.missing.clear();
-        s.wanted.clear();
-        s.sheets.clear();
-        s.awaited.clear();
-        s.aheadNext = 0;
-        s.aheadMade.clear();
-    }
+    follow(s);
     const bool larger = frame && scale > 1u && source.indices && source.colors && source.entries != 0u;
-    if (larger)
-        askAhead(s, scale);
     static thread_local std::vector<Part> parts;
     parts.clear();
     bool any = false;

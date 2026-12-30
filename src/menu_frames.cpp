@@ -5845,6 +5845,7 @@ std::atomic<int> g_forced{-1}; // RG_MENU_FRAMES, over the menu: -1 unset
 bool g_trace = false;
 // setCornerStretch, over 1 in steps of 1/kStretchSteps, from -127 to 127.
 std::atomic<int> g_stretch[2]{}; // the frame's, the shadow's
+constexpr uint32_t kStretchNote = 1u, kMedalNote = 3u; // in rg::pictureCache, 1 and 2 the stretches
 std::atomic<int> g_medalColumn{0}; // setMedalColumn's, from 14 in steps of 1/kMedalSteps
 
 // The drawings, made on threads of their own, by a hash of the scale, the piece
@@ -6242,6 +6243,18 @@ void prepare()
         return;
     }
     std::thread([scale] {
+        // The stretches of the run before, until the menus give theirs.
+        for (int i = 0; i < 2; ++i)
+        {
+            if (int steps = 0, none = 0; rg::pictureCache::noted(kStretchNote + uint32_t(i), steps))
+            {
+                g_stretch[i].compare_exchange_strong(none, std::clamp(steps, -127, 127));
+            }
+        }
+        if (int steps = 0, none = 0; rg::pictureCache::noted(kMedalNote, steps))
+        {
+            g_medalColumn.compare_exchange_strong(none, std::clamp(steps, -127, 127));
+        }
         rg::pictureCache::each(rg::pictureCache::Maker::Frames, scale, [](uint64_t key, rg::pictureCache::Picture &&kept) {
             std::lock_guard lock(g_mutex);
             g_ready.emplace(key, std::move(kept.bytes));
@@ -6365,6 +6378,7 @@ void drawPressFrame(const uint8_t *texels, uint32_t width, uint32_t height, uint
 void setMedalColumn(float column)
 {
     const int steps = std::clamp(int(std::lround((column - 14.0f) * kMedalSteps)), -127, 127);
+    rg::pictureCache::note(kMedalNote, steps);
     if (g_medalColumn.exchange(steps, std::memory_order_relaxed) != steps && g_enabled.load(std::memory_order_relaxed))
     {
         rg::texturePack::refresh();
@@ -6374,6 +6388,7 @@ void setMedalColumn(float column)
 void setCornerStretch(bool shadow, float stretch)
 {
     const int steps = std::clamp(int(std::lround((stretch - 1.0f) * kStretchSteps)), -127, 127);
+    rg::pictureCache::note(kStretchNote + uint32_t(shadow), steps);
     if (g_stretch[shadow].exchange(steps, std::memory_order_relaxed) != steps && g_enabled.load(std::memory_order_relaxed))
     {
         if (g_trace)

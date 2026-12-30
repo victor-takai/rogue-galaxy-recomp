@@ -1164,7 +1164,7 @@ uint16_t read16(const uint8_t *p)
 // The glyphs of a page the table knows, from a 4-bit TIM2 (white over 16
 // alpha levels): each one's alpha, cell by cell, code n the nth cell.
 // Whether it added any (the page was read before, at another load, or not).
-bool readPage(const uint8_t *rdram, const TypefaceFont &font, uint8_t fontIndex, const uint8_t *tim, uint32_t size,
+bool readPage(const std::vector<uint8_t> &characters, const TypefaceFont &font, uint8_t fontIndex, const uint8_t *tim, uint32_t size,
               const char *name)
 {
     if (size < 0x40u || std::memcmp(tim, "TIM2", 4) != 0)
@@ -1204,12 +1204,11 @@ bool readPage(const uint8_t *rdram, const TypefaceFont &font, uint8_t fontIndex,
         char character = 0;
         if (!font.byCode)
         {
-            const uint8_t *entry = getConstMemPtr(rdram, kFontTable + 4u * code);
-            if (!entry)
+            if (code >= characters.size())
             {
                 break;
             }
-            character = static_cast<char>(entry[0]);
+            character = static_cast<char>(characters[code]);
         }
         int16_t glyph = -1;
         for (size_t i = 0; i < font.count; ++i)
@@ -1301,6 +1300,54 @@ bool readPage(const uint8_t *rdram, const TypefaceFont &font, uint8_t fontIndex,
 // after it has none to refresh.
 void refreshPictures();
 
+// The pages this run and the ones before read, of one text (the European or
+// not), kept for the next run (rg::pictureCache::fontPages).
+std::mutex g_pagesMutex;
+std::vector<rg::pictureCache::FontPage> g_pages;
+
+bool europeanPage(const std::string &name)
+{
+    return name.size() > 10u && name.compare(name.size() - 10u, 10u, "_eur_0.tm2") == 0;
+}
+
+void keepPage(rg::pictureCache::FontPage &&page)
+{
+    std::lock_guard<std::mutex> lock(g_pagesMutex);
+    const auto last = std::find_if(g_pages.begin(), g_pages.end(), [&](const auto &p) { return p.name == page.name; });
+    if (last != g_pages.end() && last->characters == page.characters && last->picture == page.picture)
+    {
+        return;
+    }
+    std::erase_if(g_pages, [&](const auto &p) {
+        return p.name == page.name || europeanPage(p.name) != europeanPage(page.name);
+    });
+    g_pages.push_back(std::move(page));
+    rg::pictureCache::keepFontPages(g_pages);
+}
+
+// The font a page is of, by its file's name in small letters; -1 for none.
+int fontOfPage(const std::string &lower)
+{
+    constexpr const char kPrefix[] = "fonttex_";
+    constexpr size_t kPrefixLength = sizeof(kPrefix) - 1u;
+    const bool european = europeanPage(lower);
+    if (lower.rfind(kPrefix, 0) != 0 ||
+        !(european || (lower.size() > 9u && lower.compare(lower.size() - 9u, 9u, "_en_0.tm2") == 0)))
+    {
+        return -1;
+    }
+    const std::string font =
+        lower.substr(kPrefixLength, lower.find('_', kPrefixLength) - kPrefixLength) + (european ? "_eur" : "");
+    for (size_t i = 0; i < std::size(kFonts); ++i)
+    {
+        if (font == kFonts[i]->name)
+        {
+            return int(i);
+        }
+    }
+    return -1;
+}
+
 // After ArchiveFindEntryByName: a font's first page (FontTex_normal_EN_0.tm2),
 // read where the pack lies; with the European text (src/text_language.cpp
 // asks for the EUR pages: FontTex_normal_EUR_0.tm2) the European font's.
@@ -1324,39 +1371,41 @@ void afterFindEntry(uint8_t *rdram, R5900Context *ctx, PS2Runtime *, uint32_t)
     {
         lower += static_cast<char>(std::tolower(static_cast<unsigned char>(*p)));
     }
-    constexpr const char kPrefix[] = "fonttex_";
-    auto endsWith = [&](const std::string &suffix) {
-        return lower.size() > suffix.size() && lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0;
-    };
-    const bool european = endsWith("_eur_0.tm2");
-    if (lower.rfind(kPrefix, 0) != 0 || !(european || endsWith("_en_0.tm2")))
+    const int font = fontOfPage(lower);
+    if (font < 0)
     {
         return;
     }
-    const std::string font = lower.substr(sizeof(kPrefix) - 1u, lower.find('_', sizeof(kPrefix) - 1u) -
-                                                                    (sizeof(kPrefix) - 1u)) +
-                             (european ? "_eur" : "");
     const uint32_t dataOffset = read32(e + 0x40u), size = read32(e + 0x44u);
     if (uint64_t(offset) + dataOffset + size > kRdramSize)
     {
         return;
     }
-    for (uint8_t i = 0; i < std::size(kFonts); ++i)
+    const uint8_t *tim = getConstMemPtr(rdram, entry + dataOffset);
+    if (!tim)
     {
-        if (font == kFonts[i]->name)
-        {
-            const uint8_t *tim = getConstMemPtr(rdram, entry + dataOffset);
-            // Regions answered before the page was read are asked again. Only
-            // when it brought glyphs and the letters are on: every larger
-            // picture is let go (a pack's too), and the game looks the pages
-            // up again at every overlay load.
-            if (tim && readPage(rdram, *kFonts[i], i, tim, size, name) &&
-                g_enabled.load(std::memory_order_relaxed))
-            {
-                refreshPictures();
-            }
-        }
+        return;
     }
+    rg::pictureCache::FontPage page{lower, {}, {tim, tim + size}};
+    for (uint32_t code = 0; code < kTableCodes; ++code)
+    {
+        const uint8_t *character = getConstMemPtr(rdram, kFontTable + 4u * code);
+        if (!character)
+        {
+            break;
+        }
+        page.characters.push_back(character[0]);
+    }
+    // Regions answered before the page was read are asked again. Only
+    // when it brought glyphs and the letters are on: every larger
+    // picture is let go (a pack's too), and the game looks the pages
+    // up again at every overlay load.
+    if (readPage(page.characters, *kFonts[font], uint8_t(font), tim, size, name) &&
+        g_enabled.load(std::memory_order_relaxed))
+    {
+        refreshPictures();
+    }
+    keepPage(std::move(page));
 }
 
 void archiveFindEntryByName(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -6195,6 +6244,21 @@ void installRenderer(dq8::gfx::SdlGpuBackend &)
     for (unsigned n = 0; n < drawers; ++n)
     {
         std::thread(drawer).detach();
+    }
+    // The font pages of the runs before (not for the sheets, which are
+    // written as the game loads each).
+    if (g_sheetDirectory.empty())
+    {
+        std::lock_guard<std::mutex> lock(g_pagesMutex);
+        g_pages = rg::pictureCache::fontPages();
+        for (const rg::pictureCache::FontPage &page : g_pages)
+        {
+            if (const int font = fontOfPage(page.name); font >= 0)
+            {
+                readPage(page.characters, *kFonts[font], uint8_t(font), page.picture.data(),
+                         uint32_t(page.picture.size()), page.name.c_str());
+            }
+        }
     }
     rg::texturePack::addFirstSource(&lookup, &wantedPalette);
 }

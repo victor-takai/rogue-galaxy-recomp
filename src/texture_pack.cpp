@@ -31,6 +31,13 @@ extern "C" int stbi_write_png(const char *filename, int w, int h, int comp, cons
 extern "C" unsigned char *stbi_load_from_memory(const unsigned char *buffer, int len, int *x, int *y,
                                                 int *channels_in_file, int desired_channels);
 extern "C" void stbi_image_free(void *retval_from_stbi_load);
+// raylib's qoi.h, linked in too (its pixels are malloc's).
+struct QoiHeader
+{
+    unsigned int width, height;
+    unsigned char channels, colorspace;
+};
+extern "C" void *qoi_decode(const void *data, int size, QoiHeader *header, int channels);
 
 namespace rg::texturePack
 {
@@ -239,7 +246,26 @@ bool hasExtension(const std::string &name, const char *extension)
 
 bool isPicture(const std::string &name)
 {
-    return hasExtension(name, ".png") || hasExtension(name, ".dds");
+    return hasExtension(name, ".png") || hasExtension(name, ".dds") || hasExtension(name, ".qoi");
+}
+
+// A whole file, in one read.
+bool readFile(const std::string &path, std::vector<uint8_t> &bytes)
+{
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file)
+    {
+        return false;
+    }
+    const auto size = static_cast<std::streamoff>(file.tellg());
+    if (size < 0)
+    {
+        return false;
+    }
+    bytes.resize(static_cast<size_t>(size));
+    file.seekg(0);
+    file.read(reinterpret_cast<char *>(bytes.data()), size);
+    return file.gcount() == size;
 }
 
 // Where a pack's files are read from: a folder, or a zip (its files at the
@@ -308,6 +334,10 @@ struct Source
                 }
             }
         }
+        // The .qoi ones first: another file of the same region goes over
+        // them (a PNG just redrawn, beside the one made from the last).
+        std::stable_partition(names.begin(), names.end(),
+                              [](const std::string &name) { return hasExtension(name, ".qoi"); });
         return names;
     }
 };
@@ -764,12 +794,10 @@ bool decodePicture(const Entry &entry, Image &image, int blockFormats)
     }
     else
     {
-        std::ifstream file(entry.path, std::ios::binary);
-        if (!file)
+        if (!readFile(entry.path, bytes))
         {
             return false;
         }
-        bytes.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
     }
     if (hasExtension(entry.path, ".dds"))
     {
@@ -782,6 +810,30 @@ bool decodePicture(const Entry &entry, Image &image, int blockFormats)
             std::fprintf(stderr, "[rg] texture pack: %s: %s\n", entry.path.c_str(), error);
             return false;
         }
+    }
+    else if (hasExtension(entry.path, ".qoi"))
+    {
+        // Without loss, as PNG, and read in a third of the time.
+        const auto big = [&](size_t at) {
+            return uint32_t(bytes[at]) << 24 | uint32_t(bytes[at + 1u]) << 16 | uint32_t(bytes[at + 2u]) << 8 |
+                   bytes[at + 3u];
+        };
+        if (bytes.size() < 14u || bytes.size() > size_t(256u) << 20u || big(4u) > kLargestPicture ||
+            big(8u) > kLargestPicture)
+        {
+            return false;
+        }
+        QoiHeader header{};
+        void *pixels = qoi_decode(bytes.data(), static_cast<int>(bytes.size()), &header, 4);
+        if (!pixels)
+        {
+            return false;
+        }
+        image.width = header.width;
+        image.height = header.height;
+        const auto *first = static_cast<const uint8_t *>(pixels);
+        image.rgba.assign(first, first + size_t(header.width) * header.height * 4u);
+        std::free(pixels);
     }
     else
     {
@@ -1268,6 +1320,8 @@ void install(dq8::gfx::SdlGpuBackend &backend)
                         pack.enabled ? "" : ", off");
         }
     }
+    // Two: a card asked for does not wait for the one read ahead before it.
+    std::thread(reader).detach();
     std::thread(reader).detach();
     g_backend = &backend;
     backend.setRegionReplacements(&lookup, &wanted);

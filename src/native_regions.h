@@ -38,6 +38,11 @@ struct Source
 // Whether any maker of pictures is there.
 bool available();
 
+// Whatever the game sends, from its start: a few of the pictures the runs
+// before asked for, asked of the makers ahead of their first draw. `scale` as
+// draw's; `boot`: the game draws nothing yet.
+void tick(uint32_t scale, bool boot = false);
+
 // `draw`: a window-space draw of triangles (its vertices in order, three
 // each; a sprite is six) from `source` with texel UVs, in a target of
 // `scale` host pixels a game pixel; `frame`: it is the frame itself, the only
