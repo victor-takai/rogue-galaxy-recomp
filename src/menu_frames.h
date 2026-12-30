@@ -14,7 +14,8 @@
 // and silver frames, which other menus share, the wooden edge with its corner
 // and the save menu's in silver, the hole in it, the two cursor arrows, the
 // panels, boxes, tabs and small signs of the other screens, the Factory's edge,
-// the menus' round icons and the Revelation Flow's board.
+// the menus' round icons, the Revelation Flow's board, the battle's panels and
+// the battle's end.
 //
 // RG_MENU_FRAMES=0/1 over the menu; RG_MENU_FRAMES_TRACE=1 logs the pieces as
 // they are drawn. The drawings touch nothing of the game's; while they show,
@@ -32,6 +33,7 @@ bool enabled();
 // The internal scale in use, each frame; and whether the drawings show: the
 // option on, above 1x.
 void setScale(uint32_t scale);
+uint32_t scale();
 bool showing();
 
 // The frame about "Press" and its button, with its arrows, drawn over `picture`: the
