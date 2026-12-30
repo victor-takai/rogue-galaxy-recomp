@@ -462,6 +462,25 @@ constexpr uint32_t kAccentFirstCode = 107u;
 constexpr uint8_t kAccentWidths[kAccentCount][3] ={{6, 6, 4}, {6, 6, 4}, {6, 6, 6}, {6, 6, 6}, {6, 6, 6}, {10, 10, 8}, {14, 12, 12}, {16, 16, 14}, {6, 4, 4}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {6, 6, 6}, {16, 16, 12}, {16, 16, 12}, {14, 16, 12}, {14, 16, 12}, {14, 16, 12}, {14, 16, 12}, {14, 14, 10}, {12, 12, 8}, {12, 12, 8}, {12, 12, 8}, {12, 12, 8}, {10, 8, 8}, {10, 8, 8}, {12, 10, 8}, {12, 10, 8}, {12, 12, 10}, {14, 14, 10}, {14, 14, 10}, {14, 14, 10}, {14, 14, 10}, {14, 12, 10}, {14, 12, 10}, {14, 12, 10}, {14, 12, 10}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {10, 8, 8}, {10, 8, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {14, 14, 10}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {12, 10, 8}, {10, 10, 8}, {10, 10, 8}};
 uint32_t g_accentEntries = 0; // guest copy of the table: {name, length (s16), code (u16)} each
 
+// The symbols' tags whose cell is another on the European pages: a filled circle came in at
+// 98 and moved the ones after it (with the US codes, the Help list's dot, [cir-b], was that
+// circle). The PAL executable's codes; the others ([star-b], [cir-w], the arrows...) have
+// the same ones in both.
+struct SymbolTag
+{
+    const char *tag;
+    uint16_t code;
+};
+constexpr SymbolTag kSymbolTags[] = {
+    {"[cir-bb]", 98u}, {"[cir-b]", 100u}, {"[box-w]", 101u}, {"[box-b]", 102u},
+    {"[tri-w]", 103u}, {"[tri-b]", 104u}, {"[tri-br]", 105u}, {"[annot]", 106u},
+};
+constexpr int kSymbolCount = static_cast<int>(sizeof(kSymbolTags) / sizeof(kSymbolTags[0]));
+// The two codes the US width table has another width for, or none: [tri-br]'s and [annot]'s.
+constexpr uint32_t kSymbolWidthFirst = 105u;
+constexpr uint8_t kSymbolWidths[2][3] = {{14, 16, 12}, {12, 14, 10}};
+uint32_t g_symbolEntries = 0; // guest copy of the table, as g_accentEntries
+
 // TextSymbolTagFind (str): the table entry of a tag at the start of str, or null.
 void textSymbolTagFind(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
@@ -487,6 +506,29 @@ void textSymbolTagFind(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
                 if (std::strncmp(text, kAccentTags[i], std::strlen(kAccentTags[i])) == 0)
                 {
                     setReturnU32(ctx, g_accentEntries + 8u * static_cast<uint32_t>(i));
+                    ctx->pc = getRegU32(ctx, 31);
+                    return;
+                }
+            }
+        }
+        else if (text[0] == '[')
+        {
+            if (!g_symbolEntries)
+            {
+                g_symbolEntries = g_runtime->guestMalloc(8u * kSymbolCount, 16u);
+                for (int i = 0; g_symbolEntries && i < kSymbolCount; ++i)
+                {
+                    const uint32_t length = static_cast<uint32_t>(std::strlen(kSymbolTags[i].tag));
+                    const uint32_t entry = g_symbolEntries + 8u * static_cast<uint32_t>(i);
+                    writeWord(rdram, entry, 0);
+                    writeWord(rdram, entry + 4u, (static_cast<uint32_t>(kSymbolTags[i].code) << 16) | length);
+                }
+            }
+            for (int i = 0; g_symbolEntries && i < kSymbolCount; ++i)
+            {
+                if (std::strncmp(text, kSymbolTags[i].tag, std::strlen(kSymbolTags[i].tag)) == 0)
+                {
+                    setReturnU32(ctx, g_symbolEntries + 8u * static_cast<uint32_t>(i));
                     ctx->pc = getRegU32(ctx, 31);
                     return;
                 }
@@ -665,16 +707,19 @@ int fontType(const uint8_t *rdram, uint32_t style)
     return static_cast<int8_t>(rdram[(style + 1u) & 0x1FFFFFFFu]);
 }
 
+// A code whose width the US table does not have: an accent's, or a moved symbol's.
 bool accentCode(uint32_t code)
 {
-    return code >= kAccentFirstCode && code < kAccentFirstCode + kAccentCount;
+    return code >= kSymbolWidthFirst && code < kAccentFirstCode + kAccentCount;
 }
 
-// What FontGetCharWidth would read for an accent in a table long enough to hold it.
+// What FontGetCharWidth would read for one of them in the PAL executable's table.
 void returnAccentWidth(uint8_t *rdram, R5900Context *ctx, uint32_t code)
 {
     const int type = fontType(rdram, getRegU32(ctx, 4));
-    int width = type >= 0 && type < 3 ? kAccentWidths[code - kAccentFirstCode][type] : 0;
+    const uint8_t *widths =
+        code < kAccentFirstCode ? kSymbolWidths[code - kSymbolWidthFirst] : kAccentWidths[code - kAccentFirstCode];
+    int width = type >= 0 && type < 3 ? widths[type] : 0;
     if (type == 0)
     {
         width -= 1;
