@@ -849,6 +849,12 @@ WORDS = [
 # A word's window is the rectangle the game draws, no larger: a box that takes
 # in a texel past it is never the game's piece. The L3 rows are the "L3" that
 # src/button_glyphs.cpp cuts from "Touche L3" and the others.
+# The members' screen, the items and the shop in the four languages
+# (2026-12-29) take the English words' faces and marks. The members' names are
+# the English pictures in the languages' own palettes, so they need rows of
+# their own; "Simón" is lower (i.Low...). "Armes de" and the three like it are
+# lighter than "'s Weapons" on the console: a face of their own (weaponsof).
+# Where the console's letters touch, the places are held (pens=).
 EUR_WORDS = [
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -1158,6 +1164,214 @@ EUR_WORDS = [
         ("Slot 2", 56, 40, 56, 16, "flat type=mainmenu grow=1 set=17.6,18.03,0")]),
     ("IT", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
         ("Spazio libero insufficiente.", 24, 90, 196, 24, "shape flat block type=rogue grow=2 set=14.5,18.8,0")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
+        ("Joueur", 2, 2, 44, 12, "shadow edge type=labels grow=0 set=11.82,13.00,0 pens=labels"),
+        ("Groupe", 2, 18, 44, 13, "shadow edge type=labels grow=0 set=11.72,11.90,0 pens=labels"),
+        ("Joueur", 18, 70, 61, 12, "button band=1,1,0.30,4.0 type=framed grow=0 set=14.42,13.8695,0")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
+        ("Jaster", 1, 1, 62, 16, "type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Lilika", 77, 1, 54, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Deego", 1, 19, 58, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Jupis", 77, 19, 51, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Simon", 1, 37, 56, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Zegram", 77, 37, 71, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Kisala", 1, 55, 58, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Steve", 1, 73, 56, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("La Capuche", 77, 55, 73, 16, "flat type=hooded grow=0 set=18.73,19.2,0 pens=hooded"),
+        ("La Capuche", 77, 73, 73, 16, "flat type=hooded grow=0 set=18.73,19.2,0 pens=hooded"),
+        ("Armes de", 0, 90, 70, 16, "flat type=weaponsof grow=0 set=16.9444,17.4,0 pens=weaponsof"),
+        ("P", 2, 109, 10, 14, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("S", 15, 109, 11, 15, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("A", 29, 109, 13, 14, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
+        ("Equipement", 153, 1, 78, 15, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Base", 153, 20, 33, 12, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Statut défense", 152, 37, 98, 14, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Aptitudes", 153, 55, 65, 15, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Equipé", 154, 73, 46, 15, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
+        ("MAX", 1, 49, 52, 13, "bar spaced type=heroscn"),
+        ("MAITRISE", 55, 49, 52, 13, "type=mainmenu grow=0 set=11.89,13.8,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
+        ("Pouvoir", 1, 1, 51, 14, "type=rogue grow=2 set=14.27,16.51,0 pens=message"),
+        ("Compét.", 1, 17, 38, 14, "type=rogue set=9.49,13.86,0 pens=message"),
+        ("S", 41, 17, 10, 13, "flat type=skills"),
+        ("P", 53, 17, 10, 13, "flat type=bonus")]),
+    ("FR", "menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
+        ("Objets rares", 161, 70, 82, 16, "flat shadow edge type=labels grow=0 set=11.68,11.5,0 shade=0.7 pens=labels"),
+        ("Anciens morceaux de clé", 1, 87, 159, 14, "flat shadow edge type=labels grow=0 set=11.68,11.5,0 shade=0.7 pens=labels"),
+        ("Pouvoir du coeur", 2, 105, 113, 14, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 shade=0.7 pens=labels")]),
+    ("FR", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("Magasin", 40, 15, 72, 23, "frame band=1,2,0.80,0.001 type=labels grow=0 set=16.01,20,0 shade=0.7 pens=labels"),
+        ("(Acheter)", 159, 157, 80, 22, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=17.40,20,0 shade=0.7 pens=labels"),
+        ("(Vendre)", 159, 233, 75, 22, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=16.01,20,0 shade=0.7 pens=labels"),
+        ("Objets", 99, 181, 46, 15, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Stock", 175, 181, 40, 14, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Prix", 217, 181, 28, 13, "flat shadow edge type=labels grow=0 set=13.21,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("(En cours de dév.)", 24, 217, 111, 18, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=11.23,15.4,0 pens=menu"),
+        ("(Prochainement)", 37, 237, 98, 18, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=10.30,15.4,0 pens=menu")]),
+    ("FR", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
+        ("Permis de chasse", 169, 40, 86, 15, "type=mainmenu grow=1 band=1,1,0.30,4.0 set=11.73,15.70,0 pens=mainmenu"),
+        ("TOUS", 114, 21, 38, 17, "shape flat type=mainmenu grow=-1 set=14.50,18.83,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
+        ("Acheter", 0, 1, 58, 17, "flat type=mainmenu grow=0 set=16.37,19.6,0 pens=mainmenu"),
+        ("Vendre", 0, 24, 53, 19, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
+        ("Spieler", 1, 1, 46, 14, "shadow edge type=labels grow=0 set=12.70,11.5,0 pens=labels"),
+        ("Team", 5, 18, 38, 11, "shadow edge type=labels grow=0 set=12.19,11.5,0 pens=labels"),
+        ("Spieler", 16, 70, 64, 12, "button band=1,1,0.30,4.0 type=framed grow=0 set=12.21,13.8695,0")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
+        ("Jaster", 1, 1, 62, 16, "type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Lilika", 77, 1, 54, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Deego", 1, 19, 58, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Jupis", 77, 19, 51, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Simon", 1, 37, 56, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Zegram", 77, 37, 71, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Kisala", 1, 55, 58, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Steve", 1, 73, 55, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Kapuzenm.", 77, 55, 74, 16, "flat type=hooded grow=0 set=20.43,19.2,0 pens=hooded"),
+        ("Kapuzenm.", 77, 73, 74, 16, "flat type=hooded grow=0 set=20.43,19.2,0 pens=hooded"),
+        ("Waffen von", 1, 91, 79, 14, "flat type=weaponsof grow=0 set=16.9444,17.4,0 pens=weaponsof"),
+        ("H", 2, 109, 11, 14, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("Z", 16, 109, 10, 14, "flat type=mainmenu grow=0 set=15.5,15.8,0"),
+        ("W", 29, 109, 14, 14, "flat type=mainmenu grow=0 set=16.2,15.8,0"),
+        ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
+        ("Ausrüstung", 153, 1, 73, 15, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Basis", 153, 19, 36, 13, "flat shadow edge type=labels grow=0 set=11.68,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Verteidigungsstatus", 153, 37, 102, 15, "flat shadow edge type=labels grow=0 band=1,1,1.10,1.00 set=10.06,11.47,0 pens=labels"),
+        ("Fähigkeiten", 153, 55, 76, 15, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Ausgerüstet", 153, 73, 80, 15, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
+        ("MAX", 1, 49, 52, 13, "bar spaced type=heroscn"),
+        ("GEMEISTERT", 55, 49, 52, 13, "type=mainmenu grow=0 set=8.69,13.8,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
+        ("Kraft", 2, 1, 36, 14, "type=rogue grow=2 set=14.74,16.49,0 pens=message"),
+        ("Leistung", 1, 17, 38, 15, "type=rogue set=9.29,15.06,0 pens=message"),
+        ("S", 41, 17, 10, 13, "flat type=skills"),
+        ("P", 53, 17, 10, 13, "flat type=bonus")]),
+    ("DE", "menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
+        ("Seltenes Stück", 160, 71, 95, 14, "flat shadow edge type=labels grow=0 set=11.68,11.5,0 shade=0.7 pens=labels"),
+        ("Antike Schlüsselteile", 1, 87, 137, 14, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 shade=0.7 pens=labels"),
+        ("Kraft des Herzens", 1, 105, 122, 14, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 shade=0.7 pens=labels")]),
+    ("DE", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("Geschäft", 40, 15, 72, 23, "frame band=1,2,0.80,0.001 type=labels grow=0 set=14.62,20,0 shade=0.7 pens=labels"),
+        ("(kaufen)", 159, 157, 68, 22, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=16.01,20,0 shade=0.7 pens=labels"),
+        ("(Verkaufen)", 159, 233, 81, 22, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=13.22,20,0 shade=0.7 pens=labels"),
+        ("Gegenstände", 99, 181, 75, 15, "flat shadow edge type=labels grow=0 band=1,1,1.10,1.00 set=10.87,11.51,0 pens=labels"),
+        ("Vorrat", 175, 181, 40, 14, "flat shadow edge type=labels grow=0 band=1,1,1.10,1.00 set=11.44,11.53,0 pens=labels"),
+        ("Preis", 217, 181, 36, 13, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("(In Entwicklung)", 38, 217, 97, 19, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=10.8,15.4,0 pens=menu"),
+        ("(Demnächst)", 59, 237, 76, 18, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=10.76,15.4,0 pens=menu")]),
+    ("DE", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
+        ("Jagdlizenz", 200, 40, 55, 18, "type=mainmenu grow=1 set=11.50,16.4,0 band=1,1,0.30,4.0 pens=mainmenu"),
+        ("ALLE", 114, 21, 38, 17, "shape flat type=mainmenu grow=-1 set=16.5,18.83,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
+        ("Kaufen", 2, 2, 51, 19, "flat type=mainmenu grow=0 set=15.69,19.6,0 pens=mainmenu"),
+        ("Verkaufen", 1, 24, 75, 19, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
+        ("Jugador", 1, 1, 46, 14, "shadow edge type=labels grow=0 set=10.67,11.5,0 pens=labels"),
+        ("Grupo", 3, 18, 43, 13, "shadow edge type=labels grow=0 set=12.70,11.5,0 pens=labels"),
+        ("Jugador", 15, 70, 66, 12, "button band=1,1,0.30,4.0 type=framed grow=0 set=12.21,13.8695,0")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
+        ("Jaster", 1, 1, 62, 16, "type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Lilika", 77, 1, 54, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Deego", 1, 19, 58, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Jupis", 77, 19, 51, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Simón", 1, 37, 56, 16, "flat i=i.Low m=m.Low n=n.Low type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Zegram", 77, 37, 71, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Kisala", 1, 55, 58, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Steve", 1, 73, 55, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Encapuch.", 77, 54, 73, 17, "flat type=hooded grow=0 set=20.49,19.2,0 pens=hooded"),
+        ("Encapuch.", 77, 72, 73, 17, "flat type=hooded grow=0 set=20.49,19.2,0 pens=hooded"),
+        ("Armas de", 0, 91, 70, 14, "flat type=weaponsof grow=0 set=16.9444,17.4,0 pens=weaponsof"),
+        ("P", 2, 109, 10, 14, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("S", 15, 109, 11, 15, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("A", 29, 109, 13, 14, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
+        ("Equipamiento", 153, 1, 92, 15, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Base", 153, 20, 33, 12, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Estado de defensa", 153, 37, 103, 14, "flat shadow edge type=labels grow=0 set=10.16,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Habilidades", 153, 55, 79, 13, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Equipado", 153, 73, 64, 15, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
+        ("MÁX", 1, 49, 52, 13, "bar spaced type=heroscn"),
+        ("DOMINADO", 55, 49, 52, 13, "type=mainmenu grow=0 set=10.83,13.80,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
+        ("Poder", 1, 1, 42, 14, "type=rogue grow=2 set=14.27,16.51,0 pens=message"),
+        ("Capac.", 1, 17, 38, 15, "type=rogue set=11.31,14.91,0 pens=message"),
+        ("S", 41, 17, 10, 13, "flat type=skills"),
+        ("P", 53, 17, 10, 13, "flat type=bonus")]),
+    ("ES", "menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
+        ("Objetos raros", 161, 71, 93, 15, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 shade=0.7 pens=labels"),
+        ("Piezas de llave antigua", 2, 86, 181, 16, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 shade=0.7 pens=labels"),
+        ("Poder del corazón", 2, 105, 124, 13, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 shade=0.7 pens=labels")]),
+    ("ES", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("Tienda", 40, 15, 72, 23, "frame band=1,2,0.80,0.001 type=labels grow=0 set=17.40,20,0 shade=0.7 pens=labels"),
+        ("(Comprar)", 160, 157, 80, 23, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=15.31,20,0 shade=0.7 pens=labels"),
+        ("(Vender)", 160, 233, 72, 22, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=16.01,20,0 shade=0.7 pens=labels"),
+        ("objetos", 98, 181, 48, 15, "flat shadow edge type=labels grow=0 set=11.68,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Stock", 175, 181, 34, 14, "flat shadow edge type=labels grow=0 set=11.2,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Precio", 217, 181, 37, 13, "flat shadow edge type=labels grow=0 band=1,1,1.10,1.00 set=10.83,11.52,0 pens=labels"),
+        ("(En desarrollo)", 45, 217, 90, 18, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=10.76,15.4,0 pens=menu"),
+        ("(Próximamente)", 41, 237, 94, 18, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=10.30,15.4,0 pens=menu")]),
+    ("ES", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
+        ("Licencia de cazador", 155, 40, 100, 15, "type=mainmenu grow=1 set=10.58,16.4,0 band=1,1,0.30,4.0 pens=mainmenu"),
+        ("TODO", 114, 21, 38, 17, "shape flat type=mainmenu grow=-1 set=15.70,18.83,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
+        ("Comprar", 0, 1, 63, 20, "flat type=mainmenu grow=0 set=16.37,19.6,0 pens=mainmenu"),
+        ("Vender", 0, 24, 53, 19, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 1, [
+        ("Gioc.", 6, 1, 36, 14, "shadow edge type=labels grow=0 set=13.92,15.78,0 pens=labels"),
+        ("Gruppo", 2, 17, 45, 14, "shadow edge type=labels grow=0 set=11.18,11.5,0 pens=labels"),
+        ("Giocatore", 13, 70, 70, 12, "button band=1,1,0.30,4.0 type=framed grow=0 set=12.21,13.8695,0")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "menu_pt_b_EN.img", 2, [
+        ("Jaster", 1, 1, 62, 16, "type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Lilika", 77, 1, 54, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Deego", 1, 19, 58, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Jupis", 77, 19, 51, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Simon", 1, 37, 56, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Zegram", 77, 37, 71, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Kisala", 1, 55, 58, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Steve", 1, 73, 55, 16, "flat type=party grow=0 set=18.432,19.2,0 pens=party"),
+        ("Incapucc.", 77, 55, 74, 16, "flat type=hooded grow=0 set=22.08,19.2,0 pens=hooded"),
+        ("Incapucc.", 77, 73, 74, 16, "flat type=hooded grow=0 set=22.08,19.2,0 pens=hooded"),
+        ("Armi di", 1, 91, 55, 14, "flat type=weaponsof grow=0 set=16.9444,17.4,0 pens=weaponsof"),
+        ("P", 2, 109, 10, 14, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("S", 15, 109, 11, 15, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("A", 29, 109, 13, 14, "flat type=mainmenu grow=0 set=16.7,15.8,0"),
+        ("-", 44, 107, 8, 17, "type=heros grow=0 place=16.6,15.0,6.3,0,0"),
+        ("Equipagg.", 153, 1, 67, 15, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Base", 153, 20, 34, 12, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Difesa stato", 153, 37, 80, 14, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Abilità", 153, 55, 46, 14, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Equipaggiato", 153, 73, 88, 15, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 band=1,1,1.10,1.00 pens=labels")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 2, [
+        ("MAX", 1, 49, 52, 13, "bar spaced type=heroscn"),
+        ("MAESTRO", 55, 49, 52, 13, "type=mainmenu grow=0 set=11.89,13.8,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 3, [
+        ("Potere", 1, 1, 44, 14, "type=rogue grow=2 set=13.67,16.51,0 pens=message"),
+        ("Abilità", 1, 17, 38, 14, "type=rogue grow=2 set=10.5,15,0 pens=message"),
+        ("S", 41, 17, 10, 13, "flat type=skills"),
+        ("P", 53, 17, 10, 13, "flat type=bonus")]),
+    ("IT", "menu\\rc\\main_menu_img_en.pac", "menu_item_sp_EN.img", 0, [
+        ("Ogg. rari", 161, 71, 61, 15, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 shade=0.7 pens=labels"),
+        ("Frammenti chiave", 1, 87, 116, 14, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 shade=0.7 pens=labels"),
+        ("Potere del Cuore", 1, 105, 113, 14, "flat shadow edge type=labels grow=0 set=12.19,11.5,0 shade=0.7 pens=labels")]),
+    ("IT", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 0, [
+        ("Bottega", 40, 15, 72, 23, "frame band=1,2,0.80,0.001 type=labels grow=0 set=16.01,20,0 shade=0.7 pens=labels"),
+        ("(Compra)", 168, 157, 72, 23, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=15.31,20,0 shade=0.7 pens=labels"),
+        ("(Vendi)", 168, 233, 65, 22, "flat shadow edge band=1,2,0.80,0.001 type=labels grow=0 set=17.40,20,0 shade=0.7 pens=labels"),
+        ("Oggetti", 99, 181, 52, 15, "flat shadow edge type=labels grow=0 set=12.70,11.5,0 band=1,1,1.10,1.00 pens=labels"),
+        ("Scorta", 175, 182, 40, 13, "flat shadow edge type=labels grow=0 band=1,1,1.10,1.00 set=11.47,11.41,0 pens=labels"),
+        ("Prezzo", 217, 182, 38, 12, "flat shadow edge type=labels grow=0 band=1,1,1.10,1.00 set=10.57,11.65,0 pens=labels"),
+        ("(In sviluppo)", 61, 217, 74, 18, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=11.23,15.4,0 pens=menu"),
+        ("(In arrivo)", 74, 237, 61, 18, "flat shadow edge I=I.Bar type=roguemenu grow=1 set=10.76,15.4,0 pens=menu")]),
+    ("IT", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 2, [
+        ("Licenza di caccia", 167, 40, 88, 15, "type=mainmenu grow=1 set=11.50,16.4,0 band=1,1,0.30,4.0 pens=mainmenu"),
+        ("TUTTI", 114, 21, 38, 17, "shape flat type=mainmenu grow=-1 set=13.29,18.83,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
+        ("Compra", 0, 1, 57, 20, "flat type=mainmenu grow=0 set=16.37,19.6,0 pens=mainmenu"),
+        ("Vendi", 0, 24, 42, 19, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
 ]
 
 

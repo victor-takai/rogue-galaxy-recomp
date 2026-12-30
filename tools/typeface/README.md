@@ -62,6 +62,7 @@ python -I tools/typeface/make_table.py \
     words_pause=thirdparty/fonts/rogue-letters/RogueLettersPause-Regular.otf \
     words_operating=thirdparty/fonts/rogue-letters/RogueLettersOperating-Regular.otf \
     words_weapons=thirdparty/fonts/rogue-letters/RogueLettersWeapons-Regular.otf \
+    words_weaponsof=thirdparty/fonts/rogue-letters/RogueLettersWeaponsOf-Regular.otf \
     words_tabs=thirdparty/fonts/rogue-letters/RogueLettersTabs-Regular.otf \
     words_icons=thirdparty/fonts/rogue-letters/RogueLettersIcons-Regular.otf \
     words_suffix=thirdparty/fonts/rogue-letters/RogueLettersSuffix-Regular.otf \
@@ -907,6 +908,14 @@ source and renames it:
   more of Gemini's drawings, each at its plain letter's size (the j at the
   i's); the text font for "NEW DATA", the red "not enough free space" and
   "Lv"; TeX Gyre Heros for "FILE" and the short ones ("PV", "ESP").
+  The European words of the members' screen, the items and the shop
+  (2026-12-29) use the English ones' fonts as well, with the letters those
+  lacked traced from Gemini's drawings of the words: Rogue Letters Labels'
+  à, ä, ó, ü and x, eleven of Rogue Letters Framed's ("Joueur", "Spieler",
+  "Jugador", "Giocatore") and twelve of Rogue Letters Hooded's ("La Capuche",
+  "Kapuzenm.", "Encapuch.", "Incapucc."). "Armes de", "Waffen von", "Armas
+  de" and "Armi di" are lighter on the console than "'s Weapons", so they
+  have a font of their own, Rogue Letters Weapons Of.
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,

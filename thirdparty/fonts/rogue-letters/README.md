@@ -70,11 +70,15 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersParty-Regular.otf` (the members' names in the menus, but
   Hooded Man): TeX Gyre Heros Condensed Bold's printable ASCII with 21
   letters (6 capitals and 15 small ones, drawn as small capitals) traced
-  from nine drawings Gemini made of the console's names, the drawings not
-  kept here (`family_font.py`, `letters_party.json`).
+  from drawings Gemini made of the console's names, the G from a later one
+  of it alone, and the ó of the Spanish "Simón" with the lower i, m and n
+  beside it, the drawings not kept here (`family_font.py`,
+  `letters_party.json`).
 - `RogueLettersHooded-Regular.otf` (the menus' "Hooded Man", narrower on the
-  console than the other names): the same, with its seven letters traced
-  from two drawings of the name (`family_font.py`, `letters_hooded.json`).
+  console than the other names) and the same name in French, German, Spanish
+  and Italian: the same, with the English name's seven letters traced from
+  two drawings of it and twelve more from a drawing of the other four
+  (`family_font.py`, `letters_hooded.json`).
 - `RogueLettersWarning-Regular.otf` (the battle's "WARNING!!", and the same
   warning in French, German, Spanish and Italian): Rogue
   Letters Main Menu with the word's letters traced from two drawings of the
@@ -149,6 +153,11 @@ made for this project after the console's (`tools/typeface/strokes`):
   battle's end ("Bonus joueur !", "Erlangte Gegenstände"...): most lent by
   each other, EndExp and Skills, the g, O, G, C, L, b, j, f and the accented
   ones traced from two drawings of those words by Gemini.
+- `RogueLettersWeaponsOf-Regular.otf` (the weapons screen's "Armes de",
+  "Waffen von", "Armas de" and "Armi di", lighter on the console than "'s
+  Weapons"): TeX Gyre Heros Bold's printable ASCII with their 13 letters
+  traced from Gemini's drawing of the four, not kept here (`battle_font.py`,
+  `letters_weaponsof.json`).
 - `RogueLettersIcons-Regular.otf` (the framed M, S and ? beside a weapon's
   name),
   `RogueLettersSuffix-Regular.otf` (the signs a weapon's name can end with:
@@ -162,7 +171,8 @@ made for this project after the console's (`tools/typeface/strokes`):
   "Revelation Flow"): TeX Gyre Heros Bold with the word's letters traced from
   Gemini's drawing of the console's (`trace_word.py`, `battle_font.py`,
   `letters_pressstart.json`, `letters_flow.json`).
-- `RogueLettersFramed-Regular.otf` (the framed "Player" of the menus) and
+- `RogueLettersFramed-Regular.otf` (the framed "Player" of the menus, and
+  the same word in French, German, Spanish and Italian) and
   `RogueLettersVersus-Regular.otf` (the Insectron battle's "VS"), over TeX
   Gyre Heros Bold, `RogueLettersSell-Regular.otf` (the shop's small "Sell")
   and `RogueLettersDamage-Regular.otf` (the battle's damage digits and their
