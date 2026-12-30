@@ -3993,7 +3993,7 @@ bool pieceColours(const uint8_t *rgba, uint32_t width, uint32_t height, PieceCol
     // or lower than the console's, would carry it over more rows (a shade
     // on Allies' l): those rows take the colour inside. A gradient (Press,
     // Story) darkens row by row and stays.
-    const float bevel = onLabel ? 0.75f : 0.6f;
+    const float bevel = onLabel ? 0.8f : 0.6f;
     auto inner = [&](int y, int step) {
         for (int i = y + step; i >= first && i <= last; i += step)
         {

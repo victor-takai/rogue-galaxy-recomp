@@ -855,6 +855,11 @@ WORDS = [
 # their own; "Simón" is lower (i.Low...). "Armes de" and the three like it are
 # lighter than "'s Weapons" on the console: a face of their own (weaponsof).
 # Where the console's letters touch, the places are held (pens=).
+# The Battle Recorder and the Galaxy Map in the four languages (2026-12-30)
+# take the English words' faces and marks too. A word the console squeezes has
+# a width of its own in set=; "Total" and "Monster", which sit a little apart
+# in each language, have a width apart for each, so each keeps its own places.
+# The stamps over the quarries stay the console's.
 EUR_WORDS = [
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -1372,6 +1377,106 @@ EUR_WORDS = [
     ("IT", "menu\\rc\\shop_menu_rc_en.pac", "shop_menu_EN.img", 4, [
         ("Compra", 0, 1, 57, 20, "flat type=mainmenu grow=0 set=16.37,19.6,0 pens=mainmenu"),
         ("Vendi", 0, 24, 42, 19, "flat type=mainmenu grow=0 set=16.05,21.15,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
+        ("Hunter", 165, 1, 47, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Name", 165, 17, 39, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Points", 165, 33, 44, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Monstres", 165, 49, 62, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Cibles", 165, 65, 42, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("List", 165, 81, 27, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Total", 164, 97, 37, 14, "flat shadow edge type=labels grow=0 set=12.65,11.5,0 shade=0.7 pens=labels"),
+        ("Classem.", 165, 113, 46, 14, "flat shadow edge type=labels grow=0 set=9.90,11.5,0 shade=0.7 pens=labels"),
+        ("Chassé", 165, 129, 49, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Nom Chasseur", 143, 146, 95, 14, "flat shadow edge type=labels grow=0 set=12.53,11.5,0 shade=0.7 pens=labels"),
+        ("Proies", 22, 130, 46, 15, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"),
+        ("Résultat chasse", 1, 149, 88, 15, "flat type=mainmenu grow=0 set=13.24,15.69,0 pens=mainmenu"),
+        ("Classement", 8, 170, 75, 14, "flat type=mainmenu grow=0 set=15.20,15.69,0 pens=mainmenu"),
+        ("Points chasseur", 162, 185, 93, 17, "flat type=rogue grow=1 set=12.3,19.5,0 pens=message")]),
+    ("FR", "menu\\rc\\spacewarp_rc_en.pac", "g_map_b_EN.img", 1, [
+        ("Rosa", 1, 258, 28, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Nébuleuse de la Rose", 101, 258, 98, 13, "label type=mainmenu grow=0 set=10.84,14.2,0 pens=mainmenu"),
+        ("Juraika", 1, 276, 40, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Zerard", 101, 276, 39, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Vedan", 1, 294, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Mariglenn", 101, 294, 50, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Vaisseau fantôme", 0, 312, 89, 13, "label type=mainmenu grow=0 set=11.54,14.2,0 pens=mainmenu"),
+        ("Alistia", 101, 312, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Carte de la Galaxie", 44, 331, 117, 16, "flat shadow type=mainmenu grow=-1 set=15,16,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
+        ("Hunter", 165, 1, 47, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Name", 165, 17, 39, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Punkte", 165, 33, 48, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Monster", 165, 49, 54, 14, "flat shadow edge type=labels grow=0 set=12.65,11.5,0 shade=0.7 pens=labels"),
+        ("Ziel", 165, 65, 27, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("List", 165, 81, 27, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Gesamt", 165, 98, 52, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Rang", 165, 114, 34, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Gejagt", 165, 129, 45, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Jägername", 143, 144, 74, 16, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Beute", 24, 130, 42, 15, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"),
+        ("Jagdergebnis", 2, 150, 85, 17, "flat type=mainmenu grow=0 set=14.89,15.69,0 pens=mainmenu"),
+        ("Rangliste", 11, 170, 68, 17, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"),
+        ("Jägerpunkte", 174, 185, 81, 19, "flat type=rogue grow=1 set=13.5,19.5,0 pens=message")]),
+    ("DE", "menu\\rc\\spacewarp_rc_en.pac", "g_map_b_EN.img", 1, [
+        ("Rosa", 1, 258, 28, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Rosennebel", 101, 258, 61, 13, "label type=mainmenu grow=0 set=12.46,14.2,0 pens=mainmenu"),
+        ("Juraika", 1, 276, 40, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Zerard", 101, 276, 39, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Vedan", 1, 294, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Mariglenn", 101, 294, 50, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Geisterschiff", 1, 312, 65, 13, "label type=mainmenu grow=0 set=11.95,14.2,0 pens=mainmenu"),
+        ("Alistia", 101, 312, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Galaxie-Karte", 44, 331, 96, 16, "flat shadow type=mainmenu grow=-1 set=16.32,16,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
+        ("Hunter", 165, 1, 47, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Name", 165, 17, 39, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Puntos", 165, 34, 48, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Monstruos", 165, 49, 71, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Objetiv.", 164, 65, 54, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("List", 165, 80, 27, 15, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Total", 164, 97, 38, 14, "flat shadow edge type=labels grow=0 set=12.75,11.5,0 shade=0.7 pens=labels"),
+        ("Nivel", 165, 113, 34, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Cazados", 165, 129, 59, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Nombre Cazador", 143, 146, 109, 14, "flat shadow edge type=labels grow=0 set=12.56,11.5,0 shade=0.7 pens=labels"),
+        ("Presas", 21, 130, 49, 15, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"),
+        ("Resultados de caza", 1, 150, 88, 14, "flat type=mainmenu grow=0 set=11.3,15.69,0 pens=mainmenu"),
+        ("Clasificación", 4, 169, 82, 15, "flat type=mainmenu grow=0 set=14.69,15.69,0 pens=mainmenu"),
+        ("Puntos de cazador", 159, 184, 96, 19, "flat type=rogue grow=1 set=11.5,19.5,0 pens=message")]),
+    ("ES", "menu\\rc\\spacewarp_rc_en.pac", "g_map_b_EN.img", 1, [
+        ("Rosa", 1, 258, 28, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Nebulosa de Rosa", 101, 258, 93, 13, "label type=mainmenu grow=0 set=12.29,14.2,0 pens=mainmenu"),
+        ("Juraika", 1, 276, 40, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Zerard", 101, 276, 39, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Vedan", 1, 294, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Mariglenn", 101, 294, 50, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Nave fantasma", 1, 312, 77, 13, "label type=mainmenu grow=0 set=11.99,14.2,0 pens=mainmenu"),
+        ("Alistia", 101, 312, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Mapa de la Galaxia", 44, 331, 122, 18, "flat shadow type=mainmenu grow=-1 set=16.2,16,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\main_menu_img_en.pac", "menu_br_a_EN.img", 0, [
+        ("Hunter", 165, 1, 47, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Name", 165, 17, 39, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Punti", 165, 33, 37, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Mostri", 165, 49, 44, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Obiettivi", 164, 65, 59, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("List", 165, 81, 27, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Totale", 164, 97, 45, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Grado", 165, 113, 42, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Cacciato", 165, 129, 58, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Nome Caccia", 143, 146, 86, 14, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 shade=0.7 pens=labels"),
+        ("Ricercati", 16, 130, 59, 15, "flat type=mainmenu grow=0 set=15.74,15.69,0 pens=mainmenu"),
+        ("Diario di caccia", 1, 150, 88, 14, "flat type=mainmenu grow=0 set=13.24,15.69,0 pens=mainmenu"),
+        ("Grado", 21, 170, 49, 14, "flat type=mainmenu grow=0 set=18.59,15.69,0 pens=mainmenu"),
+        ("Punti Caccia", 169, 185, 86, 18, "flat type=rogue grow=1 set=14.1,19.5,0 pens=message")]),
+    ("IT", "menu\\rc\\spacewarp_rc_en.pac", "g_map_b_EN.img", 1, [
+        ("Rosa", 1, 258, 28, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Nebula Rosa", 101, 258, 66, 13, "label type=mainmenu grow=0 set=12.46,14.2,0 pens=mainmenu"),
+        ("Juraika", 1, 276, 40, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Zerard", 101, 276, 39, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Vedan", 1, 294, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Mariglenn", 101, 294, 50, 16, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Nave Fantasma", 1, 312, 80, 13, "label type=mainmenu grow=0 set=12.17,14.2,0 pens=mainmenu"),
+        ("Alistia", 101, 312, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
+        ("Mappa galattica", 44, 331, 112, 18, "flat shadow type=mainmenu grow=-1 set=16.5,16,0 pens=mainmenu")]),
 ]
 
 

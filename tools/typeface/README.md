@@ -916,6 +916,10 @@ source and renames it:
   "Kapuzenm.", "Encapuch.", "Incapucc."). "Armes de", "Waffen von", "Armas
   de" and "Armi di" are lighter on the console than "'s Weapons", so they
   have a font of their own, Rogue Letters Weapons Of.
+  The European words of the Battle Recorder and the Galaxy Map (2026-12-30)
+  use the English ones' fonts, with two letters more, traced from Gemini's
+  drawings of the words: the Z of Rogue Letters Labels ("Ziel") and the ô of
+  Rogue Letters Main Menu ("Vaisseau fantôme").
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,

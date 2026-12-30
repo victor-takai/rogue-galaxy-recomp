@@ -4383,13 +4383,381 @@ constexpr TypefaceFont kWord773Font{"Compra", 57, 20, "RogueLettersMainMenu-Regu
 constexpr WordGlyph kWord774Glyphs[] = {{85, 0.000f}, {24, 9.625f}, {51, 18.375f}, {21, 27.750f}, {40, 36.625f}};
 constexpr TypefaceFont kWord774Font{"Vendi", 42, 19, "RogueLettersMainMenu-Regular.otf", 16.0500f, 21.1500f, 17.2781f, 0, 0.6758f, 0.8905f, 0.0000f, nullptr, 0};
 
+// word 'Hunter' (menu_br_a_FR.img#0, error 0.13)
+constexpr WordGlyph kWord775Glyphs[] = {{36, 0.000f}, {83, 10.125f}, {51, 18.125f}, {79, 26.750f}, {24, 32.125f}, {70, 39.500f}};
+constexpr TypefaceFont kWord775Font{"Hunter", 47, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Name' (menu_br_a_FR.img#0, error 0.18)
+constexpr WordGlyph kWord776Glyphs[] = {{50, 0.000f}, {2, 11.125f}, {49, 18.500f}, {24, 30.000f}};
+constexpr TypefaceFont kWord776Font{"Name", 39, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Points' (menu_br_a_FR.img#0, error 0.15)
+constexpr WordGlyph kWord777Glyphs[] = {{57, 0.000f}, {55, 9.500f}, {40, 17.500f}, {51, 21.375f}, {79, 29.250f}, {72, 34.750f}};
+constexpr TypefaceFont kWord777Font{"Points", 44, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Monstres' (menu_br_a_FR.img#0, error 0.12)
+constexpr WordGlyph kWord778Glyphs[] = {{48, 0.000f}, {55, 12.375f}, {51, 20.250f}, {72, 28.375f}, {79, 35.125f}, {70, 40.750f}, {24, 45.875f}, {72, 54.125f}};
+constexpr TypefaceFont kWord778Font{"Monstres", 62, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Cibles' (menu_br_a_FR.img#0, error 0.17)
+constexpr WordGlyph kWord779Glyphs[] = {{16, 0.000f}, {40, 9.875f}, {9, 14.250f}, {46, 22.125f}, {24, 26.000f}, {72, 33.625f}};
+constexpr TypefaceFont kWord779Font{"Cibles", 42, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'List' (menu_br_a_FR.img#0, error 0.12)
+constexpr WordGlyph kWord780Glyphs[] = {{45, 0.000f}, {40, 8.375f}, {72, 12.500f}, {79, 19.250f}};
+constexpr TypefaceFont kWord780Font{"List", 27, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Total' (menu_br_a_FR.img#0, error 0.13)
+constexpr WordGlyph kWord781Glyphs[] = {{78, 0.000f}, {55, 9.125f}, {79, 16.875f}, {2, 21.875f}, {46, 29.375f}};
+constexpr TypefaceFont kWord781Font{"Total", 37, 14, "RogueLettersLabels-Regular.otf", 12.6500f, 11.5000f, 10.1250f, 0, 1.0020f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Classem.' (menu_br_a_FR.img#0, error 0.19)
+constexpr WordGlyph kWord782Glyphs[] = {{16, 0.000f}, {46, 7.750f}, {2, 10.500f}, {72, 16.375f}, {72, 21.500f}, {24, 26.625f}, {49, 32.875f}, {62, 41.500f}};
+constexpr TypefaceFont kWord782Font{"Classem.", 46, 14, "RogueLettersLabels-Regular.otf", 9.9000f, 11.5000f, 10.1250f, 0, 0.7842f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Chassé' (menu_br_a_FR.img#0, error 0.14)
+constexpr WordGlyph kWord783Glyphs[] = {{16, 0.000f}, {37, 9.875f}, {2, 17.375f}, {72, 25.125f}, {72, 32.125f}, {139, 38.750f}};
+constexpr TypefaceFont kWord783Font{"Chassé", 49, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Nom Chasseur' (menu_br_a_FR.img#0, error 0.12)
+constexpr WordGlyph kWord784Glyphs[] = {{50, 0.000f}, {55, 11.500f}, {49, 19.250f}, {16, 34.500f}, {37, 43.500f}, {2, 51.000f}, {72, 58.500f}, {72, 64.875f}, {24, 71.625f}, {83, 79.625f}, {70, 88.000f}};
+constexpr TypefaceFont kWord784Font{"Nom Chasseur", 95, 14, "RogueLettersLabels-Regular.otf", 12.5300f, 11.5000f, 10.1250f, 0, 0.9925f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Proies' (menu_br_a_FR.img#0, error 0.10)
+constexpr WordGlyph kWord785Glyphs[] = {{57, 0.000f}, {70, 9.250f}, {55, 15.250f}, {40, 24.250f}, {24, 28.875f}, {72, 37.375f}};
+constexpr TypefaceFont kWord785Font{"Proies", 46, 15, "RogueLettersMainMenu-Regular.otf", 15.7400f, 15.6900f, 13.1449f, 0, 0.8625f, 0.8597f, 0.0000f, nullptr, 0};
+
+// word 'Résultat chasse' (menu_br_a_FR.img#0, error 0.14)
+constexpr WordGlyph kWord786Glyphs[] = {{69, 0.000f}, {139, 6.750f}, {72, 13.500f}, {83, 19.625f}, {46, 26.375f}, {79, 30.000f}, {2, 34.625f}, {79, 41.000f}, {17, 47.625f}, {37, 53.625f}, {2, 60.625f}, {72, 67.500f}, {72, 73.875f}, {24, 80.000f}};
+constexpr TypefaceFont kWord786Font{"Résultat chasse", 88, 15, "RogueLettersMainMenu-Regular.otf", 13.2400f, 15.6900f, 13.8105f, 0, 0.7255f, 0.8597f, 0.0000f, nullptr, 0};
+
+// word 'Classement' (menu_br_a_FR.img#0, error 0.11)
+constexpr WordGlyph kWord787Glyphs[] = {{16, 0.000f}, {46, 8.625f}, {2, 12.750f}, {72, 20.125f}, {72, 27.125f}, {24, 33.750f}, {49, 41.500f}, {24, 52.500f}, {51, 60.500f}, {79, 68.125f}};
+constexpr TypefaceFont kWord787Font{"Classement", 75, 14, "RogueLettersMainMenu-Regular.otf", 15.2000f, 15.6900f, 12.7886f, 0, 0.9075f, 0.9367f, 0.0000f, nullptr, 0};
+
+// word 'Points chasseur' (menu_br_a_FR.img#0, error 0.22)
+constexpr WordGlyph kWord788Glyphs[] = {{44, 0.000f}, {70, 7.125f}, {65, 13.750f}, {69, 17.000f}, {75, 23.750f}, {74, 28.625f}, {59, 39.375f}, {64, 45.375f}, {57, 52.375f}, {74, 59.500f}, {74, 65.750f}, {61, 71.500f}, {76, 78.375f}, {73, 85.875f}};
+constexpr TypefaceFont kWord788Font{"Points chasseur", 93, 17, "RogueLetters-Regular.ttf", 12.3000f, 19.5000f, 15.6357f, 1, 0.6268f, 0.9936f, 0.0000f, nullptr, 0};
+
+// word 'Rosa' (g_map_b_FR.img#1, error 0.11)
+constexpr WordGlyph kWord789Glyphs[] = {{69, 0.000f}, {55, 6.625f}, {72, 13.500f}, {2, 19.750f}};
+constexpr TypefaceFont kWord789Font{"Rosa", 28, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Nébuleuse de la Rose' (g_map_b_FR.img#1, error 0.19)
+constexpr WordGlyph kWord790Glyphs[] = {{50, 0.000f}, {139, 6.875f}, {9, 12.625f}, {83, 18.000f}, {46, 23.000f}, {24, 25.875f}, {83, 31.375f}, {72, 37.375f}, {24, 42.625f}, {21, 51.250f}, {24, 56.500f}, {46, 64.125f}, {2, 66.750f}, {69, 74.875f}, {55, 80.875f}, {72, 86.625f}, {24, 91.500f}};
+constexpr TypefaceFont kWord790Font{"Nébuleuse de la Rose", 98, 13, "RogueLettersMainMenu-Regular.otf", 10.8400f, 14.2000f, 12.0607f, 0, 0.7050f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Juraika' (g_map_b_FR.img#1, error 0.13)
+constexpr WordGlyph kWord791Glyphs[] = {{41, 0.000f}, {83, 5.375f}, {70, 11.500f}, {2, 15.875f}, {40, 22.750f}, {44, 26.000f}, {2, 31.875f}};
+constexpr TypefaceFont kWord791Font{"Juraika", 40, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Zerard' (g_map_b_FR.img#1, error 0.13)
+constexpr WordGlyph kWord792Glyphs[] = {{93, 0.000f}, {24, 7.250f}, {70, 14.125f}, {2, 19.375f}, {70, 26.125f}, {21, 31.625f}};
+constexpr TypefaceFont kWord792Font{"Zerard", 39, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Vedan' (g_map_b_FR.img#1, error 0.14)
+constexpr WordGlyph kWord793Glyphs[] = {{85, 0.000f}, {24, 7.250f}, {21, 14.125f}, {2, 20.875f}, {51, 27.625f}};
+constexpr TypefaceFont kWord793Font{"Vedan", 35, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Mariglenn' (g_map_b_FR.img#1, error 0.16)
+constexpr WordGlyph kWord794Glyphs[] = {{48, 0.000f}, {2, 8.750f}, {70, 14.750f}, {40, 19.125f}, {33, 22.000f}, {46, 27.750f}, {24, 30.875f}, {51, 37.000f}, {51, 43.000f}};
+constexpr TypefaceFont kWord794Font{"Mariglenn", 50, 16, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0331f, 0, 0.6369f, 0.7236f, 0.0000f, nullptr, 0};
+
+// word 'Vaisseau fantôme' (g_map_b_FR.img#1, error 0.15)
+constexpr WordGlyph kWord795Glyphs[] = {{85, 0.000f}, {2, 6.500f}, {40, 12.250f}, {72, 15.000f}, {72, 20.375f}, {24, 25.875f}, {2, 31.625f}, {83, 37.500f}, {29, 46.500f}, {2, 50.250f}, {51, 56.125f}, {79, 62.000f}, {149, 65.500f}, {49, 71.750f}, {24, 80.375f}};
+constexpr TypefaceFont kWord795Font{"Vaisseau fantôme", 89, 13, "RogueLettersMainMenu-Regular.otf", 11.5400f, 14.2000f, 12.0546f, 0, 0.7506f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Alistia' (g_map_b_FR.img#1, error 0.11)
+constexpr WordGlyph kWord796Glyphs[] = {{1, 0.000f}, {46, 7.250f}, {40, 10.625f}, {72, 13.375f}, {79, 19.125f}, {40, 23.625f}, {2, 26.750f}};
+constexpr TypefaceFont kWord796Font{"Alistia", 35, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Carte de la Galaxie' (g_map_b_FR.img#1, error 0.21)
+constexpr WordGlyph kWord797Glyphs[] = {{16, 0.000f}, {2, 9.125f}, {70, 16.125f}, {79, 22.375f}, {24, 27.250f}, {21, 38.000f}, {24, 45.250f}, {46, 55.750f}, {2, 59.500f}, {32, 70.000f}, {2, 79.125f}, {46, 85.750f}, {2, 89.375f}, {90, 96.500f}, {40, 103.125f}, {24, 106.250f}};
+constexpr TypefaceFont kWord797Font{"Carte de la Galaxie", 117, 16, "RogueLettersMainMenu-Regular.otf", 15.0000f, 16.0000f, 12.6667f, -1, 0.8955f, 0.9552f, 0.0000f, nullptr, 0};
+
+// word 'Hunter' (menu_br_a_DE.img#0, error 0.12)
+constexpr WordGlyph kWord798Glyphs[] = {{36, 0.000f}, {83, 10.125f}, {51, 18.125f}, {79, 26.750f}, {24, 32.125f}, {70, 39.500f}};
+constexpr TypefaceFont kWord798Font{"Hunter", 47, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Name' (menu_br_a_DE.img#0, error 0.19)
+constexpr WordGlyph kWord799Glyphs[] = {{50, 0.000f}, {2, 11.125f}, {49, 18.500f}, {24, 30.000f}};
+constexpr TypefaceFont kWord799Font{"Name", 39, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Punkte' (menu_br_a_DE.img#0, error 0.14)
+constexpr WordGlyph kWord800Glyphs[] = {{57, 0.000f}, {83, 9.625f}, {51, 17.375f}, {44, 26.000f}, {79, 33.250f}, {24, 38.625f}};
+constexpr TypefaceFont kWord800Font{"Punkte", 48, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Monster' (menu_br_a_DE.img#0, error 0.11)
+constexpr WordGlyph kWord801Glyphs[] = {{48, 0.000f}, {55, 12.375f}, {51, 19.250f}, {72, 27.375f}, {79, 34.125f}, {24, 39.750f}, {70, 46.875f}};
+constexpr TypefaceFont kWord801Font{"Monster", 54, 14, "RogueLettersLabels-Regular.otf", 12.6500f, 11.5000f, 10.1250f, 0, 1.1244f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Ziel' (menu_br_a_DE.img#0, error 0.12)
+constexpr WordGlyph kWord802Glyphs[] = {{93, 0.000f}, {40, 9.250f}, {24, 13.375f}, {46, 20.500f}};
+constexpr TypefaceFont kWord802Font{"Ziel", 27, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'List' (menu_br_a_DE.img#0, error 0.12)
+constexpr WordGlyph kWord803Glyphs[] = {{45, 0.000f}, {40, 8.375f}, {72, 12.500f}, {79, 19.250f}};
+constexpr TypefaceFont kWord803Font{"List", 27, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Gesamt' (menu_br_a_DE.img#0, error 0.15)
+constexpr WordGlyph kWord804Glyphs[] = {{32, 0.000f}, {24, 10.000f}, {72, 18.375f}, {2, 25.125f}, {49, 33.250f}, {79, 44.375f}};
+constexpr TypefaceFont kWord804Font{"Gesamt", 52, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 9.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Rang' (menu_br_a_DE.img#0, error 0.15)
+constexpr WordGlyph kWord805Glyphs[] = {{69, 0.000f}, {2, 8.875f}, {51, 16.250f}, {33, 24.125f}};
+constexpr TypefaceFont kWord805Font{"Rang", 34, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 9.1443f, 0, 0.9071f, 0.8214f, 0.0000f, nullptr, 0};
+
+// word 'Gejagt' (menu_br_a_DE.img#0, error 0.19)
+constexpr WordGlyph kWord806Glyphs[] = {{32, 0.000f}, {24, 9.750f}, {42, 15.875f}, {2, 21.375f}, {33, 29.375f}, {79, 37.375f}};
+constexpr TypefaceFont kWord806Font{"Gejagt", 45, 15, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.0625f, 0, 0.8260f, 0.7480f, 0.0000f, nullptr, 0};
+
+// word 'Jägername' (menu_br_a_DE.img#0, error 0.14)
+constexpr WordGlyph kWord807Glyphs[] = {{41, 0.000f}, {136, 8.375f}, {33, 16.375f}, {24, 24.000f}, {70, 32.125f}, {51, 37.500f}, {2, 45.125f}, {49, 53.250f}, {24, 64.125f}};
+constexpr TypefaceFont kWord807Font{"Jägername", 74, 16, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 12.0928f, 0, 0.9071f, 0.8214f, 0.0000f, nullptr, 0};
+
+// word 'Beute' (menu_br_a_DE.img#0, error 0.09)
+constexpr WordGlyph kWord808Glyphs[] = {{8, 0.000f}, {24, 8.875f}, {83, 17.375f}, {79, 26.250f}, {24, 32.125f}};
+constexpr TypefaceFont kWord808Font{"Beute", 42, 15, "RogueLettersMainMenu-Regular.otf", 15.7400f, 15.6900f, 13.0192f, 0, 0.9397f, 0.9367f, 0.0000f, nullptr, 0};
+
+// word 'Jagdergebnis' (menu_br_a_DE.img#0, error 0.09)
+constexpr WordGlyph kWord809Glyphs[] = {{41, 0.000f}, {2, 6.000f}, {33, 13.125f}, {21, 21.250f}, {24, 29.000f}, {70, 36.875f}, {33, 41.625f}, {24, 49.500f}, {9, 57.000f}, {51, 65.000f}, {40, 72.875f}, {72, 76.250f}};
+constexpr TypefaceFont kWord809Font{"Jagdergebnis", 85, 17, "RogueLettersMainMenu-Regular.otf", 14.8900f, 15.6900f, 12.7073f, 0, 0.7090f, 0.7471f, 0.0000f, nullptr, 0};
+
+// word 'Rangliste' (menu_br_a_DE.img#0, error 0.10)
+constexpr WordGlyph kWord810Glyphs[] = {{69, 0.000f}, {2, 8.875f}, {51, 17.625f}, {33, 26.000f}, {46, 34.875f}, {40, 39.875f}, {72, 44.500f}, {79, 52.250f}, {24, 58.125f}};
+constexpr TypefaceFont kWord810Font{"Rangliste", 68, 17, "RogueLettersMainMenu-Regular.otf", 15.7400f, 15.6900f, 12.7073f, 0, 0.7495f, 0.7471f, 0.0000f, nullptr, 0};
+
+// word 'Jägerpunkte' (menu_br_a_DE.img#0, error 0.24)
+constexpr WordGlyph kWord811Glyphs[] = {{38, 0.000f}, {146, 6.750f}, {63, 14.750f}, {61, 22.500f}, {73, 30.500f}, {71, 36.125f}, {76, 44.125f}, {69, 52.250f}, {67, 60.125f}, {75, 66.250f}, {61, 71.250f}};
+constexpr TypefaceFont kWord811Font{"Jägerpunkte", 81, 19, "RogueLetters-Regular.ttf", 13.5000f, 19.5000f, 14.6099f, 1, 0.5684f, 0.8211f, 0.0000f, nullptr, 0};
+
+// word 'Rosa' (g_map_b_DE.img#1, error 0.11)
+constexpr WordGlyph kWord812Glyphs[] = {{69, 0.000f}, {55, 6.625f}, {72, 13.500f}, {2, 19.750f}};
+constexpr TypefaceFont kWord812Font{"Rosa", 28, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Rosennebel' (g_map_b_DE.img#1, error 0.15)
+constexpr WordGlyph kWord813Glyphs[] = {{69, 0.000f}, {55, 6.500f}, {72, 12.875f}, {24, 18.625f}, {51, 24.875f}, {51, 31.375f}, {24, 37.625f}, {9, 43.625f}, {24, 50.250f}, {46, 56.125f}};
+constexpr TypefaceFont kWord813Font{"Rosennebel", 61, 13, "RogueLettersMainMenu-Regular.otf", 12.4600f, 14.2000f, 12.0184f, 0, 0.8104f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Juraika' (g_map_b_DE.img#1, error 0.14)
+constexpr WordGlyph kWord814Glyphs[] = {{41, 0.000f}, {83, 5.375f}, {70, 11.500f}, {2, 15.875f}, {40, 22.750f}, {44, 26.000f}, {2, 31.875f}};
+constexpr TypefaceFont kWord814Font{"Juraika", 40, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Zerard' (g_map_b_DE.img#1, error 0.13)
+constexpr WordGlyph kWord815Glyphs[] = {{93, 0.000f}, {24, 7.250f}, {70, 14.125f}, {2, 19.375f}, {70, 26.125f}, {21, 31.625f}};
+constexpr TypefaceFont kWord815Font{"Zerard", 39, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Vedan' (g_map_b_DE.img#1, error 0.14)
+constexpr WordGlyph kWord816Glyphs[] = {{85, 0.000f}, {24, 7.250f}, {21, 14.125f}, {2, 20.875f}, {51, 27.625f}};
+constexpr TypefaceFont kWord816Font{"Vedan", 35, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Mariglenn' (g_map_b_DE.img#1, error 0.17)
+constexpr WordGlyph kWord817Glyphs[] = {{48, 0.000f}, {2, 8.750f}, {70, 14.750f}, {40, 19.125f}, {33, 22.000f}, {46, 27.750f}, {24, 30.875f}, {51, 37.000f}, {51, 43.000f}};
+constexpr TypefaceFont kWord817Font{"Mariglenn", 50, 16, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0331f, 0, 0.6369f, 0.7236f, 0.0000f, nullptr, 0};
+
+// word 'Geisterschiff' (g_map_b_DE.img#1, error 0.19)
+constexpr WordGlyph kWord818Glyphs[] = {{32, 0.000f}, {24, 7.750f}, {40, 13.750f}, {72, 16.625f}, {79, 22.000f}, {24, 26.000f}, {70, 32.125f}, {72, 36.375f}, {17, 41.750f}, {37, 47.750f}, {40, 54.000f}, {29, 56.625f}, {29, 60.625f}};
+constexpr TypefaceFont kWord818Font{"Geisterschiff", 65, 13, "RogueLettersMainMenu-Regular.otf", 11.9500f, 14.2000f, 12.0417f, 0, 0.7772f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Alistia' (g_map_b_DE.img#1, error 0.12)
+constexpr WordGlyph kWord819Glyphs[] = {{1, 0.000f}, {46, 7.250f}, {40, 10.625f}, {72, 13.375f}, {79, 19.125f}, {40, 23.625f}, {2, 26.750f}};
+constexpr TypefaceFont kWord819Font{"Alistia", 35, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Galaxie-Karte' (g_map_b_DE.img#1, error 0.20)
+constexpr WordGlyph kWord820Glyphs[] = {{32, 0.000f}, {2, 10.250f}, {46, 17.875f}, {2, 22.250f}, {90, 30.375f}, {40, 38.125f}, {24, 42.375f}, {38, 50.250f}, {43, 56.000f}, {2, 65.250f}, {70, 73.250f}, {79, 79.625f}, {24, 85.500f}};
+constexpr TypefaceFont kWord820Font{"Galaxie-Karte", 96, 16, "RogueLettersMainMenu-Regular.otf", 16.3200f, 16.0000f, 12.6667f, -1, 0.9743f, 0.9552f, 0.0000f, nullptr, 0};
+
+// word 'Hunter' (menu_br_a_ES.img#0, error 0.12)
+constexpr WordGlyph kWord821Glyphs[] = {{36, 0.000f}, {83, 10.125f}, {51, 18.125f}, {79, 26.750f}, {24, 32.125f}, {70, 39.500f}};
+constexpr TypefaceFont kWord821Font{"Hunter", 47, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Name' (menu_br_a_ES.img#0, error 0.19)
+constexpr WordGlyph kWord822Glyphs[] = {{50, 0.000f}, {2, 11.125f}, {49, 18.500f}, {24, 30.000f}};
+constexpr TypefaceFont kWord822Font{"Name", 39, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Puntos' (menu_br_a_ES.img#0, error 0.13)
+constexpr WordGlyph kWord823Glyphs[] = {{57, 0.000f}, {83, 9.625f}, {51, 17.375f}, {79, 25.250f}, {55, 30.500f}, {72, 38.500f}};
+constexpr TypefaceFont kWord823Font{"Puntos", 48, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 9.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Monstruos' (menu_br_a_ES.img#0, error 0.11)
+constexpr WordGlyph kWord824Glyphs[] = {{48, 0.000f}, {55, 12.375f}, {51, 20.250f}, {72, 28.375f}, {79, 35.125f}, {70, 40.875f}, {83, 46.500f}, {55, 54.375f}, {72, 62.375f}};
+constexpr TypefaceFont kWord824Font{"Monstruos", 71, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Objetiv.' (menu_br_a_ES.img#0, error 0.14)
+constexpr WordGlyph kWord825Glyphs[] = {{54, 0.000f}, {9, 11.125f}, {42, 16.875f}, {24, 22.750f}, {79, 30.375f}, {40, 35.500f}, {86, 39.250f}, {62, 46.875f}};
+constexpr TypefaceFont kWord825Font{"Objetiv.", 54, 15, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.0588f, 0, 0.8260f, 0.7480f, 0.0000f, nullptr, 0};
+
+// word 'List' (menu_br_a_ES.img#0, error 0.12)
+constexpr WordGlyph kWord826Glyphs[] = {{45, 0.000f}, {40, 8.375f}, {72, 12.500f}, {79, 19.250f}};
+constexpr TypefaceFont kWord826Font{"List", 27, 15, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 11.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Total' (menu_br_a_ES.img#0, error 0.09)
+constexpr WordGlyph kWord827Glyphs[] = {{78, 0.000f}, {55, 9.125f}, {79, 16.750f}, {2, 22.625f}, {46, 30.250f}};
+constexpr TypefaceFont kWord827Font{"Total", 38, 14, "RogueLettersLabels-Regular.otf", 12.7500f, 11.5000f, 10.1250f, 0, 1.0099f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Nivel' (menu_br_a_ES.img#0, error 0.14)
+constexpr WordGlyph kWord828Glyphs[] = {{50, 0.000f}, {40, 10.625f}, {86, 14.375f}, {24, 21.875f}, {46, 29.000f}};
+constexpr TypefaceFont kWord828Font{"Nivel", 34, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.0000f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Cazados' (menu_br_a_ES.img#0, error 0.14)
+constexpr WordGlyph kWord829Glyphs[] = {{16, 0.000f}, {2, 10.375f}, {94, 18.500f}, {2, 25.375f}, {21, 33.500f}, {55, 41.750f}, {72, 49.875f}};
+constexpr TypefaceFont kWord829Font{"Cazados", 59, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.2500f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Nombre Cazador' (menu_br_a_ES.img#0, error 0.13)
+constexpr WordGlyph kWord830Glyphs[] = {{50, 0.000f}, {55, 11.625f}, {49, 19.250f}, {9, 30.125f}, {70, 38.125f}, {24, 42.750f}, {16, 53.750f}, {2, 64.125f}, {94, 71.375f}, {2, 79.125f}, {21, 86.250f}, {55, 94.625f}, {70, 102.125f}};
+constexpr TypefaceFont kWord830Font{"Nombre Cazador", 109, 14, "RogueLettersLabels-Regular.otf", 12.5600f, 11.5000f, 10.1250f, 0, 0.9949f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Presas' (menu_br_a_ES.img#0, error 0.12)
+constexpr WordGlyph kWord831Glyphs[] = {{57, 0.000f}, {70, 9.625f}, {24, 15.500f}, {72, 23.750f}, {2, 31.625f}, {72, 40.000f}};
+constexpr TypefaceFont kWord831Font{"Presas", 49, 15, "RogueLettersMainMenu-Regular.otf", 15.7400f, 15.6900f, 13.1579f, 0, 0.8625f, 0.8597f, 0.0000f, nullptr, 0};
+
+// word 'Resultados de caza' (menu_br_a_ES.img#0, error 0.19)
+constexpr WordGlyph kWord832Glyphs[] = {{69, 0.000f}, {24, 5.875f}, {72, 11.375f}, {83, 16.375f}, {46, 22.250f}, {79, 25.000f}, {2, 28.750f}, {21, 34.250f}, {55, 39.875f}, {72, 45.750f}, {21, 52.750f}, {24, 58.375f}, {17, 64.875f}, {2, 70.125f}, {94, 75.800f}, {2, 80.600f}};
+constexpr TypefaceFont kWord832Font{"Resultados de caza", 88, 14, "RogueLettersMainMenu-Regular.otf", 11.3000f, 15.6900f, 12.7821f, 0, 0.6746f, 0.9367f, 0.0000f, nullptr, 0};
+
+// word 'Clasificación' (menu_br_a_ES.img#0, error 0.10)
+constexpr WordGlyph kWord833Glyphs[] = {{16, 0.000f}, {46, 8.750f}, {2, 12.625f}, {72, 20.000f}, {40, 27.125f}, {29, 30.750f}, {40, 35.375f}, {17, 38.875f}, {2, 46.000f}, {17, 53.375f}, {40, 60.750f}, {148, 64.250f}, {51, 72.625f}};
+constexpr TypefaceFont kWord833Font{"Clasificación", 82, 15, "RogueLettersMainMenu-Regular.otf", 14.6900f, 15.6900f, 13.8105f, 0, 0.8049f, 0.8597f, 0.0000f, nullptr, 0};
+
+// word 'Puntos de cazador' (menu_br_a_ES.img#0, error 0.30)
+constexpr WordGlyph kWord834Glyphs[] = {{44, 0.000f}, {76, 6.625f}, {69, 13.125f}, {75, 18.750f}, {70, 23.125f}, {74, 29.000f}, {60, 38.000f}, {61, 44.000f}, {59, 54.000f}, {57, 59.250f}, {80, 65.375f}, {57, 70.500f}, {60, 76.625f}, {70, 82.875f}, {73, 89.000f}};
+constexpr TypefaceFont kWord834Font{"Puntos de cazador", 96, 19, "RogueLetters-Regular.ttf", 11.5000f, 19.5000f, 16.6344f, 1, 0.5140f, 0.8715f, 0.0000f, nullptr, 0};
+
+// word 'Rosa' (g_map_b_ES.img#1, error 0.11)
+constexpr WordGlyph kWord835Glyphs[] = {{69, 0.000f}, {55, 6.625f}, {72, 13.500f}, {2, 19.750f}};
+constexpr TypefaceFont kWord835Font{"Rosa", 28, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Nebulosa de Rosa' (g_map_b_ES.img#1, error 0.13)
+constexpr WordGlyph kWord836Glyphs[] = {{50, 0.000f}, {24, 8.125f}, {9, 14.000f}, {83, 20.125f}, {46, 26.000f}, {55, 29.000f}, {72, 35.375f}, {2, 41.250f}, {21, 50.500f}, {24, 57.125f}, {69, 66.750f}, {55, 73.375f}, {72, 79.875f}, {2, 85.625f}};
+constexpr TypefaceFont kWord836Font{"Nebulosa de Rosa", 93, 13, "RogueLettersMainMenu-Regular.otf", 12.2900f, 14.2000f, 12.0312f, 0, 0.7993f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Juraika' (g_map_b_ES.img#1, error 0.13)
+constexpr WordGlyph kWord837Glyphs[] = {{41, 0.000f}, {83, 5.375f}, {70, 11.500f}, {2, 15.875f}, {40, 22.750f}, {44, 26.000f}, {2, 31.875f}};
+constexpr TypefaceFont kWord837Font{"Juraika", 40, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Zerard' (g_map_b_ES.img#1, error 0.13)
+constexpr WordGlyph kWord838Glyphs[] = {{93, 0.000f}, {24, 7.250f}, {70, 14.125f}, {2, 19.375f}, {70, 26.125f}, {21, 31.625f}};
+constexpr TypefaceFont kWord838Font{"Zerard", 39, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Vedan' (g_map_b_ES.img#1, error 0.14)
+constexpr WordGlyph kWord839Glyphs[] = {{85, 0.000f}, {24, 7.250f}, {21, 14.125f}, {2, 20.875f}, {51, 27.625f}};
+constexpr TypefaceFont kWord839Font{"Vedan", 35, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Mariglenn' (g_map_b_ES.img#1, error 0.16)
+constexpr WordGlyph kWord840Glyphs[] = {{48, 0.000f}, {2, 8.750f}, {70, 14.750f}, {40, 19.125f}, {33, 22.000f}, {46, 27.750f}, {24, 30.875f}, {51, 37.000f}, {51, 43.000f}};
+constexpr TypefaceFont kWord840Font{"Mariglenn", 50, 16, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0331f, 0, 0.6369f, 0.7236f, 0.0000f, nullptr, 0};
+
+// word 'Nave fantasma' (g_map_b_ES.img#1, error 0.13)
+constexpr WordGlyph kWord841Glyphs[] = {{50, 0.000f}, {2, 7.875f}, {86, 13.625f}, {24, 19.500f}, {29, 28.625f}, {2, 32.500f}, {51, 38.500f}, {79, 44.500f}, {2, 48.625f}, {72, 54.625f}, {49, 60.375f}, {2, 69.250f}};
+constexpr TypefaceFont kWord841Font{"Nave fantasma", 77, 13, "RogueLettersMainMenu-Regular.otf", 11.9900f, 14.2000f, 12.0417f, 0, 0.7798f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Alistia' (g_map_b_ES.img#1, error 0.11)
+constexpr WordGlyph kWord842Glyphs[] = {{1, 0.000f}, {46, 7.250f}, {40, 10.625f}, {72, 13.375f}, {79, 19.125f}, {40, 23.625f}, {2, 26.750f}};
+constexpr TypefaceFont kWord842Font{"Alistia", 35, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Mapa de la Galaxia' (g_map_b_ES.img#1, error 0.19)
+constexpr WordGlyph kWord843Glyphs[] = {{48, 0.000f}, {2, 10.750f}, {58, 18.125f}, {2, 26.625f}, {21, 37.250f}, {24, 45.250f}, {46, 56.500f}, {2, 60.625f}, {32, 71.750f}, {2, 81.375f}, {46, 88.500f}, {2, 92.625f}, {90, 100.750f}, {40, 107.750f}, {2, 111.625f}};
+constexpr TypefaceFont kWord843Font{"Mapa de la Galaxia", 122, 18, "RogueLettersMainMenu-Regular.otf", 16.2000f, 16.0000f, 12.6634f, -1, 0.8255f, 0.8153f, 0.0000f, nullptr, 0};
+
+// word 'Hunter' (menu_br_a_IT.img#0, error 0.13)
+constexpr WordGlyph kWord844Glyphs[] = {{36, 0.000f}, {83, 10.125f}, {51, 18.125f}, {79, 26.750f}, {24, 32.125f}, {70, 39.500f}};
+constexpr TypefaceFont kWord844Font{"Hunter", 47, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Name' (menu_br_a_IT.img#0, error 0.18)
+constexpr WordGlyph kWord845Glyphs[] = {{50, 0.000f}, {2, 11.125f}, {49, 18.500f}, {24, 30.000f}};
+constexpr TypefaceFont kWord845Font{"Name", 39, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.1289f, 1.0222f, 0.0000f, nullptr, 0};
+
+// word 'Punti' (menu_br_a_IT.img#0, error 0.13)
+constexpr WordGlyph kWord846Glyphs[] = {{57, 0.000f}, {83, 9.625f}, {51, 17.375f}, {79, 25.250f}, {40, 30.375f}};
+constexpr TypefaceFont kWord846Font{"Punti", 37, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Mostri' (menu_br_a_IT.img#0, error 0.12)
+constexpr WordGlyph kWord847Glyphs[] = {{48, 0.000f}, {55, 12.250f}, {72, 20.250f}, {79, 27.125f}, {70, 32.875f}, {40, 38.250f}};
+constexpr TypefaceFont kWord847Font{"Mostri", 44, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Obiettivi' (menu_br_a_IT.img#0, error 0.14)
+constexpr WordGlyph kWord848Glyphs[] = {{54, 0.000f}, {9, 11.250f}, {40, 18.750f}, {24, 22.250f}, {79, 29.500f}, {79, 35.500f}, {40, 40.625f}, {86, 44.375f}, {40, 51.750f}};
+constexpr TypefaceFont kWord848Font{"Obiettivi", 59, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'List' (menu_br_a_IT.img#0, error 0.12)
+constexpr WordGlyph kWord849Glyphs[] = {{45, 0.000f}, {40, 8.375f}, {72, 12.500f}, {79, 19.250f}};
+constexpr TypefaceFont kWord849Font{"List", 27, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Totale' (menu_br_a_IT.img#0, error 0.11)
+constexpr WordGlyph kWord850Glyphs[] = {{78, 0.000f}, {55, 9.000f}, {79, 16.875f}, {2, 22.625f}, {46, 30.250f}, {24, 33.625f}};
+constexpr TypefaceFont kWord850Font{"Totale", 45, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Grado' (menu_br_a_IT.img#0, error 0.16)
+constexpr WordGlyph kWord851Glyphs[] = {{32, 0.000f}, {70, 10.125f}, {2, 15.125f}, {21, 23.250f}, {55, 31.500f}};
+constexpr TypefaceFont kWord851Font{"Grado", 42, 13, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Cacciato' (menu_br_a_IT.img#0, error 0.15)
+constexpr WordGlyph kWord852Glyphs[] = {{16, 0.000f}, {2, 10.375f}, {17, 18.375f}, {17, 25.375f}, {40, 31.875f}, {2, 35.375f}, {79, 42.625f}, {55, 47.750f}};
+constexpr TypefaceFont kWord852Font{"Cacciato", 58, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Nome Caccia' (menu_br_a_IT.img#0, error 0.14)
+constexpr WordGlyph kWord853Glyphs[] = {{50, 0.000f}, {55, 11.500f}, {49, 19.250f}, {24, 30.125f}, {16, 41.750f}, {2, 52.125f}, {17, 60.125f}, {17, 67.125f}, {40, 73.625f}, {2, 77.125f}};
+constexpr TypefaceFont kWord853Font{"Nome Caccia", 86, 14, "RogueLettersLabels-Regular.otf", 12.7000f, 11.5000f, 10.1250f, 0, 1.0059f, 0.9109f, 0.0000f, nullptr, 0};
+
+// word 'Ricercati' (menu_br_a_IT.img#0, error 0.09)
+constexpr WordGlyph kWord854Glyphs[] = {{69, 0.000f}, {40, 8.625f}, {17, 12.250f}, {24, 19.625f}, {70, 27.625f}, {17, 33.000f}, {2, 40.375f}, {79, 48.000f}, {40, 53.625f}};
+constexpr TypefaceFont kWord854Font{"Ricercati", 59, 15, "RogueLettersMainMenu-Regular.otf", 15.7400f, 15.6900f, 13.1579f, 0, 0.8625f, 0.8597f, 0.0000f, nullptr, 0};
+
+// word 'Diario di caccia' (menu_br_a_IT.img#0, error 0.14)
+constexpr WordGlyph kWord855Glyphs[] = {{20, 0.000f}, {40, 8.000f}, {2, 11.500f}, {70, 18.000f}, {40, 23.000f}, {55, 26.500f}, {21, 37.375f}, {40, 44.000f}, {17, 50.125f}, {2, 56.500f}, {17, 63.000f}, {17, 69.125f}, {40, 76.000f}, {2, 79.500f}};
+constexpr TypefaceFont kWord855Font{"Diario di caccia", 88, 14, "RogueLettersMainMenu-Regular.otf", 13.2400f, 15.6900f, 12.7821f, 0, 0.7904f, 0.9367f, 0.0000f, nullptr, 0};
+
+// word 'Grado' (menu_br_a_IT.img#0, error 0.09)
+constexpr WordGlyph kWord856Glyphs[] = {{32, 0.000f}, {70, 11.750f}, {2, 18.625f}, {21, 27.875f}, {55, 37.625f}};
+constexpr TypefaceFont kWord856Font{"Grado", 49, 14, "RogueLettersMainMenu-Regular.otf", 18.5900f, 15.6900f, 12.7917f, 0, 1.1099f, 0.9367f, 0.0000f, nullptr, 0};
+
+// word 'Punti Caccia' (menu_br_a_IT.img#0, error 0.28)
+constexpr WordGlyph kWord857Glyphs[] = {{44, 0.000f}, {76, 8.500f}, {69, 16.625f}, {75, 23.750f}, {65, 29.500f}, {31, 39.625f}, {57, 49.250f}, {59, 57.500f}, {59, 65.500f}, {65, 72.375f}, {57, 76.250f}};
+constexpr TypefaceFont kWord857Font{"Punti Caccia", 86, 18, "RogueLetters-Regular.ttf", 14.1000f, 19.5000f, 16.2759f, 1, 0.6302f, 0.8715f, 0.0000f, nullptr, 0};
+
+// word 'Rosa' (g_map_b_IT.img#1, error 0.11)
+constexpr WordGlyph kWord858Glyphs[] = {{69, 0.000f}, {55, 6.625f}, {72, 13.500f}, {2, 19.750f}};
+constexpr TypefaceFont kWord858Font{"Rosa", 28, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Nebula Rosa' (g_map_b_IT.img#1, error 0.14)
+constexpr WordGlyph kWord859Glyphs[] = {{50, 0.000f}, {24, 8.000f}, {9, 14.000f}, {83, 20.375f}, {46, 26.750f}, {2, 30.000f}, {69, 39.875f}, {55, 46.250f}, {72, 52.875f}, {2, 58.500f}};
+constexpr TypefaceFont kWord859Font{"Nebula Rosa", 66, 13, "RogueLettersMainMenu-Regular.otf", 12.4600f, 14.2000f, 12.0312f, 0, 0.8104f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Juraika' (g_map_b_IT.img#1, error 0.12)
+constexpr WordGlyph kWord860Glyphs[] = {{41, 0.000f}, {83, 5.375f}, {70, 11.500f}, {2, 15.875f}, {40, 22.750f}, {44, 26.000f}, {2, 31.875f}};
+constexpr TypefaceFont kWord860Font{"Juraika", 40, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Zerard' (g_map_b_IT.img#1, error 0.12)
+constexpr WordGlyph kWord861Glyphs[] = {{93, 0.000f}, {24, 7.250f}, {70, 14.125f}, {2, 19.375f}, {70, 26.125f}, {21, 31.625f}};
+constexpr TypefaceFont kWord861Font{"Zerard", 39, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Vedan' (g_map_b_IT.img#1, error 0.13)
+constexpr WordGlyph kWord862Glyphs[] = {{85, 0.000f}, {24, 7.250f}, {21, 14.125f}, {2, 20.875f}, {51, 27.625f}};
+constexpr TypefaceFont kWord862Font{"Vedan", 35, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Mariglenn' (g_map_b_IT.img#1, error 0.14)
+constexpr WordGlyph kWord863Glyphs[] = {{48, 0.000f}, {2, 8.750f}, {70, 14.750f}, {40, 19.125f}, {33, 22.000f}, {46, 27.750f}, {24, 30.875f}, {51, 37.000f}, {51, 43.000f}};
+constexpr TypefaceFont kWord863Font{"Mariglenn", 50, 16, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0331f, 0, 0.6369f, 0.7236f, 0.0000f, nullptr, 0};
+
+// word 'Nave Fantasma' (g_map_b_IT.img#1, error 0.12)
+constexpr WordGlyph kWord864Glyphs[] = {{50, 0.000f}, {2, 8.000f}, {86, 13.750f}, {24, 19.625f}, {28, 29.375f}, {2, 35.375f}, {51, 41.500f}, {79, 47.500f}, {2, 51.750f}, {72, 57.875f}, {49, 63.375f}, {2, 72.375f}};
+constexpr TypefaceFont kWord864Font{"Nave Fantasma", 80, 13, "RogueLettersMainMenu-Regular.otf", 12.1700f, 14.2000f, 12.0312f, 0, 0.7915f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Alistia' (g_map_b_IT.img#1, error 0.11)
+constexpr WordGlyph kWord865Glyphs[] = {{1, 0.000f}, {46, 7.250f}, {40, 10.625f}, {72, 13.375f}, {79, 19.125f}, {40, 23.625f}, {2, 26.750f}};
+constexpr TypefaceFont kWord865Font{"Alistia", 35, 13, "RogueLettersMainMenu-Regular.otf", 12.5000f, 14.2000f, 12.0312f, 0, 0.8130f, 0.9236f, 0.0000f, nullptr, 0};
+
+// word 'Mappa galattica' (g_map_b_IT.img#1, error 0.21)
+constexpr WordGlyph kWord866Glyphs[] = {{48, 0.000f}, {2, 11.375f}, {58, 19.125f}, {58, 27.875f}, {2, 36.375f}, {33, 48.625f}, {2, 57.250f}, {46, 64.625f}, {2, 68.875f}, {79, 77.250f}, {79, 83.375f}, {40, 89.125f}, {17, 92.750f}, {2, 101.375f}};
+constexpr TypefaceFont kWord866Font{"Mappa galattica", 112, 18, "RogueLettersMainMenu-Regular.otf", 16.5000f, 16.0000f, 12.6581f, -1, 0.8408f, 0.8153f, 0.0000f, nullptr, 0};
+
 // The menus' digits and font (tools/typeface/pieces.py): the palettes of their
 // pictures as dq8-gfx hashes them, the sets' fonts, and each digit or letter by the
 // hash of its texels at each size a draw samples (sorted): its set, its row in the
 // set's glyphs, the size, and the console glyph's ink (first and past-the-last
 // column, the row past its lowest) in the sprite drawn, and the row of the cell a
 // sprite starting inside it starts at.
-constexpr uint64_t kPiecePalettes[] = {0x008309413AAADBD0ull, 0x0111C85499AC427Eull, 0x06AF12817D54138Full, 0x07EDA54C68E2F096ull, 0x08272A6F87879382ull, 0x0956260C752B0EFEull, 0x095E0016F54F2ACDull, 0x0D9EE9758445E9C6ull, 0x0DA5BC6432F1672Bull, 0x0EFB5C91D3D5EAA4ull, 0x0F76E0D0DF0E0308ull, 0x0F78D741B0938897ull, 0x1224B04A2B11A8E6ull, 0x13055DCFC0EA9485ull, 0x14C4B5246A05B83Bull, 0x159483E1AE7F02C7ull, 0x15A3732A609406A8ull, 0x16640F58B2F369EDull, 0x1749E2DFEB97AF4Dull, 0x1949A7AD12FBF993ull, 0x1A38C4C1DD7B4CC9ull, 0x1A86634B938966BCull, 0x1B48DC696D8B3CB6ull, 0x1C80044CAB6BF201ull, 0x1F64E8BDF932B8EEull, 0x20B43F83B0E3B3F3ull, 0x20DCB0C70B17674Full, 0x20F53DC590AAFFE2ull, 0x2423211B7FDE17C9ull, 0x25D3A772EA46B8CFull, 0x27969EBD23607527ull, 0x280BBC8D499A2717ull, 0x2D12B2F2FD8A3531ull, 0x2E6232CBD81867DFull, 0x3061C6AFC08C950Eull, 0x30C50053532139D6ull, 0x311F7789B5426A1Eull, 0x343948784AC86620ull, 0x34549CCD4568E276ull, 0x35DF528882A9600Cull, 0x375FAC4B719BADD5ull, 0x382FB1F8EBE2D37Dull, 0x388F4B77B19768FEull, 0x398173DC56F98F81ull, 0x3A8BE861439D7E98ull, 0x3AE9DAB4F886EB5Cull, 0x3CC18AEAA9E1BF41ull, 0x3D0C555E1724AA00ull, 0x3E0D3615C87508E0ull, 0x3F0BDA120B48CC6Aull, 0x4037A6F534CC9FB7ull, 0x46E180FD59A15605ull, 0x4A71F3C12CEE0834ull, 0x51E454356D8835DBull, 0x51F5354BB0417555ull, 0x526CF83E8865A4E9ull, 0x568C50A051F5F659ull, 0x574C96968B1FDEF3ull, 0x597828468371FBBDull, 0x5AC65DEB0FA2B341ull, 0x5B43007189919D40ull, 0x5CCECE8A0D669C3Full, 0x6078ABB879A6D12Cull, 0x61A7CB1B81C3D324ull, 0x61B12A4E63C60A00ull, 0x6279268566E8E902ull, 0x62BD40B5B363B105ull, 0x66AD50140FB77E3Eull, 0x689B568F57D0CB47ull, 0x6A3A505C67D05743ull, 0x6A701D1779DFECF5ull, 0x6AC0D338D4062107ull, 0x6AC516A3BD3AFB25ull, 0x71E92346695A617Eull, 0x76F28CA27513BCA2ull, 0x77FE4D7E79530454ull, 0x7917169B5798AC28ull, 0x798B1749CAD095E8ull, 0x7A1A7096FD50F37Bull, 0x7ABBDAFB283C6A3Eull, 0x7C44C673BBDE5DECull, 0x7F4B124092C94732ull, 0x7F6317AAAE8EFC03ull, 0x7F9DECEA3EB3B10Cull, 0x81C29E91D900FDB2ull, 0x829BF24AC2EBA6CCull, 0x830C2D5EA636597Bull, 0x844F1E0969532C9Dull, 0x85576341FC76925Cull, 0x88642D0291416033ull, 0x89631767F55749B7ull, 0x89B673E12137F9ECull, 0x8B80D74348A7BF6Eull, 0x8BCF2BA6913A10F8ull, 0x8F6E5F57F4AAA0B8ull, 0x92757B5157684EE6ull, 0x92941972AA6F4615ull, 0x965318A3D3241704ull, 0x9B7E17C8E73D9BCEull, 0x9BE525EF84016D9Dull, 0x9C43218F59134971ull, 0x9D5F4DF13661DC81ull, 0x9E40A8B65427D2B5ull, 0xA009A55F5E2CED16ull, 0xA0A5373452F50AFFull, 0xA1A1D8D02E4BB0DDull, 0xA1A7CC7B4EFE17EAull, 0xA1C56F036CE16AABull, 0xA35F43FC5805A925ull, 0xA46B07EBDD08CCF8ull, 0xA68C8147D0EA49DBull, 0xA6BA1819BB43BE7Dull, 0xA6CAEDB75229685Dull, 0xA84198C6822B8174ull, 0xA8F8834343358334ull, 0xA937658C9D2A3FC3ull, 0xAA24D30C7E05CAE8ull, 0xAA441995A12A5C66ull, 0xAA636CAEC167F74Full, 0xAA6757EB5FFAF5C2ull, 0xABC297AD9E59B826ull, 0xACF992EA2526B8C1ull, 0xAFC0B09EF5CA1037ull, 0xAFC56569C1ECA66Aull, 0xB00D021B20EC54A5ull, 0xB1A8978B7A105276ull, 0xB23B5F50064B4FFDull, 0xB27C063122DD6F68ull, 0xB3512E73C7D6E2EBull, 0xB439B3BF40646905ull, 0xB4C8721037BCE460ull, 0xB5E5CE62C948DADCull, 0xB603D075BFA5E51Full, 0xB67CE81D22F513B9ull, 0xB7E4A0AF201E3678ull, 0xB881863A36505524ull, 0xBAD97F18E00D1F23ull, 0xBD91FE21D2E02007ull, 0xBE226348DE18B79Aull, 0xC0218D77FE82E9F6ull, 0xC2BA4BF1452E4A26ull, 0xC824951CA6018802ull, 0xCA737A8E4409D931ull, 0xCC23655E8B735539ull, 0xCD91C2DBEB0A1D7Bull, 0xCF60A75AC06F7E0Aull, 0xCFAA100349C6DFDDull, 0xD0F4A5BEE7D51DDAull, 0xD779864DCA7E6087ull, 0xD9534855159B0665ull, 0xD9AAB761F7F14C99ull, 0xDCA7F72EFC3FC07Aull, 0xDD94B3F2A008C944ull, 0xE070DF01B545F96Cull, 0xE07D3EEB0C3F6E35ull, 0xE1832B6AA006FBDAull, 0xE5C7A157FA40CA6Dull, 0xE6CD84D05B1A48D2ull, 0xE73F401E3C55EAA0ull, 0xE83B41ABB9FE3387ull, 0xED3514B7811EAEBFull, 0xEE727EBE7EEDFD2Cull, 0xF1932428B89E38C3ull, 0xF356EBEC9E9F6DAEull, 0xF3CB53EEC4376ABAull, 0xF4316CA59C88B748ull, 0xF5CAC9445EE21C2Dull, 0xF6725D207DD84224ull, 0xF7965471BA9413E0ull, 0xF7A27D74053AE07Bull, 0xF858155AF4F47FCDull, 0xFC77F1C6D9FC030Cull, 0xFC9A035B39735948ull, 0xFCFC33022418316Cull, 0xFDCD0F4F072DD196ull};
+constexpr uint64_t kPiecePalettes[] = {0x008309413AAADBD0ull, 0x0111C85499AC427Eull, 0x06AF12817D54138Full, 0x07EDA54C68E2F096ull, 0x08272A6F87879382ull, 0x0956260C752B0EFEull, 0x095E0016F54F2ACDull, 0x0D9EE9758445E9C6ull, 0x0DA5BC6432F1672Bull, 0x0EFB5C91D3D5EAA4ull, 0x0F76E0D0DF0E0308ull, 0x0F78D741B0938897ull, 0x1224B04A2B11A8E6ull, 0x13055DCFC0EA9485ull, 0x14C4B5246A05B83Bull, 0x159483E1AE7F02C7ull, 0x15A3732A609406A8ull, 0x16640F58B2F369EDull, 0x1749E2DFEB97AF4Dull, 0x1770E7848914050Cull, 0x1949A7AD12FBF993ull, 0x1A22B8AE7BB52926ull, 0x1A38C4C1DD7B4CC9ull, 0x1A86634B938966BCull, 0x1B48DC696D8B3CB6ull, 0x1C80044CAB6BF201ull, 0x1F64E8BDF932B8EEull, 0x20B43F83B0E3B3F3ull, 0x20DCB0C70B17674Full, 0x20F53DC590AAFFE2ull, 0x2423211B7FDE17C9ull, 0x25D3A772EA46B8CFull, 0x27969EBD23607527ull, 0x280BBC8D499A2717ull, 0x2D12B2F2FD8A3531ull, 0x2E6232CBD81867DFull, 0x3061C6AFC08C950Eull, 0x30C50053532139D6ull, 0x311F7789B5426A1Eull, 0x343948784AC86620ull, 0x34549CCD4568E276ull, 0x35DF528882A9600Cull, 0x375FAC4B719BADD5ull, 0x382FB1F8EBE2D37Dull, 0x388F4B77B19768FEull, 0x398173DC56F98F81ull, 0x3A8BE861439D7E98ull, 0x3AE9DAB4F886EB5Cull, 0x3CC18AEAA9E1BF41ull, 0x3D0C555E1724AA00ull, 0x3E0D3615C87508E0ull, 0x3F0BDA120B48CC6Aull, 0x4037A6F534CC9FB7ull, 0x4104BFFE5C1B60C4ull, 0x46E180FD59A15605ull, 0x4A71F3C12CEE0834ull, 0x51E454356D8835DBull, 0x51F5354BB0417555ull, 0x526CF83E8865A4E9ull, 0x5489088560991ED8ull, 0x568C50A051F5F659ull, 0x574C96968B1FDEF3ull, 0x597828468371FBBDull, 0x5AC65DEB0FA2B341ull, 0x5B43007189919D40ull, 0x5CCECE8A0D669C3Full, 0x6078ABB879A6D12Cull, 0x61A7CB1B81C3D324ull, 0x61B12A4E63C60A00ull, 0x6279268566E8E902ull, 0x62BD40B5B363B105ull, 0x66AD50140FB77E3Eull, 0x689B568F57D0CB47ull, 0x6A3A505C67D05743ull, 0x6A701D1779DFECF5ull, 0x6AC0D338D4062107ull, 0x6AC516A3BD3AFB25ull, 0x71E92346695A617Eull, 0x76F28CA27513BCA2ull, 0x77FE4D7E79530454ull, 0x7917169B5798AC28ull, 0x798B1749CAD095E8ull, 0x7A1A7096FD50F37Bull, 0x7ABBDAFB283C6A3Eull, 0x7C44C673BBDE5DECull, 0x7F4B124092C94732ull, 0x7F6317AAAE8EFC03ull, 0x7F9DECEA3EB3B10Cull, 0x81C29E91D900FDB2ull, 0x829BF24AC2EBA6CCull, 0x830C2D5EA636597Bull, 0x844F1E0969532C9Dull, 0x851CF8BE5CFD2C1Aull, 0x85576341FC76925Cull, 0x88642D0291416033ull, 0x89631767F55749B7ull, 0x89B673E12137F9ECull, 0x8B80D74348A7BF6Eull, 0x8BCF2BA6913A10F8ull, 0x8F6E5F57F4AAA0B8ull, 0x92757B5157684EE6ull, 0x92941972AA6F4615ull, 0x965318A3D3241704ull, 0x98CE010593C89E58ull, 0x9B7E17C8E73D9BCEull, 0x9BE525EF84016D9Dull, 0x9C43218F59134971ull, 0x9D5F4DF13661DC81ull, 0x9E40A8B65427D2B5ull, 0xA009A55F5E2CED16ull, 0xA0A5373452F50AFFull, 0xA1A1D8D02E4BB0DDull, 0xA1A7CC7B4EFE17EAull, 0xA1C56F036CE16AABull, 0xA35F43FC5805A925ull, 0xA46B07EBDD08CCF8ull, 0xA68C8147D0EA49DBull, 0xA6BA1819BB43BE7Dull, 0xA6CAEDB75229685Dull, 0xA84198C6822B8174ull, 0xA8F8834343358334ull, 0xA937658C9D2A3FC3ull, 0xAA24D30C7E05CAE8ull, 0xAA441995A12A5C66ull, 0xAA636CAEC167F74Full, 0xAA6757EB5FFAF5C2ull, 0xABC297AD9E59B826ull, 0xACF992EA2526B8C1ull, 0xAFC0B09EF5CA1037ull, 0xAFC56569C1ECA66Aull, 0xB00D021B20EC54A5ull, 0xB1A8978B7A105276ull, 0xB23B5F50064B4FFDull, 0xB27C063122DD6F68ull, 0xB3512E73C7D6E2EBull, 0xB439B3BF40646905ull, 0xB4C8721037BCE460ull, 0xB5E5CE62C948DADCull, 0xB603D075BFA5E51Full, 0xB67CE81D22F513B9ull, 0xB7E4A0AF201E3678ull, 0xB881863A36505524ull, 0xBAD97F18E00D1F23ull, 0xBD91FE21D2E02007ull, 0xBE226348DE18B79Aull, 0xC0218D77FE82E9F6ull, 0xC2BA4BF1452E4A26ull, 0xC824951CA6018802ull, 0xCA737A8E4409D931ull, 0xCC23655E8B735539ull, 0xCD91C2DBEB0A1D7Bull, 0xCF60A75AC06F7E0Aull, 0xCFAA100349C6DFDDull, 0xD0F4A5BEE7D51DDAull, 0xD779864DCA7E6087ull, 0xD9534855159B0665ull, 0xD9AAB761F7F14C99ull, 0xDCA7F72EFC3FC07Aull, 0xDD94B3F2A008C944ull, 0xE070DF01B545F96Cull, 0xE07D3EEB0C3F6E35ull, 0xE1832B6AA006FBDAull, 0xE5C7A157FA40CA6Dull, 0xE6CD84D05B1A48D2ull, 0xE73F401E3C55EAA0ull, 0xE83B41ABB9FE3387ull, 0xED3514B7811EAEBFull, 0xEE727EBE7EEDFD2Cull, 0xF1932428B89E38C3ull, 0xF356EBEC9E9F6DAEull, 0xF3CB53EEC4376ABAull, 0xF4316CA59C88B748ull, 0xF5CAC9445EE21C2Dull, 0xF6725D207DD84224ull, 0xF7965471BA9413E0ull, 0xF7A27D74053AE07Bull, 0xF858155AF4F47FCDull, 0xFA63BDC5E58E64E7ull, 0xFC77F1C6D9FC030Cull, 0xFC9A035B39735948ull, 0xFCFC33022418316Cull, 0xFDCD0F4F072DD196ull, 0xFF74CE4CEB847122ull};
 constexpr const TypefaceFont *kPieceFonts[] = {&kMenuFont, &kMenuEurFont, &kClockFont, &kStatusFont, &kStatussmallFont, &kLevelFont, &kFileFont, &kInsectstatusFont, &kInsectsheetFont, &kInsectboxFont, &kInsectcaptureFont, &kMoneyFont, &kBattleFont, &kBattlesmallFont, &kDamageFont, &kResultFont, &kResultgoldFont, &kRegisteredFont, &kBattlebigFont};
 constexpr Piece kPieces[] = {
     {0x00003FDF18FC1B4Dull, 11, 7, 14, 21, 2, 12, 20}, // money '7' 14x21
@@ -19385,6 +19753,98 @@ constexpr PieceWord kWords[] = {
     {0xE73F401E3C55EAA0ull, 0xE9BB0A6B1EC0422Eull, 118, 21, 33, 16, 1, 32, 15, 0.000f, &kWord772Font, kWord772Glyphs, std::size(kWord772Glyphs), 0, 0, 0.00f, 0.000f, 10, 0.000f, 1.000f, false, false, true}, // TUTTI
     {0x2D12B2F2FD8A3531ull, 0xC57952A5583B3322ull, 0, 1, 57, 20, 1, 55, 19, 0.625f, &kWord773Font, kWord773Glyphs, std::size(kWord773Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Compra
     {0x2D12B2F2FD8A3531ull, 0x5938E7D8F8697B0Cull, 0, 24, 42, 19, 1, 41, 18, 0.000f, &kWord774Font, kWord774Glyphs, std::size(kWord774Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Vendi
+    {0x4104BFFE5C1B60C4ull, 0xED4F090627830EBCull, 165, 1, 47, 14, 1, 45, 10, -0.125f, &kWord775Font, kWord775Glyphs, std::size(kWord775Glyphs), 1, 1, 1.10f, 1.049f, 0, 0.700f, 1.000f, false, false, true}, // Hunter
+    {0x4104BFFE5C1B60C4ull, 0xF92CF5A23A7BDAC3ull, 165, 17, 39, 13, 1, 37, 10, -0.250f, &kWord776Font, kWord776Glyphs, std::size(kWord776Glyphs), 1, 1, 0.80f, 1.126f, 0, 0.700f, 1.000f, false, false, true}, // Name
+    {0x4104BFFE5C1B60C4ull, 0x8DA878DCB334A125ull, 165, 33, 44, 14, 1, 42, 10, -0.250f, &kWord777Font, kWord777Glyphs, std::size(kWord777Glyphs), 1, 1, 0.80f, 1.221f, 0, 0.700f, 1.000f, false, false, true}, // Points
+    {0x4104BFFE5C1B60C4ull, 0xA7955A8BE34217B0ull, 165, 49, 62, 14, 1, 60, 10, 0.000f, &kWord778Font, kWord778Glyphs, std::size(kWord778Glyphs), 1, 1, 0.80f, 1.184f, 0, 0.700f, 1.000f, false, false, true}, // Monstres
+    {0x4104BFFE5C1B60C4ull, 0x8373DD85E429D938ull, 165, 65, 42, 14, 1, 40, 10, -0.125f, &kWord779Font, kWord779Glyphs, std::size(kWord779Glyphs), 1, 2, 0.80f, 0.461f, 0, 0.700f, 1.000f, false, false, true}, // Cibles
+    {0x4104BFFE5C1B60C4ull, 0x1AE4556CCAC493BFull, 165, 81, 27, 14, 1, 25, 10, 0.000f, &kWord780Font, kWord780Glyphs, std::size(kWord780Glyphs), 1, 1, 1.10f, 1.087f, 0, 0.700f, 1.000f, false, false, true}, // List
+    {0x4104BFFE5C1B60C4ull, 0xCF41F01166D24FCDull, 164, 97, 37, 14, 2, 34, 10, 0.000f, &kWord781Font, kWord781Glyphs, std::size(kWord781Glyphs), 1, 1, 0.80f, 1.153f, 0, 0.700f, 1.000f, false, false, true}, // Total
+    {0x4104BFFE5C1B60C4ull, 0xE081FB85C29973ADull, 165, 113, 46, 14, 1, 44, 10, 0.000f, &kWord782Font, kWord782Glyphs, std::size(kWord782Glyphs), 1, 2, 0.80f, 0.454f, 0, 0.700f, 1.000f, false, false, true}, // Classem.
+    {0x4104BFFE5C1B60C4ull, 0x3C6BCFF2B1FE2309ull, 165, 129, 49, 14, 1, 46, 10, 0.000f, &kWord783Font, kWord783Glyphs, std::size(kWord783Glyphs), 1, 2, 0.80f, 0.443f, 0, 0.700f, 1.000f, false, false, true}, // Chassé
+    {0x4104BFFE5C1B60C4ull, 0x596F2BC68717D12Full, 143, 146, 95, 14, 1, 93, 10, -0.125f, &kWord784Font, kWord784Glyphs, std::size(kWord784Glyphs), 1, 2, 0.80f, 0.466f, 0, 0.700f, 1.000f, false, false, true}, // Nom Chasseur
+    {0x4104BFFE5C1B60C4ull, 0x0435A7029A7729A7ull, 22, 130, 46, 15, 2, 45, 14, 0.000f, &kWord785Font, kWord785Glyphs, std::size(kWord785Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Proies
+    {0x4104BFFE5C1B60C4ull, 0xCD247991489D371Cull, 1, 149, 88, 15, 1, 87, 14, 0.000f, &kWord786Font, kWord786Glyphs, std::size(kWord786Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Résultat chasse
+    {0x4104BFFE5C1B60C4ull, 0x7F58C4E973861764ull, 8, 170, 75, 14, 1, 73, 13, 0.250f, &kWord787Font, kWord787Glyphs, std::size(kWord787Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Classement
+    {0x4104BFFE5C1B60C4ull, 0x83040D6B19EFC112ull, 162, 185, 93, 17, 1, 92, 16, 0.125f, &kWord788Font, kWord788Glyphs, std::size(kWord788Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Points chasseur
+    {0x1770E7848914050Cull, 0xF0D24F3829832FF0ull, 1, 258, 28, 13, 1, 27, 12, 0.000f, &kWord789Font, kWord789Glyphs, std::size(kWord789Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rosa
+    {0x1770E7848914050Cull, 0xED1EE16638A5E7E1ull, 101, 258, 98, 13, 1, 97, 12, -0.500f, &kWord790Font, kWord790Glyphs, std::size(kWord790Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Nébuleuse de la Rose
+    {0x1770E7848914050Cull, 0x84E5B0862A68BD7Aull, 1, 276, 40, 13, 1, 39, 12, -0.125f, &kWord791Font, kWord791Glyphs, std::size(kWord791Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Juraika
+    {0x1770E7848914050Cull, 0xCA254B44080E0ACCull, 101, 276, 39, 13, 1, 38, 12, -0.375f, &kWord792Font, kWord792Glyphs, std::size(kWord792Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Zerard
+    {0x1770E7848914050Cull, 0x71448C3B94B91027ull, 1, 294, 35, 13, 1, 34, 12, 0.125f, &kWord793Font, kWord793Glyphs, std::size(kWord793Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Vedan
+    {0x1770E7848914050Cull, 0x2E973540EF961430ull, 101, 294, 50, 16, 1, 49, 15, 0.125f, &kWord794Font, kWord794Glyphs, std::size(kWord794Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Mariglenn
+    {0x1770E7848914050Cull, 0x947C716A391F537Bull, 0, 312, 89, 13, 2, 88, 12, -0.125f, &kWord795Font, kWord795Glyphs, std::size(kWord795Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Vaisseau fantôme
+    {0x1770E7848914050Cull, 0x263C55CF25692DCFull, 101, 312, 35, 13, 1, 34, 12, -0.250f, &kWord796Font, kWord796Glyphs, std::size(kWord796Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Alistia
+    {0x1770E7848914050Cull, 0x45661F682FDBE8A2ull, 44, 331, 117, 16, 1, 114, 13, -0.375f, &kWord797Font, kWord797Glyphs, std::size(kWord797Glyphs), 1, 1, 1.10f, 0.501f, 0, 0.000f, 1.000f, false, false, true}, // Carte de la Galaxie
+    {0x1A22B8AE7BB52926ull, 0x5766A4F8019DACA4ull, 165, 1, 47, 14, 1, 45, 10, -0.125f, &kWord798Font, kWord798Glyphs, std::size(kWord798Glyphs), 1, 1, 1.10f, 1.065f, 0, 0.700f, 1.000f, false, false, true}, // Hunter
+    {0x1A22B8AE7BB52926ull, 0x6CB8361403B8C282ull, 165, 17, 39, 13, 1, 37, 10, -0.250f, &kWord799Font, kWord799Glyphs, std::size(kWord799Glyphs), 1, 1, 0.80f, 1.137f, 0, 0.700f, 1.000f, false, false, true}, // Name
+    {0x1A22B8AE7BB52926ull, 0x33C82FCC4574F632ull, 165, 33, 48, 14, 1, 46, 10, 0.000f, &kWord800Font, kWord800Glyphs, std::size(kWord800Glyphs), 1, 2, 0.80f, 0.480f, 0, 0.700f, 1.000f, false, false, true}, // Punkte
+    {0x1A22B8AE7BB52926ull, 0x6DEB197E0976F4E5ull, 165, 49, 54, 14, 1, 52, 10, -0.125f, &kWord801Font, kWord801Glyphs, std::size(kWord801Glyphs), 1, 1, 1.10f, 1.039f, 0, 0.700f, 1.000f, false, false, true}, // Monster
+    {0x1A22B8AE7BB52926ull, 0x69AC830D2B2DF86Full, 165, 65, 27, 13, 1, 24, 10, 0.000f, &kWord802Font, kWord802Glyphs, std::size(kWord802Glyphs), 1, 2, 0.80f, 0.482f, 0, 0.700f, 1.000f, false, false, true}, // Ziel
+    {0x1A22B8AE7BB52926ull, 0x9452A26C88BC7CB9ull, 165, 81, 27, 14, 1, 25, 10, 0.000f, &kWord803Font, kWord803Glyphs, std::size(kWord803Glyphs), 1, 1, 1.10f, 1.081f, 0, 0.700f, 1.000f, false, false, true}, // List
+    {0x1A22B8AE7BB52926ull, 0x9A677A0377D4CC21ull, 165, 98, 52, 13, 1, 50, 9, 0.000f, &kWord804Font, kWord804Glyphs, std::size(kWord804Glyphs), 1, 1, 0.80f, 1.241f, 0, 0.700f, 1.000f, false, false, true}, // Gesamt
+    {0x1A22B8AE7BB52926ull, 0xC1537F99A1EA924Full, 165, 114, 34, 14, 1, 32, 11, 0.000f, &kWord805Font, kWord805Glyphs, std::size(kWord805Glyphs), 1, 1, 0.80f, 1.145f, 0, 0.700f, 1.000f, false, false, true}, // Rang
+    {0x1A22B8AE7BB52926ull, 0x82539DD770590B57ull, 165, 129, 45, 15, 1, 43, 12, 0.000f, &kWord806Font, kWord806Glyphs, std::size(kWord806Glyphs), 1, 2, 0.80f, 0.465f, 0, 0.700f, 1.000f, false, false, true}, // Gejagt
+    {0x1A22B8AE7BB52926ull, 0x4941EDC79C4E68D1ull, 143, 144, 74, 16, 1, 72, 14, -0.250f, &kWord807Font, kWord807Glyphs, std::size(kWord807Glyphs), 1, 1, 1.10f, 0.950f, 0, 0.700f, 1.000f, false, false, true}, // Jägername
+    {0x1A22B8AE7BB52926ull, 0x616A1446EDC7C5C0ull, 24, 130, 42, 15, 2, 41, 13, -0.125f, &kWord808Font, kWord808Glyphs, std::size(kWord808Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Beute
+    {0x1A22B8AE7BB52926ull, 0xFAFBC067AF89F064ull, 2, 150, 85, 17, 1, 84, 16, 0.250f, &kWord809Font, kWord809Glyphs, std::size(kWord809Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Jagdergebnis
+    {0x1A22B8AE7BB52926ull, 0x6D07B994FC838C85ull, 11, 170, 68, 17, 2, 67, 16, -0.250f, &kWord810Font, kWord810Glyphs, std::size(kWord810Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Rangliste
+    {0x1A22B8AE7BB52926ull, 0xAB0DBB0BBDB9EF02ull, 174, 185, 81, 19, 1, 80, 18, -0.375f, &kWord811Font, kWord811Glyphs, std::size(kWord811Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Jägerpunkte
+    {0xFF74CE4CEB847122ull, 0xA5B1689259EDBAD3ull, 1, 258, 28, 13, 1, 27, 12, 0.000f, &kWord812Font, kWord812Glyphs, std::size(kWord812Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rosa
+    {0xFF74CE4CEB847122ull, 0xFB38D840AE897663ull, 101, 258, 61, 13, 1, 59, 12, 0.250f, &kWord813Font, kWord813Glyphs, std::size(kWord813Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rosennebel
+    {0xFF74CE4CEB847122ull, 0x7DA4880BD227E7FBull, 1, 276, 40, 13, 1, 39, 12, -0.125f, &kWord814Font, kWord814Glyphs, std::size(kWord814Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Juraika
+    {0xFF74CE4CEB847122ull, 0xA4263F91A678DABFull, 101, 276, 39, 13, 1, 38, 12, -0.375f, &kWord815Font, kWord815Glyphs, std::size(kWord815Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Zerard
+    {0xFF74CE4CEB847122ull, 0x1D9D7677ED503BBAull, 1, 294, 35, 13, 1, 34, 12, 0.125f, &kWord816Font, kWord816Glyphs, std::size(kWord816Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Vedan
+    {0xFF74CE4CEB847122ull, 0x8650917DA29847A4ull, 101, 294, 50, 16, 1, 49, 15, 0.125f, &kWord817Font, kWord817Glyphs, std::size(kWord817Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Mariglenn
+    {0xFF74CE4CEB847122ull, 0x2870DE071B61F5E6ull, 1, 312, 65, 13, 1, 64, 12, 0.625f, &kWord818Font, kWord818Glyphs, std::size(kWord818Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Geisterschiff
+    {0xFF74CE4CEB847122ull, 0xF111ADA38635FB54ull, 101, 312, 35, 13, 1, 34, 12, -0.250f, &kWord819Font, kWord819Glyphs, std::size(kWord819Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Alistia
+    {0xFF74CE4CEB847122ull, 0xECD2C87AA3160BC8ull, 44, 331, 96, 16, 1, 93, 13, -0.250f, &kWord820Font, kWord820Glyphs, std::size(kWord820Glyphs), 1, 1, 1.50f, 0.580f, 0, 0.000f, 1.000f, false, false, true}, // Galaxie-Karte
+    {0x5489088560991ED8ull, 0x192B9FA62CC6DC2Aull, 165, 1, 47, 14, 1, 45, 10, -0.125f, &kWord821Font, kWord821Glyphs, std::size(kWord821Glyphs), 1, 1, 1.10f, 1.056f, 0, 0.700f, 1.000f, false, false, true}, // Hunter
+    {0x5489088560991ED8ull, 0xF06FEB9128D8457Full, 165, 17, 39, 13, 1, 37, 10, -0.250f, &kWord822Font, kWord822Glyphs, std::size(kWord822Glyphs), 1, 1, 0.80f, 1.147f, 0, 0.700f, 1.000f, false, false, true}, // Name
+    {0x5489088560991ED8ull, 0x1C89F64E5B4A0C32ull, 165, 34, 48, 13, 1, 45, 9, 0.125f, &kWord823Font, kWord823Glyphs, std::size(kWord823Glyphs), 1, 2, 0.80f, 0.484f, 0, 0.700f, 1.000f, false, false, true}, // Puntos
+    {0x5489088560991ED8ull, 0x906B8C977135C4FCull, 165, 49, 71, 14, 1, 68, 10, 0.125f, &kWord824Font, kWord824Glyphs, std::size(kWord824Glyphs), 1, 2, 0.80f, 0.491f, 0, 0.700f, 1.000f, false, false, true}, // Monstruos
+    {0x5489088560991ED8ull, 0x80CC6AC46FE00017ull, 164, 65, 54, 15, 2, 51, 12, 0.125f, &kWord825Font, kWord825Glyphs, std::size(kWord825Glyphs), 1, 2, 0.80f, 0.481f, 0, 0.700f, 1.000f, false, false, true}, // Objetiv.
+    {0x5489088560991ED8ull, 0x45BCD2CE1F971660ull, 165, 80, 27, 15, 1, 25, 11, 0.000f, &kWord826Font, kWord826Glyphs, std::size(kWord826Glyphs), 1, 1, 1.10f, 1.091f, 0, 0.700f, 1.000f, false, false, true}, // List
+    {0x5489088560991ED8ull, 0x1D07919FE4C0E7E8ull, 164, 97, 38, 14, 2, 35, 10, 0.000f, &kWord827Font, kWord827Glyphs, std::size(kWord827Glyphs), 1, 1, 0.80f, 1.171f, 0, 0.700f, 1.000f, false, false, true}, // Total
+    {0x5489088560991ED8ull, 0x567F0137457CBF5Aull, 165, 113, 34, 13, 1, 31, 10, 0.000f, &kWord828Font, kWord828Glyphs, std::size(kWord828Glyphs), 1, 2, 0.80f, 0.447f, 0, 0.700f, 1.000f, false, false, true}, // Nivel
+    {0x5489088560991ED8ull, 0xE24A1BFBC81AE227ull, 165, 129, 59, 14, 1, 56, 10, 0.125f, &kWord829Font, kWord829Glyphs, std::size(kWord829Glyphs), 1, 2, 0.80f, 0.454f, 0, 0.700f, 1.000f, false, false, true}, // Cazados
+    {0x5489088560991ED8ull, 0xD1D88A70FB03FD06ull, 143, 146, 109, 14, 1, 107, 10, -0.125f, &kWord830Font, kWord830Glyphs, std::size(kWord830Glyphs), 1, 2, 0.80f, 0.450f, 0, 0.700f, 1.000f, false, false, true}, // Nombre Cazador
+    {0x5489088560991ED8ull, 0x0B41EDF0CFAE7AF7ull, 21, 130, 49, 15, 1, 48, 14, -0.125f, &kWord831Font, kWord831Glyphs, std::size(kWord831Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Presas
+    {0x5489088560991ED8ull, 0x9C8F2C91E721B665ull, 1, 150, 88, 14, 1, 87, 13, 0.250f, &kWord832Font, kWord832Glyphs, std::size(kWord832Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Resultados de caza
+    {0x5489088560991ED8ull, 0x52181205DF5DDC32ull, 4, 169, 82, 15, 1, 81, 14, 0.000f, &kWord833Font, kWord833Glyphs, std::size(kWord833Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Clasificación
+    {0x5489088560991ED8ull, 0xB23B33C07D0DDC46ull, 159, 184, 96, 19, 2, 95, 18, -0.375f, &kWord834Font, kWord834Glyphs, std::size(kWord834Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Puntos de cazador
+    {0x98CE010593C89E58ull, 0xB25F6B7E4AECA0EEull, 1, 258, 28, 13, 1, 27, 12, 0.000f, &kWord835Font, kWord835Glyphs, std::size(kWord835Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rosa
+    {0x98CE010593C89E58ull, 0xE52A611EC813AEB1ull, 101, 258, 93, 13, 1, 92, 12, -0.250f, &kWord836Font, kWord836Glyphs, std::size(kWord836Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Nebulosa de Rosa
+    {0x98CE010593C89E58ull, 0x7813F5B500AF195Bull, 1, 276, 40, 13, 1, 39, 12, -0.125f, &kWord837Font, kWord837Glyphs, std::size(kWord837Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Juraika
+    {0x98CE010593C89E58ull, 0xC2396E059C7DDD3Eull, 101, 276, 39, 13, 1, 38, 12, -0.375f, &kWord838Font, kWord838Glyphs, std::size(kWord838Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Zerard
+    {0x98CE010593C89E58ull, 0x85F1DE29E2ADC4CCull, 1, 294, 35, 13, 1, 34, 12, 0.125f, &kWord839Font, kWord839Glyphs, std::size(kWord839Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Vedan
+    {0x98CE010593C89E58ull, 0x61F5BFD649B6D114ull, 101, 294, 50, 16, 1, 49, 15, 0.125f, &kWord840Font, kWord840Glyphs, std::size(kWord840Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Mariglenn
+    {0x98CE010593C89E58ull, 0xF82A1736DFA7335Cull, 1, 312, 77, 13, 1, 75, 12, 0.000f, &kWord841Font, kWord841Glyphs, std::size(kWord841Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Nave fantasma
+    {0x98CE010593C89E58ull, 0xE24FBE74A5004966ull, 101, 312, 35, 13, 1, 34, 12, -0.250f, &kWord842Font, kWord842Glyphs, std::size(kWord842Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Alistia
+    {0x98CE010593C89E58ull, 0x9AD4582C54FF3AE3ull, 44, 331, 122, 18, 1, 119, 15, 0.375f, &kWord843Font, kWord843Glyphs, std::size(kWord843Glyphs), 1, 1, 1.10f, 0.533f, 0, 0.000f, 1.000f, false, false, true}, // Mapa de la Galaxia
+    {0xFA63BDC5E58E64E7ull, 0xED80F86AE52CC115ull, 165, 1, 47, 14, 1, 45, 10, -0.125f, &kWord844Font, kWord844Glyphs, std::size(kWord844Glyphs), 1, 1, 1.10f, 1.059f, 0, 0.700f, 1.000f, false, false, true}, // Hunter
+    {0xFA63BDC5E58E64E7ull, 0x0619164FA4CBBACEull, 165, 17, 39, 13, 1, 37, 10, -0.250f, &kWord845Font, kWord845Glyphs, std::size(kWord845Glyphs), 1, 1, 0.80f, 1.173f, 0, 0.700f, 1.000f, false, false, true}, // Name
+    {0xFA63BDC5E58E64E7ull, 0xA5125CBE6AC80480ull, 165, 33, 37, 14, 1, 34, 10, 0.125f, &kWord846Font, kWord846Glyphs, std::size(kWord846Glyphs), 1, 1, 0.80f, 1.246f, 0, 0.700f, 1.000f, false, false, true}, // Punti
+    {0xFA63BDC5E58E64E7ull, 0x2FB57D4E5A9EFDC2ull, 165, 49, 44, 14, 1, 41, 10, 0.125f, &kWord847Font, kWord847Glyphs, std::size(kWord847Glyphs), 1, 1, 0.80f, 1.104f, 0, 0.700f, 1.000f, false, false, true}, // Mostri
+    {0xFA63BDC5E58E64E7ull, 0x3507C39C3BB7B1C9ull, 164, 65, 59, 14, 2, 56, 10, 0.125f, &kWord848Font, kWord848Glyphs, std::size(kWord848Glyphs), 1, 2, 0.80f, 0.476f, 0, 0.700f, 1.000f, false, false, true}, // Obiettivi
+    {0xFA63BDC5E58E64E7ull, 0x972B9E1026CCE167ull, 165, 81, 27, 14, 1, 25, 10, 0.000f, &kWord849Font, kWord849Glyphs, std::size(kWord849Glyphs), 1, 1, 1.10f, 1.079f, 0, 0.700f, 1.000f, false, false, true}, // List
+    {0xFA63BDC5E58E64E7ull, 0x63F77C660AED7573ull, 164, 97, 45, 14, 2, 43, 10, -0.375f, &kWord850Font, kWord850Glyphs, std::size(kWord850Glyphs), 1, 1, 1.10f, 0.995f, 0, 0.700f, 1.000f, false, false, true}, // Totale
+    {0xFA63BDC5E58E64E7ull, 0x2CD5B1B941EA1105ull, 165, 113, 42, 13, 1, 39, 10, 0.125f, &kWord851Font, kWord851Glyphs, std::size(kWord851Glyphs), 1, 2, 0.80f, 0.439f, 0, 0.700f, 1.000f, false, false, true}, // Grado
+    {0xFA63BDC5E58E64E7ull, 0xD2CDD2EB1D9EA172ull, 165, 129, 58, 14, 1, 55, 10, 0.125f, &kWord852Font, kWord852Glyphs, std::size(kWord852Glyphs), 1, 2, 0.80f, 0.452f, 0, 0.700f, 1.000f, false, false, true}, // Cacciato
+    {0xFA63BDC5E58E64E7ull, 0xC73446B180421B1Eull, 143, 146, 86, 14, 1, 84, 10, 0.000f, &kWord853Font, kWord853Glyphs, std::size(kWord853Glyphs), 1, 2, 0.80f, 0.436f, 0, 0.700f, 1.000f, false, false, true}, // Nome Caccia
+    {0xFA63BDC5E58E64E7ull, 0x1921BA135B8B4099ull, 16, 130, 59, 15, 1, 58, 14, -0.375f, &kWord854Font, kWord854Glyphs, std::size(kWord854Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Ricercati
+    {0xFA63BDC5E58E64E7ull, 0xBE3DCD9A597D750Dull, 1, 150, 88, 14, 1, 87, 13, -0.250f, &kWord855Font, kWord855Glyphs, std::size(kWord855Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Diario di caccia
+    {0xFA63BDC5E58E64E7ull, 0x6AA727F162D5B96Eull, 21, 170, 49, 14, 1, 48, 13, -0.250f, &kWord856Font, kWord856Glyphs, std::size(kWord856Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Grado
+    {0xFA63BDC5E58E64E7ull, 0xD836BED253F99493ull, 169, 185, 86, 18, 1, 85, 17, 0.000f, &kWord857Font, kWord857Glyphs, std::size(kWord857Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, false, false, true}, // Punti Caccia
+    {0x851CF8BE5CFD2C1Aull, 0xD699ADFFE5820693ull, 1, 258, 28, 13, 1, 27, 12, 0.000f, &kWord858Font, kWord858Glyphs, std::size(kWord858Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Rosa
+    {0x851CF8BE5CFD2C1Aull, 0x7D843E6AA8D2743Dull, 101, 258, 66, 13, 1, 65, 12, -0.375f, &kWord859Font, kWord859Glyphs, std::size(kWord859Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Nebula Rosa
+    {0x851CF8BE5CFD2C1Aull, 0x4A47D709C53BB641ull, 1, 276, 40, 13, 1, 39, 12, -0.125f, &kWord860Font, kWord860Glyphs, std::size(kWord860Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Juraika
+    {0x851CF8BE5CFD2C1Aull, 0x6B0AA762AE037069ull, 101, 276, 39, 13, 1, 38, 12, -0.375f, &kWord861Font, kWord861Glyphs, std::size(kWord861Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Zerard
+    {0x851CF8BE5CFD2C1Aull, 0xCAAD9EE2EC3CEFBFull, 1, 294, 35, 13, 1, 34, 12, 0.125f, &kWord862Font, kWord862Glyphs, std::size(kWord862Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Vedan
+    {0x851CF8BE5CFD2C1Aull, 0xE44365D798477EC5ull, 101, 294, 50, 16, 1, 49, 15, 0.125f, &kWord863Font, kWord863Glyphs, std::size(kWord863Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Mariglenn
+    {0x851CF8BE5CFD2C1Aull, 0xADD322F924FD99CCull, 1, 312, 80, 13, 1, 78, 12, 0.000f, &kWord864Font, kWord864Glyphs, std::size(kWord864Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Nave Fantasma
+    {0x851CF8BE5CFD2C1Aull, 0x8977C1C73765E578ull, 101, 312, 35, 13, 1, 34, 12, -0.250f, &kWord865Font, kWord865Glyphs, std::size(kWord865Glyphs), 0, 0, 0.00f, 0.000f, 0, 0.000f, 1.000f, true}, // Alistia
+    {0x851CF8BE5CFD2C1Aull, 0x2148608AE40CD585ull, 44, 331, 112, 18, 1, 109, 15, 0.250f, &kWord866Font, kWord866Glyphs, std::size(kWord866Glyphs), 1, 1, 1.10f, 0.560f, 0, 0.000f, 1.000f, false, false, true}, // Mappa galattica
 };
 
 // The name cards (tools/typeface/pieces.py, the words marked "card"): each by its
