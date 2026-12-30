@@ -186,7 +186,9 @@ class PieceSet:
 # and right of it, "plate" printed on a plate of the word's own colour (the
 # Factory's Complete, gold on a gold oval): the word's texels told from the
 # plate's by their lightness (plate_kind), and the plate put back from its
-# own shading, the colour at each distance from the piece's middle,
+# own shading, the colour at each distance from the piece's middle, "strip"
+# printed on a bar of the word's own colour, lighter along its middle than a
+# plate (strip_kind), each row put back from its two ends,
 # "scale=X" its letters' horizontal scale held at X (a word whose letters
 # stand far apart would be stretched to them), "spaced" its size held at the
 # console letters' height and its letters spread to the console word's width,
@@ -239,8 +241,8 @@ class PieceSet:
 # "relief=W,D" its console letters in relief, their sides W cell pixels wide and
 # the lower and right ones D darker than the faces (Word.relief), on a clear
 # background or a "shape"; "relief=W,D,L" the others L of the way to white,
-# "ruled" a rule under it inside its shadow, its window ending over the rule
-# (Word.ruled),
+# "ruled" a rule under it inside its shadow, its window ending over the rule,
+# which a letter's tail may cross (Word.ruled),
 # "halo", with "shadow edge", on a light glow of no colour (the Factory's
 # ERROR, red on white): the glow's texels told from the letters' by colour
 # (halo_texel), the letters read without them, and the glow drawn as the
@@ -435,10 +437,12 @@ WORDS = [
     # A Blueprint not yet met: grey letters on a slate box, as a button's
     # (the box's pale frame outside the window).
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
-        ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=rogue set=14.7,18.7,0")]),
+        ("Incomplete", 21, 2, 84, 20, "button I=I.Bar type=rogue set=14.7,18.7,0"),
+        # The same bar once met, gold.
+        ("Complete", 32, 26, 64, 20, "strip type=rogue grow=1 set=14.7,18.7,0 pens=message")]),
     # A material kind not found yet, after the kinds' names and as they are.
     ("menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
-        ("? ? ?", 262, 213, 46, 21, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
+        ("? ? ?", 261, 213, 47, 21, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
     # The Factory running: green letters inside a green frame (outside the
     # window, in the same piece), a shadow right of and under them, as dark as the
     # console's since 2026-12-27 (the user, of a sheet: a band, its edge at
@@ -860,6 +864,11 @@ WORDS = [
 # a width of its own in set=; "Total" and "Monster", which sit a little apart
 # in each language, have a width apart for each, so each keeps its own places.
 # The stamps over the quarries stay the console's.
+# The Factory in the four languages (2026-12-30): the English words' faces and
+# marks. The title has a face of its own (factorytitle), and each of its four
+# words, of the plates' and of the banners with a tail (Erfolg!, Fehlschlag...,
+# ¡Lo has conseguido!) the size the console squeezes it to. "? ? ?" is the
+# English picture in the languages' own palettes.
 EUR_WORDS = [
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -1477,6 +1486,116 @@ EUR_WORDS = [
         ("Nave Fantasma", 1, 312, 80, 13, "label type=mainmenu grow=0 set=12.17,14.2,0 pens=mainmenu"),
         ("Alistia", 101, 312, 35, 13, "label type=mainmenu grow=0 set=12.5,14.2,0 pens=mainmenu"),
         ("Mappa galattica", 44, 331, 112, 18, "flat shadow type=mainmenu grow=-1 set=16.5,16,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("Plans", 1, 1, 38, 15, "flat type=mainmenu grow=0 set=15.98,16.72,0 pens=mainmenu"),
+        ("Placer", 87, 2, 43, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Déplacer", 173, 1, 60, 18, "flat type=mainmenu grow=0 set=15.53,16.72,0 pens=mainmenu"),
+        ("Retirer", 257, 2, 47, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Matériau", 1, 21, 60, 17, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Manuel", 87, 22, 49, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Exécuter", 173, 21, 60, 17, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Retour", 257, 22, 46, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Métal", 6, 214, 40, 17, "flat type=mainmenu grow=0 set=16.2,17.4,0 pens=mainmenu"),
+        ("Méca.", 60, 214, 39, 17, "flat type=mainmenu grow=0 set=16.2,17.4,0 pens=mainmenu"),
+        ("Circuit", 108, 215, 45, 16, "flat type=mainmenu grow=0 set=15.51,17.4,0 pens=mainmenu"),
+        ("Gemme", 158, 215, 48, 16, "flat type=mainmenu grow=0 set=15.17,17.4,0 pens=mainmenu"),
+        ("Alchimie", 209, 216, 50, 15, "flat type=mainmenu grow=0 set=13.13,17.4,0 pens=mainmenu"),
+        ("Terminé", 253, 50, 71, 18, "plate type=rogue set=17.77,18.69,0"),
+        ("Réussite", 70, 86, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu"),
+        ("Echec...", 70, 150, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu"),
+        ("EN COURS", 6, 47, 146, 31, "boxed shadow edge band=2,2,0.70,4.0 shade=0.8 type=operating grow=1 set=37.7956,37.7956,0"),
+        ("? ? ?", 265, 215, 41, 16, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
+    ("DE", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("Entwürfe", 1, 1, 61, 17, "flat type=mainmenu grow=0 set=15.72,18.51,0 pens=mainmenu"),
+        ("Platzieren", 87, 2, 68, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Bewegen", 173, 2, 61, 17, "flat type=mainmenu grow=0 set=15.78,16.72,0 pens=mainmenu"),
+        ("Entfernen", 257, 2, 67, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Material", 1, 22, 56, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Handbuch", 87, 22, 65, 16, "flat type=mainmenu grow=0 set=14.83,18.51,0 pens=mainmenu"),
+        ("Start", 172, 22, 36, 16, "flat type=mainmenu grow=0 set=15.56,18.51,0 pens=mainmenu"),
+        ("Zurück", 257, 21, 48, 17, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Metall", 3, 216, 45, 16, "flat type=mainmenu grow=0 set=16.2,17.4,0 pens=mainmenu"),
+        ("Mechanik", 53, 216, 50, 16, "flat type=mainmenu grow=0 set=12.37,17.4,0 pens=mainmenu"),
+        ("Schaltkreis", 105, 215, 50, 16, "flat type=mainmenu grow=0 set=10.23,17.4,0 pens=mainmenu"),
+        ("Edelstein", 157, 216, 50, 15, "flat type=mainmenu grow=0 set=12.59,17.4,0 pens=mainmenu"),
+        ("Alchemie", 208, 216, 51, 15, "flat type=mainmenu grow=0 set=12.65,17.4,0 pens=mainmenu"),
+        ("Vollständig", 250, 50, 77, 18, "plate type=rogue set=13.94,19.41,0"),
+        ("Erfolg!", 70, 86, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=58.8,53,0.16 pens=mainmenu place=58.8,53,45.2,0.16,0.375"),
+        ("Fehlschlag...", 31, 150, 324, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=57.1,53,0.16 pens=mainmenu place=57.1,53,44.2,0.16,-0.125"),
+        ("IN BETRIEB", 6, 47, 146, 31, "boxed shadow edge band=2,2,0.70,4.0 shade=0.8 type=operating grow=1 set=37.7956,37.7956,0"),
+        ("? ? ?", 266, 215, 41, 16, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
+    ("ES", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("Planos", 1, 2, 46, 16, "flat type=mainmenu grow=0 set=16.10,18.51,0 pens=mainmenu"),
+        ("Colocar", 87, 2, 53, 16, "flat type=mainmenu grow=0 set=15.73,18.51,0 pens=mainmenu"),
+        ("Mover", 173, 2, 43, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Quitar", 257, 2, 43, 18, "flat type=mainmenu grow=0 set=15.27,16.72,0 pens=mainmenu"),
+        ("Material", 1, 22, 56, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Manual", 87, 22, 49, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Encender", 173, 22, 63, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Atrás", 257, 21, 38, 17, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Metal", 6, 216, 40, 15, "flat type=mainmenu grow=0 set=18,17.4,0 pens=mainmenu"),
+        ("Mecánica", 53, 214, 50, 17, "flat type=mainmenu grow=0 set=12.46,17.4,0 pens=mainmenu"),
+        ("Circuito", 105, 215, 50, 16, "flat type=mainmenu grow=0 set=14.45,17.4,0 pens=mainmenu"),
+        ("Gema", 161, 215, 43, 16, "flat type=mainmenu grow=0 set=16.2,17.4,0 pens=mainmenu"),
+        ("Alquimia", 208, 216, 51, 17, "flat type=mainmenu grow=0 set=13.26,17.4,0 pens=mainmenu"),
+        ("Completo", 253, 50, 73, 18, "plate type=rogue set=15.76,18.40,0"),
+        ("¡Lo has conseguido!", 8, 86, 370, 52, "relief=3.5,0.54 ruled shadow edge ¡=uni00A1.Under type=mainmenu grow=0 set=40.8,53.5,0.16 pens=mainmenu place=40.8,53.5,44.2,0.16,0.125"),
+        ("Has fracasado...", 16, 150, 350, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=44.9,57.1,0.16 pens=mainmenu"),
+        ("FUNCIONANDO", 6, 47, 146, 31, "boxed shadow edge band=2,2,0.70,4.0 shade=0.8 type=operating grow=0 set=29.78,37.7956,0"),
+        ("? ? ?", 266, 215, 41, 16, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
+    ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 6, [
+        ("Progetti", 1, 1, 55, 18, "flat type=mainmenu grow=0 set=15.86,16.72,0 pens=mainmenu"),
+        ("Posiziona", 87, 2, 63, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Muovi", 173, 2, 40, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Rimuovi", 257, 2, 54, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Materiale", 1, 22, 63, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Manuale", 87, 22, 55, 16, "flat type=mainmenu grow=0 set=15.45,18.51,0 pens=mainmenu"),
+        ("Avvia", 173, 22, 38, 16, "flat type=mainmenu grow=0 set=15.41,18.51,0 pens=mainmenu"),
+        ("Indietro", 257, 22, 55, 16, "flat type=mainmenu grow=0 set=16.25,18.51,0 pens=mainmenu"),
+        ("Metallo", 1, 216, 50, 15, "flat type=mainmenu grow=0 set=16.2,17.4,0 pens=mainmenu"),
+        ("Mech", 60, 216, 36, 15, "flat type=mainmenu grow=0 set=16.2,17.4,0 pens=mainmenu"),
+        ("Circuito", 105, 215, 50, 16, "flat type=mainmenu grow=0 set=14.45,17.4,0 pens=mainmenu"),
+        ("Gemma", 158, 215, 49, 16, "flat type=mainmenu grow=0 set=16.2,17.4,0 pens=mainmenu"),
+        ("Alchimia", 208, 216, 50, 15, "flat type=mainmenu grow=0 set=13.19,17.4,0 pens=mainmenu"),
+        ("Completo", 253, 50, 73, 18, "plate type=rogue set=15.76,18.77,0"),
+        ("Evviva!", 70, 86, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu"),
+        ("Nulla...", 70, 150, 250, 52, "relief=3.5,0.54 ruled shadow edge type=mainmenu grow=0 set=60.4,57.1,0.16 pens=mainmenu"),
+        ("FUNZIONANTE", 6, 47, 146, 31, "boxed shadow edge band=2,2,0.70,4.0 shade=0.8 type=operating grow=1 set=31.14,37.7956,0"),
+        ("? ? ?", 266, 215, 41, 16, "type=questions grow=0 set=18.0556,18.0556,0 pens=questions")]),
+    ("FR", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
+        ("Incomplet", 26, 2, 77, 20, "button I=I.Bar type=rogue set=14.7,18.7,0"),
+        ("Terminé", 14, 26, 102, 20, "strip type=rogue grow=1 set=14.7,18.7,0 pens=message")]),
+    ("DE", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
+        ("Nicht fertig", 19, 2, 91, 20, "button type=rogue grow=1 set=14.7,18.7,0"),
+        ("Vollständig", 14, 26, 102, 20, "strip type=rogue grow=1 set=14.7,18.7,0 pens=message")]),
+    ("ES", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
+        ("Incompleto", 21, 2, 85, 20, "button I=I.Bar type=rogue set=14.7,18.7,0"),
+        ("Completo", 14, 26, 102, 20, "strip type=rogue grow=1 set=14.7,18.7,0 pens=message")]),
+    ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 2, [
+        ("Non completato", 4, 2, 120, 20, "button type=rogue set=14.7,18.7,0"),
+        ("Completato", 12, 26, 106, 20, "strip type=rogue grow=1 set=14.7,18.7,0 pens=message")]),
+    ("FR", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 0, [
+        ("ERREUR", 50, 0, 155, 36, "relief=1,0.44,0.25 halo shadow edge ring=0.4 type=mainmenu grow=0 set=40.8,32.4,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 0, [
+        ("FEHLER", 52, 0, 151, 36, "relief=1,0.44,0.25 halo shadow edge ring=0.4 type=mainmenu grow=0 set=40.8,32.4,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 0, [
+        ("ERRORE", 50, 0, 155, 36, "relief=1,0.44,0.25 halo shadow edge ring=0.4 type=mainmenu grow=0 set=40.8,32.4,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 5, [
+        ("Usine", 49, 15, 96, 19, "art type=factorytitle grow=0 set=33.84,17.90,0")]),
+    ("DE", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 5, [
+        ("Fabrik", 51, 15, 108, 19, "art type=factorytitle grow=0 set=33.39,17.93,0")]),
+    ("ES", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 5, [
+        ("Fábrica", 49, 14, 112, 20, "art type=factorytitle grow=0 set=29.50,18.39,0")]),
+    ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 5, [
+        ("Officina", 48, 15, 110, 19, "art type=factorytitle grow=0 set=26.21,18.14,0")]),
+    ("FR", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
+        ("Appuyez sur", 52, 7, 102, 20, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("DE", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
+        ("drücken", 100, 8, 58, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("ES", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
+        ("Pulsa", 79, 8, 46, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
+        ("Premi", 79, 8, 48, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
 ]
 
 
@@ -1645,7 +1764,8 @@ class Word:
     # channel (relief_core), the sides with it.
     relief: tuple | None = None
     # A rule under it inside its own shadow (the banners'): its window ends
-    # over the rule, and the piece from there down stays the game's.
+    # over the rule, and the piece from there down stays the game's, but where a
+    # letter's tail crosses it (Erfolg!'s g).
     ruled: bool = False
     # On a light glow of no colour (the Factory's ERROR).
     halo: bool = False
@@ -1664,6 +1784,9 @@ class Word:
     # flat shape the word covers in part (2026-12-22; tag_word, shape_word).
     tag: bool = False
     shape: bool = False
+    # On a bar of its own colour (the Factory's Complete under a Blueprint):
+    # as on a plate, its bar as light as 145 along its middle (strip_kind).
+    strip: bool = False
     lang: str | None = None  # of a European language's copy of the picture (EUR_WORDS)
 
 
@@ -1934,6 +2057,15 @@ def plate_kind(t):
     r, g, b, _ = t
     light = lightness(r, g, b)
     return "edge" if light < 50 else "core" if light >= 131 else "fill"
+
+
+def strip_kind(t):
+    """A texel of a word printed on a bar of its own colour (the Factory's
+    Complete under a Blueprint): as plate_kind, the bar up to 145 along its
+    middle. typeface_letters.cpp's stripTexel is the same."""
+    r, g, b, _ = t
+    light = lightness(r, g, b)
+    return "edge" if light < 50 else "core" if light >= 150 else "fill"
 
 
 def balloon_kind(t):
@@ -2242,8 +2374,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
         for text, wx, wy, ww, wh, *style in words:
             flags = style[0].split() if style else []
             named = dict(f.split("=", 1) for f in flags if "=" in f)
-            backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon", "tag", "shape"} & set(flags)
-            if len(backings) > 1 and backings & {"frame", "balloon", "tag", "shape"}:
+            backings = {"button", "bar", "art", "plate", "panel", "screen", "frame", "balloon", "tag", "shape", "strip"} & set(flags)
+            if len(backings) > 1 and backings & {"frame", "balloon", "tag", "shape", "strip"}:
                 raise ValueError(f"{entry}#{tim}: {text!r}: one backing, not {sorted(backings)}")
             if "card" in flags and (backings or "label" in flags or "shadow" not in flags):
                 raise ValueError(f"{entry}#{tim}: {text!r}: card is for a shadowed word on a clear background")
@@ -2275,6 +2407,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             ink = [(x, y) for y in range(wy, min(h, wy + wh)) for x in range(wx, min(w, wx + ww))
                    if rgba[y * w + x][3] and ("art" not in flags or art_kind(rgba[y * w + x]) == "word")
                    and ("plate" not in flags or plate_kind(rgba[y * w + x]) == "core")
+                   and ("strip" not in flags or strip_kind(rgba[y * w + x]) == "core")
                    and ("balloon" not in flags or balloon_kind(rgba[y * w + x]) == "core")
                    and ("frame" not in flags or frame_word(rgba, w, h, x, y))]
             if not ink:
@@ -2301,12 +2434,12 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                         if button_kind(rgba[y * w + x]) == "fill":
                             cleared[y * w + x] = (0, 0, 0, 0)
                 core = core_cells(cleared, w, bw, bh, [(x0, y0)])[0]
-            elif "plate" in flags or "balloon" in flags:
-                # Printed on a plate (or a balloon): the plate cleared out of
+            elif {"plate", "balloon", "strip"} & set(flags):
+                # Printed on a plate (a balloon, a bar): the plate cleared out of
                 # the box, and the core read flat (it shades down to near the
                 # plate's own lightness, which would read as a lighter stroke).
                 cleared = list(rgba)
-                kind_of = balloon_kind if "balloon" in flags else plate_kind
+                kind_of = balloon_kind if "balloon" in flags else strip_kind if "strip" in flags else plate_kind
                 shine = balloon_shine(rgba, w, x0, y0, bw, bh) if "balloon" in flags else ()
                 for y in range(y0, y0 + bh):
                     for x in range(x0, x0 + bw):
@@ -2445,7 +2578,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             float(named.get("ring", 1.0)), named.get("pens"), "panel" in flags, "screen" in flags,
                             "frame" in flags, "balloon" in flags, "label" in flags, "flat" in flags,
                             bevel="bevel" in flags, dark_edge="darkedge" in flags,
-                            tag="tag" in flags, shape="shape" in flags, block="block" in flags,
+                            tag="tag" in flags, shape="shape" in flags, strip="strip" in flags, block="block" in flags,
                             relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags,
                             halo="halo" in flags, foot="foot" in flags,
                             boxed="boxed" in flags, lang=lang))

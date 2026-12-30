@@ -40,7 +40,10 @@ made for this project after the console's (`tools/typeface/strokes`):
   (`trace_word.py`, `battle_font.py`, `letters_story.json`).
 - `RogueLettersPress-Regular.otf` (the briefing screen's "Press"): TeX Gyre
   Heros Condensed Bold with the word's P, r, e and s moved toward the
-  console's pixels (`press_font.py`).
+  console's pixels (`press_font.py`), and the letters the Factory's button
+  needs in French, German, Spanish and Italian ("Appuyez sur", "drücken",
+  "Pulsa", "Premi") traced from Gemini's drawing of those words
+  (`letters_press.json`).
 - `RogueLettersLevel-Regular.otf` (the battle's "LEVEL UP !"): TeX Gyre
   Heros Regular's printable ASCII with the word's letters traced the same
   way (`battle_font.py`, `letters_level.json`).
@@ -132,7 +135,9 @@ made for this project after the console's (`tools/typeface/strokes`):
 - `RogueLettersPause-Regular.otf` (the pause screen's "PAUSE") and
   `RogueLettersOperating-Regular.otf` (the Factory's "OPERATING"): TeX Gyre
   Heros Condensed Bold with the word's letters traced from one drawing of
-  both words (`letters_pause.json`, `letters_operating.json`).
+  both words (`letters_pause.json`, `letters_operating.json`). Operating also
+  holds the B, C, D, F, S, U and Z of the French, German, Spanish and Italian
+  words, traced from Gemini's drawing of them.
 - `RogueLettersWeapons-Regular.otf` (the weapons screen's "'s Weapons"),
   `RogueLettersTabs-Regular.otf` (its tabs M, S and W),
   `RogueLettersL3-Regular.otf` (the battle's "L3"),
@@ -158,6 +163,11 @@ made for this project after the console's (`tools/typeface/strokes`):
   Weapons"): TeX Gyre Heros Bold's printable ASCII with their 13 letters
   traced from Gemini's drawing of the four, not kept here (`battle_font.py`,
   `letters_weaponsof.json`).
+- `RogueLettersFactoryTitle-Regular.otf` (the Factory's title in the same
+  languages, "Usine", "Fabrik", "Fábrica" and "Officina"): TeX Gyre Heros
+  Bold's printable ASCII with Rogue Letters Factory's F, a, c and r, and the
+  other letters traced from Gemini's drawing of the four words
+  (`battle_font.py`, `letters_factorytitle.json`).
 - `RogueLettersIcons-Regular.otf` (the framed M, S and ? beside a weapon's
   name),
   `RogueLettersSuffix-Regular.otf` (the signs a weapon's name can end with:

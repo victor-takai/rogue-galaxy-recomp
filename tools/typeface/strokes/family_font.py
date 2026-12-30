@@ -96,14 +96,16 @@ writes in one design drawn with the same letters, each letter drawn once
   drawing's was a wedge the console's is not). The j, á, ä, è, é, ó and ü of
   the European menus are from two later drawings (2026-12-29), each at
   its plain letter's size, and the ô of the Galaxy Map's "Vaisseau fantôme"
-  from a third (2026-12-30). The drawings are not
+  and the q of the Factory's "Alquimia" from two more (2026-12-30). The drawings are not
   kept here (the user, 2026-12-13, of letters redrawn by code: "voce precisa
   usar gemini, sempre"). Each was cleaned, brought to one baseline, x-height and
   capitals' height, to the cards' own stem (five pixels, 143 units) and to
   the width the console's has. Some of these words had a font of their own,
   and on Windows 27 of them were drawn with the system's Arial Black: one
   font on every system now (the user, 2026-12-13). The other glyphs are TeX
-  Gyre Heros Condensed Bold's.
+  Gyre Heros Condensed Bold's. The ¡ of the Factory's "¡Lo has conseguido!"
+  is the family's, 135 units lower, as the console hangs it through the rule
+  (uni00A1.Under).
 - insect: Rogue Letters Insect, the Insectron's insect sheet: "Condition:",
   "Satiety", "Str", "Def", "Knockback", "Confusion", "Cut",
   "Explosion", "Throw" and "Poison", lighter and rounder than the main

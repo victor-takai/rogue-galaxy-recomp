@@ -101,6 +101,13 @@ def main():
         for i, name in enumerate(word[:-1]):
             widths[name] = int(round((pens[i + 1] - pens[i]) / adapted["em"][0] * adapted["units"]))
     font = TTFont(str(SOURCE), recalcTimestamp=False)
+    if letters:
+        # The letters the Factory's button adds in the European languages
+        # ("Appuyez sur", "drücken", "Pulsa", "Premi"), traced from Gemini's
+        # drawing of them (2026-12-30): each one's width and a side.
+        for char, g in adapted["european"].items():
+            name = font.getBestCmap()[ord(char)]
+            letters[name], widths[name] = quadratic(g), max(x for x, _ in g["coords"]) + 50
     cff = font["CFF "].cff
     top = cff.topDictIndex[0]
     glyphs = font.getGlyphSet()
