@@ -26,6 +26,14 @@
 #include <utility>
 #include <vector>
 
+// raylib's stb_image, which the runtime links in.
+extern "C" unsigned char *stbi_load_from_memory(const unsigned char *buffer, int len, int *x, int *y,
+                                                int *channels_in_file, int desired_channels);
+extern "C" void stbi_image_free(void *retval_from_stbi_load);
+// src/insectron_icons.png (cmake/embed_file.cmake).
+extern const unsigned char rg_insectron_icons[];
+extern const size_t rg_insectron_icons_size;
+
 namespace rg::menuframes
 {
 namespace
@@ -6135,11 +6143,29 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
     };
     if (const std::optional<InsectSheet> sheet = insectSheet(request.clut))
     {
-        if (insectPieceOf(*sheet, {request.full, int(request.width), int(request.height)}))
+        // Asked at every draw until its picture is made, and the search of the
+        // icons is long: the answers are kept.
+        static thread_local std::unordered_map<uint64_t, bool> known;
+        uint64_t key = dq8::gfx::regionhash::kSeed;
+        for (const uint64_t part : {request.texels, request.clut, uint64_t(request.width) << 32u | request.height})
+        {
+            key = dq8::gfx::regionhash::step(key, part);
+        }
+        auto answer = known.find(key);
+        if (answer == known.end())
+        {
+            if (known.size() >= 4096u)
+            {
+                known.clear();
+            }
+            const bool ours = insectPieceOf(*sheet, {request.full, int(request.width), int(request.height)}).has_value();
+            answer = known.emplace(key, ours).first;
+        }
+        if (answer->second)
         {
             return int(kInsect);
         }
-        if (*sheet != InsectSheet::Trap) // the others are the Insectron's alone
+        if (*sheet != InsectSheet::Trap && *sheet != InsectSheet::Help) // the others are the Insectron's alone
         {
             return -1;
         }
@@ -6250,7 +6276,7 @@ std::unordered_map<uint64_t, std::vector<uint8_t>> g_ready;
 
 void drawer()
 {
-    curveTop(), curveFoot(); // before lookup() asks for them
+    curveTop(), curveFoot(), insectIcons(); // before lookup() asks for them
     for (;;)
     {
         Job job;
