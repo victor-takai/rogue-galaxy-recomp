@@ -7,12 +7,14 @@
 #include "gfx/native/native_pipeline.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
 #include <memory>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -69,6 +71,9 @@ struct State
 {
     uint64_t generation = 0;
     std::unordered_map<uint64_t, Made> made;
+    // Those made before the makers' answers changed: drawn until the new
+    // answer comes.
+    std::unordered_map<uint64_t, Made> before;
     std::unordered_set<uint64_t> missing;
     std::unordered_map<uint64_t, uint64_t> clutHash; // by palette record, CPSM and CSM
     std::unordered_map<uint64_t, bool> wanted;       // by that hash
@@ -81,9 +86,13 @@ struct State
     bool borderRounded = false;
     int borderBefore = 0, borderMarks = 0;
     std::vector<uint8_t> shown, full, pixels;
-    // The pictures being made: since when each is awaited, and whether the
-    // last one asked for is.
-    std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> awaited;
+    // The pictures being made: since when each is awaited and when a draw last
+    // asked for it, and whether the last one asked for is.
+    struct Wait
+    {
+        std::chrono::steady_clock::time_point first, last;
+    };
+    std::unordered_map<uint64_t, Wait> awaited;
     bool waiting = false;
     // The pictures of the runs before, asked for ahead (askAhead).
     std::vector<std::shared_ptr<const rg::pictureCache::Asked>> ahead;
@@ -263,8 +272,8 @@ uint64_t texelHash(const Source &t, const Rect &region)
     return h;
 }
 
-// RG_OLD_ART_TRACE=1: a line for each picture the game's own art was drawn
-// in place of while it was made: for how long, and in how many draws.
+// RG_OLD_ART_TRACE=1: a line for each picture that was not ready when it was
+// first drawn: for how long it was awaited, and in how many draws.
 bool tracing()
 {
     static const bool on = [] {
@@ -295,7 +304,7 @@ void traceWait(uint64_t id, bool ready, uint64_t texels, uint64_t clut, uint32_t
     if (found == g_awaited.end())
         return;
     const auto since = [&](auto from) { return std::chrono::duration<double, std::milli>(now - from).count(); };
-    std::fprintf(stderr, "[old-art] %.3f %016llX_%016llX_%ux%u shown %.1f ms, %u draws\n",
+    std::fprintf(stderr, "[old-art] %.3f %016llX_%016llX_%ux%u awaited %.1f ms, %u draws\n",
                  std::chrono::duration<double>(found->second.first.time_since_epoch()).count(),
                  static_cast<unsigned long long>(texels), static_cast<unsigned long long>(clut), width, height,
                  since(found->second.first), found->second.draws);
@@ -310,6 +319,7 @@ Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t facto
     out.factor = factor;
     out.nearest = (reply & dq8::gfx::kRegionNearest) != 0;
     s.made[id] = out;
+    s.before.erase(id);
     ++s.counts.made;
     native::Texture record;
     record.id = out.id;
@@ -325,7 +335,10 @@ Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t facto
 // While a picture is made the game's own art is not drawn in its place: it
 // would show for a moment and change (the player saw every card, word and
 // frame do so). Past this long it is, as the maker may never answer.
+// The wait starts over for one no draw asked for in a while (a card passed by
+// and come back to).
 constexpr auto kLongestWait = std::chrono::seconds(2);
+constexpr auto kNotAsked = std::chrono::milliseconds(250);
 bool waitFor(State &s, uint64_t id)
 {
     static const bool own = [] {
@@ -333,7 +346,36 @@ bool waitFor(State &s, uint64_t id)
         return value && *value && *value != '0';
     }();
     const auto now = std::chrono::steady_clock::now();
-    return !own && now - s.awaited.try_emplace(id, now).first->second < kLongestWait;
+    auto &wait = s.awaited.try_emplace(id, State::Wait{now, now}).first->second;
+    if (now - wait.last > kNotAsked)
+        wait.first = now;
+    wait.last = now;
+    return !own && now - wait.first < kLongestWait;
+}
+
+// The pieces of the pause screens of a scene and a movie (the game's lists at
+// 0x451CD0, and the European ones, src/text_language.cpp): drawn once, for as
+// long as the pause lasts, so their pictures are waited for on the spot.
+bool drawnOnce(const Rect &r)
+{
+    static constexpr Rect kPieces[] = {
+        {188, 236, 256, 256}, {144, 158, 220, 176}, {144, 142, 220, 160}, {122, 76, 256, 96}, {122, 96, 256, 116},
+        {108, 44, 130, 66},   {130, 44, 152, 66},   {196, 20, 256, 40},   {196, 0, 228, 26},  {134, 136, 220, 156}};
+    return std::find(std::begin(kPieces), std::end(kPieces), r) != std::end(kPieces);
+}
+constexpr auto kLongestStop = std::chrono::milliseconds(150);
+
+std::atomic<bool> g_askAgain{false};
+
+// The picture to draw while `id`'s new one is awaited, if it had one.
+bool drawnBefore(State &s, uint64_t id, Made &out)
+{
+    const auto before = s.before.find(id);
+    if (before == s.before.end())
+        return false;
+    out = before->second;
+    s.waiting = false;
+    return true;
 }
 
 // The versions of a request, as `version` in rg::pictureCache::Asked.
@@ -400,14 +442,15 @@ void askAhead(State &s, uint32_t scale, bool boot)
         request.border = (asked.version & kBorder) != 0u;
         request.shadow = (asked.version & kShadow) != 0u;
         request.overBlack = (asked.version & kOverBlack) != 0u;
+        request.ahead = true;
         uint32_t width = 0, height = 0;
         return rg::texturePack::lookupRegion(request, width, height, pixels) &
                ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionUnmasked);
     };
-    while (!s.aheadMade.empty() && ask(*s.aheadMade.front()) != dq8::gfx::kRegionPending)
+    const auto inTime = [&] { return std::chrono::steady_clock::now() - start < kLongest; };
+    while (!s.aheadMade.empty() && inTime() && ask(*s.aheadMade.front()) != dq8::gfx::kRegionPending)
         s.aheadMade.pop_front();
-    while (s.aheadNext < s.ahead.size() && s.aheadMade.size() < atOnce &&
-           std::chrono::steady_clock::now() - start < kLongest)
+    while (s.aheadNext < s.ahead.size() && s.aheadMade.size() < atOnce && inTime())
     {
         const auto asked = s.ahead[s.aheadNext++];
         const int answer = ask(*asked);
@@ -418,14 +461,19 @@ void askAhead(State &s, uint32_t scale, bool boot)
     }
 }
 
-// The makers' answers changed: the old pictures go with the renderer's
-// budget, and the ones of the runs before are asked for again.
+// The makers' answers changed: the old pictures are drawn until the new ones
+// come (and go with the renderer's budget), and the ones of the runs before
+// are asked for again.
 void follow(State &s)
 {
+    if (g_askAgain.exchange(false, std::memory_order_relaxed))
+        s.aheadScale = 0;
     const uint64_t now = rg::texturePack::generation();
     if (now == s.generation)
         return;
     s.generation = now;
+    for (const auto &[id, made] : s.made)
+        s.before[id] = made;
     s.made.clear();
     s.missing.clear();
     s.wanted.clear();
@@ -499,7 +547,12 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     request.bold = bold;
     request.overBlack = overBlack;
     uint32_t width = 0, height = 0;
-    const int reply = rg::texturePack::lookupRegion(request, width, height, s.pixels);
+    const auto ask = [&] { return rg::texturePack::lookupRegion(request, width, height, s.pixels); };
+    int reply = ask();
+    if (reply == dq8::gfx::kRegionPending && drawnOnce(region))
+        for (const auto start = std::chrono::steady_clock::now();
+             reply == dq8::gfx::kRegionPending && std::chrono::steady_clock::now() - start < kLongestStop; reply = ask())
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
     const int answer = reply & ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionUnmasked);
     traceWait(id, answer != dq8::gfx::kRegionPending, texels, clut, w, h);
     if (answer == dq8::gfx::kRegionPending)
@@ -510,8 +563,9 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
                                         (bold ? kBold : 0u) | (border ? kBorder : 0u) | (shadow ? kShadow : 0u) |
                                             (overBlack ? kOverBlack : 0u),
                                         s.full});
-        s.waiting = waitFor(s, id);
-        return false;
+        // One drawn once and still not made: the game's own.
+        s.waiting = waitFor(s, id) && !drawnOnce(region);
+        return drawnBefore(s, id, out);
     }
     s.awaited.erase(id);
     const uint32_t margin = border || shadow ? 2u * kRegionBorderMargin : 0u;
@@ -520,6 +574,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
         height != baseHeight * factor || s.pixels.size() != size_t(width) * height * 4u)
     {
         s.missing.insert(id);
+        s.before.erase(id);
         return false;
     }
     // What this draw never shows is clear in the picture too, and so is the
@@ -564,11 +619,16 @@ bool sheetPicture(State &s, const Source &t, const Rect &sheet, native::Id &next
     const int reply = rg::texturePack::sheetPicture(clut, width, height, s.pixels);
     traceWait(id, reply != dq8::gfx::kRegionPending, 0u, clut, sheet.x1, sheet.y1);
     if (reply == dq8::gfx::kRegionPending)
+    {
         s.waiting = waitFor(s, id);
-    else
-        s.awaited.erase(id);
+        return drawnBefore(s, id, out);
+    }
+    s.awaited.erase(id);
     if ((reply & ~dq8::gfx::kRegionNearest) != dq8::gfx::kRegionReady)
-        return false; // being read, or not a picture for it (its reader says so)
+    {
+        s.before.erase(id);
+        return false; // not a picture for it (its reader says so)
+    }
     out = keep(s, id, width, height, width / sheet.x1, reply, nextTexture);
     return true;
 }
@@ -814,6 +874,11 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
     return true;
 }
 
+void askAgain()
+{
+    g_askAgain.store(true, std::memory_order_relaxed);
+}
+
 void other()
 {
     State &s = state();
@@ -824,12 +889,13 @@ void other()
 bool forget(native::Id id)
 {
     State &s = state();
-    for (auto it = s.made.begin(); it != s.made.end(); ++it)
-        if (it->second.id == id)
-        {
-            s.made.erase(it);
-            return true;
-        }
+    for (auto *pictures : {&s.made, &s.before})
+        for (auto it = pictures->begin(); it != pictures->end(); ++it)
+            if (it->second.id == id)
+            {
+                pictures->erase(it);
+                return true;
+            }
     return false;
 }
 

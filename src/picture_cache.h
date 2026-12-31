@@ -8,8 +8,8 @@
 
 // The pictures Sharp menu frames and Typeface letters drew, kept in a file
 // between runs. A picture is drawn on a thread after it is first asked for,
-// and the game's own shows until then: with nothing kept, every run showed
-// each menu's own art for a moment, again.
+// and until then nothing shows in its place (the game's own art with "Native
+// renderer" off): with nothing kept, every run would show that again.
 //
 // The file is drawn-<stamp>.cache, beside settings.ini. The stamp is of the
 // sources and the fonts the pictures are drawn from (cmake/drawings_stamp.cmake),
@@ -57,8 +57,8 @@ struct Asked
     std::vector<uint8_t> full; // the region, RGBA
 };
 void remember(const Asked &asked);
-// Those of a scale, in the order they were first asked; false until the file
-// is read.
+// Those of a scale, in the order they were first asked; false until both files
+// are read.
 bool remembered(uint32_t scale, std::vector<std::shared_ptr<const Asked>> &out);
 
 // A number the pictures depend on that the game only gives once a menu opens

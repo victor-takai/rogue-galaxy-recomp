@@ -76,11 +76,12 @@ std::string lowerCase(std::string text)
 }
 
 // The packs (docs/TEXTURE_PACKS.md): each region's larger version, by the
-// collected file's name, TEXELS_CLUT_WxH.png (or .dds). CLUT may be "any",
+// collected file's name, TEXELS_CLUT_WxH.png (.qoi, .dds). CLUT may be "any",
 // which answers for every palette the content shows with (a palette's own
 // file wins). A pack is a folder or a zip. Read on a thread of its own, so a
 // picture seen for the first time costs the GS thread nothing; it draws the
-// region as it is until the picture is ready (the item menu reloads one icon
+// region as it is until the picture is ready, and the native renderer
+// nothing (src/native_regions.cpp; the item menu reloads one icon
 // slot icon after icon, and reading each from disk there held its frames up).
 constexpr int kFormat = 1;
 constexpr uint32_t kLargestPicture = 8192u;
@@ -1111,7 +1112,8 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
             return first;
         }
     }
-    if (request.border || request.shadow)
+    // (A pack's picture is handed over once: not to an asking ahead.)
+    if (request.border || request.shadow || request.ahead)
     {
         return dq8::gfx::kRegionNone;
     }

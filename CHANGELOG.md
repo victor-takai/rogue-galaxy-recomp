@@ -86,6 +86,10 @@
 - Sharp menu frames in F1 > Settings > Game: above 1x, the menus' frames,
   boxes, arrows and round icons, the battle's panels and the Insectron's
   frames, are drawn sharp instead of enlarged as blocks.
+- With "Native renderer" on, the menus, the letters and the help cards no
+  longer show the game's own art for a moment before the sharp one: it is
+  made ahead. The first time after an install, or after a change of the
+  internal scale, a piece may take a moment to appear.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).

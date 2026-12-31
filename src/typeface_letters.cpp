@@ -3709,7 +3709,8 @@ bool wantedPalette(uint64_t clut)
 // The picture made for a job, once a drawer has it (a font's glyph in the
 // job's colour), or the job queued once (one drawn ahead and not yet made
 // moved to the front).
-int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
+// `ahead`: no draw waits for it (RegionRequest::ahead).
+int answer(const Job &job, bool ahead, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
     std::lock_guard<std::mutex> lock(g_jobsMutex);
     if (!g_enabled.load(std::memory_order_relaxed))
@@ -3742,6 +3743,21 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
             putOnScreen(picture, job, job.screen);
             ready = makeReady(job.key, std::move(picture));
         }
+    }
+    if (ahead)
+    {
+        if (ready != g_ready.end())
+        {
+            return ready->second.rgba.empty() ? dq8::gfx::kRegionNone : dq8::gfx::kRegionReady;
+        }
+        if (g_asked.insert(job.key).second)
+        {
+            g_aheadKeys.insert(job.key);
+            g_ahead.push_back(job);
+            g_ahead.back().generation = g_generation;
+            g_wake.notify_one();
+        }
+        return dq8::gfx::kRegionPending;
     }
     if (ready != g_ready.end())
     {
@@ -3838,12 +3854,12 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
     }
     else if (g_aheadKeys.erase(job.key) != 0u)
     {
-        const auto ahead = std::find_if(g_ahead.begin(), g_ahead.end(), [&](const Job &queued) { return queued.key == job.key; });
-        if (ahead != g_ahead.end())
+        const auto early = std::find_if(g_ahead.begin(), g_ahead.end(), [&](const Job &queued) { return queued.key == job.key; });
+        if (early != g_ahead.end())
         {
-            g_queue.push_back(std::move(*ahead));
+            g_queue.push_back(std::move(*early));
             g_queue.back().asked = now;
-            g_ahead.erase(ahead);
+            g_ahead.erase(early);
         }
     }
     return dq8::gfx::kRegionPending;
@@ -4461,6 +4477,7 @@ int lookupCard(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             continue;
         }
+        if (!request.ahead)
         {
             std::lock_guard<std::mutex> lock(g_jobsMutex);
             g_awaitedCard = g_awaitedCard == &card ? nullptr : g_awaitedCard;
@@ -4481,7 +4498,7 @@ int lookupCard(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                              request.height, unsigned(card.words));
             }
         }
-        return answer(job, width, height, rgba);
+        return answer(job, request.ahead, width, height, rgba);
     }
     return kNoWord;
 }
@@ -5828,7 +5845,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             job.parts.push_back(std::move(first));
             job.parts.push_back(std::move(second));
         }
-        const int answered = answer(job, width, height, rgba);
+        const int answered = answer(job, request.ahead, width, height, rgba);
         // An icon handed over with its frame: unfiltered, as the game draws
         // the frame. Filtered, half a pixel off, each of the frame's lines
         // blended into its neighbours and a dark seam parted it from the
@@ -6075,7 +6092,7 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
     {
         job.console.assign(request.full, request.full + size_t(request.width) * request.height * 4u);
     }
-    return answer(job, width, height, rgba);
+    return answer(job, request.ahead, width, height, rgba);
 }
 
 // With the palettes trace (for finding text the letters miss): a region of
@@ -6136,7 +6153,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     if (const uint64_t clut = unaliased(request.clut); piecePalette(clut))
     {
         if (const PieceClaim claim = g_pieceClaim.load(std::memory_order_relaxed);
-            claim && claim(request.clut, request.x, request.y, request.width, request.height))
+            claim && claim(request.clut, request.x, request.y, request.width, request.height, request.ahead))
         {
             return dq8::gfx::kRegionNone;
         }
@@ -6255,7 +6272,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     }
     // The glyph asked for queued first, ahead of its font's others.
     const Job job = glyphJob(alpha, cell, request.scale, version, request.bold, colour, request.overBlack);
-    const int answered = answer(job, width, height, rgba);
+    const int answered = answer(job, request.ahead, width, height, rgba);
     drawAhead(cell, request.scale, version, request.bold, request.overBlack);
     return answered;
 }
@@ -6326,8 +6343,8 @@ void installRenderer(dq8::gfx::SdlGpuBackend &)
         std::thread(drawer).detach();
     }
     // The font pages of the runs before (not for the sheets, which are
-    // written as the game loads each).
-    if (g_sheetDirectory.empty())
+    // written as the game loads each; read here for the same reason).
+    if (const char *sheet = std::getenv("RG_TYPEFACE_SHEET"); !sheet || !*sheet)
     {
         std::lock_guard<std::mutex> lock(g_pagesMutex);
         g_pages = rg::pictureCache::fontPages();

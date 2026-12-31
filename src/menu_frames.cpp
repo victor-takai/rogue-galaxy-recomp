@@ -6245,7 +6245,7 @@ struct Job
 };
 std::mutex g_mutex;
 std::condition_variable g_wake;
-std::deque<Job> g_queue;
+std::deque<Job> g_queue, g_ahead; // g_ahead: what no draw waits for, after the rest
 std::unordered_set<uint64_t> g_asked;
 std::unordered_map<uint64_t, std::vector<uint8_t>> g_ready;
 
@@ -6257,9 +6257,10 @@ void drawer()
         Job job;
         {
             std::unique_lock lock(g_mutex);
-            g_wake.wait(lock, [] { return !g_queue.empty(); });
-            job = std::move(g_queue.front());
-            g_queue.pop_front();
+            g_wake.wait(lock, [] { return !g_queue.empty() || !g_ahead.empty(); });
+            std::deque<Job> &from = g_queue.empty() ? g_ahead : g_queue;
+            job = std::move(from.front());
+            from.pop_front();
         }
         const uint32_t scale = job.scale, piece = job.piece;
         const float stretch = 1.0f + float(int(job.stretch) - 128) / kStretchSteps;
@@ -6353,15 +6354,29 @@ int lookup(const dq8::gfx::RegionRequest &asked, uint32_t &width, uint32_t &heig
     }
     if (ready != g_ready.end())
     {
-        rgba = ready->second;
+        if (!request.ahead)
+        {
+            rgba = ready->second;
+        }
         // Whole: the game mirrors the pieces to close the ring.
         return dq8::gfx::kRegionReady | dq8::gfx::kRegionUnmasked;
     }
     if (g_asked.insert(key).second)
     {
-        g_queue.push_back({key, request.scale, uint32_t(drawing), stretch, request.width, request.height,
-                           {request.full, request.full + size_t(request.width) * request.height * 4u}, request.texels, request.clut});
+        (request.ahead ? g_ahead : g_queue)
+            .push_back({key, request.scale, uint32_t(drawing), stretch, request.width, request.height,
+                        {request.full, request.full + size_t(request.width) * request.height * 4u}, request.texels, request.clut});
         g_wake.notify_one();
+    }
+    else if (!request.ahead)
+    {
+        // Asked for ahead, and now a draw waits for it.
+        const auto ahead = std::find_if(g_ahead.begin(), g_ahead.end(), [&](const Job &job) { return job.key == key; });
+        if (ahead != g_ahead.end())
+        {
+            g_queue.push_back(std::move(*ahead));
+            g_ahead.erase(ahead);
+        }
     }
     return dq8::gfx::kRegionPending;
 }

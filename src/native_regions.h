@@ -43,6 +43,10 @@ bool available();
 // draw's; `boot`: the game draws nothing yet.
 void tick(uint32_t scale, bool boot = false);
 
+// The makers forgot what they made ahead (the buttons changed): asked of them
+// again. Any thread.
+void askAgain();
+
 // `draw`: a window-space draw of triangles (its vertices in order, three
 // each; a sprite is six) from `source` with texel UVs, in a target of
 // `scale` host pixels a game pixel; `frame`: it is the frame itself, the only

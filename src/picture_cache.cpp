@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -73,6 +74,34 @@ size_t g_askedSize = 0u;
 bool g_askedLoaded = false;
 std::filesystem::path g_askedPath;
 std::FILE *g_askedFile = nullptr;
+
+// What the renderer's and the game's threads have to write, done in order on
+// a thread of its own: the disk is slow, and held by the drawings' threads.
+std::mutex g_workMutex;
+std::condition_variable g_workWake;
+std::deque<std::function<void()>> g_work;
+void write(std::function<void()> work)
+{
+    static std::once_flag started;
+    std::call_once(started, [] {
+        std::thread([] {
+            for (;;)
+            {
+                std::function<void()> next;
+                {
+                    std::unique_lock lock(g_workMutex);
+                    g_workWake.wait(lock, [] { return !g_work.empty(); });
+                    next = std::move(g_work.front());
+                    g_work.pop_front();
+                }
+                next();
+            }
+        }).detach();
+    });
+    std::lock_guard lock(g_workMutex);
+    g_work.push_back(std::move(work));
+    g_workWake.notify_one();
+}
 
 std::FILE *open(const std::filesystem::path &path, bool append)
 {
@@ -220,6 +249,27 @@ void writeAsked(const void *record, size_t size)
     {
         std::fwrite(record, 1u, size, g_askedFile);
     }
+}
+
+void writeAsked(const Asked &asked)
+{
+    const std::vector<uint8_t> packed = pack(asked.full, 4u);
+    AskedHeader h = {kAskedMagic, 0u, asked.id, asked.texels, asked.clut, asked.x, asked.y, asked.width, asked.height,
+                     {asked.shown[0], asked.shown[1], asked.shown[2], asked.shown[3]}, asked.scale, asked.version,
+                     uint32_t(packed.size()), 0u};
+    h.sum = sumOf(h, packed.data());
+    std::vector<uint8_t> record(sizeof(h) + packed.size());
+    std::memcpy(record.data(), &h, sizeof(h));
+    std::copy(packed.begin(), packed.end(), record.begin() + sizeof(h));
+    {
+        std::lock_guard lock(g_mutex);
+        if (g_askedSize + record.size() > kAskedBytes)
+        {
+            return;
+        }
+        g_askedSize += record.size();
+    }
+    writeAsked(record.data(), record.size());
 }
 
 void loadAsked()
@@ -424,27 +474,20 @@ void remember(const Asked &asked)
     {
         return;
     }
-    const std::vector<uint8_t> packed = pack(asked.full, 4u);
-    AskedHeader h = {kAskedMagic, 0u, asked.id, asked.texels, asked.clut, asked.x, asked.y, asked.width, asked.height,
-                     {asked.shown[0], asked.shown[1], asked.shown[2], asked.shown[3]}, asked.scale, asked.version,
-                     uint32_t(packed.size()), 0u};
-    h.sum = sumOf(h, packed.data());
-    std::vector<uint8_t> record(sizeof(h) + packed.size());
-    std::memcpy(record.data(), &h, sizeof(h));
-    std::copy(packed.begin(), packed.end(), record.begin() + sizeof(h));
+    std::shared_ptr<const Asked> kept;
     {
         std::lock_guard lock(g_mutex);
-        if (g_askedSize + record.size() > kAskedBytes || !g_askedIds.insert(asked.id).second)
+        if (!g_askedIds.insert(asked.id).second)
         {
             return;
         }
-        g_askedSize += record.size();
+        kept = std::make_shared<const Asked>(asked);
         if (!g_askedLoaded)
         {
-            g_askedList.push_back(std::make_shared<const Asked>(asked));
+            g_askedList.push_back(kept);
         }
     }
-    writeAsked(record.data(), record.size());
+    write([kept] { writeAsked(*kept); });
 }
 
 void note(uint32_t name, int value)
@@ -464,7 +507,7 @@ void note(uint32_t name, int value)
         g_notes[name] = value;
         g_askedSize += sizeof(h);
     }
-    writeAsked(&h, sizeof(h));
+    write([h] { writeAsked(&h, sizeof(h)); });
 }
 
 bool noted(uint32_t name, int &value)
@@ -548,12 +591,8 @@ std::vector<FontPage> fontPages()
     return pages;
 }
 
-void keepFontPages(const std::vector<FontPage> &pages)
+static void writeFontPages(const std::vector<FontPage> &pages)
 {
-    if (!g_on)
-    {
-        return;
-    }
     std::vector<uint8_t> bytes(8u);
     const auto part = [&](const void *data, size_t count) {
         const uint32_t length = uint32_t(count);
@@ -580,11 +619,19 @@ void keepFontPages(const std::vector<FontPage> &pages)
     }
 }
 
+void keepFontPages(const std::vector<FontPage> &pages)
+{
+    if (g_on)
+    {
+        write([pages] { writeFontPages(pages); });
+    }
+}
+
 bool remembered(uint32_t scale, std::vector<std::shared_ptr<const Asked>> &out)
 {
     out.clear();
     std::lock_guard lock(g_mutex);
-    if (!g_askedLoaded)
+    if (!g_loaded) // the drawings too, or those kept would be drawn again
     {
         return false;
     }

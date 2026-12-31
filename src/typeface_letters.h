@@ -95,7 +95,8 @@ void keptArtChanged();
 // word (the battle's "L3" when a key is shown there): asked for every piece
 // of the menus' pictures, on the renderer's thread; true and Typeface
 // letters leaves the piece. Set once before the game runs.
-using PieceClaim = bool (*)(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
+// `ahead`: no draw shows the piece yet (dq8::gfx::RegionRequest::ahead).
+using PieceClaim = bool (*)(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height, bool ahead);
 void setPieceClaim(PieceClaim claim);
 
 // Every picture made so far is forgotten: what the kept-art drawer paints
