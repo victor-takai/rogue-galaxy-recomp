@@ -1994,15 +1994,18 @@ struct Sunk
 {
     float left = -kOn, top = -kOn, right = kOn, bottom = kOn;
     bool bar = false;
+    float light = 0.066f; // the line's alpha
 };
-std::optional<Sunk> sunkOf(const uint8_t *texels, uint32_t width, uint32_t height)
+// `faintest`: the most alpha its light line has.
+std::optional<Sunk> sunkOf(const uint8_t *texels, uint32_t width, uint32_t height, uint8_t faintest = 12u)
 {
+    const uint8_t darkest = faintest > 12u ? 31u : 30u; // the bar's line, by language
     for (const bool bar : {false, true})
     {
         const auto line = [&](uint32_t x, uint32_t y) {
             const uint8_t *t = texels + (size_t(y) * width + x) * 4u;
-            return bar ? t[0] == 30u && t[1] == 30u && t[2] == 30u && t[3] >= 0x70u
-                       : t[0] >= 0xF0u && t[3] > 0u && t[3] <= 12u;
+            return bar ? t[0] >= 30u && t[0] <= darkest && t[1] == t[0] && t[2] == t[0] && t[3] >= 0x70u
+                       : t[0] >= 0xF0u && t[3] > 0u && t[3] <= faintest;
         };
         const auto row = [&](uint32_t y) {
             uint32_t on = 0;
@@ -2042,6 +2045,12 @@ std::optional<Sunk> sunkOf(const uint8_t *texels, uint32_t width, uint32_t heigh
         found(last > 1u && row(last), sunk.bottom, float(last) + 1.0f);
         if (any)
         {
+            if (!bar && faintest > 12u)
+            {
+                const uint32_t x = sunk.left > 0.0f ? 1u : sunk.right < kOn ? width - 2u : width / 2u;
+                const uint32_t y = x != width / 2u ? height / 2u : sunk.top > 0.0f ? 1u : last;
+                sunk.light = float(texels[(size_t(y) * width + x) * 4u + 3u]) / 128.0f;
+            }
             return sunk;
         }
     }
@@ -2060,7 +2069,7 @@ Drawn sunkAt(const Sunk &s, const std::vector<uint8_t> &texels, uint32_t width, 
     }
     if (off > -1.0f)
     {
-        return s.bar ? Ink{kFrameDark} : Ink{{250, 250, 250}, 0.066f};
+        return s.bar ? Ink{kFrameDark} : Ink{{250, 250, 250}, s.light};
     }
     return blended(texels, width, height, x, y, [&](uint32_t tx, uint32_t ty) {
         const uint8_t *t = &texels[(size_t(ty) * width + tx) * 4u];
@@ -5663,6 +5672,8 @@ std::vector<uint8_t> balloonPicture(const std::vector<uint8_t> &texels, uint32_t
     return picture;
 }
 
+#include "insectron_frames.inc"
+
 constexpr size_t kFirstSmall = std::size(kPieces), kFirstEdge = kFirstSmall + std::size(kSmall),
                  kFirstArrow = kFirstEdge + std::size(kEdges),
                  kFirstCorner = kFirstArrow + std::size(kArrows), kFirstHole = kFirstCorner + std::size(kCorners),
@@ -5677,7 +5688,8 @@ constexpr size_t kFirstSmall = std::size(kPieces), kFirstEdge = kFirstSmall + st
                  kButton = kRow + 1u, kBoard = kButton + 1u, kPlan = kBoard + 1u, kBattle = kPlan + 1u,
                  kScrollBar = kBattle + 1u, // scrollBarOf
                  kGauge = kScrollBar + 1u,  // gaugeOf
-                 kFirstRowEnd = kGauge + 1u,
+                 kInsect = kGauge + 1u,     // insectPieceOf
+                 kFirstRowEnd = kInsect + 1u,
                  kFirstRoundSign = kFirstRowEnd + std::size(kRowEnds),
                  kFirstFilePiece = kFirstRoundSign + std::size(kRoundSigns);
 static_assert(kFirstFilePiece + std::size(kFilePieces) <= 1u << 24u); // the key's three bytes
@@ -5807,7 +5819,7 @@ bool cleanBand(const Silver &s, std::vector<uint8_t> &texels)
 // The drawing `index`: kPieces', then kSmall's, kEdges', kArrows', kCorners',
 // kHoles', kPanelCorners', kSilvers', kBoxes' and kSigns', or a straight one of `width` by `height`.
 std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t width, uint32_t height,
-                          const std::vector<uint8_t> &texels, uint64_t texelsHash)
+                          const std::vector<uint8_t> &texels, uint64_t texelsHash, uint64_t clut)
 {
     if (index == kStraightPanel)
     {
@@ -5850,6 +5862,13 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         return sampled(width, height, scale, kFrameDark, false, [&](float x, float y) {
             return gauge ? gaugeAt(*gauge, texels, width, x, y) : std::nullopt;
         });
+    }
+    if (index == kInsect)
+    {
+        const InsectArt art{texels.data(), int(width), int(height)};
+        const std::optional<InsectSheet> sheet = insectSheet(clut);
+        const std::optional<InsectPiece> piece = sheet ? insectPieceOf(*sheet, art) : std::nullopt;
+        return piece ? insectPicture(*piece, texels, width, height, scale) : std::vector<uint8_t>{};
     }
     if (index == kOkBox)
     {
@@ -6114,6 +6133,17 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
                                     [&](const auto &d) { return palette(d) == request.clut && same(d); });
         return p != std::end(table) ? int(first + size_t(p - std::begin(table))) : -1;
     };
+    if (const std::optional<InsectSheet> sheet = insectSheet(request.clut))
+    {
+        if (insectPieceOf(*sheet, {request.full, int(request.width), int(request.height)}))
+        {
+            return int(kInsect);
+        }
+        if (*sheet != InsectSheet::Trap) // the others are the Insectron's alone
+        {
+            return -1;
+        }
+    }
     const auto gold = [](const auto &) { return kPalette; };
     const auto own = [](const auto &d) { return d.palette; };
     int at = in(kPieces, 0u, gold);
@@ -6210,7 +6240,7 @@ struct Job
     uint64_t key;
     uint32_t scale, piece, stretch, width, height;
     std::vector<uint8_t> texels;
-    uint64_t hash; // the texels'
+    uint64_t hash, clut; // the texels', the palette's
 };
 std::mutex g_mutex;
 std::condition_variable g_wake;
@@ -6220,6 +6250,7 @@ std::unordered_map<uint64_t, std::vector<uint8_t>> g_ready;
 
 void drawer()
 {
+    curveTop(), curveFoot(); // before lookup() asks for them
     for (;;)
     {
         Job job;
@@ -6232,7 +6263,7 @@ void drawer()
         const uint32_t scale = job.scale, piece = job.piece;
         const float stretch = 1.0f + float(int(job.stretch) - 128) / kStretchSteps;
         const auto begun = std::chrono::steady_clock::now();
-        std::vector<uint8_t> picture = draw(piece, scale, stretch, job.width, job.height, job.texels, job.hash);
+        std::vector<uint8_t> picture = draw(piece, scale, stretch, job.width, job.height, job.texels, job.hash, job.clut);
         if (g_trace)
         {
             std::fprintf(stderr, "[frames] piece %u drawn at %ux in %.1f ms\n", piece, scale,
@@ -6261,7 +6292,7 @@ bool wantedPalette(uint64_t clut)
             isSunkPalette(clut) || clut == kNumberPalette || clut == kRecorderPalette || clut == kDashPalette ||
             clut == kRowPalette || clut == kFactoryPalette || clut == kMaterialsPalette ||
             clut == kPlanPalette || clut == kPlanBoxPalette || clut == kMaterialPalette || clut == kButtonPalette || clut == kBoardPalette ||
-            battleSheet(clut) ||
+            battleSheet(clut) || insectSheet(clut) ||
             clut == kArrows[0].palette || clut == kArrows[1].palette ||
             std::find(std::begin(kCardPalettes), std::end(kCardPalettes), clut) != std::end(kCardPalettes) ||
             std::find(std::begin(kTransporterPalettes), std::end(kTransporterPalettes), clut) != std::end(kTransporterPalettes)) &&
@@ -6328,7 +6359,7 @@ int lookup(const dq8::gfx::RegionRequest &asked, uint32_t &width, uint32_t &heig
     if (g_asked.insert(key).second)
     {
         g_queue.push_back({key, request.scale, uint32_t(drawing), stretch, request.width, request.height,
-                           {request.full, request.full + size_t(request.width) * request.height * 4u}, request.texels});
+                           {request.full, request.full + size_t(request.width) * request.height * 4u}, request.texels, request.clut});
         g_wake.notify_one();
     }
     return dq8::gfx::kRegionPending;
@@ -6555,7 +6586,8 @@ Drawn pressArrowAt(const Texel &first, const Rgb &ground, float x, float y)
 }
 
 // Under the tag's word, the Factory's and the board's titles, the plan's words
-// and the battle's "Suggestions", for Typeface letters.
+// the battle's "Suggestions" and the Insectron's "VS" and plates, for
+// Typeface letters.
 void drawTagUnder(uint64_t clut, uint32_t, uint32_t, uint32_t width, uint32_t height, uint32_t scale,
                   const uint8_t *texels, std::vector<uint8_t> &under)
 {
@@ -6570,6 +6602,15 @@ void drawTagUnder(uint64_t clut, uint32_t, uint32_t, uint32_t width, uint32_t he
         g_enabled.load(std::memory_order_relaxed) && under.size() == size_t(width) * scale * height * scale * 4u)
     {
         under = battlePicture(balloon(), std::vector<uint8_t>(texels, texels + size_t(width) * height * 4u), width, height, scale, scale);
+    }
+    if (insectSheet(clut) == InsectSheet::Main && g_enabled.load(std::memory_order_relaxed) &&
+        under.size() == size_t(width) * scale * height * scale * 4u)
+    {
+        if (const std::optional<InsectPiece> piece = insectWordless({texels, int(width), int(height)}))
+        {
+            const std::vector<uint8_t> own(texels, texels + size_t(width) * height * 4u);
+            under = insectPicture(*piece, own, width, height, scale, scale);
+        }
     }
     const auto worded = std::find_if(std::begin(kPlanPieces), std::end(kPlanPieces), [&](const PlanPiece &p) {
         return p.word && p.palette == clut && p.width == width && p.height == height;
