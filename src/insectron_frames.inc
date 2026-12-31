@@ -1090,15 +1090,12 @@ std::vector<uint8_t> insectPicture(const InsectPiece &p, const std::vector<uint8
     }
     case InsectPiece::Arrow:
     {
-        const Line &outline = width == 18u ? kInsectArrow : kInsectArrowSmall;
-        const float edge = width == 18u ? 1.3f : 1.6f;
-        return picture([&](float x, float y) -> Drawn {
-            const float in = insideOutline(outline, x, y);
-            return in < 0.0f ? Drawn{} : in < edge ? Drawn{width == 18u ? Ink{kFrameDark} : Ink{{20, 20, 20}, 0.6f}}
-                                                   : blended(texels, width, height, x, y, [&](uint32_t tx, uint32_t ty) {
-                                                         return insideOutline(outline, float(tx) + 0.5f, float(ty) + 0.5f) > edge + 0.5f;
-                                                     });
-        });
+        // In the shades of its middle row, as the other menus' arrows of that size.
+        static constexpr Sign kArrow{0u, 0u, 18u, 18u, 5u, {{{2.3f, 2.1f}, {16.2f, 8.5f}, {2.3f, 14.9f}, {3.5f, 12.0f}, {3.5f, 5.0f}}},
+                                     0.0f, std::nullopt, 0.0f, 8.5f, 0.4f};
+        static constexpr Sign kSmallArrow{0u, 0u, 14u, 18u, 5u, {{{2.3f, 2.3f}, {11.7f, 8.6f}, {2.3f, 15.0f}, {3.0f, 12.5f}, {3.0f, 5.0f}}},
+                                          0.0f, std::nullopt, 0.0f, 8.6f, 0.4f};
+        return picture([&](float x, float y) { return signAt(width == 18u ? kArrow : kSmallArrow, texels, x, y); });
     }
     case InsectPiece::Triangle:
     {
