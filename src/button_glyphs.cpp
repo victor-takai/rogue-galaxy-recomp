@@ -2351,6 +2351,11 @@ int drawingFor(uint64_t key, bool ahead, Make make, uint32_t &width, uint32_t &h
         rgba = drawing.rgba;
         return dq8::gfx::kRegionReady;
     }
+    if (ahead && (g_drawReady.size() >= kDrawingsMost / 2u || g_drawReadyBytes >= kDrawingsBytes / 2u))
+    {
+        // Room left for what shows: past the most, all are let go (keepDrawing).
+        return dq8::gfx::kRegionReady;
+    }
     if (g_drawAsked.insert(key).second)
     {
         (ahead ? g_drawAhead : g_drawQueue).push_back(make());

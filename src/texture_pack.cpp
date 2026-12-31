@@ -1096,7 +1096,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
         }
         return dq8::gfx::kRegionPending;
     }
-    if (!g_dumpDirectory.empty())
+    if (!g_dumpDirectory.empty() && !request.ahead)
     {
         collect(request);
     }
@@ -1224,10 +1224,16 @@ void gameFileRequested(const std::string &name)
             continue;
         }
         const uint64_t key = sheetKey(file->second, sheet->second.width, sheet->second.height);
-        if (std::none_of(g_sheetsKept.begin(), g_sheetsKept.end(),
-                         [&](const auto &kept) { return kept.first == key; }))
+        const auto kept = std::find_if(g_sheetsKept.begin(), g_sheetsKept.end(),
+                                       [&](const auto &held) { return held.first == key; });
+        if (kept == g_sheetsKept.end())
         {
             queueSheet(key, sheet->second);
+        }
+        else
+        {
+            // Not let go for the ones read next.
+            std::rotate(g_sheetsKept.begin(), kept, kept + 1);
         }
     }
 }

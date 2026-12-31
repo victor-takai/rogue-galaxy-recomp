@@ -3732,6 +3732,13 @@ int answer(const Job &job, bool ahead, uint32_t &width, uint32_t &height, std::v
     {
         // From the runs before, or let go by the budget.
         const uint64_t keptAs = keptKey(job);
+        if (ahead && g_readyBytes > kKeptBytes / 2u && keptAs != 0u &&
+            rg::pictureCache::has(rg::pictureCache::Maker::Letters, keptAs))
+        {
+            // Unpacked when it shows: here it would take the place of others
+            // made ahead, some of them kept nowhere else.
+            return dq8::gfx::kRegionReady;
+        }
         if (rg::pictureCache::Picture kept;
             keptAs != 0u && rg::pictureCache::find(rg::pictureCache::Maker::Letters, keptAs, kept))
         {
@@ -6429,7 +6436,12 @@ void setPieceClaim(PieceClaim claim)
 
 void forgetDrawn()
 {
-    forgetPictures();
+    std::lock_guard<std::mutex> lock(g_jobsMutex);
+    // The renderer may still draw the "+" it has (setPixelShape).
+    const std::unordered_set<int> shapes = g_shapesHanded;
+    forgetPicturesLocked();
+    g_shapesHanded = shapes;
+    queueAwaitedCard();
 }
 
 void setEnabled(bool on)

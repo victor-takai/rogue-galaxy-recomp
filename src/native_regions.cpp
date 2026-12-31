@@ -93,6 +93,10 @@ struct State
         std::chrono::steady_clock::time_point first, last;
     };
     std::unordered_map<uint64_t, Wait> awaited;
+    // The waits on the spot (drawnOnce): when the last ended, and how long
+    // those of the same screen took together.
+    std::chrono::steady_clock::time_point stopped;
+    std::chrono::steady_clock::duration stoppedFor{};
     bool waiting = false;
     // The pictures of the runs before, asked for ahead (askAhead).
     std::vector<std::shared_ptr<const rg::pictureCache::Asked>> ahead;
@@ -363,7 +367,8 @@ bool drawnOnce(const Rect &r)
         {108, 44, 130, 66},   {130, 44, 152, 66},   {196, 20, 256, 40},   {196, 0, 228, 26},  {134, 136, 220, 156}};
     return std::find(std::begin(kPieces), std::end(kPieces), r) != std::end(kPieces);
 }
-constexpr auto kLongestStop = std::chrono::milliseconds(150);
+constexpr auto kLongestStop = std::chrono::milliseconds(150); // of a screen's pieces together
+constexpr auto kNextStop = std::chrono::seconds(1);           // after which it is another screen
 
 std::atomic<bool> g_askAgain{false};
 
@@ -389,7 +394,9 @@ void askAhead(State &s, uint32_t scale, bool boot)
     const size_t atOnce = boot ? 256u : 4u;
     constexpr int kPasses = 400;
     constexpr auto kRetry = std::chrono::milliseconds(250), kRetryBoot = std::chrono::milliseconds(30);
-    constexpr auto kEvery = std::chrono::milliseconds(4), kLongest = std::chrono::milliseconds(1);
+    // At most a thirtieth of the thread's time once the game draws.
+    const auto kEvery = std::chrono::milliseconds(boot ? 4 : 16);
+    const auto kLongest = std::chrono::microseconds(boot ? 1000 : 500);
     const auto start = std::chrono::steady_clock::now();
     if (start - s.aheadAsked < kEvery)
         return;
@@ -405,13 +412,13 @@ void askAhead(State &s, uint32_t scale, bool boot)
         s.aheadPasses = 0;
     }
     // A maker knows a font's glyphs only once the game has loaded the font:
-    // those nobody knew are asked for again for a while, before the rest.
+    // those nobody knew are asked for again for a while, after the rest.
     if (!s.aheadMissed.empty() && start - s.aheadPassed >= (boot ? kRetryBoot : kRetry) && s.aheadPasses < kPasses)
     {
         ++s.aheadPasses;
         s.aheadPassed = start;
-        s.aheadMissed.insert(s.aheadMissed.end(), s.ahead.begin() + std::ptrdiff_t(s.aheadNext), s.ahead.end());
-        s.ahead = std::move(s.aheadMissed);
+        s.ahead.erase(s.ahead.begin(), s.ahead.begin() + std::ptrdiff_t(s.aheadNext));
+        s.ahead.insert(s.ahead.end(), s.aheadMissed.begin(), s.aheadMissed.end());
         s.aheadMissed.clear();
         s.aheadNext = 0;
     }
@@ -549,23 +556,51 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     uint32_t width = 0, height = 0;
     const auto ask = [&] { return rg::texturePack::lookupRegion(request, width, height, s.pixels); };
     int reply = ask();
-    if (reply == dq8::gfx::kRegionPending && drawnOnce(region))
-        for (const auto start = std::chrono::steady_clock::now();
-             reply == dq8::gfx::kRegionPending && std::chrono::steady_clock::now() - start < kLongestStop; reply = ask())
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    bool once = false;
+    if (reply == dq8::gfx::kRegionPending)
+    {
+        const auto start = std::chrono::steady_clock::now();
+        const auto waited = s.awaited.find(id);
+        // The letters' own picture comes before a pack's: remembered if it is
+        // theirs that is awaited (an asking ahead leaves the packs out).
+        if (waited == s.awaited.end())
+        {
+            dq8::gfx::RegionRequest makers = request;
+            makers.ahead = true;
+            uint32_t none = 0;
+            if (!rg::texturePack::hasPicture(request) ||
+                rg::texturePack::lookupRegion(makers, none, none, s.pixels) != dq8::gfx::kRegionNone)
+                rg::pictureCache::remember({id, texels, clut, region.x0, region.y0, w, h,
+                                            {sampled.x0, sampled.y0, sampled.x1, sampled.y1}, scale,
+                                            (bold ? kBold : 0u) | (border ? kBorder : 0u) | (shadow ? kShadow : 0u) |
+                                                (overBlack ? kOverBlack : 0u),
+                                            s.full});
+        }
+        // (One asked for a moment ago is drawn every frame: another screen's.)
+        once = drawnOnce(region) && (waited == s.awaited.end() || start - waited->second.last > kNotAsked);
+        if (once)
+        {
+            if (start - s.stopped > kNextStop)
+                s.stoppedFor = {};
+            auto now = start;
+            while (reply == dq8::gfx::kRegionPending && s.stoppedFor + (now - start) < kLongestStop)
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                reply = ask();
+                now = std::chrono::steady_clock::now();
+            }
+            s.stopped = now;
+            s.stoppedFor += now - start;
+        }
+    }
     const int answer = reply & ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionUnmasked);
     traceWait(id, answer != dq8::gfx::kRegionPending, texels, clut, w, h);
     if (answer == dq8::gfx::kRegionPending)
     {
-        if (!s.awaited.contains(id) && !rg::texturePack::hasPicture(request))
-            rg::pictureCache::remember({id, texels, clut, region.x0, region.y0, w, h,
-                                        {sampled.x0, sampled.y0, sampled.x1, sampled.y1}, scale,
-                                        (bold ? kBold : 0u) | (border ? kBorder : 0u) | (shadow ? kShadow : 0u) |
-                                            (overBlack ? kOverBlack : 0u),
-                                        s.full});
-        // One drawn once and still not made: the game's own.
-        s.waiting = waitFor(s, id) && !drawnOnce(region);
-        return drawnBefore(s, id, out);
+        // One drawn once and still not made: the game's own, not the one
+        // before, which may show the other device's buttons.
+        s.waiting = waitFor(s, id) && !once;
+        return !once && drawnBefore(s, id, out);
     }
     s.awaited.erase(id);
     const uint32_t margin = border || shadow ? 2u * kRegionBorderMargin : 0u;
