@@ -44,6 +44,7 @@ struct Open
     bool inArchive = false;    // whether `sector` is known: a file inside `source`
     uint32_t sector = 0;       // where it starts in `source`, in 2048-byte sectors
     uint32_t times = 0;        // the opens of this name so far, this one too; 0 for a size check
+    uint64_t number = 0;       // its place among every open since the start, from 1; not reused after clear()
 };
 
 // The opens kept (the last few thousand), oldest first, into `out` when

@@ -228,6 +228,12 @@ int Overlay::gameNumber(const GameOption &option) const {
 
 bool Overlay::capturesInput() const { return m_menuOpen || m_capture.active; }
 
+// Not while the mouse camera holds the mouse, which may have begun since the
+// last frame (Rogue Galaxy: added).
+bool Overlay::holdsMouse() const {
+    return !m_menuOpen && m_filesHovered && !(m_window && SDL_GetWindowRelativeMouseMode(m_window));
+}
+
 bool Overlay::wantsFrames() {
     if (!m_context)
         return false;

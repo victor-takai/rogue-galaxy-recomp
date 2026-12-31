@@ -92,6 +92,7 @@ std::unordered_map<std::string, uint32_t> g_times;
 std::array<std::string, kMaxArchives> g_archiveNames; // as last opened, with ".DAT"
 std::deque<Open> g_kept;
 uint64_t g_version = 1;
+uint64_t g_opened = 0; // the opens so far, for Open::number
 
 uint32_t readWord(const uint8_t *rdram, uint32_t address)
 {
@@ -244,6 +245,7 @@ void afterOpen(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t)
     {
         logLine(open);
     }
+    open.number = ++g_opened;
     g_kept.push_back(std::move(open));
     while (g_kept.size() > kKept)
     {
