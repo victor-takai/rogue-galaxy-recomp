@@ -94,6 +94,10 @@
   Spanish and Italian; run `Install-European.bat` again (on Linux,
   `python3 setup.py extract-european --iso FILE`)
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- With the European texts, a scene's dialogue of three lines stays on the black
+  band, its lines as close as the European game's.
+- With the European texts, the Galaxy Map's names and question fit their black
+  boxes, which are as wide as the European game's.
 - With the European texts, a shop's Sell screen shows its own word beside
   "Shop" ("(Vendre)") instead of the end of the one for buying
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
