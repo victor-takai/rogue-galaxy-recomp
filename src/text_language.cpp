@@ -16,6 +16,8 @@
 #include <vector>
 
 #include "button_glyphs.h"
+#include "file_trace.h"
+#include "overlay/overlay_manager.h"
 #include "return_hook.h"
 #include "scene_timing.h"
 #include "widescreen.h"
@@ -89,6 +91,8 @@ struct Index
     bool ok = false;
     uint32_t baseLbn = 0;
     std::unordered_map<std::string, Entry> files;
+    // Its file, for the file trace: EU/<LANG>.DAT.
+    std::string source;
 };
 
 Index g_us[2];
@@ -292,6 +296,7 @@ Index &textIndex(uint8_t *rdram, R5900Context *ctx)
     if (!g_text.files.empty())
     {
         g_text.baseLbn = discSector(rdram, ctx, std::string("cdrom0:\\") + kFolder + "\\" + upper + ".DAT;1");
+        g_text.source = std::string(kFolder) + "/" + upper + ".DAT";
         g_text.ok = g_text.baseLbn != 0;
     }
     g_chainPictures.store(g_text.ok && g_text.files.count(kChainPack) != 0u, std::memory_order_relaxed);
@@ -366,6 +371,7 @@ void dirTableFindFile(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
             writeWord(rdram, entryAddress + 0x8, found->second.size);
             writeWord(rdram, entryAddress + 0xC, 0);
             writeWord(rdram, entryAddress + 0x10, 0);
+            rg::filetrace::served(entryAddress, text.source.c_str(), text.baseLbn);
             if (trace)
             {
                 std::fprintf(stderr, "[rg] text file: %s\n", name.c_str());
@@ -1106,6 +1112,146 @@ uint32_t widgetSprites(const uint8_t *rdram, uint32_t ui, uint16_t id)
 {
     const uint32_t widget = ui ? findWidget(rdram, ui, id) : 0u;
     return widget ? readWord(rdram, widget + kWidgetSprites) : 0u;
+}
+
+// The Galaxy Map (the space menu, in the overlay NORMAL.BIN). Each of its eight
+// names is a picture beside the planet's, in one widget (the word's sprite the
+// second there; the first of a widget of its own for the Rose Nebula), over a
+// black box of three pieces in another widget: a corner of 12, a middle 2 wide
+// drawn at a scale, a corner of 12. SpaceMenuMapBuild (0x5135F0) places the word
+// at an x of its own table and the box 10 to its left, the middle's scale from a
+// table for the English words (0x525C00). The PAL one (0x521080) has the middle's
+// width per language (0x534420), centres it on the planet's picture (its table,
+// 0x534360, has the US sizes) and starts the word there, the box 12 to its left.
+// The question at the left ("Where to?") is in a window of nine pieces, the
+// middle ones 10 wide at a scale: 14 in SpaceMenuPanelsLayout (0x514270), per
+// language in the PAL one (0x521D10, its table at 0x534340).
+// SpaceMenuSelectionRefresh sizes the chosen planet's box from these sprites, so
+// it follows. In a European text, after each, what the PAL code has, where the US
+// values are.
+constexpr uint32_t kSpaceMapBuild = 0x005135F0u;
+constexpr uint32_t kSpacePanelsLayout = 0x00514270u;
+constexpr uint32_t kSpriteScaleX = 0x10u;
+constexpr int16_t kMapBoxCorner = 12;
+struct MapName
+{
+    uint16_t box;       // the box's widget
+    uint16_t word;      // the word's
+    uint32_t sprite;    // which of its sprites
+    int16_t planet;     // the planet's picture's width
+    int16_t usX;        // the word's x in the US table
+    int16_t usScale;    // the box's middle's scale there
+    int16_t widths[4];  // the middle's width in the PAL languages
+};
+constexpr MapName kMapNames[] = {
+    {9, 10, 1, 48, 10, 12, {30, 30, 30, 30}},
+    {12, 13, 1, 60, 10, 19, {42, 42, 42, 42}},
+    {15, 16, 1, 60, 8, 18, {42, 42, 42, 42}},
+    {18, 19, 1, 76, 21, 16, {38, 38, 38, 38}},
+    {21, 22, 1, 76, 11, 24, {52, 52, 52, 52}},
+    {24, 25, 1, 100, 22, 28, {90, 68, 78, 82}},    // the Ghost Ship
+    {27, 29, 0, 128, 29, 32, {100, 64, 94, 68}},   // the Rose Nebula
+    {45, 46, 1, 56, 8, 17, {38, 38, 38, 38}},
+};
+constexpr uint16_t kMapQuestion = 0x21u;
+constexpr int16_t kMapQuestionUs = 14;
+constexpr int16_t kMapQuestionScales[4] = {16, 14, 17, 17};
+constexpr int16_t kMapQuestionPiece = 10;
+PS2Runtime::RecompiledFunction g_originalSpaceMapBuild = nullptr;
+PS2Runtime::RecompiledFunction g_originalSpacePanels = nullptr;
+
+float readFloat(const uint8_t *rdram, uint32_t address)
+{
+    float value = 0.0f;
+    std::memcpy(&value, rdram + (address & 0x1FFFFFFFu), sizeof(value));
+    return value;
+}
+
+void writeFloat(uint8_t *rdram, uint32_t address, float value)
+{
+    std::memcpy(rdram + (address & 0x1FFFFFFFu), &value, sizeof(value));
+}
+
+void afterSpaceMapBuild(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t ui)
+{
+    const int column = europeanColumn();
+    if (column < 0)
+    {
+        return;
+    }
+    for (const MapName &name : kMapNames)
+    {
+        const uint32_t box = widgetSprites(rdram, ui, name.box);
+        const uint32_t word = widgetSprites(rdram, ui, name.word);
+        if (box == 0u || word == 0u)
+        {
+            continue;
+        }
+        const uint32_t middle = box + kSpriteBytes;
+        const uint32_t right = middle + kSpriteBytes;
+        const uint32_t wordX = word + name.sprite * kSpriteBytes;
+        if (readHalf(rdram, box) != name.usX - 10 || readFloat(rdram, middle + kSpriteScaleX) != name.usScale)
+        {
+            continue;
+        }
+        const int16_t width = name.widths[column];
+        const int16_t x = static_cast<int16_t>((name.planet - width) / 2);
+        // The layouts' -1 is a place left to the code, so the PAL code never writes it.
+        const int16_t left = x - kMapBoxCorner == -1 ? 0 : static_cast<int16_t>(x - kMapBoxCorner);
+        const int16_t middleX = left + kMapBoxCorner == -1 ? -2 : static_cast<int16_t>(left + kMapBoxCorner);
+        writeHalf(rdram, box, left);
+        writeHalf(rdram, middle, middleX);
+        writeFloat(rdram, middle + kSpriteScaleX, static_cast<float>(width / 2));
+        writeHalf(rdram, right, static_cast<int16_t>(left + kMapBoxCorner + width));
+        // A place not named yet has its question mark's x here instead.
+        if (readHalf(rdram, wordX) == name.usX)
+        {
+            writeHalf(rdram, wordX, x);
+        }
+    }
+}
+
+void afterSpacePanels(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t ui)
+{
+    const int column = europeanColumn();
+    const uint32_t sprites = column < 0 ? 0u : widgetSprites(rdram, ui, kMapQuestion);
+    if (sprites == 0u)
+    {
+        return;
+    }
+    const int16_t scale = kMapQuestionScales[column];
+    for (uint32_t row = 0; row < 3u; ++row)
+    {
+        const uint32_t middle = sprites + (3u + row) * kSpriteBytes;
+        const uint32_t right = sprites + (6u + row) * kSpriteBytes;
+        if (readFloat(rdram, middle + kSpriteScaleX) != kMapQuestionUs)
+        {
+            return;
+        }
+        writeFloat(rdram, middle + kSpriteScaleX, scale);
+        writeHalf(rdram, right,
+                  static_cast<int16_t>(readHalf(rdram, right) + (scale - kMapQuestionUs) * kMapQuestionPiece));
+    }
+}
+
+void spaceMapBuild(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    if (europeanColumn() < 0)
+    {
+        g_originalSpaceMapBuild(rdram, ctx, runtime);
+        return;
+    }
+    rg::hooks::callThen(g_originalSpaceMapBuild, rdram, ctx, runtime, &afterSpaceMapBuild, getRegU32(ctx, 4));
+}
+
+void spacePanels(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    if (europeanColumn() < 0)
+    {
+        g_originalSpacePanels(rdram, ctx, runtime);
+        return;
+    }
+    rg::hooks::callThen(g_originalSpacePanels, rdram, ctx, runtime, &afterSpacePanels, getRegU32(ctx, 4));
 }
 
 // A widget's sub-items (numbers and the like), 0x20 bytes each, x an s16 at +0.
@@ -2115,18 +2261,6 @@ PS2Runtime::RecompiledFunction g_textWidth = nullptr;
 // with the commands' x (the game thread's only).
 int32_t g_entryShift = 0;
 
-float readFloat(const uint8_t *rdram, uint32_t address)
-{
-    float value = 0.0f;
-    std::memcpy(&value, rdram + (address & 0x1FFFFFFFu), sizeof(value));
-    return value;
-}
-
-void writeFloat(uint8_t *rdram, uint32_t address, float value)
-{
-    std::memcpy(rdram + (address & 0x1FFFFFFFu), &value, sizeof(value));
-}
-
 // The text entry's part with `tag` (UiEntryListFindByTag, 0x28EA40: parts of
 // 0x20 bytes from the list's +4, each a node with the tag, a u16, at its
 // +0; ended by a null node), or 0.
@@ -2426,6 +2560,257 @@ void chooseAtBoot(uint8_t *rdram, PS2Runtime &runtime)
     std::fprintf(stderr, "[rg] %s is not in the game's language table; the text stays English\n", wanted.c_str());
 }
 
+// A scene's dialogue: the window at a fixed place (MesWinSetStyle 1; the byte at +0x84),
+// low on the screen, over the black band. The US code gives every line 26 (the font's
+// 22 and 4, plus the line's own spacing, 20 s16 at +0x1D4C) and stands the text at 0.95
+// of the height it leaves free, 12 lower (MesWinCalcPos, 0x2710B0; one line, 5 higher): a
+// third line, which the European texts often have, starts on the picture. The PAL code
+// (its MesWinSetText, 0x2742A0) takes the line's height and the shift by the text's
+// count of lines, from a table its window's constructor fills (0x278DFC): 24, 24, 21
+// and 19, and -5, 12, 14 and 23. Here the same, in a European text: the lines' spacing
+// changed while MesWinSetText (0x2727B0) measures and lays out the text, the text's
+// height (+0x56) as the PAL code has it, and the shift of three and four lines, told by
+// that height. The US code finds a glyph's line, for its centring and for a choice's
+// state, by dividing its y by 26: a window that centres each line (+0x1DED), one with a
+// choice and one whose script set a spacing of its own keep the US lines, and a choice
+// that starts later (MesWinSelectChoice, 0x271980) gives them back.
+constexpr uint32_t kMesWinSetText = 0x002727B0u;
+constexpr uint32_t kMesWinSetTextWithEnd = 0x002726C0u; // jumps to it (j), past its hook
+constexpr uint32_t kMesWinMeasureText = 0x00272B80u; // (window, text), called by it alone
+constexpr uint32_t kMesWinCalcPos = 0x002710B0u;
+constexpr uint32_t kMesWinScrollOnNewline = 0x00276520u;
+constexpr uint32_t kMesWinSelectChoice = 0x00271980u; // (window, choice)
+constexpr uint32_t kMesWinY = 0x44u;
+constexpr uint32_t kMesWinHeight = 0x56u;
+constexpr uint32_t kMesWinGlyphY = 0x80u; // the last glyph drawn
+constexpr uint32_t kMesWinFixed = 0x84u;
+constexpr uint32_t kMesWinGlyphs = 0xC4u; // 8 bytes each, y at +4
+constexpr uint32_t kMesWinGlyphsMost = 0x300; // MesWinPushChar, 0x2743C0
+constexpr uint32_t kMesWinChoice = 0x1C24u; // below 0: none
+constexpr uint32_t kMesWinCentred = 0x1DEDu;
+constexpr uint32_t kMesWinSpacing = 0x1D4Cu;
+constexpr uint32_t kMesWinSpacings = 20;
+constexpr size_t kMesWinTextSize = 800;
+constexpr int16_t kSceneLineUs = 26;
+struct SceneText
+{
+    int16_t line;   // a line's height
+    int16_t height; // the text's (PAL: the lines', and one or three more where they are closer than the font's 22)
+    int16_t lower;  // how far below the US place for that height
+};
+constexpr SceneText kSceneTexts[] = {{24, 24, 0}, {24, 48, 0}, {21, 64, 2}, {19, 79, 11}};
+static_assert(kSceneTexts[2].height % kSceneLineUs != 0 && kSceneTexts[3].height % kSceneLineUs != 0,
+              "a US text's height would be taken for one of these");
+// The window whose text is being set, and its lines (0: left as the US code has it).
+uint32_t g_sceneWindow = 0;
+int g_sceneLines = 0;
+// The windows whose text has these lines, each with its row.
+std::unordered_map<uint32_t, const SceneText *> g_sceneTexts;
+PS2Runtime::RecompiledFunction g_originalMesSetText = nullptr;
+PS2Runtime::RecompiledFunction g_originalMesSetTextWithEnd = nullptr;
+PS2Runtime::RecompiledFunction g_originalMesMeasure = nullptr;
+PS2Runtime::RecompiledFunction g_originalMesCalcPos = nullptr;
+PS2Runtime::RecompiledFunction g_originalMesNewline = nullptr;
+PS2Runtime::RecompiledFunction g_originalMesSelectChoice = nullptr;
+
+bool isSceneWindow(const uint8_t *rdram, uint32_t window)
+{
+    return europeanColumn() >= 0 && window != 0u && rdram[(window + kMesWinFixed) & 0x1FFFFFFFu] != 0;
+}
+
+// The row of a window whose text was set here, or null.
+const SceneText *sceneTextOf(const uint8_t *rdram, uint32_t window)
+{
+    const auto found = g_sceneTexts.find(window);
+    return found != g_sceneTexts.end() && readHalf(rdram, window + kMesWinHeight) == found->second->height
+               ? found->second
+               : nullptr;
+}
+
+// The lines of the text's longest page, an empty last line left out, as the PAL counts.
+int sceneTextLines(const char *text)
+{
+    int most = 0, lines = 0;
+    bool open = false;
+    for (size_t i = 0; i < kMesWinTextSize && text[i] != '\0'; ++i)
+    {
+        if (std::strncmp(text + i, "<page>", 6) == 0)
+        {
+            most = std::max(most, lines + (open ? 1 : 0));
+            lines = 0;
+            open = false;
+            i += 5;
+            // The next page starts after the line's end.
+            while (i + 1 < kMesWinTextSize && text[i + 1] != '\0' && text[i + 1] != '\n')
+            {
+                ++i;
+            }
+            i += text[i + 1] == '\n' ? 1u : 0u;
+        }
+        else if (text[i] == '\n')
+        {
+            ++lines;
+            open = false;
+        }
+        else
+        {
+            open = true;
+        }
+    }
+    return std::max(most, lines + (open ? 1 : 0));
+}
+
+bool hasLineSpacing(const uint8_t *rdram, uint32_t window)
+{
+    for (uint32_t i = 0; i < kMesWinSpacings; ++i)
+    {
+        if (readHalf(rdram, window + kMesWinSpacing + 2u * i) != 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void addLineSpacing(uint8_t *rdram, uint32_t window, int more)
+{
+    for (uint32_t i = 0; i < kMesWinSpacings; ++i)
+    {
+        const uint32_t at = window + kMesWinSpacing + 2u * i;
+        writeHalf(rdram, at, static_cast<int16_t>(readHalf(rdram, at) + more));
+    }
+}
+
+void mesWinMeasureText(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t window = getRegU32(ctx, 4);
+    const uint32_t text = getRegU32(ctx, 5);
+    if (window == g_sceneWindow && window != 0u && text != 0u && g_sceneLines == 0)
+    {
+        const int lines = sceneTextLines(reinterpret_cast<const char *>(rdram + (text & 0x1FFFFFFFu)));
+        if (lines >= 1 && lines <= static_cast<int>(std::size(kSceneTexts)))
+        {
+            g_sceneLines = lines;
+            addLineSpacing(rdram, window, kSceneTexts[lines - 1].line - kSceneLineUs);
+        }
+    }
+    g_originalMesMeasure(rdram, ctx, runtime);
+}
+
+// The spacing back as it was, and nothing being set.
+const SceneText *endSceneText(uint8_t *rdram)
+{
+    const SceneText *text = g_sceneLines > 0 ? &kSceneTexts[g_sceneLines - 1] : nullptr;
+    if (text != nullptr)
+    {
+        addLineSpacing(rdram, g_sceneWindow, kSceneLineUs - text->line);
+    }
+    g_sceneWindow = 0;
+    g_sceneLines = 0;
+    return text;
+}
+
+void afterMesWinSetText(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t window)
+{
+    if (window != g_sceneWindow)
+    {
+        return;
+    }
+    if (const SceneText *text = endSceneText(rdram))
+    {
+        // The US height counts an empty last line, and 26 for the last one.
+        writeHalf(rdram, window + kMesWinHeight, text->height);
+        g_sceneTexts[window] = text;
+    }
+}
+
+void setSceneText(PS2Runtime::RecompiledFunction original, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t window = getRegU32(ctx, 4);
+    if (getRegU32(ctx, 5) == 0u) // no text: the game does nothing
+    {
+        original(rdram, ctx, runtime);
+        return;
+    }
+    // Left by a thread that ended inside MesWinSetText.
+    endSceneText(rdram);
+    g_sceneTexts.erase(window);
+    if (!isSceneWindow(rdram, window) || rdram[(window + kMesWinCentred) & 0x1FFFFFFFu] != 0 ||
+        static_cast<int32_t>(readWord(rdram, window + kMesWinChoice)) >= 0 || hasLineSpacing(rdram, window))
+    {
+        original(rdram, ctx, runtime);
+        return;
+    }
+    g_sceneWindow = window;
+    rg::hooks::callThen(original, rdram, ctx, runtime, &afterMesWinSetText, window);
+}
+
+void mesWinSetText(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    setSceneText(g_originalMesSetText, rdram, ctx, runtime);
+}
+
+void mesWinSetTextWithEnd(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    setSceneText(g_originalMesSetTextWithEnd, rdram, ctx, runtime);
+}
+
+void afterMesWinCalcPos(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t window)
+{
+    if (const SceneText *text = sceneTextOf(rdram, window))
+    {
+        writeWord(rdram, window + kMesWinY, readWord(rdram, window + kMesWinY) + static_cast<uint32_t>(text->lower));
+    }
+}
+
+void mesWinCalcPos(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t window = getRegU32(ctx, 4);
+    const SceneText *text = sceneTextOf(rdram, window);
+    if (text == nullptr || text->lower == 0 || !isSceneWindow(rdram, window))
+    {
+        g_originalMesCalcPos(rdram, ctx, runtime);
+        return;
+    }
+    rg::hooks::callThen(g_originalMesCalcPos, rdram, ctx, runtime, &afterMesWinCalcPos, window);
+}
+
+void mesWinSelectChoice(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t window = getRegU32(ctx, 4);
+    const SceneText *text = sceneTextOf(rdram, window);
+    if (text != nullptr && static_cast<int32_t>(getRegU32(ctx, 5)) >= 0)
+    {
+        for (uint32_t i = 0; i < kMesWinGlyphsMost; ++i)
+        {
+            const uint32_t y = window + kMesWinGlyphs + 8u * i + 4u;
+            writeHalf(rdram, y, static_cast<int16_t>(readHalf(rdram, y) / text->line * kSceneLineUs));
+        }
+        const auto lines = static_cast<int16_t>(text - kSceneTexts + 1);
+        writeHalf(rdram, window + kMesWinHeight, static_cast<int16_t>(lines * kSceneLineUs));
+    }
+    g_originalMesSelectChoice(rdram, ctx, runtime);
+}
+
+// From a text's second page on, a new line scrolls the window when its height has no
+// room for one more, in lines of 26: these texts, whose height holds every line, would
+// scroll with a line to go.
+void mesWinScrollOnNewline(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    const uint32_t window = getRegU32(ctx, 4);
+    if (const SceneText *text = sceneTextOf(rdram, window))
+    {
+        const int32_t down = static_cast<int32_t>(readWord(rdram, window + kMesWinGlyphY) -
+                                                  readWord(rdram, window + kMesWinY));
+        if (text->height / text->line - (down / text->line + 1) > 0)
+        {
+            ctx->pc = getRegU32(ctx, 31);
+            return;
+        }
+    }
+    g_originalMesNewline(rdram, ctx, runtime);
+}
+
 struct Hook
 {
     uint32_t address;
@@ -2581,6 +2966,23 @@ void install(PS2Runtime &runtime)
                            {kUiMoveWidgetUniform, &uiMoveWidgetUniform, g_originalMoveWidget}}))
     {
         std::fprintf(stderr, "[rg] the name entry keeps the US command column\n");
+    }
+    if (!hookAll(runtime, {{kMesWinMeasureText, &mesWinMeasureText, g_originalMesMeasure},
+                           {kMesWinCalcPos, &mesWinCalcPos, g_originalMesCalcPos},
+                           {kMesWinScrollOnNewline, &mesWinScrollOnNewline, g_originalMesNewline},
+                           {kMesWinSelectChoice, &mesWinSelectChoice, g_originalMesSelectChoice},
+                           {kMesWinSetTextWithEnd, &mesWinSetTextWithEnd, g_originalMesSetTextWithEnd},
+                           {kMesWinSetText, &mesWinSetText, g_originalMesSetText}}))
+    {
+        std::fprintf(stderr, "[rg] the scenes' dialogue keeps the US lines\n");
+    }
+    if (!rg::overlay::hookFunction("normal", kSpaceMapBuild, &spaceMapBuild, g_originalSpaceMapBuild))
+    {
+        std::fprintf(stderr, "[rg] the Galaxy Map's names keep the US boxes\n");
+    }
+    if (!rg::overlay::hookFunction("normal", kSpacePanelsLayout, &spacePanels, g_originalSpacePanels))
+    {
+        std::fprintf(stderr, "[rg] the Galaxy Map's question keeps the US window\n");
     }
     // Last: four of its hooks wrap ones above (UiLayoutWindowFrame and
     // UiSetSpriteW, the cage's; UiMoveWidgetUniform, the name entry's;
