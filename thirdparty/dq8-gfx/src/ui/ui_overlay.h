@@ -103,6 +103,7 @@ struct OpenedFile {
     bool inArchive = false; // whether `sector` is known: a file inside `source`
     uint32_t sector = 0;  // where it starts in `source`, in 2048-byte sectors
     uint32_t times = 0;   // the opens of this name so far, this one too; 0 for a size check
+    uint64_t number = 0;  // its place among every open, which stays as others come: the row's key
 };
 
 struct HostServices {
@@ -192,7 +193,7 @@ public:
     // The mouse is over a window of the menu's that takes it with the menu
     // closed (View > File log), so the game's menus should not follow it
     // (Rogue Galaxy: added). The window's thread.
-    bool holdsMouse() const { return !m_menuOpen && m_filesHovered; }
+    bool holdsMouse() const;
     // The cursor the host shows over the game, or null for the system's, or
     // for none with `hidden` (Rogue Galaxy: added). The host's, kept until the
     // next call; the window's thread.

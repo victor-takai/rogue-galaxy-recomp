@@ -1259,7 +1259,9 @@ void Overlay::drawFiles() {
                     const bool ours = !missing && file.inArchive && file.source.rfind("DATA", 0) != 0;
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    ImGui::PushID(row);
+                    // Keyed by the open, not by the row: with the menu closed the game runs, and a
+                    // new open at the top between a press and its release moves every row down.
+                    ImGui::PushID(static_cast<int>(file.number));
                     char seconds[32];
                     std::snprintf(seconds, sizeof(seconds), "%.1f", file.seconds);
                     if (inputs) {
@@ -1294,7 +1296,14 @@ void Overlay::drawFiles() {
             }
             ImGui::EndTable();
         }
-        m_filesHovered = !m_menuOpen && inputs && ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows);
+        // Also while one of its items is held or dragged (a row, the scrollbar, a column's border, its
+        // edge), when IsWindowHovered() alone says no, even with the mouse outside it by then.
+        const ImGuiContext &g = *ImGui::GetCurrentContext();
+        const bool holding = g.ActiveId != 0 && g.ActiveIdWindow != nullptr &&
+                             g.ActiveIdWindow->RootWindow == ImGui::GetCurrentWindow()->RootWindow;
+        m_filesHovered = !m_menuOpen && inputs &&
+                         (holding || ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows |
+                                                            ImGuiHoveredFlags_AllowWhenBlockedByActiveItem));
     }
     ImGui::End();
     ImGui::PopStyleVar();

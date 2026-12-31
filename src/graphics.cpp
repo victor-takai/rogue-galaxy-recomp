@@ -1430,8 +1430,8 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         for (size_t i = 0; i < opens.size(); ++i)
         {
             const rg::filetrace::Open &open = opens[i];
-            files[i] = {open.seconds, open.device, open.path,   open.renamed, open.how,
-                        open.source,  open.size,   open.inArchive, open.sector,  open.times};
+            files[i] = {open.seconds, open.device, open.path,      open.renamed, open.how,
+                        open.source,  open.size,   open.inArchive, open.sector,  open.times, open.number};
         }
         return true;
     };
