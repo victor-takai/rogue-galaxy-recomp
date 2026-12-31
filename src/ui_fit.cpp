@@ -56,6 +56,7 @@ struct Range
 };
 constexpr Range kFontDrawText{0x0026CDC0u, 0x0026D428u};
 constexpr Range kFontDrawTextGradient{0x0026C6E0u, 0x0026CDB8u};
+constexpr uint32_t kFontDrawGlyphOutline = 0x0026E450u;
 constexpr Range kCompassHudRender{0x00370FB0u, 0x00371470u};
 
 // UiDrawWidgets(list) draws a list's widgets one by one, each a group and
@@ -413,6 +414,7 @@ PS2Runtime::RecompiledFunction g_widgetsOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_widgetTextOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_fontOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_fontGradientOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_outlineOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_writeAdOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_closeOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_setterOriginals[kSetterCount] = {};
@@ -462,6 +464,7 @@ std::array<DrawnList, 4> g_transporterLists{};
 constexpr uint64_t kListGone = 20u;
 bool g_picture = false;         // the group is kFieldPicture, the main menu's or its opening panel's
 std::vector<Vertex> g_vertices;
+std::vector<size_t> g_shadows;    // the first vertex of each shadow glyphOutline noted
 std::vector<uint32_t> g_scissors; // SCISSOR_1 data written in the group
 size_t g_runStart = 0u;           // the first vertex of the run open
 bool g_textGroup = false;         // the group is a text of FontDrawText's
@@ -1499,6 +1502,53 @@ void noteCorner(uint8_t *rdram, float scale)
     }
 }
 
+// The save menu's shadow is cut from the sheet as the frame is, corner and all,
+// so one picture is drawn for both corners, as wide as the frame's asks
+// (noteCorner): the shadow, five pixels in, rounds on its own, and its edge
+// came out up to a pixel off its corner. The edge's free side goes where the
+// corner's drawing has it. True for that shadow, before it is narrowed.
+bool sharedShadow(uint8_t *rdram)
+{
+    constexpr int32_t kShadow = kFrameLeft + 5 * 16, kCorner = 106 * 16;
+    constexpr double kCut = 16.0; // the frame's first column; the other menus' shadow is cut a column before
+    if (!rg::menuframes::showing())
+    {
+        return false;
+    }
+    for (size_t i = 0; i + 1u < g_vertices.size(); i += 2u)
+    {
+        int32_t left = 0, right = 0;
+        double u = 0.0;
+        if (g_vertices[i].texKind == Tex::UV && readX(rdram, g_vertices[i], left) && left == kShadow &&
+            readX(rdram, g_vertices[i + 1u], right) && right == left + kCorner && readU(rdram, g_vertices[i], u))
+        {
+            return u == kCut;
+        }
+    }
+    return false;
+}
+void joinShadow(uint8_t *rdram, float scale)
+{
+    constexpr int32_t kShadow = kFrameLeft + 5 * 16, kCorner = 106 * 16, kEdge = 56 * 16;
+    const auto at = [&](int32_t x) { return squeeze(x, scale, g_centre); };
+    const int32_t left = at(kShadow), edge = at(kShadow + kEdge), frame = at(kFrameLeft);
+    const float corner = float(at(kFrameLeft + kCorner) - frame);
+    if (corner <= 0.0f)
+    {
+        return;
+    }
+    const int32_t joined =
+        left + int32_t(std::lround(float(at(kShadow + kCorner) - left) * float(at(kFrameLeft + kEdge) - frame) / corner));
+    for (size_t i = 0; i + 1u < g_vertices.size(); i += 2u)
+    {
+        int32_t from = 0, to = 0;
+        if (readX(rdram, g_vertices[i], from) && from == left && readX(rdram, g_vertices[i + 1u], to) && to == edge)
+        {
+            writeX(rdram, g_vertices[i + 1u], joined);
+        }
+    }
+}
+
 // The Revelation Flow's medals (src/menu_frames.h). The frame's line down runs
 // 13 pixels in from a medal's left side, the one to the right starts at its
 // right side, and each was put on whole pixels apart: the lines met a medal
@@ -1632,6 +1682,7 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
         {
             noteCorner(rdram, scale);
         }
+        const bool shadow = strip && strip->strip && menusFitted() && sharedShadow(rdram);
         for (size_t i = 0; i < g_vertices.size();)
         {
             const Vertex &v = g_vertices[i];
@@ -1673,6 +1724,10 @@ void fitGroup(uint8_t *rdram, Fit fit, Stats *stats)
                 writeX(rdram, v, squeeze(x, scale, g_centre));
             }
             ++i;
+        }
+        if (shadow)
+        {
+            joinShadow(rdram, scale);
         }
         if (strip && strip->strip)
         {
@@ -2351,6 +2406,31 @@ void alignFrames(uint8_t *rdram)
             }
         }
     }
+    // The "Defense Status" box of Allies: its upper corners stand a pixel above
+    // the line between them and one below it, which the console's pixels hid and
+    // a drawn line shows as a step. The line takes their height.
+    constexpr uint32_t kMemberBoxes = 0x00D8u;
+    for (const Piece &line : pieces)
+    {
+        float top = 0.0f, bottom = 0.0f;
+        if (!ofMenu || id != kMemberBoxes || line.u != 16 || line.uEnd != 32 ||
+            !readY(rdram, g_vertices[line.at], top) || !readY(rdram, g_vertices[line.at + 1u], bottom))
+        {
+            continue;
+        }
+        const bool apart = any([&](const Piece &o) {
+            float from = 0.0f, to = 0.0f;
+            return o.u == 0 && o.uEnd == 16 && o.right == line.left && readY(rdram, g_vertices[o.at], from) &&
+                   readY(rdram, g_vertices[o.at + 1u], to) && from == top - 1.0f && to == bottom + 1.0f;
+        });
+        uint16_t from = 0u, to = 0u;
+        const uint32_t above = g_vertices[line.at].address + 2u, under = g_vertices[line.at + 1u].address + 2u;
+        if (apart && load(rdram, above, from) && load(rdram, under, to))
+        {
+            store(rdram, above, static_cast<uint16_t>(from - 16));
+            store(rdram, under, static_cast<uint16_t>(to + 16));
+        }
+    }
     // The gauges of a member's card: HP, AP and EXP, their frames (a cap, a
     // run, a cap) and what fills them. They end on the card's line.
     constexpr int32_t kOver = 2;
@@ -2443,6 +2523,70 @@ void wholeLastLetter(uint8_t *rdram)
         {
             writeX(rdram, g_vertices[last.at + 1u], last.right + 16);
             writeU(rdram, g_vertices[last.at + 1u], last.uEnd + 16.0);
+        }
+    }
+}
+
+// The shadow of FontDrawGlyphOutline's mode 2, noted as the game draws it
+// (glyphOutline): a grey copy of the glyph a pixel right and down, a black one
+// two, then the glyph. Narrowed, each went to a whole pixel by itself, on some
+// letters a copy to the glyph's own: the shadow of the Typeface letters, which
+// reaches back to the glyph, then showed left of it. The copies go as far from
+// the narrowed glyph as the text is narrower. Only the Typeface letters', which
+// 1x does not show: the console's texels, read once a game pixel, need whole
+// pixels.
+constexpr size_t kShadowVertices = 4u; // the two copies', then the glyph's
+
+// The sides of the glyph at vertex `at`: a sprite, or a gradient text's strip.
+bool glyphSides(uint8_t *rdram, size_t at, int32_t &left, int32_t &right)
+{
+    const size_t count = at < g_vertices.size() && g_vertices[at].prim == kPrimSprite ? 2u : 4u;
+    if (at + count > g_vertices.size())
+    {
+        return false;
+    }
+    left = INT32_MAX;
+    right = INT32_MIN;
+    for (size_t i = at; i < at + count; ++i)
+    {
+        int32_t x = 0;
+        if (g_vertices[i].prim != g_vertices[at].prim || !readX(rdram, g_vertices[i], x))
+        {
+            return false;
+        }
+        left = std::min(left, x);
+        right = std::max(right, x);
+    }
+    return left < right;
+}
+
+// Before the narrowing: drops the shadows it cuts at the frame's sides, and
+// any not drawn as expected.
+void checkShadows(uint8_t *rdram)
+{
+    std::erase_if(g_shadows, [rdram](size_t at) {
+        int32_t left = 0, right = 0, grey = 0, greyEnd = 0, black = 0, blackEnd = 0;
+        return !glyphSides(rdram, at + kShadowVertices, left, right) || !glyphSides(rdram, at, grey, greyEnd) ||
+               !glyphSides(rdram, at + 2u, black, blackEnd) || g_vertices[at].prim != kPrimSprite ||
+               g_vertices[at + 2u].prim != kPrimSprite || grey != left + 16 || black != left + 32 ||
+               greyEnd != right + 16 || blackEnd != right + 32 || left < kFrameLeft || blackEnd > kFrameRight;
+    });
+}
+
+void placeShadows(uint8_t *rdram, float scale)
+{
+    for (const size_t at : g_shadows)
+    {
+        int32_t left = 0, right = 0;
+        if (!glyphSides(rdram, at + kShadowVertices, left, right))
+        {
+            continue;
+        }
+        for (size_t copy = 0; copy < 2u; ++copy)
+        {
+            const int32_t away = static_cast<int32_t>(std::lround(16.0f * static_cast<float>(copy + 1u) * scale));
+            writeX(rdram, g_vertices[at + copy * 2u], left + away);
+            writeX(rdram, g_vertices[at + copy * 2u + 1u], right + away);
         }
     }
 }
@@ -2549,8 +2693,13 @@ void closeGroup(uint8_t *rdram)
         }
         if (side != Side::Whole)
         {
-            fitGroup(rdram, g_fit, stats);
             const float scale = (4.0f / 3.0f) / rg::widescreen::aspect();
+            checkShadows(rdram);
+            fitGroup(rdram, g_fit, stats);
+            if (scale < 0.999f)
+            {
+                placeShadows(rdram, scale);
+            }
             if (g_fit == Fit::Screen && scale < 0.999f)
             {
                 joinSides(rdram, scale);
@@ -2564,6 +2713,7 @@ void closeGroup(uint8_t *rdram)
         dump();
     }
     g_vertices.clear();
+    g_shadows.clear();
     g_panelSides.clear();
     g_boxLights.clear();
     g_windowLines.clear();
@@ -2671,6 +2821,19 @@ void widgetText(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 bool inGroup(R5900Context *ctx)
 {
     return g_record && g_open && getRegU32(ctx, 4) == g_packet;
+}
+
+// FontDrawGlyphOutline(style, packet, rect, uv, alpha): the copies come next,
+// then the glyph. The style's first byte is the border mode.
+void glyphOutline(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    int8_t mode = 0;
+    if (g_record && g_open && getRegU32(ctx, 5) == g_packet && rg::typeface::enabled() &&
+        rg::menuframes::scale() > 1u && load(rdram, getRegU32(ctx, 4), mode) && mode == 2)
+    {
+        g_shadows.push_back(g_vertices.size());
+    }
+    g_outlineOriginal(rdram, ctx, runtime);
 }
 
 void recordVertex(uint8_t *rdram, R5900Context *ctx)
@@ -2923,6 +3086,7 @@ void install(PS2Runtime &runtime)
         rg::timing::hookFunction(runtime, kUiDrawWidgetText.start, &widgetText, g_widgetTextOriginal) &&
         rg::timing::hookFunction(runtime, kFontDrawText.start, &fontDrawText, g_fontOriginal) &&
         rg::timing::hookFunction(runtime, kFontDrawTextGradient.start, &fontDrawTextGradient, g_fontGradientOriginal) &&
+        rg::timing::hookFunction(runtime, kFontDrawGlyphOutline, &glyphOutline, g_outlineOriginal) &&
         rg::timing::hookFunction(runtime, kGsPktWriteAD, &writeAd, g_writeAdOriginal) &&
         rg::timing::hookFunction(runtime, kGsPktClose, &gsPktClose, g_closeOriginal) &&
         rg::timing::hookFunction(runtime, kGsPktSetRGBAQ, &setRgbaq, g_rgbaqOriginal) &&

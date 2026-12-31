@@ -65,7 +65,7 @@ PAD = 6  # texels kept clear round the console's word
 # heavy family's letters, squeezed, would run into one shape ("co", "ch"). The
 # members' names keep more: with the dark edge round them they read as stuck
 # together at 0.9, and at 2 as too far apart (the user, 2026-12-25).
-CLEAR = {"mainmenu": 0.5, "insect": 1.0, "party": 1.5, "hooded": 1.5}
+CLEAR = {"mainmenu": 0.5, "insect": 1.0, "turn": 0.5, "party": 1.5, "hooded": 1.5}
 # Pairs that keep another room than their family's: the console's insect sheet
 # draws the a and c of Knockback touching, and the room they keep goes to the
 # rest of the word (2026-12-20).
@@ -166,6 +166,8 @@ def place(word, font_path, old=None):
     def error(images, at):
         """|coverage - core| over the word, in texels, and what the pull and
         too little room between two letters cost."""
+        if min(at) < 0 or max(at) >= (cols + 2 * PAD) * Z:
+            return np.inf  # a letter tried off the picture (NUEVA PARTIDA's)
         whole = np.zeros((rows * Z, (cols + 2 * PAD) * Z), bool)
         for image, x in zip(images, at):
             x = int(x)

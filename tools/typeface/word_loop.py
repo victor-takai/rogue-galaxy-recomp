@@ -37,7 +37,7 @@ import pieces  # noqa: E402
 # The words' own typefaces (make_table.py's words_NAME=), and the script that
 # makes one from its source, when it has one.
 FACES = {
-    "title": "thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf",
+    "title": "thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.otf",
     "factory": "thirdparty/fonts/rogue-letters/RogueLettersFactory-Regular.ttf",
     "heros": "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf",
     "heroscn": "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf",
@@ -49,6 +49,7 @@ FACES = {
     "rogue": "thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf",
     "party": "thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.otf",
     "hooded": "thirdparty/fonts/rogue-letters/RogueLettersHooded-Regular.otf",
+    "turn": "thirdparty/fonts/rogue-letters/RogueLettersTurn-Regular.otf",
     "roguemenu": "thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf",
     "story": "thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf",
     "press": "thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf",
@@ -65,6 +66,7 @@ FONTS = {"story": "tools/typeface/strokes/battle_font.py story", "press": "tools
          "mainmenu": "tools/typeface/strokes/family_font.py mainmenu",
          "party": "tools/typeface/strokes/family_font.py party",
          "hooded": "tools/typeface/strokes/family_font.py hooded",
+         "turn": "tools/typeface/strokes/family_font.py turn",
          "pressstart": "tools/typeface/strokes/battle_font.py pressstart",
          "flow": "tools/typeface/strokes/battle_font.py flow",
          "framed": "tools/typeface/strokes/battle_font.py framed",

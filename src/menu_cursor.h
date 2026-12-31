@@ -27,6 +27,16 @@ struct SDL_Window;
 // the place a part goes to. A direction from the keys or a controller gives the
 // arrow back.
 //
+// The Insectron's battle has a cursor of its own (InsectCursorSetInput), given
+// the same treatment: its lists by the arrow they place, its board by the
+// scene's camera, the directions turned as the camera is. So have the insect
+// cages, where the insects themselves are pointed at, and the screen that names
+// an insect: its keys, the letters of the name, Switch, and its question.
+//
+// `menu_pointer_size` (F1 > Settings > Game; RG_MENU_POINTER_SIZE for a run),
+// 50 to 150: the pointer's size, in hundredths of a fifteenth of the picture's
+// height.
+//
 // RG_MENU_CURSOR=0 leaves the arrow to the game.
 // RG_MENU_CURSOR_TEST="X,Y,READ[,w|c|b];..." puts the pointer at X, Y of the
 // game's 512x448 picture from that read of pad 1 on (w: a notch of the wheel
@@ -38,6 +48,9 @@ namespace rg::menucursor
 
 // After loadELF() and rg::inventory::install().
 void install(PS2Runtime &runtime);
+
+// Any thread; the pointer changes at once.
+void setSize(int percent);
 
 // The window thread. Whether a menu the pointer works in is up.
 bool inMenu(const uint8_t *rdram);

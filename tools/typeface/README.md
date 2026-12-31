@@ -34,13 +34,14 @@ python -I tools/typeface/make_table.py \
     registered=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
     words_menu=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
     words=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
-    words_title=thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf \
+    words_title=thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.otf \
     words_factory=thirdparty/fonts/rogue-letters/RogueLettersFactory-Regular.ttf \
     words_story=thirdparty/fonts/rogue-letters/RogueLettersStory-Regular.otf \
     words_press=thirdparty/fonts/rogue-letters/RogueLettersPress-Regular.otf \
     words_rogue=thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf \
     words_party=thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.otf \
     words_hooded=thirdparty/fonts/rogue-letters/RogueLettersHooded-Regular.otf \
+    words_turn=thirdparty/fonts/rogue-letters/RogueLettersTurn-Regular.otf \
     words_roguemenu=thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf \
     words_heros=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
     words_heroscn=thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf \
@@ -369,8 +370,7 @@ word is added.
   in one picture, or leaves the card as it is, and starts when the scene
   asks for the file, seconds before the card shows (`cardRequested`). Its
   shadow is one for all the cards (`CARD_SHADOW`). A
-  word of a design of its own (the title screen's NEW GAME,
-  CONTINUE, OPTIONS and INSECTRON; the Factory's title), marked
+  word of a design of its own (the English title of the Factory), marked
   `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
   for it with `strokes/`, below), at the size its letters were drawn at,
   the same in every word (`strokes/profiles.py`'s `design_em`), and each of
@@ -467,8 +467,8 @@ them again brings the lean back: apply the same move after it.
   in cell pixels the strokes are drawn in, and for each character the
   Andika glyph whose place in the font its strokes take. `stroke_fit.py
   --base` writes it again (a few minutes); with `--font` another font's
-  (`andika_fit_title.json`, `andika_fit_factory.json`: Andika Bold fitted
-  to the letters cut out of the words).
+  (`andika_fit_factory.json`: Andika Bold fitted
+  to the letters cut out of the word).
 - **`stroke_fit.py`**: fits glyphs and writes each into `strokes.json`
   (`--chars ",;'"`; all of them with neither `--chars` nor `--part`: about
   three quarters of an hour with four runs side by side, `--part 0/4` to
@@ -727,24 +727,12 @@ are traced from Gemini's drawings, as the message font's are (above), and
 The title screen's choices (NEW GAME, CONTINUE, OPTIONS, INSECTRON) are
 wide capitals, as square as round, a picture and not a font of the game.
 They get a typeface of their own, Rogue Letters Title
-(`thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf`), drawn the
-same way with `--font title`, from letters cut out of those words
-(`word_letters.py`): each run of inked columns of a word's core
-(`pieces.load_words`) is a letter, put in a cell of its own, and a letter
-met in several words is taken where it is nearest the others. Its
-skeletons are in `skeletons_title.py` (a 20x15 cell), in Andika Bold's
-places (the words show Andika Bold today); `build_font.py` spaces their
-letters by the console's mean gap between two letters, half each side, and
-a space by the gap across it, so a word's fit lays them out about as the
-console's (the game then puts each letter where the console's is). The
-review page sets the words themselves.
-
-```
-build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --font title --base
-build/venv/Scripts/python -I tools/typeface/strokes/stroke_fit.py --font title --pen 2.4,2.0
-build/venv/Scripts/python -I tools/typeface/strokes/build_font.py --font title
-build/venv/Scripts/python -I tools/typeface/make_table.py ... words_title=... (the command above)
-```
+(`thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.otf`, a family
+of `family_font.py`), whose 19 capitals serve the five languages: traced
+from one drawing Gemini made of the console's letters (2026-12-30), all at
+one height but the round ones, which go a little past it, in place of the
+pen strokes of before (the user: their S, G and O had uneven corners).
+Every word is at one size, but NOUVELLE PARTIE, which the console squeezes.
 
 A font built again can number its glyphs otherwise, and the table holds
 those numbers: make the table again after it, or the game draws the wrong
@@ -846,8 +834,8 @@ source and renames it:
   a font of its own, its letters narrower on the console. The small capitals
   are the fonts' lower-case letters.
   `letters_labels.json`, `letters_battle.json`, `letters_mainmenu.json`,
-  `letters_insect.json`, `letters_party.json` and `letters_hooded.json` are
-  the sources. The glyphs' order is fixed, with a slot at its
+  `letters_insect.json`, `letters_party.json`, `letters_hooded.json` and
+  `letters_turn.json` (below) are the sources. The glyphs' order is fixed, with a slot at its
   end for each accent of the European texts, empty until its letter is drawn,
   so that drawing them later moves no glyph's number in the table.
 - `place_letters.py`: the places of those letters in each word, on the
@@ -934,6 +922,19 @@ source and renames it:
   conseguido!" takes a lower ¡ (`uni00A1.Under`). The title
   ("Usine", "Fabrik", "Fábrica", "Officina") has a font of its own, Rogue
   Letters Factory Title, whose F, a, c and r are Rogue Letters Factory's.
+  Those of the Insectron (2026-12-30) too, their missing letters traced from
+  Gemini's drawings of the words: seventeen of Rogue Letters Insect
+  ("Rückstoß", "Sättigung", "Satiété"...), the ñ and ö of Rogue Letters
+  Labels and the É and À of Rogue Letters Main Menu, each accented letter at
+  its plain letter's size. The Spanish and Italian turn notices ("TURNO DEL
+  JUGADOR", "TURNO GIOCATORE") are in capitals and small capitals as thick
+  as they, which no other word here is: a font of its own, Rogue Letters
+  Turn, whose lower case is the small capitals.
+  The last of the menus' (2026-12-30) needed no new letter: the settings'
+  values in Rogue Letters, "Désactiver suggestions" and "Flux de
+  révélations" in Rogue Letters Labels (which has the accents that the
+  English title's font, Flow, has not), "Le Septième mystère" in Main Menu
+  and "Appuyez sur" in Press.
   And Rogue Letters Big Digits, the battle's large digits: TeX Gyre Heros
   Bold's with the 2 redrawn after the console's (`MOVED`), held at Heros
   Bold's fit (`HELD_SETS` in `make_table.py`). And Rogue Letters Game Over,

@@ -4,8 +4,9 @@
 
 **F1** opens the top bar, along the top of the window: Rogue Galaxy
 (About, Shortcuts, Quit), Game (pause, fast-forward, mute, screenshots),
-Settings, View (fullscreen, the frame-rate counter, the renderer
-statistics) and Help. The Guide button, or Back + Start, opens the
+Settings, View (fullscreen, the frame-rate counter, the File log of the
+files the game opens: [GAME-FILES.md](GAME-FILES.md)) and
+Help. The Guide button, or Back + Start, opens the
 Settings window at once; L1 and R1 turn its pages.
 
 With only a controller (the menu names its buttons as the controller does:
@@ -95,6 +96,7 @@ F1 > Settings > Game, in these sections:
 | Mouse camera | On by default. The mouse turns and tilts the camera, exploring, in battle and in the first-person view: to the right looks right and up looks up, whatever the game's camera options. The tilt stays where the mouse leaves it; locked on a target in battle, the camera only turns, as with the stick. Once you press a key of the game's or click, the mouse stays in the window with the cursor hidden; F1, the pause (F2), Alt+Tab or five seconds on the controller alone let it go. Playing on a controller only, the cursor is never taken. |
 | Mouse sensitivity | 0.25x to 4.0x; at 1.0x an inch at 1,600 dpi turns about 100 degrees. |
 | Invert mouse up and down | Off by default. Moving the mouse up looks down. |
+| Menu pointer size | 0.5x to 1.5x, 0.7x by default: the size of the mouse's pointer in the game's menus. |
 | Draw distance | 1.0x to 4.0x the game's, from the next map loaded. |
 | Free camera (F6) | The party stands still and the controller moves the camera. Start or F6 to leave. |
 
@@ -103,8 +105,8 @@ F1 > Settings > Game, in these sections:
 | Option | |
 |---|---|
 | Button icons | The buttons in the game's text follow what you play with: an Xbox controller's A, B, X, Y, LB, RB, LT and RT (on a Steam Deck, L1, R1, L2 and R2), or on the keyboard and mouse the keys (a letter or digit, TAB, ESC and the like, the space bar) and mouse buttons, as bound in Controls. On by default. Above 1x every button icon, the PlayStation's too, is drawn sharp in the console's design instead of enlarged as blocks, and so are the buttons in the menus' own pictures (the battle's suggestions and Burning Strike, the pause screens, the help lines), which there follow what you play with too; the keys and the mouse are Kenney's Input Prompts in the plates' colours. |
-| Typeface letters (F8) | Above 1x, the game's Latin letters drawn sharp from free typefaces made to look like them (the dialogue's, menus', names' and title screen's from Rogue Letters, Rogue Letters Menu, Rogue Letters Names and Rogue Letters Title, drawn for this project after the console's letters; the digits from Rogue Letters Digits, drawn after the console's; the members' names in the menus from Rogue Letters Party and Rogue Letters Hooded, drawn after the console's; words of the menus' pictures from TeX Gyre Heros and fonts made from it and from TeX Gyre Termes), in their own places and widths, instead of enlarged as blocks: the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers and the words of their pictures (Items, Save, the battle's results); and the battle's team command panels (the tactic's picture at the top of the screen), drawn from shapes measured on the console's. With the text in French, German, Spanish or Italian too, accents included, except the words of the menus' pictures. Off by default; F8 turns them on or off. |
-| Sharp menu frames | Above 1x, the plain shapes of the game's menus are drawn sharp instead of enlarged as blocks: the main menu's ring and list, the frames, panels, boxes, tabs, bars and arrows of its screens, the Factory's, the shop's, the Revelation Flow's board, the battle's panels, gauges and suggestions, the battle's end with its money bag, the menus' round icons, and the Load and Save screens' clock and transporter. The backgrounds, the items and the faces stay as the game draws them, and a texture pack's picture of a piece goes before its drawing. Off by default. |
+| Typeface letters (F8) | Above 1x, the game's Latin letters drawn sharp from free typefaces made to look like them (the dialogue's, menus' and names' from Rogue Letters, Rogue Letters Menu and Rogue Letters Names, drawn for this project after the console's letters; the digits from Rogue Letters Digits, drawn after the console's; the members' names in the menus from Rogue Letters Party and Rogue Letters Hooded, drawn after the console's; words of the menus' pictures from TeX Gyre Heros and fonts made from it and from TeX Gyre Termes), in their own places and widths, instead of enlarged as blocks: the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers and the words of their pictures (Items, Save, the battle's results); and the battle's team command panels (the tactic's picture at the top of the screen), drawn from shapes measured on the console's. With the text in French, German, Spanish or Italian too, accents included, except the words of the menus' pictures. Off by default; F8 turns them on or off. |
+| Sharp menu frames | Above 1x, the plain shapes of the game's menus are drawn sharp instead of enlarged as blocks: the main menu's ring and list, the frames, panels, boxes, tabs, bars and arrows of its screens, the Factory's, the shop's, the Revelation Flow's board, the battle's panels, gauges and suggestions, the battle's end with its money bag, the menus' round icons, the Load and Save screens' clock and transporter, and the Insectron's frames, bands, bars, discs and signs. The backgrounds, the items and the faces stay as the game draws them, and a texture pack's picture of a piece goes before its drawing. Off by default. |
 | Skip the opening | Straight to the title screen. |
 | Quick loading recap | The story so far appears whole, and you can go on as soon as it has loaded. |
 | Instant text | Dialogue a page at a time instead of letter by letter. |
@@ -169,7 +171,7 @@ Most of the same options are on the game's Settings screen (System >
 Settings in the main menu): L1 and R1 turn the page, and a number's - and
 + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
-Menus, Button icons, Typeface letters, Sharp menu frames, the mouse camera's three options, Check for new
+Menus, Button icons, Typeface letters, Sharp menu frames, the mouse camera's three options, Menu pointer size, Check for new
 versions, Quick combine, Challenge chance, the three Director's Cut options, Native renderer, the text's
 language, the undub, the texture packs and Display > Borders are in F1
 alone.

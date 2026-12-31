@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+- F1 > View > File log lists the files the game opens as it runs, and
+  where each came from, for people who change the game's files
+  ([#9](https://github.com/victor-takai/rogue-galaxy-recomp/issues/9)).
+- F1 > View no longer has Renderer statistics.
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
   with Display > Borders beside them (Menus in F1 > Settings > Game).
 - With the keyboard and mouse, the game's menus have a pointer that moves
-  freely: point to select, click to choose.
+  freely: point to select, click to choose, in the Insectron's battles and
+  the insect cages too. Its size is Menu pointer size in F1 > Settings > Game.
 - Native renderer in F1 > Settings > Game, on by default: the game drawn with
   the PC's renderer instead of imitating the PS2's graphics chip, faster in
   heavy scenes
@@ -28,6 +33,8 @@
 - With a controller, the battle's "SKIP: L3 button" reads "SKIP: L3", in the
   five languages.
 - The picture in the main menu's circle no longer has a blue tone.
+- In Allies and where an item is used, the faces no longer cover the top of
+  "EXP".
 - The main menu no longer freezes for a moment as it opens, and with Menus on
   Widescreen no dark circle shows at the right edge meanwhile.
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
@@ -77,8 +84,8 @@
   enlarged blocks; the battle's team command panels too. F8 turns them on
   or off.
 - Sharp menu frames in F1 > Settings > Game: above 1x, the menus' frames,
-  boxes, arrows and round icons, and the battle's panels, are drawn sharp
-  instead of enlarged as blocks.
+  boxes, arrows and round icons, the battle's panels and the Insectron's
+  frames, are drawn sharp instead of enlarged as blocks.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
@@ -87,6 +94,10 @@
   Spanish and Italian; run `Install-European.bat` again (on Linux,
   `python3 setup.py extract-european --iso FILE`)
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- With the European texts, a scene's dialogue of three lines stays on the black
+  band, its lines as close as the European game's.
+- With the European texts, the Galaxy Map's names and question fit their black
+  boxes, which are as wide as the European game's.
 - With the European texts, a shop's Sell screen shows its own word beside
   "Shop" ("(Vendre)") instead of the end of the one for buying
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).

@@ -3,8 +3,8 @@ every glyph numbered, in three pictures (the console's at 4x, ours as the
 game draws it at 4x, ours big where its curves are judged), with the notes
 of check_glyphs.py and a mark on the glyphs changed since the round before;
 and names set in the console's letters and in ours, a dark ring around as
-the game draws names (for a font of letters cut out of words, the title's
-or the Factory's: those words, each of our letters where the console's
+the game draws names (for a font of letters cut out of words,
+word_letters.py's: those words, each of our letters where the console's
 is). The glyphs are placed as preview_sheet.py places them, so a mark can
 sit up to half a pixel off the game's.
 

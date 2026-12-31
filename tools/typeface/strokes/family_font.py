@@ -28,7 +28,9 @@ writes in one design drawn with the same letters, each letter drawn once
   console's strokes are thick in the middle and thinner at plain ends (the
   user, of "VISUALE:" and "Hoch"). The Z, which only the Battle
   Recorder's German "Ziel" has, is from a drawing of that word (2026-12-30),
-  at the capitals' height. The O
+  at the capitals' height; the ñ and ö, of the Insectron's "contraseña" and
+  "löschen", from one of those, the letter under the mark in the plain one's
+  box. The O
   and U, which only "LOW" and "AUTO Lock-On" have, are Heros Bold's own
   brought to the family's height, its stems and bars, as wide as the
   console's: the drawing's were lighter than the console's (the same
@@ -118,7 +120,11 @@ writes in one design drawn with the same letters, each letter drawn once
   feet of the t and the colon too, and the n, o, p, b, u, P and s widened
   (a narrowed) across to the console's widths, the user's picks by eye. One
   letter for every word: the console draws Condition:'s C and o rounder,
-  and the user wanted the same font in all ("não é a mesma fonte?").
+  and the user wanted the same font in all ("não é a mesma fonte?"). The 17
+  letters only the French, German, Spanish and Italian words have (F G L N R
+  V W Z g z ß à ä é ó ü and the full stop) are from two drawings of those
+  words (2026-12-30), brought to the same heights, an accented one's letter
+  in the plain one's box.
 - party: Rogue Letters Party, the members' names in the menus ("Jaster",
   "Lilika", "Deego", "Jupis", "Simon", "Zegram", "Kisala", "Steve"): capitals
   and small capitals, the small ones the font's lower-case letters, leaning
@@ -148,6 +154,15 @@ writes in one design drawn with the same letters, each letter drawn once
   where their corners are sharp. The letters only "La Capuche", "Kapuzenm.",
   "Encapuch." and "Incapucc." have are from a drawing of those four
   (2026-12-29).
+- turn: Rogue Letters Turn, the Insectron's Spanish and Italian turn notices
+  ("TURNO DEL JUGADOR"), the only ones the console writes in capitals and
+  small capitals: the lower case is the small capitals, whose strokes are as
+  thick as the capitals', so not Main Menu's made smaller. From one drawing
+  of four of them (2026-12-30); the digits are Main Menu's.
+- title: Rogue Letters Title, the title screen's choices ("NEW GAME",
+  "NOUVELLE PARTIE") in the five languages, wide capitals as square as round.
+  Its 19 are from one drawing of the console's letters (2026-12-30), in place
+  of pen strokes; the framed P of the main weapon's icon is its P.
 
 A family's file, letters_NAME.json, is the source: "letters", each one's
 "width" (its advance) and "contours" (M, L and C commands, a thousandth of an
@@ -211,6 +226,13 @@ FAMILIES = {
                "RogueLettersHooded-Regular",
                "The letters of the name \"Hooded Man\" in the menus of Rogue Galaxy Recompiled, redrawn after the "
                "PlayStation 2 game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
+    "turn": (column_font.SOURCE.with_name("texgyreheroscn-bold.otf"), "Rogue Letters Turn",
+             "RogueLettersTurn-Regular",
+             "The letters of the Insectron's Spanish and Italian turn notices of Rogue Galaxy Recompiled, redrawn "
+             "after the PlayStation 2 game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
+    "title": (column_font.SOURCE, "Rogue Letters Title", "RogueLettersTitle-Regular",
+              "The capitals of the title screen's choices of Rogue Galaxy Recompiled, redrawn after the "
+              "PlayStation 2 game's. The other glyphs: TeX Gyre Heros Bold's, www.gust.org.pl"),
 }
 
 #: Letters a family's words also have with a shorter ascender: how far its top

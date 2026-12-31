@@ -193,7 +193,7 @@ class PieceSet:
 # stand far apart would be stretched to them), "spaced" its size held at the
 # console letters' height and its letters spread to the console word's width,
 # "face=NAME" drawn with a typeface of its own design (make_table.py's
-# words_NAME=: the title screen's capitals, the Factory's title), each letter
+# words_NAME=: the English title of the Factory), each letter
 # where the console's is (letter_runs),
 # "type=NAME" fitted as any word, with another typeface (make_table.py's
 # words_NAME=: the console's word is of another family than the menu font's),
@@ -374,8 +374,8 @@ WORDS = [
     # before the word alone.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (":Continue", 122, 76, 66, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
-        ("Continue", 127, 76, 61, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
-        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "flat type=labels set=12.5,15.2,0 pens=labels"),
+        ("Continue", 127, 76, 61, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("HP", 237, 197, 18, 13, "type=heros set=11.2,12.24,0.14 grow=0"), ("SKIP:", 216, 209, 40, 16, "flat type=labels set=12.5,15.2,0 pens=labels"),
         # The battle's "Suggestions" balloon: on its panel, a texel of it
         # round the word (the frame's curl, kept, then stands apart from the S).
         # Its letters traced from Gemini's drawing (2026-12-10; the fit's error
@@ -390,12 +390,12 @@ WORDS = [
         # The battle's "SKIP: L3 button", beside the analog stick's drawing.
         ("L3", 0, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
-    # in capitals of their own design (Rogue Letters Title, strokes/). Only the
+    # in capitals of their own design (Rogue Letters Title). Only the
     # trade show demo shows "Press the START button", in the choices' place
     # (IsTgsDemoBuild, 0x207F20: always 0 in this game).
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
-        ("NEW GAME", 20, 0, 104, 15, "face=title"), ("CONTINUE", 19, 16, 105, 15, "face=title"),
-        ("OPTIONS", 26, 32, 91, 15, "face=title"), ("INSECTRON", 13, 48, 116, 15, "face=title"),
+        ("NEW GAME", 20, 0, 104, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"), ("CONTINUE", 19, 16, 105, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPTIONS", 26, 32, 91, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"), ("INSECTRON", 13, 48, 116, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
         ("Press the START button", 140, 0, 187, 17, "type=pressstart grow=1 set=19.6581,19.6581,0 pens=pressstart")]),
     # The Factory's commands and its materials' kinds. The game draws each
     # command from an 86x20 piece: Run's R starts two columns before its
@@ -871,6 +871,21 @@ WORDS = [
 # words, of the plates' and of the banners with a tail (Erfolg!, Fehlschlag...,
 # ¡Lo has conseguido!) the size the console squeezes it to. "? ? ?" is the
 # English picture in the languages' own palettes.
+# The Insectron in the four languages (2026-12-30): the English words' faces and
+# marks, at the English size or, where the console squeezes a word, at its own.
+# The Spanish and Italian turn notices have a face of their own (turn), whose
+# lower case is their small capitals. "Erwachsen" stands in its tag in
+# two lines, a row each, drawn together (lookupWord).
+# The insect box's sheet is the battle's, palette and all, in these languages (in
+# English its palette differs): the battle's rows serve both.
+# The last of the menus' in the four languages (2026-12-30): the title screen's
+# choices, the settings' values, "Désactiver suggestions", the main menu's
+# "Appuyez sur", "Le Septième mystère", "Flux de révélations" (in the shop
+# titles' face, labels: the English one's, flow, has no accents) and the
+# battle's PC and PV. A box stays in the rectangle the game cuts (Invertita's
+# starts at column 60, "Désactiver suggestions" at row 60). The letter icons'
+# picture is one for the four languages, under FR: the English ones' cells in
+# another palette, with the framed P, H and Z of their weapons besides.
 EUR_WORDS = [
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -1595,13 +1610,336 @@ EUR_WORDS = [
     ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 5, [
         ("Officina", 48, 15, 110, 19, "art type=factorytitle grow=0 set=26.21,18.14,0")]),
     ("FR", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
-        ("Appuyez sur", 52, 7, 102, 20, "shape type=press grow=0 set=17.21,17.58,0")]),
+        ("Appuyez sur", 52, 7, 102, 21, "shape type=press grow=0 set=17.21,17.58,0")]),
     ("DE", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
-        ("drücken", 100, 8, 58, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+        ("drücken", 100, 8, 59, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
     ("ES", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
         ("Pulsa", 79, 8, 46, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
     ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
         ("Premi", 79, 8, 48, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("FR", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
+        ("Début du combat !", 0, 62, 187, 26, "relief=1,0.46 ring=1.2 type=mainmenu grow=0 set=24.77,25.42,0 pens=mainmenu"),
+        ("Insectron", 1, 91, 154, 23, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Combat en duel", 1, 117, 170, 22, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Combat mot de passe", 1, 145, 208, 26, "flat type=labels grow=0 set=20.3,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Observer combat", 1, 173, 177, 22, "flat type=labels grow=0 set=21.33,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Inscription", 1, 201, 112, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Inscription mot de passe", 1, 229, 274, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Inscription sauvegarde", 1, 257, 263, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Voir équipe inscrite", 0, 285, 229, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Effacer équipe inscrite", 2, 313, 262, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Charger", 1, 341, 54, 18, "flat type=mainmenu grow=1 set=14.81,16.11,0 pens=mainmenu"),
+        ("Sauvegarder", 84, 341, 82, 18, "flat type=mainmenu grow=1 set=15.3,16.11,0 pens=mainmenu"),
+        ("J1", 4, 362, 15, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("J2", 30, 362, 17, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
+        ("Kampfbeginn!!", 1, 63, 156, 24, "relief=1,0.46 ring=1.2 type=mainmenu grow=0 set=26.46,20.36,0 pens=mainmenu"),
+        ("Insektron", 1, 89, 154, 25, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Zweikampf", 0, 117, 130, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Passwort-Kampf", 0, 145, 195, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Kampf ansehen", 1, 173, 177, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Anmeldung", 0, 201, 133, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Über Passwort anmelden", 0, 229, 293, 25, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Über Datei anmelden", 0, 257, 246, 25, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Angemeldetes Team ansehen", 1, 285, 297, 26, "flat type=labels grow=0 set=21.13,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Angemeldetes Team löschen", 1, 313, 291, 26, "flat type=labels grow=0 set=21.26,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Laden", 1, 342, 41, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("Speichern", 84, 342, 69, 18, "flat type=mainmenu grow=1 set=15.4,16.11,0 pens=mainmenu"),
+        ("S1", 3, 362, 17, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("S2", 29, 362, 19, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
+        ("¡Empieza la batalla!", 1, 63, 170, 24, "relief=1,0.46 ring=1.2 type=mainmenu grow=0 set=21.13,20.62,0 pens=mainmenu"),
+        ("Insectron", 1, 91, 154, 23, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Batalla de 2 jugadores", 0, 117, 227, 26, "flat type=labels grow=0 set=21.39,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Batalla con contraseña", 0, 145, 231, 22, "flat type=labels grow=0 set=21,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Observar batalla", 1, 173, 168, 22, "flat type=labels grow=0 set=20.9,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Registro", 0, 201, 98, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Registrarse con contraseña", 0, 229, 275, 26, "flat type=labels grow=0 set=20.89,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Registrarse con datos guardados", 1, 257, 290, 26, "flat type=labels grow=0 set=18.41,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Ver equipo registrado", 0, 285, 244, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Borrar equipo registrado", 0, 313, 263, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Cargar", 1, 341, 45, 19, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("Guardar", 85, 341, 54, 15, "flat type=mainmenu grow=1 set=15.4,16.11,0 pens=mainmenu"),
+        ("J1", 4, 360, 22, 19, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("J2", 26, 360, 21, 19, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 2, [
+        ("Inizio Scontro!!", 0, 62, 173, 26, "relief=1,0.46 ring=1.2 type=mainmenu grow=0 set=28.6,23.1,0 pens=mainmenu"),
+        ("Insectron", 1, 91, 154, 23, "flat type=labels grow=-1 set=34.8,28.1,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Scontro a 2", 1, 118, 136, 21, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Password", 0, 145, 113, 22, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Segui scontro", 1, 173, 160, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Registrazione", 0, 201, 158, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Registra da password", 0, 229, 251, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Registra da dati salvati", 0, 257, 266, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Vedi team registrato", 0, 285, 239, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Elimina team registrato", 1, 313, 265, 26, "flat type=labels grow=0 set=24.1,23.7,0 pens=labels band=1,2,0.50,0.55 shade=0.9"),
+        ("Carica", 1, 342, 43, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("Salva", 84, 342, 38, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("G1", 4, 362, 18, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("G2", 30, 362, 20, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
+        ("Charger", 173, 33, 54, 18, "flat type=mainmenu grow=1 set=14.81,16.11,0 pens=mainmenu"),
+        ("For", 219, 91, 24, 14, "flat darkedge type=insect grow=-1 set=18.64,16.74,0 pens=insect"),
+        ("Déf", 218, 110, 25, 15, "flat darkedge type=insect grow=-1 set=17.68,17.27,0 pens=insect"),
+        ("PV", 134, 113, 20, 14, "flat type=mainmenu grow=-1 set=16.81,16.25,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
+        ("Laden", 173, 34, 41, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("Kft", 214, 90, 21, 15, "flat darkedge type=insect grow=-1 set=17.87,16.74,0 pens=insect"),
+        ("Vert.", 213, 111, 36, 14, "flat darkedge type=insect grow=-1 set=17.84,17.27,0 pens=insect"),
+        ("GP", 134, 113, 20, 14, "flat type=mainmenu grow=-1 set=16.81,16.25,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
+        ("Cargar", 173, 33, 45, 18, "flat type=mainmenu grow=1 set=14.81,16.11,0 pens=mainmenu"),
+        ("Frz", 219, 91, 23, 14, "flat darkedge type=insect grow=-1 set=18.53,16.74,0 pens=insect"),
+        ("Def.", 218, 110, 29, 15, "flat darkedge type=insect grow=-1 set=17.19,17.27,0 pens=insect"),
+        ("PS", 134, 113, 19, 14, "flat type=mainmenu grow=-1 set=16.81,16.25,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 0, [
+        ("Carica", 173, 34, 43, 17, "flat type=mainmenu grow=1 set=15.4,17.5,0 pens=mainmenu"),
+        ("For", 218, 91, 24, 14, "flat darkedge type=insect grow=-1 set=18.64,16.74,0 pens=insect"),
+        ("Dif", 218, 110, 21, 15, "flat darkedge type=insect grow=-1 set=17.98,17.27,0 pens=insect"),
+        ("PV", 134, 113, 20, 14, "flat type=mainmenu grow=-1 set=16.81,16.25,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("PV", 1, 175, 23, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
+        ("EXP", 27, 175, 26, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
+        ("For", 1, 55, 24, 14, "flat darkedge type=insect grow=-1 set=18.64,16.74,0 pens=insect"),
+        ("Déf", 53, 54, 25, 15, "flat darkedge type=insect grow=-1 set=17.68,17.27,0 pens=insect"),
+        ("Résistance", 129, 159, 73, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Choc", 1, 258, 32, 15, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"),
+        ("Confusion", 65, 258, 58, 15, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
+        ("Coupure", 129, 258, 50, 18, "flat darkedge type=insect grow=-1 set=16.61,17.72,0 pens=insect"),
+        ("Explosion", 193, 258, 55, 17, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
+        ("Lancer", 1, 278, 40, 15, "flat darkedge type=insect grow=-1 set=17.25,16.95,0 pens=insect"),
+        ("Poison", 65, 278, 38, 15, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
+        ("Condition:", 18, 36, 64, 13, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"),
+        ("Satiété", 86, 35, 45, 15, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect"),
+        ("Adulte", 138, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=13.39,16.9,0 pens=mainmenu"),
+        ("Larve", 180, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"),
+        ("Réflexion...", 22, 100, 77, 17, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
+        ("Réflexion...", 22, 298, 77, 17, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
+        ("VS", 219, 218, 34, 25, "relief=1.5,0.49 shape type=versus grow=4 set=26.2,27.09,0")]),
+    ("DE", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("GP", 1, 175, 23, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
+        ("ERF", 27, 175, 24, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
+        ("Kft", 1, 54, 21, 15, "flat darkedge type=insect grow=-1 set=17.87,16.74,0 pens=insect"),
+        ("Vert.", 52, 55, 36, 14, "flat darkedge type=insect grow=-1 set=17.84,17.27,0 pens=insect"),
+        ("Widerstand", 129, 159, 77, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Rückstoß", 1, 257, 55, 15, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"),
+        ("Verwirrung", 64, 257, 63, 18, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
+        ("Schnitt", 129, 257, 43, 15, "flat darkedge type=insect grow=-1 set=16.61,17.72,0 pens=insect"),
+        ("Explosion", 193, 257, 55, 18, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
+        ("Wurf", 1, 277, 29, 15, "flat darkedge type=insect grow=-1 set=15.49,16.95,0 pens=insect"),
+        ("Gift", 65, 277, 23, 15, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
+        ("Zustand:", 28, 36, 55, 13, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"),
+        ("Sättigung", 85, 35, 48, 16, "flat darkedge type=insect grow=-1 set=12.82,15.43,0 pens=insect"),
+        ("Erwach-", 138, 32, 38, 10, "tag flat type=mainmenu grow=-1 set=10.85,10.75,0 pens=mainmenu"),
+        ("sen", 138, 42, 38, 8, "tag flat type=mainmenu grow=-1 set=14.63,11.72,0 pens=mainmenu"),
+        ("Larve", 180, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"),
+        ("Überlegen...", 19, 99, 84, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
+        ("Überlegen...", 19, 297, 84, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
+        ("VS", 219, 218, 34, 25, "relief=1.5,0.49 shape type=versus grow=4 set=26.2,27.09,0")]),
+    ("ES", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("PS", 1, 175, 23, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
+        ("EXP", 27, 175, 26, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
+        ("Frz", 1, 55, 23, 14, "flat darkedge type=insect grow=-1 set=18.53,16.74,0 pens=insect"),
+        ("Def.", 53, 54, 29, 15, "flat darkedge type=insect grow=-1 set=17.19,17.27,0 pens=insect"),
+        ("Resistencia", 129, 159, 77, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Rechazar", 1, 258, 57, 15, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"),
+        ("Confusión", 65, 258, 57, 15, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
+        ("Cortar", 129, 258, 38, 15, "flat darkedge type=insect grow=-1 set=16.61,17.72,0 pens=insect"),
+        ("Explosión", 193, 258, 55, 17, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
+        ("Lanzar", 1, 278, 40, 15, "flat darkedge type=insect grow=-1 set=17.25,16.95,0 pens=insect"),
+        ("Veneno", 65, 278, 44, 15, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
+        ("Salud:", 43, 35, 40, 14, "flat darkedge type=insect grow=-1 set=16.9,15.53,0 pens=insect"),
+        ("Nutrido", 86, 36, 47, 14, "flat darkedge type=insect grow=-1 set=16.42,15.43,0 pens=insect"),
+        ("Adulto", 138, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=13.53,16.9,0 pens=mainmenu"),
+        ("Larva", 180, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"),
+        ("Pensando...", 18, 100, 81, 17, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
+        ("Pensando...", 18, 298, 81, 17, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
+        ("VS", 219, 218, 34, 25, "relief=1.5,0.49 shape type=versus grow=4 set=26.2,27.09,0")]),
+    ("IT", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("PV", 1, 175, 23, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
+        ("ESP", 27, 175, 25, 14, "flat darkedge type=mainmenu grow=-2 set=15.16,16.25,0 pens=mainmenu"),
+        ("For", 1, 55, 24, 14, "flat darkedge type=insect grow=-1 set=18.64,16.74,0 pens=insect"),
+        ("Dif", 53, 54, 21, 15, "flat darkedge type=insect grow=-1 set=17.98,17.27,0 pens=insect"),
+        ("Resistenza", 129, 159, 73, 13, "flat shadow edge type=labels grow=0 set=12.7,11.5,0 pens=labels shade=0.7"),
+        ("Spinta", 1, 258, 38, 17, "flat darkedge type=insect grow=-1 set=16.95,17.82,0 pens=insect"),
+        ("Confusione", 65, 258, 62, 15, "flat darkedge type=insect grow=-1 set=15.94,17.89,0 pens=insect"),
+        ("Taglio", 128, 258, 38, 17, "flat darkedge type=insect grow=-1 set=16.61,17.72,0 pens=insect"),
+        ("Esplosione", 193, 258, 61, 17, "flat darkedge type=insect grow=-1 set=16.61,17.69,0 pens=insect"),
+        ("Lancio", 1, 278, 40, 15, "flat darkedge type=insect grow=-1 set=17.25,16.95,0 pens=insect"),
+        ("Veleno", 65, 278, 41, 15, "flat darkedge type=insect grow=-1 set=16.61,17.73,0 pens=insect"),
+        ("Condizione:", 9, 36, 74, 13, "flat darkedge type=insect grow=-1 set=15.67,15.53,0 pens=insect"),
+        ("Sazietà", 85, 35, 47, 15, "flat darkedge type=insect grow=-1 set=15.46,15.43,0 pens=insect"),
+        ("Adulto", 138, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=13.53,16.9,0 pens=mainmenu"),
+        ("Larva", 180, 32, 38, 18, "tag flat type=mainmenu grow=-1 set=15.45,16.9,0 pens=mainmenu"),
+        ("Sto pensando...", 7, 100, 104, 20, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
+        ("Sto pensando...", 7, 298, 104, 20, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
+        ("VS", 219, 218, 34, 25, "relief=1.5,0.49 shape type=versus grow=4 set=26.2,27.09,0")]),
+    ("FR", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 2, [
+        ("DÉBUT COMBAT", 8, 0, 364, 48, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=50.41,42.52,0.155 pens=mainmenu"),
+        ("VOUS AVEZ GAGNÉ !", 11, 65, 363, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=41.92,43.12,0.155 pens=mainmenu"),
+        ("VOUS AVEZ PERDU...", 20, 132, 344, 42, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=39.96,43.26,0.155 pens=mainmenu"),
+        ("J1 A GAGNÉ !", 58, 256, 268, 48, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=47.71,39.82,0.155 pens=mainmenu"),
+        ("J2 A GAGNÉ !", 57, 320, 268, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=47.71,39.82,0.155 pens=mainmenu")]),
+    ("DE", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 2, [
+        ("KAMPFBEGINN", 10, 1, 361, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=51.4,49.5,0.155 pens=mainmenu"),
+        ("DU GEWINNST!", 37, 65, 310, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("DU VERLIERST...", 25, 128, 333, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("S1 GEWINNT!", 49, 257, 287, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("S2 GEWINNT!", 49, 320, 287, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu")]),
+    ("ES", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 2, [
+        ("EMPIEZA LA BATALLA", 9, 2, 362, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=39.21,49.5,0.155 pens=mainmenu"),
+        ("¡GANAS!", 90, 65, 204, 47, "relief=3,0.46 ruled shadow edge ¡=uni00A1.Under type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,45.253,0.155,-0.625"),
+        ("HAS PERDIDO...", 31, 128, 321, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("¡GANA EL J1!", 37, 257, 312, 47, "relief=3,0.46 ruled shadow edge ¡=uni00A1.Under type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,45.253,0.155,-0.625"),
+        ("¡GANA EL J2!", 37, 320, 312, 46, "relief=3,0.46 ruled shadow edge ¡=uni00A1.Under type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,44.253,0.155,-0.625")]),
+    ("IT", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 2, [
+        ("INIZIO SCONTRO", 10, 1, 360, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=51.4,49.5,0.155 pens=mainmenu"),
+        ("HAI VINTO!", 67, 65, 249, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("HAI PERSO...", 62, 128, 261, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("VINCE IL G1!", 62, 257, 260, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,45.261,0.155,0.875"),
+        ("VINCE IL G2!", 62, 320, 260, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu")]),
+    ("FR", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 3, [
+        ("AU JOUEUR", 37, 7, 180, 24, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=35.97,24.4,0.16 pens=mainmenu"),
+        ("À L'ENNEMI", 35, 33, 184, 29, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=34.63,24.26,0.16 pens=mainmenu"),
+        ("TOUR DU JOUEUR 1", 2, 71, 249, 24, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=29,24.53,0.16 pens=mainmenu"),
+        ("TOUR DU JOUEUR 2", 2, 103, 252, 24, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=30.1,24.53,0.16 pens=mainmenu")]),
+    ("DE", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 3, [
+        ("SPIELER IST DRAN", 1, 1, 255, 30, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"),
+        ("FEIND IST DRAN", 16, 33, 224, 30, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"),
+        ("SPIELER 1 IST DRAN", 0, 65, 256, 30, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=29.75,30.8,0.16 pens=mainmenu"),
+        ("SPIELER 2 IST DRAN", 0, 97, 256, 30, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=28.76,30.8,0.16 pens=mainmenu")]),
+    ("ES", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 3, [
+        ("Turno Del Jugador", 6, 2, 245, 29, "relief=2,0.46 ring=2 type=turn grow=2 set=31.5,31.5,0.16 pens=turn"),
+        ("Turno Del Enemigo", 7, 34, 243, 29, "relief=2,0.46 ring=2 type=turn grow=2 set=31.5,31.5,0.16 pens=turn"),
+        ("Turno Del Jugador 1", 2, 66, 251, 29, "relief=2,0.46 ring=2 type=turn grow=2 set=28.29,30.8,0.16 pens=turn"),
+        ("Turno Del Jugador 2", 2, 97, 253, 30, "relief=2,0.46 ring=2 type=turn grow=2 set=29.33,30.8,0.16 pens=turn")]),
+    ("IT", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 3, [
+        ("Turno Giocatore", 2, 1, 253, 30, "relief=2,0.46 ring=2 type=turn grow=2 set=34.4,31.5,0.16 pens=turn"),
+        ("Turno Nemico", 18, 34, 222, 29, "relief=2,0.46 ring=2 type=turn grow=2 set=36.5,31.5,0.16 pens=turn"),
+        ("Turno G1", 52, 65, 150, 30, "relief=2,0.46 ring=2 type=turn grow=2 set=36.5,31.5,0.16 pens=turn"),
+        ("Turno G2", 52, 97, 154, 30, "relief=2,0.46 ring=2 type=turn grow=2 set=36.5,31.5,0.16 pens=turn")]),
+    ("FR", "menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Oui", 87, 39, 26, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Elevée", 6, 57, 49, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Basse", 67, 57, 46, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Normal", 5, 75, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Inversée", 62, 75, 57, 16, "flat shadow edge I=I.Bar type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Stéréo", 5, 93, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Mono", 69, 93, 41, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Actif", 11, 111, 38, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Non", 75, 111, 30, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message")]),
+    ("DE", "menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Ein", 86, 39, 28, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Hoch", 11, 57, 38, 15, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Niedrig", 65, 57, 50, 17, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Normal", 5, 75, 50, 14, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message band=1,1,1.10,2.00"),
+        ("Umgekehrt", 62, 75, 57, 17, "flat shadow edge type=rogue grow=1 set=11.19,15.8,0 shade=0.7 pens=message"),
+        ("Stereo", 5, 93, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Mono", 69, 93, 41, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Aktiv", 10, 111, 40, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Aus", 75, 111, 30, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message")]),
+    ("ES", "menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Sí", 91, 39, 18, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Alta", 13, 57, 33, 14, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message band=1,1,1.10,2.00"),
+        ("Baja", 73, 57, 34, 17, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message band=1,1,1.10,2.00"),
+        ("Normal", 5, 75, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Invertida", 62, 75, 56, 16, "flat shadow edge I=I.Bar type=rogue grow=1 set=12.58,15.8,0 shade=0.7 pens=message"),
+        ("Estéreo", 3, 93, 54, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Mono", 69, 93, 41, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Activo", 5, 111, 49, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("No", 80, 111, 21, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message")]),
+    ("IT", "menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Sì", 91, 39, 18, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Alta", 13, 57, 33, 15, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Bassa", 69, 57, 42, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Normale", 2, 75, 56, 16, "flat shadow edge type=rogue grow=1 set=13.8,15.8,0 shade=0.7 pens=message"),
+        ("Invertita", 60, 75, 58, 16, "flat shadow edge I=I.Bar type=rogue grow=1 set=13.63,15.8,0 shade=0.7 pens=message"),
+        ("Stereo", 5, 93, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Mono", 69, 93, 41, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Attivo", 7, 111, 46, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("No", 80, 111, 21, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message")]),
+    ("FR", "menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Désactiver suggestions", 1, 60, 126, 16, "flat shadow edge type=labels grow=0 set=11.4,11.5,0 shade=0.7 pens=labels")]),
+    ("DE", "menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Vorschläge ausschalten", 1, 60, 127, 16, "flat shadow edge type=labels grow=0 set=11.4,11.5,0 shade=0.7 pens=labels")]),
+    ("ES", "menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Desactivar sugerencias", 1, 60, 127, 16, "flat shadow edge type=labels grow=0 set=12,11.5,0 shade=0.7 pens=labels")]),
+    ("IT", "menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Disattiva consigli", 1, 60, 108, 16, "flat shadow edge type=labels grow=0 set=12,11.5,0 shade=0.7 pens=labels")]),
+    ("FR", "menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("Appuyez sur", 52, 7, 102, 21, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("DE", "menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("drücken", 100, 8, 59, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("ES", "menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("Pulsa", 79, 8, 46, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("IT", "menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("Premi", 79, 8, 48, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("FR", "menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("Le Septième", 14, 0, 112, 23, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu"),
+        ("mystère", 4, 24, 72, 24, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("Das Siebte", 27, 2, 99, 19, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu"),
+        ("Geheimnis", 4, 26, 93, 19, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("El Séptimo", 29, 0, 97, 23, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu"),
+        ("Misterio", 4, 25, 73, 19, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("Il Settimo", 39, 1, 87, 19, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu"),
+        ("Segreto", 4, 25, 71, 23, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("PC", 217, 197, 17, 13, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("PV", 237, 198, 18, 11, "type=heros set=11.2,12.24,0.14 grow=0")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("FP", 217, 198, 17, 11, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("GP", 237, 197, 17, 13, "type=heros set=10.7,12.24,0.14 grow=0")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("PA", 217, 198, 17, 11, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("PS", 237, 197, 17, 13, "type=heros set=11.2,12.24,0.14 grow=0")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("PA", 217, 198, 17, 11, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("PV", 237, 198, 17, 11, "type=heros set=11.2,12.24,0.14 grow=0")]),
+    ("FR", "menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Flux de révélations", 20, 16, 156, 18, "art type=labels grow=0 set=15.9,19.1,0 pens=labels")]),
+    ("DE", "menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Enthüllungsfluss", 20, 16, 156, 23, "art type=labels grow=0 set=18.04,19.1,0 pens=labels")]),
+    ("ES", "menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Flujo de revelación", 19, 16, 156, 24, "art type=labels grow=0 set=16.97,19.1,0 pens=labels")]),
+    ("IT", "menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Flusso Eureka", 19, 16, 156, 18, "art type=labels grow=0 set=21.4,19.1,0 pens=labels")]),
+    ("FR", "menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NOUVELLE PARTIE", 2, 0, 138, 15, "type=title grow=1 set=15.8,16.2,0 pens=title"),
+        ("CONTINUER", 17, 16, 109, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPTIONS", 28, 32, 87, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("INSECTRON", 15, 48, 112, 15, "type=title grow=1 set=16.6,16.2,0 pens=title")]),
+    ("DE", "menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NEUES SPIEL", 14, 0, 116, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("WEITER", 34, 16, 74, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPTIONEN", 21, 32, 100, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("INSEKTRON", 16, 48, 111, 15, "type=title grow=1 set=16.6,16.2,0 pens=title")]),
+    ("ES", "menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NUEVA PARTIDA", 5, 0, 134, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("CONTINUAR", 14, 16, 115, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPCIONES", 21, 32, 101, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("INSECTRON", 15, 48, 112, 15, "type=title grow=1 set=16.6,16.2,0 pens=title")]),
+    ("IT", "menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NUOVA PARTITA", 7, 0, 130, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("CONTINUA", 21, 16, 102, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPZIONI", 32, 32, 79, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("INSECTRON", 15, 48, 112, 15, "type=title grow=1 set=16.6,16.2,0 pens=title")]),
+    ("FR", "meswin\\fontset_main_en.pak", "gaiji2.img", 0, [
+        ("M", 69, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=19.4444,19.4444,0"),
+        ("S", 91, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=19.4444,19.4444,0"),
+        ("?", 26, 128, 14, 18, "shape flat darkedge type=icons grow=0 set=22.2222,22.2222,0 place=22.2222,22.2222,17,0,0"),
+        ("EX", 0, 148, 14, 16, "flat darkedge type=ex grow=0 set=16.6667,16.6667,0"),
+        ("+", 14, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("S", 28, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("X", 42, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("Z", 56, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("Σ", 70, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("Ω", 84, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("P", 112, 85, 16, 16, "shape flat darkedge type=title grow=0 set=19.7,19.2,0"),
+        ("H", 112, 107, 16, 16, "shape flat darkedge type=icons grow=0 set=20.44,19.09,0"),
+        ("Z", 112, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=21.55,19.28,0")]),
 ]
 
 
@@ -2165,20 +2503,29 @@ def panel_frame(rgba, w, x0, y0, bw, bh):
 def tag_word(cell):
     """A word on a tag of one colour a row (the insect sheet's Larva and
     Adult), `cell` its box's rows, the tag inside its frame: (its light
-    texels, each row's colour). The core is 140 of lightness and over (the
-    tags run from 139 down to 66); a texel of 100 and over beside it (four
+    texels, each row's colour). The core is 142 of lightness and over (the
+    tags run from 141, the Italian Larva's, down to 66); a texel of 100 and over beside it (four
     ways) is its half tone, the tag never touching the core. A row's colour
     is its lightest texel two or more from any core texel: the word's edge and
-    soft shadow only darken it. typeface_letters.cpp's tagWord is the same."""
+    soft shadow only darken it. A row the word covers from end to end (the
+    European "Adulto") takes the colour of the clean row above it, or of the
+    first one below; one darker than the row below it takes that row's (the tags
+    only darken downward: beside the German "Erwach-" the only free texels of two
+    rows are blends with its edge). typeface_letters.cpp's tagWord is the same."""
     bh, bw = len(cell), len(cell[0])
-    core = {(x, y) for y in range(bh) for x in range(bw) if lightness(*cell[y][x][:3]) >= 140}
+    core = {(x, y) for y in range(bh) for x in range(bw) if lightness(*cell[y][x][:3]) >= 142}
     light = core | {(x, y) for y in range(bh) for x in range(bw) if lightness(*cell[y][x][:3]) >= 100
                     and core & {(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)}}
     rows = []
     for y in range(bh):
         free = [cell[y][x] for x in range(bw)
                 if not any((x + dx, y + dy) in core for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
-        rows.append(max(free, key=lambda t: lightness(*t[:3])) if free else None)
+        rows.append(max(free, key=lambda t: lightness(*t[:3])) if free else rows[-1] if rows else None)
+    first = next((r for r in rows if r is not None), None)
+    rows = [first if r is None else r for r in rows]
+    for y in range(bh - 2, -1, -1):
+        if lightness(*rows[y][:3]) < lightness(*rows[y + 1][:3]):
+            rows[y] = rows[y + 1]
     return light, rows
 
 

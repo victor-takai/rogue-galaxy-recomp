@@ -16,8 +16,8 @@ typeface, is in tools/typeface/README.md):
 the menu font's glyph choices when `menu=` comes before it (or those of
 `words_menu=`, the menu font fitted with the words' typeface, where `menu=`
 is another than theirs). A word whose
-style names a face (`face=title`) is drawn with the typeface given as
-`words_FACE=` (`words_title=` above), its letters at the size they were
+style names a face (`face=factory`) is drawn with the typeface given as
+`words_FACE=` (`words_factory=`), its letters at the size they were
 drawn at (strokes/profiles.py's design_em) and each where the console's is.
 
 `+alt` (not on a words face) lets each character take one of the
