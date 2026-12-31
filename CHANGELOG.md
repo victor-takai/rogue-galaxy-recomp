@@ -29,6 +29,8 @@
 - With a controller, the battle's "SKIP: L3 button" reads "SKIP: L3", in the
   five languages.
 - The picture in the main menu's circle no longer has a blue tone.
+- In Allies and where an item is used, the faces no longer cover the top of
+  "EXP".
 - The main menu no longer freezes for a moment as it opens, and with Menus on
   Widescreen no dark circle shows at the right edge meanwhile.
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
