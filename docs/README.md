@@ -54,6 +54,9 @@ What each page here is for, by who it is for. New to the project? Start with
   and how the 60 fps mode keeps its speed.
 - [dialogue.md](dialogue.md): how the game picks and loads a line of
   dialogue, the base of the undub and the European texts.
+- [GAME-FILES.md](GAME-FILES.md): how the game finds and opens a file,
+  when it reads one again, and the trace and window that show what it
+  opens, for people who change its files.
 
 ## The renderer
 

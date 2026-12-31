@@ -80,6 +80,7 @@ add_executable(roguegalaxy
     dev_tools.cpp
     draw_distance.cpp
     ee_fpu.cpp
+    file_trace.cpp
     flip_pacing.cpp
     gs_tripwire.cpp
     free_camera.cpp
