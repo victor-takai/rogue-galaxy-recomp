@@ -237,7 +237,9 @@ word is added.
   save list; `insectsheet`, `insectbox` and `insectcapture`, the same
   digits on the insect's sheet, in the Insectron's picture, the insect
   box's and the capture screen's; `money`; in battle `battle`
-  and `battlesmall`, the members' HP and AP, `damage`, and `battlebig`, the
+  and `battlesmall`, the members' HP and AP, `damage` (the leader's panel shows
+  the same digits in yellow, the Burning Strike's presses, cut one texel to
+  the left: the set's `cuts`), and `battlebig`, the
   large orange digits of the suggestions' counter and the damage, shaded
   as the console's (`draw()` in `src/typeface_letters.cpp`); after a battle
   `result` and `resultgold`), and the registered mark of the memory card's
@@ -362,14 +364,16 @@ word is added.
   own shadow (the banners): its box ends over the rule, from which the piece
   stays the game's, and the rule's shadow above it is kept; where a letter's
   tail crosses the rule (Erfolg!'s g), the console's is taken out of the rule
-  and ours drawn over it. A name card (a boss's or an area master's, up to 384x128,
-  each word marked "card") is a whole picture of a name, or of an epithet
+  and ours drawn over it. A name card (a boss's or an area master's, up to 512x64 or
+  384x128, each word marked "card") is a whole picture of a name, or of an epithet
   over a name, and nothing else: `kNameCards` has its file (and the others
   of the disc with the same picture, as the Mother's three), its texels'
   hash, its words and its two colours, so the game draws every word of it
   in one picture, or leaves the card as it is, and starts when the scene
   asks for the file, seconds before the card shows (`cardRequested`). Its
-  shadow is one for all the cards (`CARD_SHADOW`). A
+  shadow is one for all the cards (`CARD_SHADOW`). A European language's
+  cards are files of their own (`european_cards`); a picture several
+  languages share has one row, the first language's. A
   word of a design of its own (the English title of the Factory), marked
   `face=NAME`, is drawn with the typeface given as `words_NAME=` (drawn
   for it with `strokes/`, below), at the size its letters were drawn at,
@@ -813,13 +817,16 @@ source and renames it:
   Vs. menus' load panel and the Factory's "ERROR"; the battle's end's "Lv UP!",
   its "!" an even bar, ATTACK!'s, and its P Player Bonus!'s, squarer
   (`family_font.py`'s `BORROWED`);
-  and the 72 words of the name cards,
+  and the 72 words of the English name cards and the 257 of the French,
+  German, Spanish and Italian ones,
   wider than the menus' (the rows' `set=`, one size for the names and one
   for the epithets). The three's letters were traced from drawings Gemini
   made of the console's words, cleaned and levelled; the main menu's from
   the name cards, which have them largest, and the few no card has from the
   menus'; its Y and full stop from a later drawing, and its "!" is Rogue
-  Letters Battle's, wider (2026-12-26).
+  Letters Battle's, wider (2026-12-26); its letters with an accent from
+  drawings of the European cards' words, letter and mark together
+  (2026-12-31).
   Rogue Letters Insect is the fourth: the ten words of the Insectron's
   insect sheet ("Condition:", "Satiety", "Str", "Def", "Knockback",
   "Confusion", "Cut", "Explosion", "Throw", "Poison"), lighter and
