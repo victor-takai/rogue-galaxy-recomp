@@ -61,15 +61,23 @@ made for this project after the console's (`tools/typeface/strokes`):
   and a second P (`P.Square`), Rogue Letters Bonus's, both for the battle's
   end "Lv UP!", its "¡" (its "!" turned over) and a larger "+" (`plus.Tall`,
   TeX Gyre Heros Bold's) for the European "LEVEL UP !". The j, á, ä, è, é, ó,
-  ô and ü, for the menus' words in French, German, Spanish and Italian, are
-  traced from three later drawings of Gemini's. Also the "HP" of the Vs. menu's insect panel,
+  ô, ü, É and À, for the menus' words in French, German, Spanish and Italian,
+  are traced from four later drawings of Gemini's. Also the "HP" of the Vs. menu's insect panel,
   the "1P" and "2P" of the Vs. menus' load panel and the Factory's "ERROR".
 - `RogueLettersInsect-Regular.otf` (the Insectron's insect sheet:
   "Condition:", "Satiety", "Str", "Def", "Knockback", "Confusion",
   "Cut", "Explosion", "Throw" and "Poison"): TeX Gyre Heros Condensed
   Bold's printable ASCII with 28 letters traced from one drawing that
-  Gemini 3 Pro Image (Nano Banana Pro) made of the console's ten words, the
-  drawing not kept here (`family_font.py`, `letters_insect.json`).
+  Gemini 3 Pro Image (Nano Banana Pro) made of the console's ten words, and
+  17 more, for the same words in French, German, Spanish and Italian, from
+  two that Gemini made of those, the drawings not kept here
+  (`family_font.py`, `letters_insect.json`).
+- `RogueLettersTurn-Regular.otf` (the Insectron's turn notices in Spanish
+  and Italian, "TURNO DEL JUGADOR", in capitals and small capitals): TeX
+  Gyre Heros Condensed Bold's printable ASCII with 19 letters traced from a
+  drawing Gemini made of four of the console's, the drawing not kept here,
+  and Rogue Letters Main Menu's 1 and 2 (`family_font.py`,
+  `letters_turn.json`).
 - `RogueLettersParty-Regular.otf` (the members' names in the menus, but
   Hooded Man): TeX Gyre Heros Condensed Bold's printable ASCII with 21
   letters (6 capitals and 15 small ones, drawn as small capitals) traced
@@ -210,8 +218,9 @@ made for this project after the console's (`tools/typeface/strokes`):
   drawn) and to the parentheses' before, and the
   O and U reshaped to the other letters' height and weight (`family_font.py`,
   `letters_labels.json`).
-  The Z, for the Battle Recorder's German "Ziel", is traced from a later
-  drawing of Gemini's. After them, an h and an l no taller than the
+  The Z, for the Battle Recorder's German "Ziel", and the ñ and ö, for the
+  Insectron's Spanish and German rows, are traced from two later drawings of
+  Gemini's. After them, an h and an l no taller than the
   capitals, the shop's.
 
 Those from `RogueLettersFactory-Regular.ttf` on are under the GUST Font
