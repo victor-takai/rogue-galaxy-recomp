@@ -667,6 +667,27 @@ void rebuild()
     g_asked.clear();
     g_ready.clear();
     g_sheetsKept.clear();
+    // The regions' pictures of the packs with few are read now, not when a
+    // menu first shows them. (A PCSX2 pack's textures are the scenery's.)
+    constexpr size_t kFew = 256u;
+    order = 0u;
+    std::unordered_set<uint32_t> few;
+    for (const Pack &pack : g_packs)
+    {
+        ++order;
+        if (pack.enabled && pack.wholes == 0u && pack.exact.size() <= kFew)
+        {
+            few.insert(order);
+        }
+    }
+    for (const auto &[key, entry] : g_merged->exact)
+    {
+        if (few.count(entry.pack) && g_asked.insert(key).second)
+        {
+            g_queue.push_back(Pending{key, g_generation, entry});
+        }
+    }
+    g_wake.notify_all();
 }
 
 // The sheet whose image holds a region, or null. Past the image's edge by a
@@ -1204,6 +1225,38 @@ int sheetPicture(uint64_t clut, uint32_t &width, uint32_t &height, std::vector<u
     }
     const Sheet &sheet = found->second;
     return fromSheet(sheet, clut, 0u, 0u, sheet.width, sheet.height, width, height, rgba);
+}
+
+std::vector<uint64_t> sheetsToMakeAhead()
+{
+    // In the game's texels: at 4x, 64 bytes each.
+    constexpr uint64_t kPackAtMost = 1024u * 1024u, kAtMost = 2u * kPackAtMost;
+    std::lock_guard<std::mutex> lock(g_mutex);
+    std::unordered_map<uint32_t, uint64_t> packs; // each one's texels, by its place
+    std::vector<std::pair<uint64_t, uint64_t>> sheets;
+    for (const auto &[clut, sheet] : g_merged->sheets)
+    {
+        packs[sheet.entry.pack] += uint64_t(sheet.width) * sheet.height;
+    }
+    for (const auto &[clut, sheet] : g_merged->sheets)
+    {
+        if (packs[sheet.entry.pack] <= kPackAtMost)
+        {
+            sheets.emplace_back(uint64_t(sheet.width) * sheet.height, clut);
+        }
+    }
+    std::sort(sheets.begin(), sheets.end());
+    std::vector<uint64_t> cluts;
+    uint64_t texels = 0u;
+    for (const auto &[size, clut] : sheets)
+    {
+        if ((texels += size) > kAtMost)
+        {
+            break;
+        }
+        cluts.push_back(clut);
+    }
+    return cluts;
 }
 
 void gameFileRequested(const std::string &name)

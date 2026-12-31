@@ -3984,7 +3984,7 @@ void prepareRegions()
             {
                 State &s = state();
                 std::lock_guard lock(s.mutex);
-                rg::nativeregions::tick(native::renderScale(), true);
+                rg::nativeregions::tick(native::renderScale(), s.nextTexture, true);
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(4));
         }
@@ -3998,7 +3998,7 @@ void hostUpload(uint32_t dbp, uint32_t dbw, uint32_t dpsm, uint32_t x, uint32_t 
         return;
     State &s = state();
     std::lock_guard lock(s.mutex);
-    rg::nativeregions::tick(native::renderScale());
+    rg::nativeregions::tick(native::renderScale(), s.nextTexture);
     g_drawing.store(true, std::memory_order_relaxed);
     const uint32_t psm = dpsm & 0x3Fu, bits = hostBits(psm);
     dbw = std::max(dbw, 1u);
@@ -4075,7 +4075,7 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels, 
     State &s = state();
     std::lock_guard lock(s.mutex);
     forgetEvicted(s);
-    rg::nativeregions::tick(native::renderScale());
+    rg::nativeregions::tick(native::renderScale(), s.nextTexture);
     g_drawing.store(true, std::memory_order_relaxed);
     ++s.counts.pieces;
     if (!drawState)

@@ -181,6 +181,7 @@ private:
         uint8_t minAlpha = 0u;   // and the smallest
         uint64_t lastDrawn = 0u; // the frame (MeshCounts::frames) that last drew it
         uint32_t scale = 1u;     // Texture::scale
+        bool kept = false;       // Texture::kept
     };
     struct PendingUpload
     {
@@ -268,8 +269,8 @@ private:
         std::deque<Id> order; // oldest first, those in use put back last
         uint64_t bytes = 0;
     };
-    Held m_held[2];
-    Held &heldOf(const Image &image) { return m_held[image.scale > 1u ? 1 : 0]; }
+    Held m_held[3]; // the last: those kept, against no budget
+    Held &heldOf(const Image &image) { return m_held[image.kept ? 2 : image.scale > 1u ? 1 : 0]; }
     std::vector<Id> m_letGo; // asked to go (a Texture of no size), gone once no draw waits for them
     std::vector<std::pair<Id, uint64_t>> m_again; // larger pictures refused, and the frame
     std::vector<PendingUpload> m_uploads;

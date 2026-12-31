@@ -44,6 +44,8 @@ struct Made
     native::Id id = 0;
     uint32_t factor = 0; // of its texels to the game's
     bool nearest = false;
+    bool sheet = false;  // a pack's, which only the packs' switches change
+    bool always = false; // the renderer keeps it until it is told
 };
 
 // One sprite or triangle of a draw.
@@ -69,7 +71,7 @@ struct Part
 
 struct State
 {
-    uint64_t generation = 0;
+    uint64_t generation = 0, packs = 0;
     std::unordered_map<uint64_t, Made> made;
     // Those made before the makers' answers changed: drawn until the new
     // answer comes.
@@ -107,6 +109,10 @@ struct State
     std::chrono::steady_clock::time_point aheadPassed;
     uint32_t aheadScale = 0;
     std::chrono::steady_clock::time_point aheadAsked;
+    // The packs' sheets to make ahead (sheetsAhead), for a packsGeneration().
+    std::vector<uint64_t> sheetsLeft; // by palette
+    uint64_t sheetsBytes = 0;
+    uint64_t sheetsOf = ~uint64_t(0);
     Counts counts;
 };
 
@@ -316,12 +322,15 @@ void traceWait(uint64_t id, bool ready, uint64_t texels, uint64_t clut, uint32_t
 }
 
 // The picture in s.pixels, given to the renderer and kept by `id`.
-Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t factor, int reply, native::Id &nextTexture)
+Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t factor, int reply, native::Id &nextTexture,
+          bool sheet = false, bool always = false)
 {
     Made out;
     out.id = nextTexture++;
     out.factor = factor;
     out.nearest = (reply & dq8::gfx::kRegionNearest) != 0;
+    out.sheet = sheet;
+    out.always = always;
     s.made[id] = out;
     s.before.erase(id);
     ++s.counts.made;
@@ -330,6 +339,7 @@ Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t facto
     record.width = static_cast<uint16_t>(width);
     record.height = static_cast<uint16_t>(height);
     record.format = native::PixelFormat::Rgba8;
+    record.kept = always;
     record.texels = std::make_shared<std::vector<uint8_t>>(std::move(s.pixels));
     s.pixels.clear();
     native::push(std::move(record));
@@ -479,9 +489,23 @@ void follow(State &s)
     if (now == s.generation)
         return;
     s.generation = now;
+    const uint64_t packs = rg::texturePack::packsGeneration();
+    std::unordered_map<uint64_t, Made> sheets;
     for (const auto &[id, made] : s.made)
-        s.before[id] = made;
-    s.made.clear();
+    {
+        if (made.sheet && packs == s.packs)
+            sheets[id] = made;
+        else if (made.always)
+        {
+            native::Texture gone; // of no size: let go
+            gone.id = made.id;
+            native::push(std::move(gone));
+        }
+        else
+            s.before[id] = made;
+    }
+    s.made = std::move(sheets);
+    s.packs = packs;
     s.missing.clear();
     s.wanted.clear();
     s.sheets.clear();
@@ -638,13 +662,50 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     return true;
 }
 
+uint64_t sheetId(uint64_t clut)
+{
+    return dq8::gfx::regionhash::step(dq8::gfx::regionhash::step(dq8::gfx::regionhash::kSeed, clut),
+                                      0x73686565u); // no region's: "shee"
+}
+
+// The sheets of the packs with few of them, one at a time from the start: the
+// first menu with portraits or items does not open without them. The renderer
+// keeps them (the oldest pictures, they would be the first it lets go).
+constexpr uint64_t kSheetsKept = 128u << 20;
+void sheetsAhead(State &s, native::Id &nextTexture)
+{
+    if (s.sheetsOf != s.packs)
+    {
+        s.sheetsOf = s.packs;
+        s.sheetsLeft = rg::texturePack::sheetsToMakeAhead();
+        std::reverse(s.sheetsLeft.begin(), s.sheetsLeft.end());
+        s.sheetsBytes = 0;
+    }
+    if (s.sheetsLeft.empty())
+        return;
+    const uint64_t clut = s.sheetsLeft.back(), id = sheetId(clut);
+    uint32_t across = 0, down = 0, width = 0, height = 0;
+    if (!s.made.contains(id) && rg::texturePack::sheetSize(clut, across, down))
+    {
+        const int reply = rg::texturePack::sheetPicture(clut, width, height, s.pixels);
+        if (reply == dq8::gfx::kRegionPending)
+            return;
+        s.awaited.erase(id);
+        if ((reply & ~dq8::gfx::kRegionNearest) == dq8::gfx::kRegionReady)
+        {
+            s.sheetsBytes += s.pixels.size();
+            keep(s, id, width, height, width / across, reply, nextTexture, true, s.sheetsBytes <= kSheetsKept);
+        }
+    }
+    s.sheetsLeft.pop_back();
+}
+
 // A sheet's picture, made once for whatever part of it is drawn.
 bool sheetPicture(State &s, const Source &t, const Rect &sheet, native::Id &nextTexture, Made &out)
 {
     s.waiting = false;
     const uint64_t clut = clutHashOf(s, t);
-    const uint64_t id = dq8::gfx::regionhash::step(dq8::gfx::regionhash::step(dq8::gfx::regionhash::kSeed, clut),
-                                                   0x73686565u); // no region's: "shee"
+    const uint64_t id = sheetId(clut);
     if (const auto made = s.made.find(id); made != s.made.end())
     {
         out = made->second;
@@ -664,7 +725,7 @@ bool sheetPicture(State &s, const Source &t, const Rect &sheet, native::Id &next
         s.before.erase(id);
         return false; // not a picture for it (its reader says so)
     }
-    out = keep(s, id, width, height, width / sheet.x1, reply, nextTexture);
+    out = keep(s, id, width, height, width / sheet.x1, reply, nextTexture, true);
     return true;
 }
 
@@ -763,12 +824,13 @@ bool available()
     return rg::texturePack::installed();
 }
 
-void tick(uint32_t scale, bool boot)
+void tick(uint32_t scale, native::Id &nextTexture, bool boot)
 {
     if (scale < 2u || !available())
         return;
     State &s = state();
     follow(s);
+    sheetsAhead(s, nextTexture);
     askAhead(s, scale, boot);
 }
 
