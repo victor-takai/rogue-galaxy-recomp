@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "ps2_runtime.h"
+#include "return_hook.h"
 #include "runtime/ps2_memory.h"
 #include "scene_timing.h"
 
@@ -52,6 +53,17 @@ uint32_t clutEntry(uint32_t index, bool csm1)
     const uint32_t row = index & 31u;
     return row >= 8u && row < 16u ? index + 8u : row >= 16u && row < 24u ? index - 8u : index;
 }
+
+// MenuPartyMemberFaceSprites(menu, id) and MenuItemUseTargetMemberFaceSprites(
+// menu, id) give the cards' faces, the first sprite of widgets id to id + 2,
+// 66 rows of a picture that has 64: the menu's UI is at +0x4C4 of the first's,
+// at +0 of the second's. A sprite has its size at +4 and +6, its place in the
+// picture at +8 and +0xA, what it takes of it at +0xC and +0xE.
+constexpr uint32_t kPartyMemberFaces = 0x0029F7F0u, kPartyUi = 0x4C4u;
+constexpr uint32_t kUseTargetMemberFaces = 0x002A2450u, kUseTargetUi = 0u;
+constexpr uint32_t kFaces = 3u;
+constexpr uint32_t kWidgetSprites = 0x20u, kSpriteHeight = 6u, kSpriteV = 0xAu, kSpriteRows = 0xEu;
+constexpr int16_t kFaceRows = 64, kRowsAsked = 66;
 
 PS2Runtime::RecompiledFunction g_registerOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_registerFwdOriginal = nullptr;
@@ -207,6 +219,54 @@ void nameTableRegisterImArchiveFwd(uint8_t *rdram, R5900Context *ctx, PS2Runtime
     g_registerFwdOriginal(rdram, ctx, runtime);
 }
 
+PS2Runtime::RecompiledFunction g_partyFacesOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_useTargetFacesOriginal = nullptr;
+uint32_t g_facesUi = 0u; // of the call under way
+
+template <typename T>
+T get(const uint8_t *rdram, uint32_t address)
+{
+    T value{};
+    std::memcpy(&value, rdram + (address & 0x1FFFFFFFu), sizeof(value));
+    return value;
+}
+
+void cutFaces(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t first)
+{
+    // The UI's widgets are a list: a node's widget at +0, the next one at +8.
+    uint32_t node = g_facesUi ? get<uint32_t>(rdram, g_facesUi) : 0u;
+    for (int guard = 0; node != 0u && guard < 4096; ++guard, node = get<uint32_t>(rdram, node + 8u))
+    {
+        const uint32_t widget = get<uint32_t>(rdram, node);
+        if (widget == 0u)
+        {
+            return;
+        }
+        const uint32_t sprite = uint32_t(get<uint16_t>(rdram, widget)) - first < kFaces
+                                    ? get<uint32_t>(rdram, widget + kWidgetSprites)
+                                    : 0u;
+        if (sprite != 0u && get<int16_t>(rdram, sprite + kSpriteV) == 0 &&
+            get<int16_t>(rdram, sprite + kSpriteRows) == kRowsAsked &&
+            get<int16_t>(rdram, sprite + kSpriteHeight) == kRowsAsked)
+        {
+            std::memcpy(rdram + ((sprite + kSpriteHeight) & 0x1FFFFFFFu), &kFaceRows, sizeof(kFaceRows));
+            std::memcpy(rdram + ((sprite + kSpriteRows) & 0x1FFFFFFFu), &kFaceRows, sizeof(kFaceRows));
+        }
+    }
+}
+
+void partyMemberFaces(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    g_facesUi = get<uint32_t>(rdram, getRegU32(ctx, 4) + kPartyUi);
+    rg::hooks::callThen(g_partyFacesOriginal, rdram, ctx, runtime, &cutFaces, getRegU32(ctx, 5) & 0xFFFFu);
+}
+
+void useTargetMemberFaces(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    g_facesUi = get<uint32_t>(rdram, getRegU32(ctx, 4) + kUseTargetUi);
+    rg::hooks::callThen(g_useTargetFacesOriginal, rdram, ctx, runtime, &cutFaces, getRegU32(ctx, 5) & 0xFFFFu);
+}
+
 } // namespace
 
 void install(PS2Runtime &runtime)
@@ -215,6 +275,11 @@ void install(PS2Runtime &runtime)
     {
         std::fprintf(stderr, "[rg] the game's pictures as the disc has them (RG_ART_FIXES=0)\n");
         return;
+    }
+    if (!rg::timing::hookFunction(runtime, kPartyMemberFaces, &partyMemberFaces, g_partyFacesOriginal) ||
+        !rg::timing::hookFunction(runtime, kUseTargetMemberFaces, &useTargetMemberFaces, g_useTargetFacesOriginal))
+    {
+        std::fprintf(stderr, "[rg] the menus' faces may cover the top of \"EXP\"\n");
     }
     if (!rg::timing::hookFunction(runtime, kNameTableRegisterImArchive, &nameTableRegisterImArchive,
                                   g_registerOriginal))

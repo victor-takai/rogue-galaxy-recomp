@@ -2,8 +2,13 @@
 
 class PS2Runtime;
 
-// Slips in the game's own pictures, fixed in memory as the game registers
-// them, before any reaches the GS.
+// Slips in the game's own pictures, fixed in memory.
+//
+// Allies and an item's "who uses it" draw the members' faces 66 rows high from
+// a picture of 64: the last row came three times, over the top of "EXP". They
+// take 64, as Strategy's do.
+//
+// The rest is fixed as the game registers a picture, before it reaches the GS.
 //
 // The main menu's Revelation page labels the members' portraits "Player"
 // and "Party" from Pty_02 of menu_pt_b_EN.img (menu\rc\menu_static_img_en.pac,
