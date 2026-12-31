@@ -812,6 +812,16 @@ WORDS = [
     # last column, at its left (2026-12-27).
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         ("BOSS", 29, 295, 32, 14, "i boxed type=mainmenu grow=0 set=13.6,14.4,0.12 pens=mainmenu")]),
+    # The field's compass: the console's edge is two texels wide (ring=2).
+    # The S is the main menu's too, picked by the user although the
+    # Insectron's fits a little closer (2026-12-31).
+    ("rc\\compass.chr", "compass.img", 2, [
+        ("N", 0, 0, 32, 32, "flat darkedge ring=2 type=mainmenu grow=1 set=18,15.5,0"), ("S", 32, 0, 32, 32, "flat darkedge ring=2 type=mainmenu grow=0 set=21.75,15.5,0"),
+        ("W", 0, 32, 32, 32, "flat darkedge ring=2 type=mainmenu grow=1 set=19.25,15.5,0"), ("E", 32, 32, 32, 32, "flat darkedge ring=2 type=mainmenu grow=0 set=22.5,15.5,0")]),
+    # A skill's point at the battle's end, one picture in the five languages:
+    # held 0.45 texel under its fit, which followed the + and left the 1 high.
+    ("menu\\rc\\menu_static_img_en.pac", "menu_item_b_EN.img", 1, [
+        ("+1", 40, 22, 20, 22, "flat darkedge type=names grow=0 place=15.9403,17.6548,13.4275,0,0.000")]),
 ]
 
 # The European languages' own words (2026-12-27): the same pictures of each
