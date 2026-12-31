@@ -116,8 +116,6 @@ void Overlay::runStep(const ScriptStep &step, uint64_t frame) {
         openAbout();
     } else if (command == "shortcuts") {
         openShortcuts();
-    } else if (command == "stats") {
-        m_statsOpen = on;
     } else if (command == "files") {
         // "files byname" opens it with one row a name.
         m_filesOpen = on;

@@ -6,6 +6,7 @@
 #include "ui/ui_style.h"
 #include "ui/ui_widgets.h"
 
+#include <SDL3/SDL_mouse.h>
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -1143,78 +1144,12 @@ void Overlay::drawShortcuts() {
     ImGui::PopStyleVar();
 }
 
-void Overlay::drawStats() {
-    const double time = now();
-    if (m_statsAt < 0.0 || time - m_statsAt > 0.5) {
-        m_statsPrevious = m_stats;
-        m_stats = m_backend.stats();
-        m_statsSpan = m_statsAt < 0.0 ? 0.0 : time - m_statsAt;
-        m_statsAt = time;
-    }
-    const ImGuiViewport *viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + em(0.8f), viewport->WorkPos.y + em(0.8f)), ImGuiCond_FirstUseEver);
-    ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse |
-                             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
-                             ImGuiWindowFlags_NoFocusOnAppearing;
-    if (!m_menuOpen)
-        flags |= ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav;
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(1.0f), em(0.8f)));
-    if (beginWindow("##stats", nullptr, flags)) {
-        dialogHeader(Icon::Chart, "Renderer statistics", m_menuOpen ? &m_statsOpen : nullptr);
-        const double span = m_statsSpan > 0.0 ? m_statsSpan : 1.0;
-        const auto rate = [&](uint64_t now, uint64_t before) {
-            return m_statsSpan > 0.0 && now >= before ? static_cast<double>(now - before) / span : 0.0;
-        };
-        if (ImGui::BeginTable("##stats", 2, ImGuiTableFlags_None)) {
-            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed, em(11.0f));
-            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthFixed, em(8.0f));
-            const auto row = [&](const char *name, const char *format, double value) {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                mutedText("%s", name);
-                ImGui::TableNextColumn();
-                ImGui::Text(format, value);
-            };
-            row("Frames shown", "%.0f /s", rate(m_stats.presents, m_statsPrevious.presents));
-            row("Draw calls", "%.0f /s", rate(m_stats.drawCalls, m_statsPrevious.drawCalls));
-            row("Triangles", "%.1f K/s", rate(m_stats.trianglesDrawn, m_statsPrevious.trianglesDrawn) / 1000.0);
-            row("Render passes", "%.0f /s", rate(m_stats.renderPasses, m_statsPrevious.renderPasses));
-            row("Texture cache hits", "%.1f %%", m_stats.textureHitRate() * 100.0);
-            row("Textures built", "%.0f /s", rate(m_stats.textureBuilds, m_statsPrevious.textureBuilds));
-            row("Target resolves", "%.0f /s", rate(m_stats.colorResolves, m_statsPrevious.colorResolves));
-            row("Transfers", "%.0f KiB/s", rate(m_stats.transferBytes, m_statsPrevious.transferBytes) / 1024.0);
-            row("Pipelines", "%.0f", static_cast<double>(m_stats.pipelinesCreated));
-            ImGui::EndTable();
-        }
-        sectionHeader("Approximations");
-        if (ImGui::BeginTable("##approximations", 2, ImGuiTableFlags_None)) {
-            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed, em(11.0f));
-            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthFixed, em(8.0f));
-            const auto row = [&](const char *name, uint64_t value) {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                mutedText("%s", name);
-                ImGui::TableNextColumn();
-                ImGui::TextColored(color(value ? palette::kWarn : palette::kGood), "%llu",
-                                   static_cast<unsigned long long>(value));
-            };
-            row("Inexact blends", m_stats.inexactBlends);
-            row("Saturated factors", m_stats.saturatedBlendFactors);
-            row("Destination alpha", m_stats.destinationAlphaFactors);
-            row("Partial masks", m_stats.partialChannelMasks);
-            row("Alpha fail modes", m_stats.alphaFailModes);
-            ImGui::EndTable();
-        }
-    }
-    ImGui::End();
-    ImGui::PopStyleVar();
-}
-
 // What the game opened, newest first: a window for people who change its
-// files (Rogue Galaxy: added). Like the statistics, it stays on screen with
-// the menu closed, and takes no input then: its table does not scroll then,
-// since a scrolling table is a child window, which ImGui does not give the
-// window's NoInputs, and its rows are not buttons.
+// files (Rogue Galaxy: added). It stays on screen with the menu closed and
+// works the same then with the mouse, handleEvent() keeping its clicks and
+// wheel from the game; but its filter is typed into with the menu open only,
+// it takes no keys or pad then (Space and Enter are the game's), and nothing
+// while the mouse camera holds the mouse (an unseen cursor).
 void Overlay::drawFiles() {
     m_host.openedFiles(m_filesVersion, m_files);
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
@@ -1226,11 +1161,15 @@ void Overlay::drawFiles() {
     ImGui::SetNextWindowSize(size, ImGuiCond_FirstUseEver);
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse |
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
+    const bool mouseHeld = m_window != nullptr && SDL_GetWindowRelativeMouseMode(m_window);
     if (!m_menuOpen)
-        flags |= ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoScrollbar;
+        flags |= ImGuiWindowFlags_NoNav;
+    if (!m_menuOpen && mouseHeld)
+        flags |= ImGuiWindowFlags_NoInputs;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(1.0f), em(0.8f)));
     if (beginWindow("##files", nullptr, flags)) {
-        dialogHeader(Icon::Folder, "Files opened", m_menuOpen ? &m_filesOpen : nullptr);
+        const bool inputs = m_menuOpen || !mouseHeld;
+        dialogHeader(Icon::Folder, "File log", m_menuOpen ? &m_filesOpen : nullptr);
         // The rows shown, newest first: by name, each name's last open.
         const std::string filter = m_filesFilter;
         std::vector<const OpenedFile *> rows;
@@ -1263,9 +1202,16 @@ void Overlay::drawFiles() {
                    timesText(file) + "\n";
         };
         static constexpr const char *kHeader = "seconds\thow\tdevice\tpath\tfound as\tbytes\tsource\tsector\ttimes\n";
-        if (m_menuOpen) {
+        if (inputs) {
+            // Typed into with the menu open only: the game reads the keys
+            // otherwise. Let go of if the menu closed while typing.
+            if (!m_menuOpen && ImGui::GetActiveID() == ImGui::GetID("##filter"))
+                ImGui::ClearActiveID();
+            ImGui::BeginDisabled(!m_menuOpen);
             ImGui::SetNextItemWidth(em(14.0f));
-            ImGui::InputTextWithHint("##filter", "Filter (part of a name)", m_filesFilter, sizeof(m_filesFilter));
+            ImGui::InputTextWithHint("##filter", m_menuOpen ? "Filter (part of a name)" : "Filter: F1 to type",
+                                     m_filesFilter, sizeof(m_filesFilter));
+            ImGui::EndDisabled();
             ImGui::SameLine();
             if (iconButton("Copy", Icon::Copy)) {
                 std::string text = kHeader;
@@ -1287,16 +1233,16 @@ void Overlay::drawFiles() {
             labelledToggle("##byname", "By name", &m_filesByName);
             labelledToggle("##sizes", "Size checks", &m_filesSizes);
         }
-        mutedText("%zu %s%s", rows.size(), m_filesByName ? "files, each by its last open" : "opened, newest first",
-                  m_menuOpen ? "; click a row to copy it" : "");
+        mutedText("%zu %s. %s", rows.size(), m_filesByName ? "files, each by its last open" : "opened, newest first",
+                  inputs ? "Click a row to copy it; Copy takes the whole list." : "F1 to scroll and copy.");
         ImGuiTableFlags tableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV |
                                      ImGuiTableFlags_SizingFixedFit;
-        if (m_menuOpen)
+        if (inputs)
             tableFlags |= ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
         if (ImGui::BeginTable("##files", 7, tableFlags,
-                              ImVec2(0.0f, m_menuOpen ? std::max(ImGui::GetContentRegionAvail().y, em(6.0f)) : 0.0f))) {
+                              ImVec2(0.0f, inputs ? std::max(ImGui::GetContentRegionAvail().y, em(6.0f)) : 0.0f))) {
             ImGui::TableSetupScrollFreeze(0, 1);
-            ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, em(4.0f));
+            ImGui::TableSetupColumn("Seconds", ImGuiTableColumnFlags_WidthFixed, em(4.5f));
             ImGui::TableSetupColumn("File", ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableSetupColumn("Bytes", ImGuiTableColumnFlags_WidthFixed, em(5.0f));
             ImGui::TableSetupColumn("From", ImGuiTableColumnFlags_WidthFixed, em(7.5f));
@@ -1316,7 +1262,7 @@ void Overlay::drawFiles() {
                     ImGui::PushID(row);
                     char seconds[32];
                     std::snprintf(seconds, sizeof(seconds), "%.1f", file.seconds);
-                    if (m_menuOpen) {
+                    if (inputs) {
                         ImGui::PushStyleColor(ImGuiCol_Text, palette::kTextMuted);
                         if (ImGui::Selectable(seconds, false, ImGuiSelectableFlags_SpanAllColumns)) {
                             ImGui::SetClipboardText((kHeader + line(file)).c_str());
@@ -1348,6 +1294,7 @@ void Overlay::drawFiles() {
             }
             ImGui::EndTable();
         }
+        m_filesHovered = !m_menuOpen && inputs && ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows);
     }
     ImGui::End();
     ImGui::PopStyleVar();

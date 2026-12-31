@@ -8,13 +8,15 @@ files hold text, fonts and voices, see [dialogue.md](dialogue.md), sections
 
 ## Seeing what the game opens
 
-**F1 > View > Files opened** lists every file the game opens, newest first:
-the time since the start, the name as the game asked for it, the size in
-bytes, the file it came from and the sector it starts at in that file, who
-asked, and how many times the game has opened that name so far. A file the
-game looked for and did not find is in red; one that came from a file of
-ours (a European text file, a Director's Cut file) is in blue. The window
-stays on screen with the menu closed, so it can be watched while playing.
+**F1 > View > File log** lists every file the game opens, newest first:
+the seconds since the game started, the name as the game asked for it, the
+size in bytes, the file it came from and the sector it starts at in that
+file, who asked, and how many times the game has opened that name so far. A
+file the game looked for and did not find is in red; one that came from a
+file of ours (a European text file, a Director's Cut file) is in blue. The
+window stays on screen with the menu closed and works the same while
+playing: the mouse wheel scrolls it and a click copies a row, and neither
+reaches the game. While the mouse turns the camera, F1 lets it go.
 
 - **Filter** keeps the rows whose name, source or "how" contains the text.
 - **By name** shows one row a name, its last open: the Times column is then

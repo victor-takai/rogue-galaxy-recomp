@@ -91,7 +91,7 @@ struct GameOption {
     }
 };
 
-// A file the game opened, for View > Files opened (Rogue Galaxy: added).
+// A file the game opened, for View > File log (Rogue Galaxy: added).
 struct OpenedFile {
     double seconds = 0.0; // since the game started
     std::string device;   // "cddat", "cdrom"...
@@ -146,7 +146,7 @@ struct HostServices {
     std::function<std::pair<std::string, std::string>()> newerRelease;
     // The files the game opened, oldest first, into `files` when
     // `version` is not the current one, which it then becomes; false when
-    // nothing changed. Empty: View has no Files opened (Rogue Galaxy:
+    // nothing changed. Empty: View has no File log (Rogue Galaxy:
     // added). And what forgets them (its Clear).
     std::function<bool(uint64_t &version, std::vector<OpenedFile> &files)> openedFiles;
     std::function<void()> clearOpenedFiles;
@@ -189,6 +189,10 @@ public:
                 uint32_t height) override;
     bool wantsFrames() override;
     bool capturesInput() const override;
+    // The mouse is over a window of the menu's that takes it with the menu
+    // closed (View > File log), so the game's menus should not follow it
+    // (Rogue Galaxy: added). The window's thread.
+    bool holdsMouse() const { return !m_menuOpen && m_filesHovered; }
     // The cursor the host shows over the game, or null for the system's, or
     // for none with `hidden` (Rogue Galaxy: added). The host's, kept until the
     // next call; the window's thread.
@@ -311,7 +315,6 @@ private:
     void drawCapturePrompt();
     void drawAbout();
     void drawShortcuts();
-    void drawStats();
     void drawFiles();
     void windowBounds(ImVec2 &min, ImVec2 &max) const;
     void drawFps();
@@ -375,7 +378,6 @@ private:
     SettingsPage m_page = SettingsPage::Display;
     bool m_aboutOpen = false;
     bool m_shortcutsOpen = false;
-    bool m_statsOpen = false;
     bool m_filesOpen = false;
     // RG_UI_SCRIPT's "icons": every icon on screen, for a screenshot.
     bool m_iconSheet = false;
@@ -424,11 +426,7 @@ private:
     std::array<float, 64> m_fpsHistory{};
     size_t m_fpsHistoryNext = 0u;
 
-    gfx::SdlGpuStats m_stats{};
-    gfx::SdlGpuStats m_statsPrevious{};
-    double m_statsAt = -1.0;
-    double m_statsSpan = 0.0;
-    // View > Files opened: the host's list as last fetched, and the filter.
+    // View > File log: the host's list as last fetched, and the filter.
     std::vector<OpenedFile> m_files;
     uint64_t m_filesVersion = 0u;
     char m_filesFilter[128] = {};
@@ -436,6 +434,9 @@ private:
     bool m_filesSizes = false;
     // One row a name, its last open, instead of every open.
     bool m_filesByName = false;
+    // With the menu closed, at the last frame: the mouse over the window,
+    // whose clicks and wheel are then its own, not the game's.
+    bool m_filesHovered = false;
     double m_lastMouseMotion = 0.0;
     SDL_Cursor *m_hostCursor = nullptr;
     bool m_hostCursorShown = false;

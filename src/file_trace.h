@@ -18,7 +18,7 @@ class PS2Runtime;
 // lookup that fills the entry itself (the European text, the Director's Cut
 // files) says so with served().
 //
-// The opens are kept for the F1 menu's View > Files opened window; with
+// The opens are kept for the F1 menu's View > File log window; with
 // RG_FILE_TRACE=1 each one is also a line in the log.
 namespace rg::filetrace
 {

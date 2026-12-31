@@ -234,7 +234,7 @@ bool Overlay::wantsFrames() {
     // Queued input has to be consumed by a frame, or it replays later.
     const bool scriptWaiting = std::any_of(m_script.begin(), m_script.end(),
                                            [](const ScriptStep &step) { return !step.done && step.seconds >= 0.0; });
-    return m_menuOpen || m_capture.active || !m_toasts.empty() || m_settings.showFps || m_statsOpen ||
+    return m_menuOpen || m_capture.active || !m_toasts.empty() || m_settings.showFps ||
            (m_filesOpen && m_host.openedFiles) ||
            m_iconSheet || pausing() || scriptWaiting || !m_context->InputEventsQueue.empty();
 }
@@ -439,8 +439,13 @@ bool Overlay::handleEvent(const SDL_Event &event) {
     default:
         break;
     }
+    // Over View > File log with the menu closed, a click or the wheel is
+    // the window's alone: the game's menus would take it as a press
+    // (Rogue Galaxy: added).
+    const bool files =
+        holdsMouse() && (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_WHEEL);
     ImGui_ImplSDL3_ProcessEvent(&event);
-    return false;
+    return files;
 }
 
 bool Overlay::hotkey(const SDL_KeyboardEvent &key) {
@@ -838,8 +843,7 @@ void Overlay::drawFrame() {
         drawAbout();
     if (m_shortcutsOpen)
         drawShortcuts();
-    if (m_statsOpen)
-        drawStats();
+    m_filesHovered = false;
     if (m_filesOpen && m_host.openedFiles)
         drawFiles();
     drawQuitPrompt();
@@ -943,9 +947,7 @@ void Overlay::drawMenuBar() {
                 m_settings.showFps = !m_settings.showFps;
                 markDirty();
             }
-            if (menuItem("Renderer statistics", nullptr, m_statsOpen))
-                m_statsOpen = !m_statsOpen;
-            if (m_host.openedFiles && menuItem("Files opened", nullptr, m_filesOpen))
+            if (m_host.openedFiles && menuItem("File log", nullptr, m_filesOpen))
                 m_filesOpen = !m_filesOpen;
             ImGui::EndMenu();
         }

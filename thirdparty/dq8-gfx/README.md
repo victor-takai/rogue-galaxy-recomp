@@ -63,10 +63,12 @@ F8, the typeface letters, shown in the Shortcuts window; F7, F9 and F10,
 the diagnostics keys, not) cannot
 be bound to a pad input, as the menu's own keys cannot, the binding prompt
 names them all, and `Overlay::capturingBinding` tells the host when the
-menu is waiting for a key to bind. View > Files opened lists what `HostServices::openedFiles`
+menu is waiting for a key to bind. View > File log lists what `HostServices::openedFiles`
 gives, newest first or one row a name, with a filter, Copy, a click to
 copy a row and Clear (`clearOpenedFiles`), and stays on screen with the
-menu closed, as the renderer statistics do; it is not in View when the
+menu closed, working the same with the mouse: its clicks and wheel do not
+reach the game (`holdsMouse`, which the host also asks before moving its
+own menus' pointer), and its filter is typed into with the menu open only; it is not in View when the
 host gives none, and the script's `files` (`files byname`) opens it
 (Rogue Galaxy: added). An icon beside text is centred on that
 text (`iconRoom`, `drawIconBeside`) and on a pixel's centre; the
