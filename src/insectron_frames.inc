@@ -19,7 +19,9 @@ constexpr uint64_t kInsectBattle[] = {0x1949A7AD12FBF993ull, 0x904C51CBBBEC949Cu
 // French, Spanish, Italian.
 constexpr uint64_t kInsectTrap[] = {0x76F28CA27513BCA2ull, 0x7917169B5798AC28ull, 0x20F53DC590AAFFE2ull,
                                     0xA6BA1819BB43BE7Dull, 0x343948784AC86620ull};
-enum class InsectSheet : uint8_t { Main, Vs, Title, Battle, Trap };
+// The help's, the same in every language, with the Think menu's pieces.
+constexpr uint64_t kInsectHelp[] = {0x4180A642426A5273ull};
+enum class InsectSheet : uint8_t { Main, Vs, Title, Battle, Trap, Help };
 std::optional<InsectSheet> insectSheet(uint64_t clut)
 {
     const auto in = [&](const auto &palettes) { return std::find(std::begin(palettes), std::end(palettes), clut) != std::end(palettes); };
@@ -28,7 +30,108 @@ std::optional<InsectSheet> insectSheet(uint64_t clut)
            : in(kInsectTitle)  ? std::optional(InsectSheet::Title)
            : in(kInsectBattle) ? std::optional(InsectSheet::Battle)
            : in(kInsectTrap)   ? std::optional(InsectSheet::Trap)
+           : in(kInsectHelp)   ? std::optional(InsectSheet::Help)
                                : std::nullopt;
+}
+
+// The Insectron's icons, drawn by Gemini after the game's: pictures of kFine
+// pixels a texel, side by side in insectron_icons.png.
+struct InsectIcon
+{
+    int left, top, width, height; // in the picture, in texels
+    std::vector<std::array<uint8_t, 4>> pixels{};
+    std::vector<Rgb> small{}; // its texels over grey, as the game's would be
+
+    static constexpr int kFine = 12;
+
+    Drawn at(float x, float y) const
+    {
+        if (x < 0.0f || y < 0.0f || x >= float(width) || y >= float(height))
+        {
+            return std::nullopt; // a piece may be larger than the drawing
+        }
+        const int across = width * kFine, down = height * kFine;
+        const float px = std::clamp(x * kFine - 0.5f, 0.0f, float(across - 1)), py = std::clamp(y * kFine - 0.5f, 0.0f, float(down - 1));
+        const int ix = std::min(int(px), across - 2), iy = std::min(int(py), down - 2);
+        const float fx = px - float(ix), fy = py - float(iy);
+        const std::array<uint8_t, 4> *p = &pixels[size_t(iy) * size_t(across) + size_t(ix)], *q = p + across;
+        // Between the four pixels about the place, each by its cover.
+        Rgb sum{};
+        float cover = 0.0f;
+        const auto add = [&](const std::array<uint8_t, 4> &from, float share) {
+            share *= float(from[3]) / 255.0f;
+            cover += share;
+            for (size_t c = 0; c < 3u; ++c)
+            {
+                sum[c] += float(from[c]) * share;
+            }
+        };
+        add(p[0], (1.0f - fx) * (1.0f - fy)), add(p[1], fx * (1.0f - fy)), add(q[0], (1.0f - fx) * fy), add(q[1], fx * fy);
+        return cover > 0.004f ? Drawn{Ink{{sum[0] / cover, sum[1] / cover, sum[2] / cover}, cover}} : std::nullopt;
+    }
+};
+// Read by the drawers as they start, as curveTop() is; none if the picture
+// cannot be.
+const std::vector<InsectIcon> &insectIcons()
+{
+    static const std::vector<InsectIcon> kIcons = [] {
+        std::vector<InsectIcon> icons{
+            {0, 96, 22, 22}, // sad
+            {22, 96, 22, 22}, // glad
+            {44, 96, 22, 22}, // calm
+            {66, 96, 22, 22}, // excited
+            {88, 96, 22, 22}, // in pain
+            {20, 118, 18, 18}, // the king's crown
+            {84, 68, 24, 24}, // a trap that caught something
+            {110, 96, 20, 20}, // a ticked box
+            {0, 118, 20, 20}, // the box, not ticked
+            {0, 0, 44, 36}, // the controller
+            {32, 36, 28, 28}, // the controller in the title band and the lists
+            {60, 36, 28, 28}, // the memory card
+            {88, 36, 28, 28}, // the notepad
+            {54, 118, 36, 16}, // Registration's arrow
+            {44, 0, 32, 32}, // the cage
+            {38, 118, 16, 18}, // the beetle
+            {76, 0, 32, 32}, // the yellow cage
+            {0, 36, 32, 32}, // the silver cage
+            {0, 68, 28, 28}, // the magnifier
+            {28, 68, 28, 28}, // the trash can
+            {56, 68, 28, 28}, // the small insect
+            {108, 68, 24, 24}, // the crown on its medal
+            {90, 118, 30, 14}, // without end, blue
+            {0, 138, 30, 14}, // without end, red
+        };
+        int wide = 0, high = 0, channels = 0;
+        uint8_t *sheet = stbi_load_from_memory(rg_insectron_icons, int(rg_insectron_icons_size), &wide, &high, &channels, 4);
+        constexpr int kFine = InsectIcon::kFine;
+        for (InsectIcon &icon : icons)
+        {
+            if (!sheet || (icon.left + icon.width) * kFine > wide || (icon.top + icon.height) * kFine > high)
+            {
+                icons.clear();
+                break;
+            }
+            icon.pixels.reserve(size_t(icon.width * icon.height * kFine * kFine));
+            icon.small.assign(size_t(icon.width * icon.height), Rgb{});
+            for (int y = 0; y < icon.height * kFine; ++y)
+            {
+                for (int x = 0; x < icon.width * kFine; ++x)
+                {
+                    const uint8_t *p = sheet + (size_t(icon.top * kFine + y) * size_t(wide) + size_t(icon.left * kFine + x)) * 4u;
+                    const float alpha = float(p[3]) / 255.0f;
+                    icon.pixels.push_back({p[0], p[1], p[2], p[3]});
+                    Rgb &to = icon.small[size_t(y / kFine) * size_t(icon.width) + size_t(x / kFine)];
+                    for (size_t c = 0; c < 3u; ++c)
+                    {
+                        to[c] += (float(p[c]) * alpha + 128.0f * (1.0f - alpha)) / float(kFine * kFine);
+                    }
+                }
+            }
+        }
+        stbi_image_free(sheet);
+        return icons;
+    }();
+    return kIcons;
 }
 
 // A piece's texels, to be read by column and row.
@@ -79,6 +182,7 @@ struct InsectPiece
         Plate,  // "Larva" and "Adult", under the word
         Versus, // the diamond behind "VS"
         Curve,  // the title band's end
+        Icon,   // insectIcons()'s, or a cut of one
     } kind;
     // Corner: what kind of frame, and where its metal's outer edges are.
     bool right = false, top = false, line = false, red = false;
@@ -86,6 +190,7 @@ struct InsectPiece
     float radius = 0.0f;
     float farX = 0.0f, farY = 0.0f; // the box's lower right
     bool gradient = false;          // the box's face
+    size_t icon = 0u;               // and `x`, `y`: where in it the piece starts
 };
 
 constexpr Thin kInsectThin{{{209, 207, 219}, {192, 191, 209}, {122, 121, 129}}, {{209, 207, 219}, {132, 132, 139}}, 2.0f};
@@ -544,12 +649,66 @@ std::optional<Sunk> insectPlace(const InsectArt &art)
     return sunk && (!sunk->bar || art.width == 8) ? sunk : std::nullopt;
 }
 
+// The icon a piece shows, by its colours: whole, cut at a side, or in a
+// rectangle a little larger or smaller than the drawing's.
+std::optional<InsectPiece> insectIconOf(const InsectArt &art)
+{
+    std::optional<InsectPiece> nearest;
+    float least = 18.0f; // the mean difference, of 255
+    const std::vector<InsectIcon> &icons = insectIcons();
+    for (size_t i = 0; i < icons.size(); ++i)
+    {
+        const InsectIcon &icon = icons[i];
+        constexpr int kSlack = 4;
+        const int wider = icon.width - art.width, higher = icon.height - art.height;
+        if (std::abs(higher) > kSlack || wider < -kSlack || art.width * 2 < icon.width)
+        {
+            continue;
+        }
+        const int across = std::abs(wider) + 1;
+        for (int place = 0; place < across * (std::abs(higher) + 1); ++place)
+        {
+            const int left = std::min(wider, 0) + place % across, top = std::min(higher, 0) + place / across;
+            const float most = least * float(art.width * art.height * 3);
+            float apart = 0.0f, plain = 0.0f; // from the piece, from the plain grey
+            for (int y = 0; y < art.height && apart < most; ++y)
+            {
+                for (int x = 0; x < art.width; ++x)
+                {
+                    const Ink t = art.ink(x, y);
+                    const int ix = left + x, iy = top + y;
+                    const bool in = ix >= 0 && iy >= 0 && ix < icon.width && iy < icon.height;
+                    const Rgb ours = in ? icon.small[size_t(iy) * size_t(icon.width) + size_t(ix)] : Rgb{128.0f, 128.0f, 128.0f};
+                    for (size_t c = 0; c < 3u; ++c)
+                    {
+                        apart += std::abs(t.rgb[c] * t.alpha + 128.0f * (1.0f - t.alpha) - ours[c]);
+                        plain += std::abs(128.0f - ours[c]);
+                    }
+                }
+            }
+            // An icon thin on its ground is near an empty piece too.
+            if (apart < most && apart * 2.0f < plain)
+            {
+                least = apart / float(art.width * art.height * 3);
+                nearest = InsectPiece{InsectPiece::Icon};
+                nearest->icon = i, nearest->x = float(left), nearest->y = float(top);
+            }
+        }
+    }
+    return nearest;
+}
+
 std::optional<InsectPiece> insectPieceOf(InsectSheet sheet, const InsectArt &art)
 {
     const int w = art.width, h = art.height;
-    if (w < 1 || h < 1 || w > 128 || h > 64 || (sheet == InsectSheet::Battle && h > 8) || (sheet == InsectSheet::Trap && (w > 8 || h != 36)))
+    if (w < 1 || h < 1 || w > 128 || h > 64 || (sheet == InsectSheet::Battle && h > 8) || (sheet == InsectSheet::Help && (w != 20 || h != 20)) ||
+        (sheet == InsectSheet::Trap && (w > 8 || h != 36) && (w != 24 || h != 24) && (w != 16 || h != 18)))
     {
         return std::nullopt;
+    }
+    if (const std::optional<InsectPiece> icon = insectIconOf(art); icon || sheet == InsectSheet::Help || (sheet == InsectSheet::Trap && h != 36))
+    {
+        return icon;
     }
     const auto all = [&](int left, int top, int right, int bottom, const auto &is) {
         for (int y = top; y < bottom; ++y)
@@ -1000,6 +1159,8 @@ std::vector<uint8_t> insectPicture(const InsectPiece &p, const std::vector<uint8
             const bool slant = y > 1.0f && (y < 9.0f || y > 36.0f); // the diamond's own line is fainter
             return in < 0.0f ? Drawn{} : in < (slant ? 0.7f : 0.85f) ? Drawn{Ink{{184, 183, 199}, slant ? 0.26f : 0.385f}} : Drawn{Ink{{5, 5, 5}, 0.385f}};
         });
+    case InsectPiece::Icon:
+        return picture([&, &icon = insectIcons()[p.icon]](float x, float y) { return icon.at(x + p.x, y + p.y); });
     case InsectPiece::Curve:
     {
         // The band's rows, each the mean of its texels clear of the curve.
