@@ -25,9 +25,7 @@ pixels, go to build/typeface/strokes/glyphs.
 
 --font name does the same for the names' font (Rogue Letters Names, its
 16x18 cell): skeletons_name.py, strokes_name.json, andika_fit_name.json,
-and build/typeface/strokes/name (PROFILES). --font title draws the title
-screen's capitals, letters cut out of the menus' picture words
-(word_letters.py), in Andika Bold's places. The Factory's title is a
+and build/typeface/strokes/name (PROFILES). The Factory's title is a
 typeface's letters (adapt_font.py), not strokes: --font factory only makes
 its base fit (--base), the cell and em they are measured in.
 """
@@ -722,7 +720,7 @@ def outline_glyph(strokes, Ps, pen, to_font, limit):
             # Above or below the end, as deep as the stroke runs on past it
             # (its run-on piece and the corner of its square end), no deeper:
             # a deeper box cut into the stroke's other end where it comes back
-            # near (the title's C).
+            # near (a C's).
             depth = 2 * H * abs(float(u[0])) + 0.2
             y0, y1 = (ey - depth, ey) if float(u[1]) > 0 else (ey, ey + depth)
             box = pathops.Path()
@@ -1082,8 +1080,8 @@ def main():
     ap.add_argument("--limit", type=float, default=2.0, help="miter limit (skia's); LIMIT_FOR overrides")
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--font", default="normal", choices=sorted(PROFILES),
-                    help="the game font drawn: the message font's (normal), the names' (name) or the title "
-                         "screen's capitals (title); the Factory's title (factory) only with --base, its "
+                    help="the game font drawn: the message font's (normal), the menus' (menu) or the "
+                         "names' (name); the Factory's title (factory) only with --base, its "
                          "letters being a typeface's (adapt_font.py)")
     args = ap.parse_args()
     if args.font not in STROKE_FONTS and not args.base:

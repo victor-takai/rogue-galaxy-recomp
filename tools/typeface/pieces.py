@@ -193,7 +193,7 @@ class PieceSet:
 # stand far apart would be stretched to them), "spaced" its size held at the
 # console letters' height and its letters spread to the console word's width,
 # "face=NAME" drawn with a typeface of its own design (make_table.py's
-# words_NAME=: the title screen's capitals, the Factory's title), each letter
+# words_NAME=: the English title of the Factory), each letter
 # where the console's is (letter_runs),
 # "type=NAME" fitted as any word, with another typeface (make_table.py's
 # words_NAME=: the console's word is of another family than the menu font's),
@@ -374,8 +374,8 @@ WORDS = [
     # before the word alone.
     ("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (":Continue", 122, 76, 66, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), (":Go back to title", 122, 96, 112, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("PAUSE", 188, 236, 68, 20, "type=pause grow=0 set=21.732,21.732,0"),
-        ("Continue", 127, 76, 61, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros"),
-        ("HP", 237, 197, 18, 13, "type=heros"), ("SKIP:", 216, 209, 40, 16, "flat type=labels set=12.5,15.2,0 pens=labels"),
+        ("Continue", 127, 76, 61, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("Go back to title", 127, 96, 107, 17, "type=roguemenu grow=1 set=12.0,17.7,0"), ("AP", 215, 197, 20, 13, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("HP", 237, 197, 18, 13, "type=heros set=11.2,12.24,0.14 grow=0"), ("SKIP:", 216, 209, 40, 16, "flat type=labels set=12.5,15.2,0 pens=labels"),
         # The battle's "Suggestions" balloon: on its panel, a texel of it
         # round the word (the frame's curl, kept, then stands apart from the S).
         # Its letters traced from Gemini's drawing (2026-12-10; the fit's error
@@ -390,12 +390,12 @@ WORDS = [
         # The battle's "SKIP: L3 button", beside the analog stick's drawing.
         ("L3", 0, 0, 17, 16, "flat type=l3 grow=0 set=16.6667,16.6667,0 pens=l3")]),
     # The title screen's choices (the same picture in the TGS demo's pack),
-    # in capitals of their own design (Rogue Letters Title, strokes/). Only the
+    # in capitals of their own design (Rogue Letters Title). Only the
     # trade show demo shows "Press the START button", in the choices' place
     # (IsTgsDemoBuild, 0x207F20: always 0 in this game).
     ("menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
-        ("NEW GAME", 20, 0, 104, 15, "face=title"), ("CONTINUE", 19, 16, 105, 15, "face=title"),
-        ("OPTIONS", 26, 32, 91, 15, "face=title"), ("INSECTRON", 13, 48, 116, 15, "face=title"),
+        ("NEW GAME", 20, 0, 104, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"), ("CONTINUE", 19, 16, 105, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPTIONS", 26, 32, 91, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"), ("INSECTRON", 13, 48, 116, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
         ("Press the START button", 140, 0, 187, 17, "type=pressstart grow=1 set=19.6581,19.6581,0 pens=pressstart")]),
     # The Factory's commands and its materials' kinds. The game draws each
     # command from an 86x20 piece: Run's R starts two columns before its
@@ -878,6 +878,14 @@ WORDS = [
 # two lines, a row each, drawn together (lookupWord).
 # The insect box's sheet is the battle's, palette and all, in these languages (in
 # English its palette differs): the battle's rows serve both.
+# The last of the menus' in the four languages (2026-12-30): the title screen's
+# choices, the settings' values, "Désactiver suggestions", the main menu's
+# "Appuyez sur", "Le Septième mystère", "Flux de révélations" (in the shop
+# titles' face, labels: the English one's, flow, has no accents) and the
+# battle's PC and PV. A box stays in the rectangle the game cuts (Invertita's
+# starts at column 60, "Désactiver suggestions" at row 60). The letter icons'
+# picture is one for the four languages, under FR: the English ones' cells in
+# another palette, with the framed P, H and Z of their weapons besides.
 EUR_WORDS = [
     ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
         (": Continuer à jouer", 122, 75, 134, 20, "type=roguemenu grow=1 set=12.0,17.7,0 pens=menu"),
@@ -1602,9 +1610,9 @@ EUR_WORDS = [
     ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 5, [
         ("Officina", 48, 15, 110, 19, "art type=factorytitle grow=0 set=26.21,18.14,0")]),
     ("FR", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
-        ("Appuyez sur", 52, 7, 102, 20, "shape type=press grow=0 set=17.21,17.58,0")]),
+        ("Appuyez sur", 52, 7, 102, 21, "shape type=press grow=0 set=17.21,17.58,0")]),
     ("DE", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
-        ("drücken", 100, 8, 58, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+        ("drücken", 100, 8, 59, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
     ("ES", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
         ("Pulsa", 79, 8, 46, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
     ("IT", "menu\\rc\\factory_menu_rc_en.pac", "fac_menu_EN.img", 7, [
@@ -1810,6 +1818,128 @@ EUR_WORDS = [
         ("Turno Nemico", 18, 34, 222, 29, "relief=2,0.46 ring=2 type=turn grow=2 set=36.5,31.5,0.16 pens=turn"),
         ("Turno G1", 52, 65, 150, 30, "relief=2,0.46 ring=2 type=turn grow=2 set=36.5,31.5,0.16 pens=turn"),
         ("Turno G2", 52, 97, 154, 30, "relief=2,0.46 ring=2 type=turn grow=2 set=36.5,31.5,0.16 pens=turn")]),
+    ("FR", "menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Oui", 87, 39, 26, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Elevée", 6, 57, 49, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Basse", 67, 57, 46, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Normal", 5, 75, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Inversée", 62, 75, 57, 16, "flat shadow edge I=I.Bar type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Stéréo", 5, 93, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Mono", 69, 93, 41, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Actif", 11, 111, 38, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Non", 75, 111, 30, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message")]),
+    ("DE", "menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Ein", 86, 39, 28, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Hoch", 11, 57, 38, 15, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Niedrig", 65, 57, 50, 17, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Normal", 5, 75, 50, 14, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message band=1,1,1.10,2.00"),
+        ("Umgekehrt", 62, 75, 57, 17, "flat shadow edge type=rogue grow=1 set=11.19,15.8,0 shade=0.7 pens=message"),
+        ("Stereo", 5, 93, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Mono", 69, 93, 41, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Aktiv", 10, 111, 40, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Aus", 75, 111, 30, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message")]),
+    ("ES", "menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Sí", 91, 39, 18, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Alta", 13, 57, 33, 14, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message band=1,1,1.10,2.00"),
+        ("Baja", 73, 57, 34, 17, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message band=1,1,1.10,2.00"),
+        ("Normal", 5, 75, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Invertida", 62, 75, 56, 16, "flat shadow edge I=I.Bar type=rogue grow=1 set=12.58,15.8,0 shade=0.7 pens=message"),
+        ("Estéreo", 3, 93, 54, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Mono", 69, 93, 41, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Activo", 5, 111, 49, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("No", 80, 111, 21, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message")]),
+    ("IT", "menu\\rc\\title_menu_rc_en.pac", "tp_menu_load_EN.img", 2, [
+        ("Sì", 91, 39, 18, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Alta", 13, 57, 33, 15, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Bassa", 69, 57, 42, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Normale", 2, 75, 56, 16, "flat shadow edge type=rogue grow=1 set=13.8,15.8,0 shade=0.7 pens=message"),
+        ("Invertita", 60, 75, 58, 16, "flat shadow edge I=I.Bar type=rogue grow=1 set=13.63,15.8,0 shade=0.7 pens=message"),
+        ("Stereo", 5, 93, 50, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Mono", 69, 93, 41, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("Attivo", 7, 111, 46, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message"),
+        ("No", 80, 111, 21, 16, "flat shadow edge type=rogue grow=1 set=14.5,15.8,0 shade=0.7 pens=message")]),
+    ("FR", "menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Désactiver suggestions", 1, 60, 126, 16, "flat shadow edge type=labels grow=0 set=11.4,11.5,0 shade=0.7 pens=labels")]),
+    ("DE", "menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Vorschläge ausschalten", 1, 60, 127, 16, "flat shadow edge type=labels grow=0 set=11.4,11.5,0 shade=0.7 pens=labels")]),
+    ("ES", "menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Desactivar sugerencias", 1, 60, 127, 16, "flat shadow edge type=labels grow=0 set=12,11.5,0 shade=0.7 pens=labels")]),
+    ("IT", "menu\\rc\\main_menu_img_en.pac", "menu_tac_a_EN.img", 0, [
+        ("Disattiva consigli", 1, 60, 108, 16, "flat shadow edge type=labels grow=0 set=12,11.5,0 shade=0.7 pens=labels")]),
+    ("FR", "menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("Appuyez sur", 52, 7, 102, 21, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("DE", "menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("drücken", 100, 8, 59, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("ES", "menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("Pulsa", 79, 8, 46, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("IT", "menu\\rc\\main_menu_img_en.pac", "menu_sys_EN.img", 3, [
+        ("Premi", 79, 8, 48, 19, "shape type=press grow=0 set=17.21,17.58,0")]),
+    ("FR", "menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("Le Septième", 14, 0, 112, 23, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu"),
+        ("mystère", 4, 24, 72, 24, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu")]),
+    ("DE", "menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("Das Siebte", 27, 2, 99, 19, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu"),
+        ("Geheimnis", 4, 26, 93, 19, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu")]),
+    ("ES", "menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("El Séptimo", 29, 0, 97, 23, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu"),
+        ("Misterio", 4, 25, 73, 19, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu")]),
+    ("IT", "menu\\rc\\seventh_mystery_rc_en.pac", "think_circle_EN.img", 0, [
+        ("Il Settimo", 39, 1, 87, 19, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu"),
+        ("Segreto", 4, 25, 71, 23, "flat darkedge ring=0.7 type=mainmenu grow=-1 set=21.6,21.3,0 pens=mainmenu")]),
+    ("FR", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("PC", 217, 197, 17, 13, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("PV", 237, 198, 18, 11, "type=heros set=11.2,12.24,0.14 grow=0")]),
+    ("DE", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("FP", 217, 198, 17, 11, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("GP", 237, 197, 17, 13, "type=heros set=10.7,12.24,0.14 grow=0")]),
+    ("ES", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("PA", 217, 198, 17, 11, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("PS", 237, 197, 17, 13, "type=heros set=11.2,12.24,0.14 grow=0")]),
+    ("IT", "menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 0, [
+        ("PA", 217, 198, 17, 11, "type=heros set=11.2,12.24,0.14 grow=0"),
+        ("PV", 237, 198, 17, 11, "type=heros set=11.2,12.24,0.14 grow=0")]),
+    ("FR", "menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Flux de révélations", 20, 16, 156, 18, "art type=labels grow=0 set=15.9,19.1,0 pens=labels")]),
+    ("DE", "menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Enthüllungsfluss", 20, 16, 156, 23, "art type=labels grow=0 set=18.04,19.1,0 pens=labels")]),
+    ("ES", "menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Flujo de revelación", 19, 16, 156, 24, "art type=labels grow=0 set=16.97,19.1,0 pens=labels")]),
+    ("IT", "menu\\rc\\main_menu_img_en.pac", "menu_imgboard_EN.img", 0, [
+        ("Flusso Eureka", 19, 16, 156, 18, "art type=labels grow=0 set=21.4,19.1,0 pens=labels")]),
+    ("FR", "menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NOUVELLE PARTIE", 2, 0, 138, 15, "type=title grow=1 set=15.8,16.2,0 pens=title"),
+        ("CONTINUER", 17, 16, 109, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPTIONS", 28, 32, 87, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("INSECTRON", 15, 48, 112, 15, "type=title grow=1 set=16.6,16.2,0 pens=title")]),
+    ("DE", "menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NEUES SPIEL", 14, 0, 116, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("WEITER", 34, 16, 74, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPTIONEN", 21, 32, 100, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("INSEKTRON", 16, 48, 111, 15, "type=title grow=1 set=16.6,16.2,0 pens=title")]),
+    ("ES", "menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NUEVA PARTIDA", 5, 0, 134, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("CONTINUAR", 14, 16, 115, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPCIONES", 21, 32, 101, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("INSECTRON", 15, 48, 112, 15, "type=title grow=1 set=16.6,16.2,0 pens=title")]),
+    ("IT", "menu\\rc\\title_menu_rc_en.pac", "rogue_title_b_EN.img", 0, [
+        ("NUOVA PARTITA", 7, 0, 130, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("CONTINUA", 21, 16, 102, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("OPZIONI", 32, 32, 79, 15, "type=title grow=1 set=16.6,16.2,0 pens=title"),
+        ("INSECTRON", 15, 48, 112, 15, "type=title grow=1 set=16.6,16.2,0 pens=title")]),
+    ("FR", "meswin\\fontset_main_en.pak", "gaiji2.img", 0, [
+        ("M", 69, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=19.4444,19.4444,0"),
+        ("S", 91, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=19.4444,19.4444,0"),
+        ("?", 26, 128, 14, 18, "shape flat darkedge type=icons grow=0 set=22.2222,22.2222,0 place=22.2222,22.2222,17,0,0"),
+        ("EX", 0, 148, 14, 16, "flat darkedge type=ex grow=0 set=16.6667,16.6667,0"),
+        ("+", 14, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("S", 28, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("X", 42, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("Z", 56, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("Σ", 70, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("Ω", 84, 148, 14, 16, "flat darkedge type=suffix grow=0 set=16.6667,16.6667,0"),
+        ("P", 112, 85, 16, 16, "shape flat darkedge type=title grow=0 set=19.7,19.2,0"),
+        ("H", 112, 107, 16, 16, "shape flat darkedge type=icons grow=0 set=20.44,19.09,0"),
+        ("Z", 112, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=21.55,19.28,0")]),
 ]
 
 

@@ -37,7 +37,7 @@ import pieces  # noqa: E402
 # The words' own typefaces (make_table.py's words_NAME=), and the script that
 # makes one from its source, when it has one.
 FACES = {
-    "title": "thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf",
+    "title": "thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.otf",
     "factory": "thirdparty/fonts/rogue-letters/RogueLettersFactory-Regular.ttf",
     "heros": "thirdparty/fonts/tex-gyre/texgyreheros-bold.otf",
     "heroscn": "thirdparty/fonts/tex-gyre/texgyreheroscn-bold.otf",

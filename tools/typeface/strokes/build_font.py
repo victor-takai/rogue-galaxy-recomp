@@ -2,7 +2,7 @@
 game font's characters, no hinting nor Andika's layout tables, named anew
 (Andika's licence reserves "Andika" and "SIL"), the OFL kept. The message
 font's is Rogue Letters; --font name makes the names' (Rogue Letters
-Names), --font title the title screen's capitals' (profiles.py).
+Names; profiles.py).
 
 The message and names fonts' characters traced from Gemini's drawings
 (letters_rogue.json, letters_names.json; traced_glyphs.py) take the strokes'
@@ -231,8 +231,7 @@ def main():
                 "\"Andika\" and \"SIL\".",
                 names[0])
     tt["OS/2"].achVendID = "NONE"
-    # One style, Regular, whichever Andika it was drawn in (the title's in a
-    # copy of the Bold): its weight and style bits say so too.
+    # One style, Regular, and its weight and style bits say so too.
     tt["OS/2"].usWeightClass = 400
     tt["OS/2"].fsSelection = (tt["OS/2"].fsSelection & ~0b100001) | 0b1000000  # not italic nor bold: regular
     tt["head"].macStyle = 0
@@ -252,8 +251,8 @@ def main():
     head = ("Copyright (c) 2004-2022 SIL International  (http://www.sil.org/)\n"
             "with Reserved Font Names \"Andika\" and \"SIL\".\n")
     assert ofl.startswith(head), ofl[:200]
-    ofl = (head + f"Copyright (c) 2026, {OURS}\n(Rogue Letters, Rogue Letters Menu, Rogue Letters Names and "
-           "Rogue Letters Title, made from Andika).\n"
+    ofl = (head + f"Copyright (c) 2026, {OURS}\n(Rogue Letters, Rogue Letters Menu and "
+           "Rogue Letters Names, made from Andika).\n"
            "Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)\n"
            f"Copyright (c) 2026, {OURS}\n(Rogue Letters Digits, made from Michroma).\n" + ofl[len(head):])
     (args.dest / "OFL.txt").write_text(ofl, encoding="utf-8", newline="\n")

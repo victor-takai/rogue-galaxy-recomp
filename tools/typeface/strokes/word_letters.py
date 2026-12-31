@@ -1,12 +1,11 @@
 """Letters cut out of the menus' picture words (pieces.WORDS), a game font of
-their own: the title screen's capitals (NEW GAME, CONTINUE, OPTIONS,
-INSECTRON), drawn as pen strokes, and the Factory's title, a typeface's
-letters moved toward them (adapt_font.py). Their letters are
-another design than any font page's, and each word is a picture: the
+their own: the Factory's title, a typeface's
+letters moved toward them (adapt_font.py). Its letters are
+another design than any font page's, and the word is a picture: the
 letters are its core's (pieces.load_words) runs of inked columns, one a
-letter (pieces.letter_runs: the cores of these words never touch).
+letter (pieces.letter_runs: its cores never touch).
 
-A letter met in several words (the title's N four times) is taken where it
+A letter met in several words is taken where it
 is nearest the others: the console drew each at its own fraction of a
 pixel, so they differ by a column's softness.
 """
@@ -35,7 +34,6 @@ class Source:
 
 
 SOURCES = {
-    "title": Source("rogue_title_b_EN.img#0", ("NEW GAME", "CONTINUE", "OPTIONS", "INSECTRON"), (20, 15), "E"),
     "factory": Source("fac_menu_EN.img#5", ("Factory",), (20, 19), "F"),
 }
 

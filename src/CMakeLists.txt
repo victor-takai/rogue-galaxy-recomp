@@ -152,10 +152,10 @@ add_executable(roguegalaxy
 # The typefaces the Latin letters are redrawn from above 1x (typeface_letters.cpp),
 # inside the executable: SIL Open Font License,
 # thirdparty/fonts/rogue-letters/OFL.txt (the message font's, the menus',
-# the names' and the title screen's, made from Andika, which itself is no
+# and the names', made from Andika, which itself is no
 # longer inside: thirdparty/fonts/andika is what the tools build them from;
 # the digits', made from Michroma); the members' names', made from TeX Gyre
-# Heros Condensed; the Factory title's, "LEVEL UP !" and the Battle Recorder's (its titles' and
+# Heros Condensed; the title screen's, the Factory title's, "LEVEL UP !" and the Battle Recorder's (its titles' and
 # its list words') and "Press", made from TeX Gyre Heros, and "Story", made
 # from TeX Gyre Termes: GUST Font License,
 # thirdparty/fonts/rogue-letters/GUST-FONT-LICENSE.txt; TeX Gyre Heros itself
@@ -174,7 +174,7 @@ rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/Rog
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_turn_regular.cpp" rg_typeface_rogue_letters_turn_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_names_regular.cpp" rg_typeface_rogue_letters_names_regular)
-rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.ttf"
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.otf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_title_regular.cpp" rg_typeface_rogue_letters_title_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersFactory-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_factory_regular.cpp"

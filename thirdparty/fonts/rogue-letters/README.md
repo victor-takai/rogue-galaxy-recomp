@@ -17,8 +17,6 @@ made for this project after the console's (`tools/typeface/strokes`):
   drawings Gemini made of the console's glyphs, a sheet of words at a time,
   in a copy of Andika, the drawings not kept here (`traced_glyphs.py`,
   `letters_names.json`); SIL Open Font License, `OFL.txt`.
-- `RogueLettersTitle-Regular.ttf` (the title screen's choices): pen strokes,
-  in a copy of Andika; SIL Open Font License, `OFL.txt`.
 - `RogueLettersMenu-Regular.ttf` (the menus' own font and the words drawn
   in the menus' pictures):
   pen strokes, in a copy of Andika (`strokes_menu.json`), with a plain I
@@ -78,6 +76,11 @@ made for this project after the console's (`tools/typeface/strokes`):
   drawing Gemini made of four of the console's, the drawing not kept here,
   and Rogue Letters Main Menu's 1 and 2 (`family_font.py`,
   `letters_turn.json`).
+- `RogueLettersTitle-Regular.otf` (the title screen's choices, in the five
+  languages, and the P of the main weapon's icon in French, Spanish and
+  Italian): TeX Gyre Heros Bold's printable ASCII with 19 capitals traced
+  from one drawing Gemini made of the console's, the drawing not kept here
+  (`family_font.py`, `letters_title.json`).
 - `RogueLettersParty-Regular.otf` (the members' names in the menus, but
   Hooded Man): TeX Gyre Heros Condensed Bold's printable ASCII with 21
   letters (6 capitals and 15 small ones, drawn as small capitals) traced

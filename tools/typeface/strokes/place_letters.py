@@ -166,6 +166,8 @@ def place(word, font_path, old=None):
     def error(images, at):
         """|coverage - core| over the word, in texels, and what the pull and
         too little room between two letters cost."""
+        if min(at) < 0 or max(at) >= (cols + 2 * PAD) * Z:
+            return np.inf  # a letter tried off the picture (NUEVA PARTIDA's)
         whole = np.zeros((rows * Z, (cols + 2 * PAD) * Z), bool)
         for image, x in zip(images, at):
             x = int(x)
