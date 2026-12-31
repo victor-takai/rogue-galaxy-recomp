@@ -25,6 +25,7 @@
 #include "dc_balance.h"
 #include "dev_tools.h"
 #include "draw_distance.h"
+#include "file_trace.h"
 #include "free_camera.h"
 #include "mouse_camera.h"
 #include "instant_text.h"
@@ -855,8 +856,10 @@ void pointInMenu(dq8::gfx::SdlGpuBackend &backend, bool on)
     const dq8::gfx::SdlGpuRect rect = backend.displayRect();
     float x = 0.0f, y = 0.0f;
     SDL_GetMouseState(&x, &y);
+    // Not over a window of the F1 menu's left open (View > File log).
     const bool over = on && SDL_GetMouseFocus() == window && SDL_GetKeyboardFocus() == window &&
-                      !SDL_GetWindowRelativeMouseMode(window) && rect.width != 0u && rect.height != 0u;
+                      !SDL_GetWindowRelativeMouseMode(window) && rect.width != 0u && rect.height != 0u &&
+                      !(g_menu && g_menu->holdsMouse());
     if (over)
     {
         const float density = SDL_GetWindowPixelDensity(window);
@@ -1416,6 +1419,23 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         rg::updates::Release newer = rg::updates::newer();
         return std::make_pair(std::move(newer.version), std::move(newer.url));
     };
+    // View > File log: the file trace's opens, as the menu shows them.
+    host.openedFiles = [](uint64_t &version, std::vector<dq8::ui::OpenedFile> &files) {
+        static std::vector<rg::filetrace::Open> opens;
+        if (!rg::filetrace::snapshot(version, opens))
+        {
+            return false;
+        }
+        files.resize(opens.size());
+        for (size_t i = 0; i < opens.size(); ++i)
+        {
+            const rg::filetrace::Open &open = opens[i];
+            files[i] = {open.seconds, open.device, open.path,      open.renamed, open.how,
+                        open.source,  open.size,   open.inArchive, open.sector,  open.times, open.number};
+        }
+        return true;
+    };
+    host.clearOpenedFiles = [] { rg::filetrace::clear(); };
     auto menu = std::make_unique<dq8::ui::Overlay>(backend, std::move(settings), settingsPath, std::move(host));
     std::string error;
     if (!menu->initialize(backend.window(), backend.windowTextureFormat(), error))

@@ -20,6 +20,7 @@
 
 #include <smmintrin.h>
 
+#include "file_trace.h"
 #include "ps2_runtime.h"
 #include "return_hook.h"
 #include "scene_timing.h"
@@ -387,6 +388,7 @@ void dirTableFindFile(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
             writeWord(rdram, entry + 0x8u, found->second.size);
             writeWord(rdram, entry + 0xCu, 0);
             writeWord(rdram, entry + 0x10u, 0);
+            rg::filetrace::served(entry, "JA/balance/files.dat", g_filesLbn);
             if (g_filesTold.insert(name).second)
             {
                 std::fprintf(stderr, "[rg] Director's Cut: %s\n", name.c_str());

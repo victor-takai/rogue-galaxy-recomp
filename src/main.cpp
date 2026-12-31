@@ -41,6 +41,7 @@
 #include "menu_cursor.h"
 #include "mouse_camera.h"
 #include "dc_balance.h"
+#include "file_trace.h"
 #include "dev_tools.h"
 #include "draw_distance.h"
 #include "free_camera.h"
@@ -227,6 +228,7 @@ int run(int argc, char **argv)
     // After the text language: its hook on the pack lookup renames the font
     // pages first.
     rg::typeface::install(runtime);
+    rg::filetrace::install(runtime);
     rg::mapchests::install(runtime);
     rg::freecamera::install(runtime);
     rg::settingspages::install(runtime);

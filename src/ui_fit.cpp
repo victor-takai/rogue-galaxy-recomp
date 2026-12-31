@@ -2403,6 +2403,31 @@ void alignFrames(uint8_t *rdram)
             }
         }
     }
+    // The "Defense Status" box of Allies: its upper corners stand a pixel above
+    // the line between them and one below it, which the console's pixels hid and
+    // a drawn line shows as a step. The line takes their height.
+    constexpr uint32_t kMemberBoxes = 0x00D8u;
+    for (const Piece &line : pieces)
+    {
+        float top = 0.0f, bottom = 0.0f;
+        if (!ofMenu || id != kMemberBoxes || line.u != 16 || line.uEnd != 32 ||
+            !readY(rdram, g_vertices[line.at], top) || !readY(rdram, g_vertices[line.at + 1u], bottom))
+        {
+            continue;
+        }
+        const bool apart = any([&](const Piece &o) {
+            float from = 0.0f, to = 0.0f;
+            return o.u == 0 && o.uEnd == 16 && o.right == line.left && readY(rdram, g_vertices[o.at], from) &&
+                   readY(rdram, g_vertices[o.at + 1u], to) && from == top - 1.0f && to == bottom + 1.0f;
+        });
+        uint16_t from = 0u, to = 0u;
+        const uint32_t above = g_vertices[line.at].address + 2u, under = g_vertices[line.at + 1u].address + 2u;
+        if (apart && load(rdram, above, from) && load(rdram, under, to))
+        {
+            store(rdram, above, static_cast<uint16_t>(from - 16));
+            store(rdram, under, static_cast<uint16_t>(to + 16));
+        }
+    }
     // The gauges of a member's card: HP, AP and EXP, their frames (a cap, a
     // run, a cap) and what fills them. They end on the card's line.
     constexpr int32_t kOver = 2;
