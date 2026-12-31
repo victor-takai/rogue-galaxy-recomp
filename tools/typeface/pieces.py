@@ -56,6 +56,9 @@ class SetSpec:
     # Signs in the cells after `chars` (the attributes' slash): placed on
     # the console's, without weighing in the set's fit.
     signs: str = ""
+    # Sprites besides the cell's own that show every character: x and y of the
+    # corner in the cell (it may start before it), width, height.
+    cuts: tuple = ()
     # Which text's pictures hold it: "all" (the digits: the European text's
     # pictures hold them in the same cells, in palettes of their own), "en"
     # (the English menu font) or "eur" (the European one).
@@ -120,8 +123,12 @@ SETS = {
                            "0123456789/", italic=True),
     # In battle: the damage dealt, in chrome; in digits traced from Gemini's
     # drawing of them (Rogue Letters Damage; the user, 2026-12-27).
+    # The leader's panel tints the same digits yellow (the Burning Strike's
+    # presses), cut 20x26 from one texel before the cell
+    # (LeaderHudGaugeLevelRefresh, 0x507FF0: the count times 20).
     "damage": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 5, 1, 0, 20, 19, 25,
-                      "0123456789/", italic=True),
+                      "0123456789/", italic=True,
+                      cuts=((-1, 0, 20, 26),)),
     # After a battle: the experience and money won, and the levels (gold).
     "result": SetSpec("menu\\rc\\battle_endinfo_menu_rc_en.pac", "battle_menu_ed_EN.img", 0, 0, 4, 14, 14, 18,
                       "0123456789/", italic=True),
@@ -1940,6 +1947,439 @@ EUR_WORDS = [
         ("P", 112, 85, 16, 16, "shape flat darkedge type=title grow=0 set=19.7,19.2,0"),
         ("H", 112, 107, 16, 16, "shape flat darkedge type=icons grow=0 set=20.44,19.09,0"),
         ("Z", 112, 129, 16, 16, "shape flat darkedge type=icons grow=0 set=21.55,19.28,0")]),
+    # The name cards (2026-12-31), as the English ones: one row a picture, the first
+    # language's ("Seed" is one picture in the four). Twelve words the console
+    # squeezes, or writes smaller, to fit the picture.
+    ("FR", "event\\boss_name\\en\\04110boss_en.img", "04110boss_en.img", 0, [
+        ("Rosencaster", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\05030boss_en.img", "05030boss_en.img", 0, [
+        ("Max", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\06040boss_en.img", "06040boss_en.img", 0, [
+        ("Clan Morarty", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\08010boss_en.img", "08010boss_en.img", 0, [
+        ("Longardian Soldier", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\08100boss_en.img", "08100boss_en.img", 0, [
+        ("Colosses noirs", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\09060boss_en.img", "09060boss_en.img", 0, [
+        ("Bête Seed", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e001_bn_en.img", "e001_bn_en.img", 0, [
+        ("Salamandre Mark VIII", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e002_bn_en.img", "e002_bn_en.img", 0, [
+        ("Géants", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e003_bn_en.img", "e003_bn_en.img", 0, [
+        ("Whooper", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e004_bn_en.img", "e004_bn_en.img", 0, [
+        ("Individeur", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e006_bn_en.img", "e006_bn_en.img", 0, [
+        ("Robot Jupis", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e006a_bn_en.img", "e006a_bn_en.img", 0, [
+        ("Robot Jupis DX", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e007_bn_en.img", "e007_bn_en.img", 0, [
+        ("Ancienne plateforme", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e009_bn_en.img", "e009_bn_en.img", 0, [
+        ("Marcheurs d'attaque", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e011_bn_en.img", "e011_bn_en.img", 0, [
+        ("Fantôme de Logan", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e012_bn_en.img", "e012_bn_en.img", 0, [
+        ("Fantôme de Gazel", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e013_bn_en.img", "e013_bn_en.img", 0, [
+        ("Seed", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e015_bn_en.img", "e015_bn_en.img", 0, [
+        ("Ragnar", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e016_bn_en.img", "e016_bn_en.img", 0, [
+        ("Kraken des sables", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e017_bn_en.img", "e017_bn_en.img", 0, [
+        ("Johanna", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e018_bn_en.img", "e018_bn_en.img", 0, [
+        ("Bête Albioth", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e019a_bn_en.img", "e019a_bn_en.img", 0, [
+        ("Mère", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e021_bn_en.img", "e021_bn_en.img", 0, [
+        ("Arabis", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e022_bn_en.img", "e022_bn_en.img", 0, [
+        ("Sorcière folle", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e023_bn_en.img", "e023_bn_en.img", 0, [
+        ("Le maître de la jungle", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Bête Leone", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=32.7,26.3,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e025_bn_en.img", "e025_bn_en.img", 0, [
+        ("Vaisseau démoniaque", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e035_bn_en.img", "e035_bn_en.img", 0, [
+        ("Gale", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e064_bn_en.img", "e064_bn_en.img", 0, [
+        ("Ganymède", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e232_en.img", "e232_en.img", 0, [
+        ("Le voyageur ailé", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Faucon brutal", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e233_en.img", "e233_en.img", 0, [
+        ("Les pirates renégats", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("'Ti diable", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e234_en.img", "e234_en.img", 0, [
+        ("L'assassin sans forme", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Megalomantis", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e235_en.img", "e235_en.img", 0, [
+        ("L'idole du désert", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Seigneur démon Ronfaoh", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e236_en.img", "e236_en.img", 0, [
+        ("Le monarque déchu", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuda ailé VII", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e237_en.img", "e237_en.img", 0, [
+        ("Le constructeur", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Ogre de frappe", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e238boss_en.img", "e238boss_en.img", 0, [
+        ("Le fantasme rebelle", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Messie noir", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e240_en.img", "e240_en.img", 0, [
+        ("Le prédateur de la tour", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Mammouth Lepognon", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e241_en.img", "e241_en.img", 0, [
+        ("Le gardien des tombes", 0, 0, 256, 29, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Flabbergazer", 0, 29, 256, 99, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e242_en.img", "e242_en.img", 0, [
+        ("Voyageur vorace", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tête de marteau", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e243_en.img", "e243_en.img", 0, [
+        ("Le bandit des grottes", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Paul l'Eventreur", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e244_en.img", "e244_en.img", 0, [
+        ("Le mauvais gars errant", 0, 0, 256, 29, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tengulsam", 0, 29, 256, 99, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e245_en.img", "e245_en.img", 0, [
+        ("La fée ancienne", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Kemkul Muk", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e246_en.img", "e246_en.img", 0, [
+        ("Le rocker", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tortue en feu", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e247_en.img", "e247_en.img", 0, [
+        ("L'envoyé du Très-Haut", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Dragon du tonnerre sacré", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e248_en.img", "e248_en.img", 0, [
+        ("La terreur des labyrinthes", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=22.6,17.9,0 pens=mainmenu"),
+        ("Pandore", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e249_en.img", "e249_en.img", 0, [
+        ("Le chasseur de femmes", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuski", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e250_en.img", "e250_en.img", 0, [
+        ("Le matador de la tour", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Roi Raiden", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\boss_name\\en\\e435boss_en.img", "e435boss_en.img", 0, [
+        ("Marcheur d'assaut", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e495_en.img", "e495_en.img", 0, [
+        ("La Menace marine", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Skeldon", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("FR", "event\\area_master_name\\en\\e496_en.img", "e496_en.img", 0, [
+        ("Radeau de l'au-delà", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Navire d'Oedious", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\04110boss_en.img", "04110boss_en.img", 0, [
+        ("Rosenwerfer", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\06040boss_en.img", "06040boss_en.img", 0, [
+        ("Morarty-Klan", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\08100boss_en.img", "08100boss_en.img", 0, [
+        ("Dunkle Riesen", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\09060boss_en.img", "09060boss_en.img", 0, [
+        ("Bestien-Seed", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e001_bn_en.img", "e001_bn_en.img", 0, [
+        ("Mark VIII Salamander", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e002_bn_en.img", "e002_bn_en.img", 0, [
+        ("Riesen", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e003_bn_en.img", "e003_bn_en.img", 0, [
+        ("Schlammschreier", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e004_bn_en.img", "e004_bn_en.img", 0, [
+        ("Spinnling", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e006_bn_en.img", "e006_bn_en.img", 0, [
+        ("Jupis-Roboter", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e006a_bn_en.img", "e006a_bn_en.img", 0, [
+        ("Jupis-Roboter DX", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e007_bn_en.img", "e007_bn_en.img", 0, [
+        ("Alter Bohrer", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e009_bn_en.img", "e009_bn_en.img", 0, [
+        ("Angriffsschreiter", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e011_bn_en.img", "e011_bn_en.img", 0, [
+        ("Phantom Logan", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e012_bn_en.img", "e012_bn_en.img", 0, [
+        ("Phantom Gazel", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e013_bn_en.img", "e013_bn_en.img", 0, [
+        ("Seed", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e016_bn_en.img", "e016_bn_en.img", 0, [
+        ("Sandkrake", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e018_bn_en.img", "e018_bn_en.img", 0, [
+        ("Bestie Albioth", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e019a_bn_en.img", "e019a_bn_en.img", 0, [
+        ("Mutter", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e022_bn_en.img", "e022_bn_en.img", 0, [
+        ("Verrückte Hexe", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e023_bn_en.img", "e023_bn_en.img", 0, [
+        ("Dschungelmeister", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Bestie Leone", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e025_bn_en.img", "e025_bn_en.img", 0, [
+        ("Dämonen-Kampfschiff", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e035_bn_en.img", "e035_bn_en.img", 0, [
+        ("Gale", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e064_bn_en.img", "e064_bn_en.img", 0, [
+        ("Ganymedis", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e232_en.img", "e232_en.img", 0, [
+        ("Geflügelter Reisender", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Bestialischer Habicht", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e233_en.img", "e233_en.img", 0, [
+        ("Rogue-Piraten", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Kleine Teufel", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e234_en.img", "e234_en.img", 0, [
+        ("Formloser Meuchelmörder", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=21.8,17.9,0 pens=mainmenu"),
+        ("Megalomantis", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e235_en.img", "e235_en.img", 0, [
+        ("Wüstengötze", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Dämonenfürst Ronfaoh", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e236_en.img", "e236_en.img", 0, [
+        ("Gefallener Monarch", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Geflügelter Garuda VII", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e237_en.img", "e237_en.img", 0, [
+        ("Stählerner Schiffsbauer", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=22.8,17.9,0 pens=mainmenu"),
+        ("Kampf-Oger", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e238boss_en.img", "e238boss_en.img", 0, [
+        ("Launisches Trugbild", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Dunkler Messias", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e240_en.img", "e240_en.img", 0, [
+        ("Turm-Raubtier", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Lepognon-Gigant", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e241_en.img", "e241_en.img", 0, [
+        ("Grabwächter", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Schockstarrer", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e242_en.img", "e242_en.img", 0, [
+        ("Gieriger Wanderer", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Hammerhai", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e243_en.img", "e243_en.img", 0, [
+        ("Höhlenräuber", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Paul der Schlitzer", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e244_en.img", "e244_en.img", 0, [
+        ("Sündiger Herumtreiber", 0, 0, 256, 29, "card shadow type=mainmenu grow=0 set=18.7,16.2,0 pens=mainmenu"),
+        ("Tengulsam", 0, 29, 256, 99, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e245_en.img", "e245_en.img", 0, [
+        ("Uralte Fee", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Kemkul Muk", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e246_en.img", "e246_en.img", 0, [
+        ("Rock 'n' Roller", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Brennende Schildkröte", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e247_en.img", "e247_en.img", 0, [
+        ("Gesandter von Oben", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Heiliger Donnerdrache", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e248_en.img", "e248_en.img", 0, [
+        ("Labyrinth-Schrecken", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Pandora", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e249_en.img", "e249_en.img", 0, [
+        ("Berüchtigter Frauenjäger", 0, 0, 384, 29, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuski", 0, 29, 384, 99, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e250_en.img", "e250_en.img", 0, [
+        ("Turm-Matador", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("König Raiden", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\boss_name\\en\\e435boss_en.img", "e435boss_en.img", 0, [
+        ("Sturmschreiter", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e495_en.img", "e495_en.img", 0, [
+        ("Küstenschrecken", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Skeldon", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("DE", "event\\area_master_name\\en\\e496_en.img", "e496_en.img", 0, [
+        ("Fähre in die Unterwelt", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Oedious' Kahn", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\04110boss_en.img", "04110boss_en.img", 0, [
+        ("Rosencaster", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\08100boss_en.img", "08100boss_en.img", 0, [
+        ("Gigantes oscuros", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\09060boss_en.img", "09060boss_en.img", 0, [
+        ("Bestia Seed", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e001_bn_en.img", "e001_bn_en.img", 0, [
+        ("Mark VIII Salamandra", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e002_bn_en.img", "e002_bn_en.img", 0, [
+        ("Gigantes", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e003_bn_en.img", "e003_bn_en.img", 0, [
+        ("Bramador del barro", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=32.7,26.3,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e004_bn_en.img", "e004_bn_en.img", 0, [
+        ("Indivisorio", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e006a_bn_en.img", "e006a_bn_en.img", 0, [
+        ("DX robot Jupis", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e007_bn_en.img", "e007_bn_en.img", 0, [
+        ("Primer modelo de perforador", 0, 0, 512, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e009_bn_en.img", "e009_bn_en.img", 0, [
+        ("Rondadores de ataque", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=28.1,23.9,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e011_bn_en.img", "e011_bn_en.img", 0, [
+        ("Fantasma Logan", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e012_bn_en.img", "e012_bn_en.img", 0, [
+        ("Fantasma Gazel", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e016_bn_en.img", "e016_bn_en.img", 0, [
+        ("Kraken de arena", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e018_bn_en.img", "e018_bn_en.img", 0, [
+        ("Bestia Albioth", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e019a_bn_en.img", "e019a_bn_en.img", 0, [
+        ("Madre", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e022_bn_en.img", "e022_bn_en.img", 0, [
+        ("Bruja loca", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e023_bn_en.img", "e023_bn_en.img", 0, [
+        ("El maestro de la selva", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Bestia Leone", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e025_bn_en.img", "e025_bn_en.img", 0, [
+        ("Nave de combate demoníaca", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=32.7,26.3,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e035_bn_en.img", "e035_bn_en.img", 0, [
+        ("Gale", 0, 0, 128, 64, "card shadow type=mainmenu grow=0 set=32.2,26,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e064_bn_en.img", "e064_bn_en.img", 0, [
+        ("Ganímedes", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e232_en.img", "e232_en.img", 0, [
+        ("El viajero alado", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Halcón Bruto", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e233_en.img", "e233_en.img", 0, [
+        ("Los piratas granujas", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Diablillos", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e234_en.img", "e234_en.img", 0, [
+        ("El asesino amorfo", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Megalómano", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e235_en.img", "e235_en.img", 0, [
+        ("El ídolo del desierto", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Señor demoníaco Ronfaoh", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e236_en.img", "e236_en.img", 0, [
+        ("El monarca caído", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuda VII el Alado", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e237_en.img", "e237_en.img", 0, [
+        ("El armador de acero", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Ogro certero", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e238boss_en.img", "e238boss_en.img", 0, [
+        ("El fantasma caprichoso", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Mesías oscuro", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e240_en.img", "e240_en.img", 0, [
+        ("El depredador de la torre", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Mamut Lepognon", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e241_en.img", "e241_en.img", 0, [
+        ("El guardián de la tumba", 0, 0, 256, 29, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Oteador orondo", 0, 29, 256, 99, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e242_en.img", "e242_en.img", 0, [
+        ("El merodeador voraz", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Cabezamartillo", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e243_en.img", "e243_en.img", 0, [
+        ("El bandido de la cueva", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Paul el Destripador", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e244_en.img", "e244_en.img", 0, [
+        ("El pecador", 0, 0, 256, 29, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tengulsam", 0, 29, 256, 99, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e245_en.img", "e245_en.img", 0, [
+        ("El hada anciana", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Kemkul Muk", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e246_en.img", "e246_en.img", 0, [
+        ("El roquero", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tortuga incandescente", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e247_en.img", "e247_en.img", 0, [
+        ("El enviado de los cielos", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Sagrado Dragón del Trueno", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=33.2,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e248_en.img", "e248_en.img", 0, [
+        ("El terror del laberinto", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Pandora", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e249_en.img", "e249_en.img", 0, [
+        ("El rumoreado cazadamas", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuski", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e250_en.img", "e250_en.img", 0, [
+        ("El matador de la torre", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Rey Raiden", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\boss_name\\en\\e435boss_en.img", "e435boss_en.img", 0, [
+        ("Caminante de asalto", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=29.4,26.1,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e495_en.img", "e495_en.img", 0, [
+        ("El terror costero", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Skeldon", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("ES", "event\\area_master_name\\en\\e496_en.img", "e496_en.img", 0, [
+        ("El barco al inframundo", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Navío de Oedio", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\08100boss_en.img", "08100boss_en.img", 0, [
+        ("Giganti oscuri", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\09060boss_en.img", "09060boss_en.img", 0, [
+        ("Seed Bestia", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e001_bn_en.img", "e001_bn_en.img", 0, [
+        ("Salamandra Mark VIII", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e002_bn_en.img", "e002_bn_en.img", 0, [
+        ("Giganti", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e003_bn_en.img", "e003_bn_en.img", 0, [
+        ("Urlo fangoso", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e004_bn_en.img", "e004_bn_en.img", 0, [
+        ("Aracnis", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e006_bn_en.img", "e006_bn_en.img", 0, [
+        ("RoboJupis", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e006a_bn_en.img", "e006a_bn_en.img", 0, [
+        ("RoboJupis DX", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e007_bn_en.img", "e007_bn_en.img", 0, [
+        ("Vecchia trivella", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e009_bn_en.img", "e009_bn_en.img", 0, [
+        ("RoboAggressori", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e011_bn_en.img", "e011_bn_en.img", 0, [
+        ("Logan lo Spettro", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e012_bn_en.img", "e012_bn_en.img", 0, [
+        ("Gazel lo Spettro", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e016_bn_en.img", "e016_bn_en.img", 0, [
+        ("Kraken di Sabbia", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e018_bn_en.img", "e018_bn_en.img", 0, [
+        ("Albioth Bestia", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e022_bn_en.img", "e022_bn_en.img", 0, [
+        ("Strega matta", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e023_bn_en.img", "e023_bn_en.img", 0, [
+        ("Il Re della Giungla", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Leonida", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e025_bn_en.img", "e025_bn_en.img", 0, [
+        ("Nave demoniaca", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e064_bn_en.img", "e064_bn_en.img", 0, [
+        ("Ganymede", 0, 0, 384, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e232_en.img", "e232_en.img", 0, [
+        ("Il Viandante alato", 0, 0, 384, 25, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Aquila bestiale", 0, 25, 384, 103, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e233_en.img", "e233_en.img", 0, [
+        ("I Piratelli", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Diavoletti", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e234_en.img", "e234_en.img", 0, [
+        ("L'Assassino informe", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Megalomante", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e235_en.img", "e235_en.img", 0, [
+        ("L'Idolo del Deserto", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Ronfaoh il Demone", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=32.7,26.3,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e236_en.img", "e236_en.img", 0, [
+        ("Il Monarca caduto", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuda alato VII", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e237_en.img", "e237_en.img", 0, [
+        ("Il Costruttore navale", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Orco d'attacco", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e238boss_en.img", "e238boss_en.img", 0, [
+        ("Il Fantasma ribelle", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Messia oscuro", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e240_en.img", "e240_en.img", 0, [
+        ("Il Predatore della Torre", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Mammut Lepognon", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e241_en.img", "e241_en.img", 0, [
+        ("Il Guardiano di Myna", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Occhiuto", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e242_en.img", "e242_en.img", 0, [
+        ("Il Vagabondo vorace", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Stolto", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e243_en.img", "e243_en.img", 0, [
+        ("Il Bandito della Cava", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Paul lo Squartatore", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e244_en.img", "e244_en.img", 0, [
+        ("Il Peccatore errante", 0, 0, 256, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tengulsam", 0, 28, 256, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e245_en.img", "e245_en.img", 0, [
+        ("La Fata antica", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Kemkul Muk", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e246_en.img", "e246_en.img", 0, [
+        ("Il Rock 'n' Roller", 0, 0, 384, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Tartaruga ardente", 0, 27, 384, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e247_en.img", "e247_en.img", 0, [
+        ("Il Messaggero dei Cieli", 0, 0, 384, 28, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Drago del Tuono sacro", 0, 28, 384, 100, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e248_en.img", "e248_en.img", 0, [
+        ("Il Terrore del Labirinto", 0, 0, 256, 27, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Pandora", 0, 27, 256, 101, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e249_en.img", "e249_en.img", 0, [
+        ("La Cacciatrice maligna", 0, 0, 384, 29, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Garuski", 0, 29, 384, 99, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e250_en.img", "e250_en.img", 0, [
+        ("Il Matador della Torre", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Re Raiden", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\boss_name\\en\\e435boss_en.img", "e435boss_en.img", 0, [
+        ("RoboAssalitori", 0, 0, 256, 64, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e495_en.img", "e495_en.img", 0, [
+        ("Il Terrore dei Mari", 0, 0, 256, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Scheldon", 0, 26, 256, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
+    ("IT", "event\\area_master_name\\en\\e496_en.img", "e496_en.img", 0, [
+        ("La Zattera infernale", 0, 0, 384, 26, "card shadow type=mainmenu grow=0 set=25.5,17.9,0 pens=mainmenu"),
+        ("Vascello di Oedious", 0, 26, 384, 102, "card shadow type=mainmenu grow=0 set=35,28.2,0 pens=mainmenu")]),
 ]
 
 
@@ -2350,9 +2790,10 @@ def load_pieces(disc_folder: Path = ROOT / "disc", names=None, lang: str | None 
             if c in spec.signs:
                 sizes += [(ox, oy, cw - ox - dw, ch - oy - dh) for ox, oy in ((1, 0), (2, 0), (0, 1), (1, 1), (2, 1))
                           for dw in (0, 1, 2) for dh in (0, 1, 2)]
+            sizes += spec.cuts
             seen = []
             for ox, oy, rw, rh in sizes:
-                if rw <= 0 or rh <= 0 or x0 + ox + rw > w or y0 + oy + rh > h:
+                if rw <= 0 or rh <= 0 or x0 + ox < 0 or x0 + ox + rw > w or y0 + oy + rh > h:
                     continue
                 data = bytes(v for y in range(rh) for x in range(rw)
                              for v in rgba[(y0 + oy + y) * w + x0 + ox + x])
@@ -2674,6 +3115,43 @@ def same_pictures(disc, name: str) -> tuple:
     return tuple(n.lower().rpartition("\\")[2] for n in (name, *others))
 
 
+def european_cards(disc_folder: Path) -> dict:
+    """{path: data} of the European languages' name cards (disc/EU), read once."""
+    if disc_folder not in EUR_CARDS:
+        found = EUR_CARDS[disc_folder] = {}
+        for lang in ("FR", "DE", "ES", "IT"):
+            data = (disc_folder / "EU" / f"{lang}.DAT").read_bytes()
+            for line in (disc_folder / "EU" / f"{lang}.idx").read_text(encoding="utf-8").splitlines():
+                fields = line.split("\t")
+                if len(fields) == 3 and re.match(r"event\\(boss|area_master)_name\\", fields[0], re.IGNORECASE):
+                    at = int(fields[1]) * 2048
+                    found[fields[0].lower()] = data[at:at + int(fields[2])]
+    return EUR_CARDS[disc_folder]
+
+
+EUR_CARDS = {}
+
+
+def european_card(name: str, lang: str) -> str:
+    """The language's file of an English card's (event\\boss_name\\en\\e001_bn_en.img)."""
+    lang = lang.lower()
+    return re.sub(r"_en(?=\.img$)", f"_{lang}", name.lower().replace("\\en\\", f"\\{lang}\\"))
+
+
+def same_european_pictures(disc_folder: Path, name: str) -> tuple:
+    """`name`, a language's card, and the others of the four languages that
+    hold the same picture ("Seed" is one picture in all of them), the folders
+    left out: one row of EUR_WORDS, the first language's, is for them all."""
+    cards = european_cards(disc_folder)
+
+    def picture(file):
+        return cards[file][cards[file].find(b"TIM2"):]
+
+    mine = picture(name)
+    others = sorted(n for n in cards if n != name and picture(n) == mine)
+    return tuple(n.rpartition("\\")[2] for n in (name, *others))
+
+
 def name_card(entry: str, files: tuple, rgba, w: int, h: int, boxes) -> Card:
     """The card of a picture whose words are all marked "card", at `boxes`."""
     if any(rgba[y * w + x][3] and not any(bx <= x < bx + bw and by <= y < by + bh for bx, by, bw, bh in boxes)
@@ -2707,9 +3185,15 @@ def load_words(disc_folder: Path = ROOT / "disc"):
     packs = {}
     out = []
     for lang, pack, us_entry, tim, words in rows:
+        loose = pack.lower().endswith(".img")
         entry = re.sub(r"_EN(?=\.img$)", f"_{lang}", us_entry) if lang else us_entry
+        if lang and loose:
+            entry = european_card(us_entry, lang)
         if (lang, pack) not in packs:
-            if lang:
+            if lang and loose:
+                # A name card: the language's own file.
+                packs[lang, pack] = {us_entry: european_cards(disc_folder)[european_card(pack, lang)]}
+            elif lang:
                 packs[lang, pack] = pack_reader(disc_folder, lang)(pack)
             elif pack.lower().endswith(".img"):
                 # A loose picture file (an IM3), its entry its own name.
@@ -2939,7 +3423,8 @@ def load_words(disc_folder: Path = ROOT / "disc"):
         if any(marked):
             if not all(marked) or len(words) > 2:
                 raise ValueError(f"{entry}#{tim}: a card is one word or two, each marked \"card\"")
-            card = name_card(entry, same_pictures(disc, pack), rgba, w, h, [word.box for word in out[-len(words):]])
+            files = same_european_pictures(disc_folder, european_card(pack, lang)) if lang else same_pictures(disc, pack)
+            card = name_card(entry, files, rgba, w, h, [word.box for word in out[-len(words):]])
             for word in out[-len(words):]:
                 word.card = card
     return out
