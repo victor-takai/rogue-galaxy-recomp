@@ -56,6 +56,7 @@ struct Range
 };
 constexpr Range kFontDrawText{0x0026CDC0u, 0x0026D428u};
 constexpr Range kFontDrawTextGradient{0x0026C6E0u, 0x0026CDB8u};
+constexpr uint32_t kFontDrawGlyphOutline = 0x0026E450u;
 constexpr Range kCompassHudRender{0x00370FB0u, 0x00371470u};
 
 // UiDrawWidgets(list) draws a list's widgets one by one, each a group and
@@ -413,6 +414,7 @@ PS2Runtime::RecompiledFunction g_widgetsOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_widgetTextOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_fontOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_fontGradientOriginal = nullptr;
+PS2Runtime::RecompiledFunction g_outlineOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_writeAdOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_closeOriginal = nullptr;
 PS2Runtime::RecompiledFunction g_setterOriginals[kSetterCount] = {};
@@ -462,6 +464,7 @@ std::array<DrawnList, 4> g_transporterLists{};
 constexpr uint64_t kListGone = 20u;
 bool g_picture = false;         // the group is kFieldPicture, the main menu's or its opening panel's
 std::vector<Vertex> g_vertices;
+std::vector<size_t> g_shadows;    // the first vertex of each shadow glyphOutline noted
 std::vector<uint32_t> g_scissors; // SCISSOR_1 data written in the group
 size_t g_runStart = 0u;           // the first vertex of the run open
 bool g_textGroup = false;         // the group is a text of FontDrawText's
@@ -2524,6 +2527,70 @@ void wholeLastLetter(uint8_t *rdram)
     }
 }
 
+// The shadow of FontDrawGlyphOutline's mode 2, noted as the game draws it
+// (glyphOutline): a grey copy of the glyph a pixel right and down, a black one
+// two, then the glyph. Narrowed, each went to a whole pixel by itself, on some
+// letters a copy to the glyph's own: the shadow of the Typeface letters, which
+// reaches back to the glyph, then showed left of it. The copies go as far from
+// the narrowed glyph as the text is narrower. Only the Typeface letters', which
+// 1x does not show: the console's texels, read once a game pixel, need whole
+// pixels.
+constexpr size_t kShadowVertices = 4u; // the two copies', then the glyph's
+
+// The sides of the glyph at vertex `at`: a sprite, or a gradient text's strip.
+bool glyphSides(uint8_t *rdram, size_t at, int32_t &left, int32_t &right)
+{
+    const size_t count = at < g_vertices.size() && g_vertices[at].prim == kPrimSprite ? 2u : 4u;
+    if (at + count > g_vertices.size())
+    {
+        return false;
+    }
+    left = INT32_MAX;
+    right = INT32_MIN;
+    for (size_t i = at; i < at + count; ++i)
+    {
+        int32_t x = 0;
+        if (g_vertices[i].prim != g_vertices[at].prim || !readX(rdram, g_vertices[i], x))
+        {
+            return false;
+        }
+        left = std::min(left, x);
+        right = std::max(right, x);
+    }
+    return left < right;
+}
+
+// Before the narrowing: drops the shadows it cuts at the frame's sides, and
+// any not drawn as expected.
+void checkShadows(uint8_t *rdram)
+{
+    std::erase_if(g_shadows, [rdram](size_t at) {
+        int32_t left = 0, right = 0, grey = 0, greyEnd = 0, black = 0, blackEnd = 0;
+        return !glyphSides(rdram, at + kShadowVertices, left, right) || !glyphSides(rdram, at, grey, greyEnd) ||
+               !glyphSides(rdram, at + 2u, black, blackEnd) || g_vertices[at].prim != kPrimSprite ||
+               g_vertices[at + 2u].prim != kPrimSprite || grey != left + 16 || black != left + 32 ||
+               greyEnd != right + 16 || blackEnd != right + 32 || left < kFrameLeft || blackEnd > kFrameRight;
+    });
+}
+
+void placeShadows(uint8_t *rdram, float scale)
+{
+    for (const size_t at : g_shadows)
+    {
+        int32_t left = 0, right = 0;
+        if (!glyphSides(rdram, at + kShadowVertices, left, right))
+        {
+            continue;
+        }
+        for (size_t copy = 0; copy < 2u; ++copy)
+        {
+            const int32_t away = static_cast<int32_t>(std::lround(16.0f * static_cast<float>(copy + 1u) * scale));
+            writeX(rdram, g_vertices[at + copy * 2u], left + away);
+            writeX(rdram, g_vertices[at + copy * 2u + 1u], right + away);
+        }
+    }
+}
+
 // The Acquired Items frame at the battle's end: its left side, 10 pixels cut from
 // the corner's 12 columns, was put on whole pixels apart from it on a wide
 // screen, and came out wider than the corner's foot. It takes the corner's own
@@ -2626,8 +2693,13 @@ void closeGroup(uint8_t *rdram)
         }
         if (side != Side::Whole)
         {
-            fitGroup(rdram, g_fit, stats);
             const float scale = (4.0f / 3.0f) / rg::widescreen::aspect();
+            checkShadows(rdram);
+            fitGroup(rdram, g_fit, stats);
+            if (scale < 0.999f)
+            {
+                placeShadows(rdram, scale);
+            }
             if (g_fit == Fit::Screen && scale < 0.999f)
             {
                 joinSides(rdram, scale);
@@ -2641,6 +2713,7 @@ void closeGroup(uint8_t *rdram)
         dump();
     }
     g_vertices.clear();
+    g_shadows.clear();
     g_panelSides.clear();
     g_boxLights.clear();
     g_windowLines.clear();
@@ -2748,6 +2821,19 @@ void widgetText(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 bool inGroup(R5900Context *ctx)
 {
     return g_record && g_open && getRegU32(ctx, 4) == g_packet;
+}
+
+// FontDrawGlyphOutline(style, packet, rect, uv, alpha): the copies come next,
+// then the glyph. The style's first byte is the border mode.
+void glyphOutline(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    int8_t mode = 0;
+    if (g_record && g_open && getRegU32(ctx, 5) == g_packet && rg::typeface::enabled() &&
+        rg::menuframes::scale() > 1u && load(rdram, getRegU32(ctx, 4), mode) && mode == 2)
+    {
+        g_shadows.push_back(g_vertices.size());
+    }
+    g_outlineOriginal(rdram, ctx, runtime);
 }
 
 void recordVertex(uint8_t *rdram, R5900Context *ctx)
@@ -3000,6 +3086,7 @@ void install(PS2Runtime &runtime)
         rg::timing::hookFunction(runtime, kUiDrawWidgetText.start, &widgetText, g_widgetTextOriginal) &&
         rg::timing::hookFunction(runtime, kFontDrawText.start, &fontDrawText, g_fontOriginal) &&
         rg::timing::hookFunction(runtime, kFontDrawTextGradient.start, &fontDrawTextGradient, g_fontGradientOriginal) &&
+        rg::timing::hookFunction(runtime, kFontDrawGlyphOutline, &glyphOutline, g_outlineOriginal) &&
         rg::timing::hookFunction(runtime, kGsPktWriteAD, &writeAd, g_writeAdOriginal) &&
         rg::timing::hookFunction(runtime, kGsPktClose, &gsPktClose, g_closeOriginal) &&
         rg::timing::hookFunction(runtime, kGsPktSetRGBAQ, &setRgbaq, g_rgbaqOriginal) &&
