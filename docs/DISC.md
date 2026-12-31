@@ -76,7 +76,8 @@ from the US file with the European words put in: the lines of scenes and
 menus by their labels, the strings of the game's tables (names,
 descriptions) record by record, the pictures with words and, where those
 moved in their atlas, the layouts' rectangles for them, the room the
-layouts give a line of text (the European words are longer), the
+layouts give a line of text (the European words are longer), the words
+the US layouts write themselves (the shop's "On Hand" and "Price"), the
 message font, and the font of the place names shown on entering an area
 (the European code draws an accented letter as the letter and the mark;
 each one the names use gets a cell of its own, as drawn there). The

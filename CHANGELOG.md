@@ -101,6 +101,10 @@
 - With the European texts, a shop's Sell screen shows its own word beside
   "Shop" ("(Vendre)") instead of the end of the one for buying
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- With the European texts, a shop's windows no longer keep English words
+  ("On Hand", "Price", "Quantity", "Total Cost"); run `Install-European.bat`
+  again (on Linux, `python3 setup.py extract-european --iso FILE`)
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
 - With the European texts, the symbols in the game's texts are the right ones:
   the Help list's small dot was a large white ball.
 - With "Seventh bag page" on, a shop's Sell screen, and the one where an event
