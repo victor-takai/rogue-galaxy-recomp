@@ -144,9 +144,9 @@ battle panels drawn for it were made for this project after the console's.
   gamepad-2, keyboard, rotate-ccw and check icons the menu's controller,
   keyboard, undo and check follow (`thirdparty/dq8-gfx/LICENSE-lucide.txt`).
 - [Andika](https://software.sil.org/andika/) by SIL International (SIL Open
-  Font License 1.1): the dialogue's, the menus', the names' and the title
-  screen's own typefaces, Rogue Letters, Rogue Letters Menu, Rogue Letters
-  Names and Rogue Letters Title, which the Typeface letters option draws
+  Font License 1.1): the dialogue's, the menus' and the names' own
+  typefaces, Rogue Letters, Rogue Letters Menu and Rogue Letters
+  Names, which the Typeface letters option draws
   the game's letters from, are made from it, under the same licence
   (`thirdparty/fonts/rogue-letters`; `thirdparty/fonts/andika` is what the
   tools build them from, and is not inside the executable).

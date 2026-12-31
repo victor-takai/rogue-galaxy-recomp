@@ -1,8 +1,8 @@
 """The game fonts drawn into typefaces of their own: the message font's
-(pages.FONTS), Rogue Letters; the names', Rogue Letters Names; and two from
-the menus' picture words (word_letters.SOURCES): the title screen's
-capitals, Rogue Letters Title, and the Factory's title, Rogue Letters
-Factory. The first three are pen strokes (STROKE_FONTS; stroke_fit.use()
+(pages.FONTS), Rogue Letters; the menus', Rogue Letters Menu; the names',
+Rogue Letters Names; and one from the menus' picture words
+(word_letters.SOURCES): the Factory's title, Rogue Letters Factory. The
+first three are pen strokes (STROKE_FONTS; stroke_fit.use()
 points the stroke tools at one); the Factory's is a typeface's letters
 moved toward the console's (source; adapt_font.py)."""
 from dataclasses import dataclass
@@ -58,12 +58,6 @@ PROFILES = {
                     3878539200, "after the names' font of the PlayStation 2 game",
                     "The letters of Rogue Galaxy Recompiled's names font, drawn as pen strokes",
                     fair=1.0, smooth=0.2, join=5.0),
-    "title": Profile("skeletons_title", "strokes_title.json", "andika_fit_title.json", "title",
-                     "Rogue Letters Title", "RogueLettersTitle-Regular",
-                     # 2026-11-28 12:00:00
-                     3878712000, "after the title screen's capitals of the PlayStation 2 game",
-                     "The capitals of Rogue Galaxy Recompiled's title screen, drawn as pen strokes",
-                     fair=1.0, smooth=0.2, join=5.0, andika="Andika-Bold.ttf"),
     # The console's is Helvetica Bold: TeX Gyre Heros Bold's letters, a free
     # Helvetica (the base fit only gives the cell and the em they are
     # measured in).

@@ -1,7 +1,7 @@
 Copyright (c) 2004-2022 SIL International  (http://www.sil.org/)
 with Reserved Font Names "Andika" and "SIL".
 Copyright (c) 2026, the Rogue Galaxy Recompiled contributors
-(Rogue Letters, Rogue Letters Menu, Rogue Letters Names and Rogue Letters Title, made from Andika).
+(Rogue Letters, Rogue Letters Menu and Rogue Letters Names, made from Andika).
 Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
 Copyright (c) 2026, the Rogue Galaxy Recompiled contributors
 (Rogue Letters Digits, made from Michroma).

@@ -159,6 +159,10 @@ writes in one design drawn with the same letters, each letter drawn once
   small capitals: the lower case is the small capitals, whose strokes are as
   thick as the capitals', so not Main Menu's made smaller. From one drawing
   of four of them (2026-12-30); the digits are Main Menu's.
+- title: Rogue Letters Title, the title screen's choices ("NEW GAME",
+  "NOUVELLE PARTIE") in the five languages, wide capitals as square as round.
+  Its 19 are from one drawing of the console's letters (2026-12-30), in place
+  of pen strokes; the framed P of the main weapon's icon is its P.
 
 A family's file, letters_NAME.json, is the source: "letters", each one's
 "width" (its advance) and "contours" (M, L and C commands, a thousandth of an
@@ -226,6 +230,9 @@ FAMILIES = {
              "RogueLettersTurn-Regular",
              "The letters of the Insectron's Spanish and Italian turn notices of Rogue Galaxy Recompiled, redrawn "
              "after the PlayStation 2 game's. The other glyphs: TeX Gyre Heros Condensed Bold's, www.gust.org.pl"),
+    "title": (column_font.SOURCE, "Rogue Letters Title", "RogueLettersTitle-Regular",
+              "The capitals of the title screen's choices of Rogue Galaxy Recompiled, redrawn after the "
+              "PlayStation 2 game's. The other glyphs: TeX Gyre Heros Bold's, www.gust.org.pl"),
 }
 
 #: Letters a family's words also have with a shorter ascender: how far its top

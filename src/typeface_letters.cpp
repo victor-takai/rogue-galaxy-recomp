@@ -796,7 +796,7 @@ Typeface g_typefaces[] = {
     // The words of the title screen and the Factory's title (their own
     // designs, tools/typeface/strokes): only words, each letter placed
     // where the console's is.
-    {"RogueLettersTitle-Regular.ttf", rg_typeface_rogue_letters_title_regular,
+    {"RogueLettersTitle-Regular.otf", rg_typeface_rogue_letters_title_regular,
      &rg_typeface_rogue_letters_title_regular_size, true},
     {"RogueLettersFactory-Regular.ttf", rg_typeface_rogue_letters_factory_regular,
      &rg_typeface_rogue_letters_factory_regular_size, true},
@@ -4504,8 +4504,14 @@ void pathLocalize(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 
 // The buttons' picture (gaiji2.img): its letters (the framed S, a weapon's
 // last sign) are icons of a set with drawings, so a texture pack's picture of
-// one goes before ours, as for the button icons (docs/TEXTURE_PACKS.md).
-constexpr uint64_t kIconsPalette = 0x844F1E0969532C9Dull;
+// one goes before ours, as for the button icons (docs/TEXTURE_PACKS.md). The
+// European text's picture has a palette of its own, one for its languages.
+constexpr uint64_t kIconsPalettes[] = {0x844F1E0969532C9Dull, 0xABC297AD9E59B826ull};
+
+bool isIcon(const PieceWord &word)
+{
+    return word.palette == kIconsPalettes[0] || word.palette == kIconsPalettes[1];
+}
 
 // A word of the menus' pictures in the piece drawn: its box inside the
 // piece and its texels the table's. Redrawn when the piece holds the word on
@@ -4546,7 +4552,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             continue;
         }
-        if (word.palette == kIconsPalette && rg::texturePack::hasPicture(request))
+        if (isIcon(word) && rg::texturePack::hasPicture(request))
         {
             return dq8::gfx::kRegionNone;
         }
@@ -5777,7 +5783,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         // the frame. Filtered, half a pixel off, each of the frame's lines
         // blended into its neighbours and a dark seam parted it from the
         // panel's own border.
-        const bool framed = word.palette == kIconsPalette && word.backing == kOnShape;
+        const bool framed = isIcon(word) && word.backing == kOnShape;
         return framed && answered == dq8::gfx::kRegionReady ? answered | dq8::gfx::kRegionNearest : answered;
     }
     return kNoWord;
