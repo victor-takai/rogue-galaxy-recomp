@@ -221,7 +221,13 @@ void Overlay::runStep(const ScriptStep &step, uint64_t frame) {
                 std::fprintf(stderr, "[ui] RG_UI_SCRIPT: no icon '%s', the notice gets info\n", name.c_str());
             words.erase(words.begin());
         }
-        notify(joined(words), kind);
+        // "text | detail" for the second line.
+        const std::string all = joined(words);
+        const size_t bar = all.find(" | ");
+        if (bar == std::string::npos)
+            notify(all, kind);
+        else
+            notify(all.substr(0, bar), kind, 3.0, all.substr(bar + 3));
     } else if (command == "icons") {
         // Every icon, for a screenshot ("icons off" closes it).
         m_iconSheet = on;

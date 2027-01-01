@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -420,6 +421,27 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
     rg::buttons::setGlyphs(glyphs, labels, stickKey, startKey);
 }
 
+// F1 > Graphics > HD interface: one switch over Text, Menus and
+// Pictures, each kept as the player left it while the switch is off. Empty
+// until the menu applies the switch, the last of its options, so nothing is
+// drawn one way and then the other at the start. The menu's thread.
+struct HdParts
+{
+    std::optional<bool> all;
+    bool text = false, menus = false, pictures = false;
+    std::string pack; // the pictures' key in rg::texturePack, empty without them
+} g_hd;
+
+void applyHd()
+{
+    if (!g_hd.all)
+        return;
+    rg::typeface::setEnabled(*g_hd.all && g_hd.text);
+    rg::menuframes::setEnabled(*g_hd.all && g_hd.menus);
+    if (!g_hd.pack.empty())
+        rg::texturePack::setPackEnabled(g_hd.pack, *g_hd.all && g_hd.pictures);
+}
+
 // What the menu's game options switch, and the game's Settings screen's
 // pages of them too.
 void applyGameOption(const std::string &key, bool on)
@@ -441,10 +463,18 @@ void applyGameOption(const std::string &key, bool on)
         rg::instanttext::setEnabled(on);
     else if (key == "quick_combine")
         rg::quickcombine::setEnabled(on);
-    else if (key == "typeface_letters")
-        rg::typeface::setEnabled(on);
-    else if (key == "menu_frames")
-        rg::menuframes::setEnabled(on);
+    else if (key == "typeface_letters" || key == "menu_frames" || key == "hd_pictures" || key == "hd_letters_menus")
+    {
+        if (key == "typeface_letters")
+            g_hd.text = on;
+        else if (key == "menu_frames")
+            g_hd.menus = on;
+        else if (key == "hd_pictures")
+            g_hd.pictures = on;
+        else
+            g_hd.all = on;
+        applyHd();
+    }
     else if (key.rfind("texture_pack_", 0) == 0)
         rg::texturePack::setPackEnabled(key.substr(13), on);
     else if (key == "japanese_voices")
@@ -971,17 +1001,16 @@ bool pump(void *userData)
         freeCameraWas = freeCamera;
         if (g_menu)
         {
-            g_menu->notify(freeCamera ? "Free camera on: Start or F6 to leave" : "Free camera off",
-                           dq8::ui::Icon::Camera);
+            g_menu->notify(freeCamera ? "Free camera on" : "Free camera off", dq8::ui::Icon::Camera, 3.0,
+                           freeCamera ? "Start or F6 to leave" : "");
         }
     }
     // Items the bag had no room for, sent to the storage.
     if (const unsigned sent = rg::inventory::takeSentToStorage(); sent != 0u && g_menu)
     {
-        g_menu->notify(sent == 1u ? "The bag is full: the item went to the transporter's item storage"
-                                  : "The bag is full: " + std::to_string(sent) +
-                                        " items went to the transporter's item storage",
-                       dq8::ui::Icon::Info);
+        g_menu->notify("The bag is full", dq8::ui::Icon::Info, 3.0,
+                       (sent == 1u ? std::string("The item") : std::to_string(sent) + " items") +
+                           " went to the transporter's item storage");
     }
     // A newer release found by the check of this run: a toast, once.
     static bool releaseTold = false;
@@ -992,8 +1021,8 @@ bool pump(void *userData)
         if (const rg::updates::Release newer = rg::updates::newer(); !newer.version.empty())
         {
             releaseTold = true;
-            g_menu->notify("Version " + newer.version + " is out: run Update.bat, or see F1 > System > About", dq8::ui::Icon::Info,
-                           10.0);
+            g_menu->notify("Version " + newer.version + " is out", dq8::ui::Icon::Info, 10.0,
+                           "Run Update.bat, or see F1 > System > About");
         }
     }
     uint32_t held = 0u, pressed = 0u, sticks = 0u;
@@ -1229,14 +1258,14 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "The game shows the buttons of what you play with: an Xbox controller's, or your keyboard's keys. Off: "
          "PlayStation buttons.",
          true},
-        {"typeface_letters", "HD text",
+        {"typeface_letters", "Text",
          "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
          "pixels.",
-         false},
-        {"menu_frames", "HD menus",
+         true},
+        {"menu_frames", "Menus",
          "Above 1x, the frames, arrows and round icons of the game's menus are drawn sharp, instead of enlarged "
          "pixels.",
-         false},
+         true},
         {"skip_opening", "Skip the opening",
          "Boots straight to the title screen, past the logos and the opening movie.", false},
         {"instant_loading_recap", "Quick loading recap",
@@ -1327,12 +1356,27 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "Paused scene: Triangle + R1 + R2 skips it.",
          false},
     };
-    // One switch for each pack found, in a section of their own (F1 > Graphics).
+    // One switch for each pack found, in a section of their own (F1 > Graphics);
+    // the pictures that come with the game are with the letters and the menus.
     // A pack of 2D art alone does nothing at 1x.
     std::unordered_set<std::string> flatPacks;
     dq8::ui::HostServices::Section packs{dq8::ui::SettingsPage::Graphics, "Texture packs", {}};
+    dq8::ui::HostServices::Section hd{dq8::ui::SettingsPage::Graphics,
+                                      "", // at the end of Picture (dq8-gfx's drawGraphicsPage)
+                                      {"hd_letters_menus", "typeface_letters", "menu_frames"}};
     for (const rg::texturePack::PackInfo &pack : rg::texturePack::packs())
     {
+        if (pack.ours)
+        {
+            g_hd.pack = pack.key;
+            hd.keys.push_back("hd_pictures");
+            host.gameOptions.push_back({"hd_pictures", "Pictures",
+                                        "Above 1x, the help and factory cards, the faces, the insects, the item and "
+                                        "menu icons and the main menu's background are drawn from new pictures. The "
+                                        "cards are in English.",
+                                        true});
+            continue;
+        }
         if (pack.wholes == 0u)
             flatPacks.insert("texture_pack_" + pack.key);
         dq8::ui::GameOption option{"texture_pack_" + pack.key, "Pack: " + pack.name,
@@ -1344,6 +1388,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         packs.keys.push_back(option.key);
         host.gameOptions.push_back(std::move(option));
     }
+    // The last, after the parts it is over (applyHd).
+    host.gameOptions.push_back({"hd_letters_menus", "HD interface",
+                                "Above 1x, the game's letters, menus and their pictures are sharp. Off: enlarged "
+                                "pixels, as on the PS2. The options below choose each part.",
+                                true});
     // Where each shows. Frame rate, Picture, View, Stick, Speed, Tools and the
     // last one share their place with rows of the menu's own there (dq8-gfx's ui_pages.cpp).
     using Page = dq8::ui::SettingsPage;
@@ -1351,7 +1400,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {Page::Display, "Frame rate", {"sixty_fps"}},
         {Page::Display, "Picture", {"widescreen"}},
         {Page::Graphics, "Picture", {"native_renderer", "draw_distance"}},
-        {Page::Graphics, "Letters and menus", {"typeface_letters", "menu_frames"}},
+        std::move(hd),
         {Page::Camera, "View", {"field_of_view", "camera_distance", "free_camera"}},
         {Page::Camera, "Stick", {"camera_sensitivity_x", "camera_sensitivity_y"}},
         {Page::Camera, "Mouse", {"mouse_camera", "mouse_sensitivity", "mouse_invert_vertical"}},
@@ -1382,6 +1431,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     for (dq8::ui::GameOption &option : host.gameOptions)
     {
         option.wholeSteps = stepped.count(option.key) != 0u;
+        option.part = option.key == "typeface_letters" || option.key == "menu_frames" || option.key == "hd_pictures";
     }
     // The game's own Settings screen shows them on pages of its own.
     for (const dq8::ui::GameOption &option : host.gameOptions)
@@ -1401,8 +1451,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         const uint32_t scale = g_menu ? g_menu->shownResolutionScale() : backend.activeResolutionScale();
         if (flatPacks.count(key) != 0u && scale <= 1u)
             return "Its 2D art shows above 1x: raise Graphics > Internal resolution for this.";
-        if ((key == "typeface_letters" || key == "menu_frames") && scale <= 1u)
+        const bool hdPart = key == "typeface_letters" || key == "menu_frames" || key == "hd_pictures";
+        if ((hdPart || key == "hd_letters_menus") && scale <= 1u)
             return "It shows above 1x: raise Graphics > Internal resolution for this.";
+        if (hdPart && !g_hd.all.value_or(true))
+            return "Turn on HD interface for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);
     };
     host.gameChoiceBlocked = &gameChoiceBlocked;

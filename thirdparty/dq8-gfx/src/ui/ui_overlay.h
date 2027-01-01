@@ -73,6 +73,9 @@ struct GameOption {
     // bar stops on them alone, and a value off them (read from the file,
     // kept from an older step) is taken as the nearest (Rogue Galaxy: added).
     bool wholeSteps = false;
+    // One of the parts of the switch above it: its name is set in under that
+    // one's (Rogue Galaxy: added).
+    bool part = false;
     bool number() const { return maximum > minimum; }
     // `value` as the option takes it: within its range, and on a step when
     // wholeSteps (Rogue Galaxy: added). The nearest step, the lower on a
@@ -231,7 +234,10 @@ public:
     void openShortcuts();
     // Which bindings the Controls page shows.
     void showBindings(bool keyboard);
-    void notify(std::string text, Icon icon = Icon::Info, double seconds = 3.0);
+    // `detail` is a second line, fainter. A message shown
+    // already, or one with the same detail (a controller that comes and goes),
+    // takes the old one's place instead of a place of its own (Rogue Galaxy: added).
+    void notify(std::string text, Icon icon = Icon::Info, double seconds = 3.0, std::string detail = {});
     void setUserPaused(bool paused);
     void setFastForward(bool on);
     // The key it is on, in brackets after its name; empty for none.
@@ -250,6 +256,7 @@ public:
 private:
     struct Toast {
         std::string text;
+        std::string detail;
         Icon icon = Icon::Info;
         double startedAt = 0.0;
         double duration = 3.0;
@@ -414,6 +421,8 @@ private:
     ImFont *m_titleFont = nullptr;
     PadPicture m_padPicture;
     float m_tabsBottom = 0.0f;
+    float m_hintsTop = 0.0f;
+    bool m_sideBeside = false; // the explanation is beside the rows, not under them
     float m_sideHeight = 0.0f;
     // The text under the rows is longer than its room: the right stick
     // scrolls it in place of the rows.

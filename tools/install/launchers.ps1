@@ -105,6 +105,36 @@ function Get-BuiltRevision([string]$Root) {
     return ([string](Get-Content -LiteralPath $record -TotalCount 1)).Trim()
 }
 
+# The HD pictures (tools\hd_art.py), with the game built already: $false when
+# they could not be fetched, which stops nothing. What it says is shown, and
+# added to $Log when there is one.
+function Get-HdPictures([string]$Python, [string]$Folder, [string]$Log = "") {
+    if (-not (Test-Path -LiteralPath (Join-Path $Folder "tools\hd_art.py"))) { return $true }
+    # Update.bat comes here without install.ps1's Set-BuildEnvironment.
+    $env:PYTHONUTF8 = "1"
+    foreach ($name in @("PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP")) {
+        Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+    }
+    # As with the build: error output arrives as error records.
+    $ErrorActionPreference = "Continue"
+    $code = 1
+    Push-Location -LiteralPath $Folder
+    try {
+        & $Python -u (Join-Path $Folder "setup.py") hd-art 2>&1 | ForEach-Object {
+            $line = "$_"
+            Write-Host $line
+            # A log another program has open stops nothing.
+            if ($Log) { try { [System.IO.File]::AppendAllText($Log, "$line`r`n") } catch { } }
+        }
+        $code = $LASTEXITCODE
+    } catch {
+        Write-Host "$_"
+    } finally {
+        Pop-Location
+    }
+    return ($code -eq 0)
+}
+
 # One install or update at a time in a folder: a second one (Install.bat
 # started again, or by "Rogue Galaxy.exe" while one runs) would build over
 # it, and the game would start half built. $Root\build\install.lock is held,

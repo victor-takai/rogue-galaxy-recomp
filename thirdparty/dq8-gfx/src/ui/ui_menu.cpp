@@ -75,6 +75,7 @@ void Overlay::drawMenu() {
     const ImVec2 area = ImGui::GetContentRegionAvail();
     const float hints = std::floor(em(2.3f));
     const bool wide = area.x >= em(kWideMenu);
+    m_sideBeside = wide;
     const float gap = em(2.0f);
     const float side = wide ? std::floor(std::min(em(21.9f), area.x * 0.36f)) : area.x;
     // Under the rows: what the selected one says, as high as it needs while
@@ -311,6 +312,7 @@ void Overlay::drawHints(float height) {
 
     ImDrawList *list = ImGui::GetWindowDrawList();
     const ImVec2 at = ImGui::GetCursorScreenPos();
+    m_hintsTop = at.y;
     const float right = at.x + ImGui::GetContentRegionAvail().x;
     const float chip = std::floor(em(1.45f));
     const float top = std::floor(at.y + (height - chip) * 0.5f);
