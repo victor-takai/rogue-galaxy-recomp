@@ -157,6 +157,52 @@ class PieceSet:
     variants: dict = field(default_factory=dict)
 
 
+# The place names' font (map\\caption\\common_caption.pac; the Insectron's match
+# captions too): the game draws each character as a piece of its own, its cell
+# CAPTION_CELL tall and its advance wide, from a page of CAPTION_COLUMNS cells a
+# row. Each is a word of one letter here. The console's letters are the menus'
+# words' typeface, larger and in relief. {character: (cell, advance)}, the US
+# page's, which the European ones keep.
+CAPTION_PACK, CAPTION_IMAGE = "map\\caption\\common_caption.pac", "common_caption.img"
+CAPTION_COLUMNS, CAPTION_CELL = 13, (28, 50)
+CAPTION_GLYPHS = dict(zip(
+    "0123456789:\u2019ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    enumerate((20, 16, 20, 18, 19, 19, 19, 19, 19, 19, 14, 10,
+               24, 20, 22, 22, 20, 18, 22, 22, 12, 15, 21, 17, 24, 22, 24, 20, 24, 20, 19, 20, 21, 22, 28, 22, 21, 20,
+               20, 20, 18, 20, 18, 14, 20, 18, 10, 14, 18, 12, 24, 19, 19, 19, 19, 16, 16, 16, 20, 19, 25, 20, 19, 18), 1)))
+# The letters of each size's own: the menus' words' at the size that fits the
+# whole alphabet, and what that font lacks or draws unlike the console. The
+# digits are the battle's large ones, but the 1 and 2 (the 2 narrower) the
+# menus' and the 3 the message font's, its ends cut aslant as the console's (the
+# user, 2026-12-31, from a sheet of four), the 0, 2 and 3 grown to the others'
+# weight against the console's (the user, 2027-01-01: the 2 stood out heavier).
+CAPTION_MARKS = "relief=1.5,0.5 rim=0.75"
+CAPTION_STYLE = "type=mainmenu grow=0 set=30.14,36.76,0"
+CAPTION_STYLES = {
+    **dict.fromkeys("456789", "type=battlebig grow=2 set=26.5,39.1,0"),
+    "0": "type=battlebig grow=3 set=27,39.1,0",
+    "2": "type=mainmenu grow=-2 set=27.4,36.76,0",
+    "3": "type=roguemenu grow=5 set=25.6,38.7,0",
+    # (Half a texel left of its fit: its piece ends at the console letter's side.)
+    "s": "type=mainmenu grow=0 place=30.14,36.76,22.65,0,-0.25",
+    "\u2019": "type=press grow=0 place=36,42,33.25,0,0",
+    "-": "type=mainmenu grow=0 place=36,21,9.7,0,0",
+    "\u201c": "type=heroscn grow=2 place=33,42,35.25,0,0",
+    "\u201d": "type=heroscn grow=2 place=33,42,33.25,0,0",
+    "\u201e": "type=heroscn grow=2 place=33,42,9.75,0,0",
+    "\u00b0": "type=heroscn grow=2 place=22,28,23.8,0,0",
+    **dict.fromkeys("\u00e2\u00df", "type=heroscn grow=2 set=30.5,38.8,0"),
+    "\u00c1": "type=heroscn grow=2 place=30.5,38,38.75,0,0",
+}
+
+
+def caption_words(glyphs: dict) -> list:
+    """The rows of WORDS for {character: (cell, advance)} of a page."""
+    (w, h), columns = CAPTION_CELL, CAPTION_COLUMNS
+    return [(c, cell % columns * w, cell // columns * h, advance, h,
+             f"{CAPTION_MARKS} {CAPTION_STYLES.get(c, CAPTION_STYLE)}") for c, (cell, advance) in glyphs.items()]
+
+
 # The words of the menus' pictures (step 3 of the menus' letters): a picture
 # (pack, entry, TIM2), and per word its text and a window around it in the
 # picture; the word's box is the texels with ink inside the window. The game
@@ -257,6 +303,8 @@ class PieceSet:
 # "boxed" inside a frame the game draws in the same piece, a clear texel
 # from it (Word.boxed),
 # "foot" its dark edge a cell pixel deeper at the letters' feet (Word.foot),
+# "rim=A" its dark edge A opaque and of its darkest texels' colour, with
+# relief= alone (Word.rim),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -2422,9 +2470,29 @@ EUR_WORDS = [
 ]
 
 
+# The place names' pages, after EUR_WORDS (at the end: no older word's number
+# moves): the US one, and the European ones, whose letters are one picture in the
+# four languages: in each, the accented ones and the signs its own names use
+# (european.py's build_caption_pack), and a sign two languages have in the first.
+CAPTION_WORDS = [
+    (None, CAPTION_PACK, CAPTION_IMAGE, 0, caption_words(CAPTION_GLYPHS)),
+    ("FR", CAPTION_PACK, CAPTION_IMAGE, 0, caption_words({
+        **CAPTION_GLYPHS, "\u00e9": (65, 18), "\u00e8": (66, 18), "\u00f4": (67, 20), "\u00ea": (68, 20), "\u00e2": (69, 20),
+        "-": (85, 18), "\u201c": (77, 16), "\u201d": (83, 16)})),
+    ("DE", CAPTION_PACK, CAPTION_IMAGE, 0, caption_words({
+        "\u00fc": (65, 20), "\u00f6": (66, 20), "\u00e4": (67, 20), ".": (88, 12), "\u201e": (84, 16), "\u00df": (70, 20)})),
+    ("ES", CAPTION_PACK, CAPTION_IMAGE, 0, caption_words({
+        "\u00e1": (65, 20), "\u00f3": (66, 19), "\u00c1": (67, 24)})
+        # The ª: on the console a small a, no line under it.
+        + [("a", 336, 300, 20, 50, f"{CAPTION_MARKS} type=mainmenu grow=2 set=21.5,27,0")]),
+    ("IT", CAPTION_PACK, CAPTION_IMAGE, 0, caption_words({
+        "(": (86, 16), ")": (87, 16), "\u00b0": (72, 14), ",": (89, 12)})),
+]
+
+
 def all_words():
-    """WORDS, then EUR_WORDS: (language or None, pack, entry, TIM2, words)."""
-    return [(None, *row) for row in WORDS] + EUR_WORDS
+    """WORDS, EUR_WORDS, CAPTION_WORDS: (language or None, pack, entry, TIM2, words)."""
+    return [(None, *row) for row in WORDS] + EUR_WORDS + CAPTION_WORDS
 
 
 @dataclass
@@ -2601,6 +2669,11 @@ class Word:
     # Inside a frame the game draws in the same piece, a clear texel from it
     # (2026-12-27: without it the game never swapped OPERATING).
     boxed: bool = False
+    # Its dark edge's opacity given, and its colour the darkest of its texels
+    # (the place names' letters, 2027-01-01): each letter is a word of its own
+    # there, and its edge read from its own texels ran from 0.59 (i, l) to 0.99
+    # (the s, cut by its piece's side), one name's letters unlike.
+    rim: float = 0.0
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
     # On a tag of one colour a row, its box the tag inside its frame, and on a
@@ -3209,7 +3282,7 @@ def name_card(entry: str, files: tuple, rgba, w: int, h: int, boxes) -> Card:
 
 
 def load_words(disc_folder: Path = ROOT / "disc"):
-    """[Word] of WORDS and EUR_WORDS: each word's box (the texels with ink in its window),
+    """[Word] of all_words: each word's box (the texels with ink in its window),
     the hash of the box's texels, its core (as core_cells takes it, from the
     word's own edge and rows) and the picture's palette hash. Without the
     European text's files (disc/EU) only WORDS, which come first: their
@@ -3217,9 +3290,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
     disc = european.disc_from_folder(disc_folder)
     rows = all_words()
     if not (disc_folder / "EU").is_dir():
-        rows = [row for row in rows if row[0] is None]
+        rows = rows[:len(WORDS)]
         if multiprocessing.current_process().name == "MainProcess":
-            print(f"{disc_folder / 'EU'} is missing: the European words are left out "
+            print(f"{disc_folder / 'EU'} is missing: the European words and the place names' are left out "
                   f"(python setup.py extract-european)", file=sys.stderr)
     packs = {}
     out = []
@@ -3274,6 +3347,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             if "boxed" in flags and (backings or {"label", "card", "flat", "bevel", "darkedge", "block", "ruled", "halo", "foot"} & set(flags)
                                      or "relief" in named):
                 raise ValueError(f"{entry}#{tim}: {text!r}: boxed is for an edged or shadowed word on a clear background")
+            if "rim" in named and ("relief" not in named or backings or "band" in named
+                                   or {"ruled", "halo", "foot", "boxed", "shadow"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: rim= is for a word with relief= alone on a clear background")
             if "foot" in flags and (backings or {"label", "card", "shadow", "flat", "bevel", "darkedge", "block", "ruled"} & set(flags)
                                     or {"relief", "band"} & set(named)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: foot is for a plain edged word of shaded rows")
@@ -3456,7 +3532,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             bevel="bevel" in flags, dark_edge="darkedge" in flags,
                             tag="tag" in flags, shape="shape" in flags, strip="strip" in flags, block="block" in flags,
                             relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags,
-                            halo="halo" in flags, foot="foot" in flags,
+                            halo="halo" in flags, foot="foot" in flags, rim=float(named.get("rim", 0.0)),
                             boxed="boxed" in flags, lang=lang))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):

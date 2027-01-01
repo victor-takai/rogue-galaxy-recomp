@@ -345,6 +345,13 @@ struct PieceWord
     // OPERATING, drawn with its green frame, 46 rows): the frame is kept, in
     // a piece taller than kWordRows and right beside the word.
     bool boxed = false;
+    // Its dark edge's opacity given, 0 read from its texels, and its colour the
+    // darkest of them (the place names' letters, each a word of its own: read
+    // letter by letter, the s's edge came out half again as strong as the i's).
+    // Its faces are of one colour too (flatRows): read row by row, the round
+    // letters' extra row at the foot and the hyphen's dark side came out as
+    // faces, and the relief darkened them again.
+    float rim = 0.0f;
 };
 
 // A name card: the picture a scene shows whole as a boss or an area master
@@ -4525,7 +4532,8 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                std::vector<uint8_t> &rgba, const PieceWord *onlyWord = nullptr, Job *line = nullptr)
 {
     // A word is redrawn in a piece up to kWordRows tall, but on art: the
-    // Revelation Flow's title is drawn with its frame's wood, 46 rows. A piece
+    // Revelation Flow's title is drawn with its frame's wood, 46 rows; and a
+    // word in relief: the place names' letters, each its whole cell of 50. A piece
     // wider than kPieceColumns or taller than kPieceRows: only a word on a
     // screen's fill (the GAME OVER).
     const bool whole = request.width > kPieceColumns || request.height > kPieceRows;
@@ -4535,7 +4543,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             word.y < request.y ||
             word.x + word.width > request.x + request.width || word.y + word.height > request.y + request.height ||
             (whole && (word.backing != kOnScreen || word.height > kPieceRows)) ||
-            (request.height > kWordRows && !word.ruled && !word.halo && !word.boxed && word.backing != kOnArt && word.backing != kOnPlate &&
+            (request.height > kWordRows && !word.ruled && !word.halo && !word.boxed && word.relief <= 0.0f && word.backing != kOnArt && word.backing != kOnPlate &&
              word.backing != kOnScreen && word.backing != kOnFrame && word.backing != kOnBalloon &&
              word.backing != kOnShape))
         {
@@ -4889,7 +4897,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             {
                 faceRows(read.data(), request.width, request.height, colours);
             }
-            if (coloured && word.flat)
+            if (coloured && (word.flat || word.rim > 0.0f))
             {
                 flatRows(only.data(), only.size() / 4u, colours);
             }
@@ -4897,6 +4905,23 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         if (coloured && backed && count)
         {
             std::memcpy(colours.edge, edge, 3u);
+        }
+        if (coloured && word.rim > 0.0f)
+        {
+            const uint8_t *darkest = nullptr;
+            for (size_t i = 0; i < read.size(); i += 4u)
+            {
+                const uint8_t *t = &read[i];
+                if (t[3] >= 0x40u && (!darkest || t[0] + t[1] + t[2] < darkest[0] + darkest[1] + darkest[2]))
+                {
+                    darkest = t;
+                }
+            }
+            if (darkest)
+            {
+                std::copy(darkest, darkest + 3, colours.edge);
+            }
+            colours.edgeAlpha = static_cast<uint8_t>(word.rim * 128.0f + 0.5f);
         }
         if (coloured && !backed && word.shadowStrength > 0.0f && word.shadowEdge > 0.0f)
         {
