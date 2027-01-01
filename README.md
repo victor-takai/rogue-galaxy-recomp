@@ -32,7 +32,7 @@ Known issues are in the [CHANGELOG](CHANGELOG.md); what is being worked on
 is in [docs/STATUS.md](docs/STATUS.md).
 
 **Found a problem?** Open an [issue](../../issues/new/choose): its form asks
-what you were doing, the version (F1 > Rogue Galaxy > About) and
+what you were doing, the version (F1 > System > About) and
 `build\last-run.log` (for the install, `install.log` on Windows, the
 terminal's output on Linux). The log of the run before is
 `build\last-run.prev.log`. Rules for issues and pull requests:
@@ -75,33 +75,32 @@ Updating, the Steam Deck's game mode, the undub and the European texts:
 
 A gamepad, or the keyboard and mouse: the sword on the left click, the
 guard on E or the right click, jump on Space, the gun on F, the menus on
-Tab or Esc. In the game's menus the mouse moves a pointer: the left click
+Tab, the pause on Esc. In the game's menus the mouse moves a pointer: the left click
 chooses, the right click and Esc go back and the wheel scrolls. All of it can be
-changed in F1 > Settings > Controls.
+changed in F1 > Controls.
 
 | Pad | Keyboard and mouse |
 |---|---|
 | Left stick | W A S D (hold Left Ctrl to walk) |
 | Right stick | The mouse, or I J K L |
 | D-pad | Arrow keys; the wheel is left and right |
-| ✕ / ○ / ▢ / △ | Left click / Space / F / Tab or Esc |
+| ✕ / ○ / ▢ / △ | Left click / Space / F / Tab |
 | L1 / R1 / L2 / R2 | Q / E or right click / 1 / 2 |
 | L3 / R3 | C / V |
-| Start / Select | Enter / M |
+| Start / Select | Esc / M |
 
 F11 or Alt+Enter toggles fullscreen. F12 takes a screenshot.
 
 ### The F1 menu
 
-**F1** opens the menu's top bar, and its Settings window (the Guide button
-or Back + Start opens it at once) has the pages: display, sound, controls,
-the game options, Language (the text's language, the undub), Textures and
-Interface. Most game options are also on the game's own Settings screen
+**F1**, the Guide button or Back + Start opens the menu over the game, with
+nine pages along the top: Display, Graphics, Camera, HUD, Gameplay,
+Balance, Controls, Sound & language and System. The panel beside the options says what the selected one does. Most game options are also on the game's own Settings screen
 (System > Settings). Every option and where it is:
 [docs/OPTIONS.md](docs/OPTIONS.md).
 
-With a controller: ✕ opens a page, ○ goes back, △ reaches the top bar,
-L1 and R1 turn the pages.
+With a controller: L1 and R1 turn the pages, left and right change an
+option, △ puts it back to its default, ○ goes back to the game.
 
 ## More
 
@@ -143,17 +142,23 @@ battle panels drawn for it were made for this project after the console's.
 - [Lucide](https://lucide.dev) (ISC; its check from Feather, MIT), whose
   gamepad-2, keyboard, rotate-ccw and check icons the menu's controller,
   keyboard, undo and check follow (`thirdparty/dq8-gfx/LICENSE-lucide.txt`).
+- [PCSX2](https://github.com/PCSX2/pcsx2) (GPL 3.0), whose DualShock 2
+  drawing gave the layout of the PlayStation 2's controller on the F1 menu's
+  Controls page, and [Gamepad Asset Pack](https://github.com/AL2009man/Gamepad-Asset-Pack)
+  by Al. Lopez (MIT), whose drawings gave the Xbox's, the PlayStation 4's
+  and the PlayStation 5's; the pictures were drawn over them by Google's
+  Gemini (`thirdparty/dq8-gfx/pictures`).
 - [Andika](https://software.sil.org/andika/) by SIL International (SIL Open
   Font License 1.1): the dialogue's, the menus' and the names' own
   typefaces, Rogue Letters, Rogue Letters Menu and Rogue Letters
-  Names, which the Typeface letters option draws
+  Names, which the HD text option draws
   the game's letters from, are made from it, under the same licence
   (`thirdparty/fonts/rogue-letters`; `thirdparty/fonts/andika` is what the
   tools build them from, and is not inside the executable).
 - [TeX Gyre Heros and Termes](https://www.gust.org.pl/projects/e-foundry/tex-gyre)
   by B. Jackowski and J. M. Nowacki (GUST Font License), a free Helvetica
-  and a free Times: words of the menus' pictures are drawn from Heros, and
-  Rogue Letters Column, Factory, Labels, Level, Press, Recorder and Story are made from
+  and a free Times: words of the menus' pictures are drawn from Heros, and most
+  of the Rogue Letters fonts for the menus' and the battle's words are made from
   their letters
   (`thirdparty/fonts/tex-gyre`, `thirdparty/fonts/rogue-letters`).
 - [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney

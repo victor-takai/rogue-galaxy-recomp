@@ -528,9 +528,9 @@ struct Label
 };
 Label g_label = {};
 // The board's pieces or an item put in, while the group draws them: to as far
-// from the ground as
-// ever, in 12.4. The game adds their place, 4 pixels in, to the board's float
-// and cuts the sum: near 0 they fell a pixel behind the ground.
+// from the ground as ever, in 12.4. The game adds their place, 4 pixels in for
+// the pieces, to the board's float and cuts the sum: near 0 they fell a pixel
+// behind the ground.
 int32_t g_piecesUnder[2] = {};
 
 // The background sheets this frame has drawn, where the game put them.
@@ -3974,6 +3974,11 @@ bool wideBeforeGame()
 bool mapForFourThree()
 {
     return g_transMenuShown && fitting();
+}
+
+bool titleMovieShown()
+{
+    return g_titleMovie.load(std::memory_order_relaxed);
 }
 
 } // namespace rg::uifit

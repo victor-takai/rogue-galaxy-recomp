@@ -33,7 +33,7 @@ struct SDL_Window;
 // cages, where the insects themselves are pointed at, and the screen that names
 // an insect: its keys, the letters of the name, Switch, and its question.
 //
-// `menu_pointer_size` (F1 > Settings > Game; RG_MENU_POINTER_SIZE for a run),
+// `menu_pointer_size` (F1 > HUD; RG_MENU_POINTER_SIZE for a run),
 // 50 to 150: the pointer's size, in hundredths of a fifteenth of the picture's
 // height.
 //

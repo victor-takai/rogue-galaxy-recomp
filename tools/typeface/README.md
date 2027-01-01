@@ -1,6 +1,6 @@
 # The typeface letters' table
 
-`src/typeface_letters.cpp` (the menu's "Typeface letters") draws the game's
+`src/typeface_letters.cpp` (the menu's "HD text") draws the game's
 Latin letters from a free typeface above 1x. Which glyph of the typeface
 each character takes, at what size and where in its cell, comes from
 `src/typeface_table.inc`, which `make_table.py` writes by fitting the
@@ -50,6 +50,7 @@ python -I tools/typeface/make_table.py \
     words_mainmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
     words_insect=thirdparty/fonts/rogue-letters/RogueLettersInsect-Regular.otf \
     battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
+    words_battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
     words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
     words_attack=thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf \
     words_battle=thirdparty/fonts/rogue-letters/RogueLettersBattle-Regular.otf \
@@ -95,7 +96,8 @@ It needs the disc extracted (`disc/`), the European text built
 (`setup.py extract-european`, `disc/EU/`) for the `_eur` fonts and the
 European words (`pieces.EUR_WORDS`: words of the battle's pictures in French,
 German, Spanish and Italian, a list apart, numbered after `pieces.WORDS`;
-those with a letter none of the fonts here holds are not in it), Pillow and
+those with a letter none of the fonts here holds are not in it) and the place
+names' letters (`pieces.CAPTION_WORDS`, numbered last), Pillow and
 fontTools (`pip install pillow fonttools`). The
 console's glyphs are read from the disc into memory; the table holds only
 numbers, hashes and glyph indices.
@@ -121,7 +123,7 @@ puts their blocks and kWords rows in place of the old ones, the rest kept
 processes). Anything else (a font row's typeface, a word added to or taken
 from `pieces.WORDS`, another argument) needs `make_table.py`, and so does a
 face file that font rows or other faces draw with too (`RogueLetters`,
-`RogueLetters Menu`, the two TeX Gyre Heros: their glyph numbers move under
+`RogueLetters Menu`, Big Digits, the two TeX Gyre Heros: their glyph numbers move under
 those rows as well); `remake_words.py` refuses such a face unless `--force`
 says the file did not change:
 
@@ -354,7 +356,9 @@ word is added.
   draws a bevel W cell pixels wide along their edges, its lower and right
   sides one flat tone D darker than the faces, both measured on the console's
   texels, and on a word with a shadow the dark edge fades away from the
-  letters as the console's; "relief=W,D,L" also draws the sides toward the
+  letters as the console's, and such a word is redrawn in a piece taller than
+  the others' 32 rows (the place names' letters, 50; "rim=A" gives them all one dark edge, A
+  opaque); "relief=W,D,L" also draws the sides toward the
   light L of the way to white. A word marked "halo" (the Factory's ERROR,
   2026-12-27) is on a light glow of no colour: its letters are read without
   the glow's texels, which would pass for the lightest of them, each row's
@@ -817,7 +821,11 @@ source and renames it:
   and the "HP" of the Vs. menu's insect panel; the "1P" and "2P" of the
   Vs. menus' load panel and the Factory's "ERROR"; the battle's end's "Lv UP!",
   its "!" an even bar, ATTACK!'s, and its P Player Bonus!'s, squarer
-  (`family_font.py`'s `BORROWED`);
+  (`family_font.py`'s `BORROWED`); the place names shown on entering an area
+  and the Insectron's match captions, whose page the game draws letter by
+  letter: each character of it, in the five languages, is a word of one
+  letter (`pieces.caption_words`), in relief, the 0 and 3 to 9 and the signs
+  this font lacks from others (`CAPTION_STYLES`, 2027-01-01);
   and the 72 words of the English name cards and the 257 of the French,
   German, Spanish and Italian ones,
   wider than the menus' (the rows' `set=`, one size for the names and one

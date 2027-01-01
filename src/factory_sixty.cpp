@@ -8,6 +8,7 @@
 #include <iterator>
 #include <vector>
 
+#include "between_steps.h"
 #include "return_hook.h"
 #include "scene_timing.h"
 
@@ -15,6 +16,12 @@ namespace rg::factory
 {
 namespace
 {
+
+using rg::between::angleNear;
+using rg::between::get;
+using rg::between::Moving;
+using rg::between::readGuest;
+using rg::between::writeGuest;
 
 // The hooks. The tasks are called through the task table; CameraModeUpdate by
 // jal from the camera's task (0x1F6A00), a0 the camera. In mode 16 it runs
@@ -67,13 +74,8 @@ constexpr uint32_t kNodeScale = 0x18u;
 constexpr uint32_t kNodePos = 0x24u;
 constexpr uint32_t kNodeQuaternion = 0x30u; // s16: no rotation or scale at the offsets above
 
-// The menus' four lists of widgets; a widget's place and colour.
+// The menus' four lists of widgets.
 constexpr uint32_t kWidgetLists[] = {0x004807E4u, 0x004807E8u, 0x004807ECu, 0x004807F0u};
-constexpr uint32_t kWidgetNext = 0x8u;
-constexpr uint32_t kWidgetPos = 0x14u;
-constexpr uint32_t kWidgetFlags = 0x1Cu; // bit 0: hidden
-constexpr uint32_t kWidgetColour = 0x30u;
-constexpr uint32_t kMaxWidgets = 512u;
 
 // The red flash of a failed production, stepped as it is drawn
 // (FactoryProduceDrawFailFlash, 0x4F5000): its level and its step.
@@ -90,7 +92,6 @@ constexpr uint32_t kPadRepeat = 0xC4u;
 // A part does not move farther than this between two steps; one that did was
 // another part, moved down the list as one before it was removed.
 constexpr float kFarthestStep = 30.0f;
-constexpr float kPi = 3.14159265f;
 
 PS2Runtime::RecompiledFunction g_stepFactory = nullptr;
 PS2Runtime::RecompiledFunction g_drawFactory = nullptr;
@@ -98,148 +99,6 @@ PS2Runtime::RecompiledFunction g_stepMenu = nullptr;
 PS2Runtime::RecompiledFunction g_drawMarkers = nullptr;
 PS2Runtime::RecompiledFunction g_cameraModeUpdate = nullptr;
 PS2Runtime::RecompiledFunction g_padUpdate = nullptr;
-
-template <typename T>
-bool readGuest(const uint8_t *rdram, uint32_t address, T &out)
-{
-    const uint32_t physical = address & 0x1FFFFFFFu;
-    if (physical + sizeof(T) > PS2_RAM_SIZE)
-    {
-        return false;
-    }
-    std::memcpy(&out, rdram + physical, sizeof(T));
-    return true;
-}
-
-template <typename T>
-void writeGuest(uint8_t *rdram, uint32_t address, const T &value)
-{
-    const uint32_t physical = address & 0x1FFFFFFFu;
-    if (physical + sizeof(T) <= PS2_RAM_SIZE)
-    {
-        std::memcpy(rdram + physical, &value, sizeof(T));
-    }
-}
-
-template <typename T>
-T get(const uint8_t *rdram, uint32_t address)
-{
-    T value{};
-    readGuest(rdram, address, value);
-    return value;
-}
-
-// A number the game moves on the logic frames: where its step left it, and
-// where it is drawn.
-struct Value
-{
-    uint32_t address = 0u;
-    float goal = 0.0f;
-    float shown = 0.0f;
-};
-
-float angleNear(float angle, float to)
-{
-    return to + std::remainder(angle - to, 2.0f * kPi);
-}
-
-// A set of them, gone through once a frame: restore() before the game's step,
-// and after it begin(), an add() for each number and end(); or advance() on a
-// frame without one.
-class Moving
-{
-public:
-    // The step's own values back, except where the game has written since.
-    void restore(uint8_t *rdram)
-    {
-        for (const Value &value : m_values)
-        {
-            if (get<float>(rdram, value.address) == value.shown)
-            {
-                writeGuest(rdram, value.address, value.goal);
-            }
-        }
-    }
-
-    void begin(float share)
-    {
-        m_before.swap(m_values);
-        m_values.clear();
-        m_next = 0u;
-        m_share = share;
-    }
-
-    // `count` numbers from `address` on. They move only if they were there
-    // before; `farthest`, when not 0, is the most any of them may.
-    void add(uint8_t *rdram, uint32_t address, uint32_t count, float farthest = 0.0f, bool angle = false)
-    {
-        const Value *before = find(address, count);
-        bool moves = before != nullptr;
-        for (uint32_t i = 0u; i < count; ++i)
-        {
-            const float goal = get<float>(rdram, address + 4u * i);
-            moves = moves && std::isfinite(goal) &&
-                    (farthest == 0.0f || std::fabs(goal - before[i].shown) <= farthest);
-        }
-        for (uint32_t i = 0u; i < count; ++i)
-        {
-            Value value;
-            value.address = address + 4u * i;
-            value.goal = value.shown = get<float>(rdram, value.address);
-            if (moves)
-            {
-                const float from = angle ? angleNear(before[i].shown, value.goal) : before[i].shown;
-                if (m_share < 1.0f)
-                {
-                    value.shown = from + (value.goal - from) * m_share;
-                }
-                writeGuest(rdram, value.address, value.shown);
-            }
-            m_values.push_back(value);
-        }
-    }
-
-    void advance(uint8_t *rdram, float share)
-    {
-        for (Value &value : m_values)
-        {
-            const float now = get<float>(rdram, value.address);
-            if (now != value.shown)
-            {
-                value.goal = value.shown = now;
-                continue;
-            }
-            value.shown = share < 1.0f ? value.shown + (value.goal - value.shown) * share : value.goal;
-            writeGuest(rdram, value.address, value.shown);
-        }
-    }
-
-    void clear()
-    {
-        m_values.clear();
-    }
-
-private:
-    // They come in much the same order each time.
-    const Value *find(uint32_t address, uint32_t count)
-    {
-        for (size_t tried = 0u; tried < m_before.size(); ++tried)
-        {
-            const size_t at = (m_next + tried) % m_before.size();
-            if (m_before[at].address == address && at + count <= m_before.size() &&
-                m_before[at + count - 1u].address == address + 4u * (count - 1u))
-            {
-                m_next = at + count;
-                return &m_before[at];
-            }
-        }
-        return nullptr;
-    }
-
-    std::vector<Value> m_values, m_before;
-    size_t m_next = 0u;
-    float m_share = 1.0f;
-};
 
 struct Pose
 {
@@ -554,24 +413,9 @@ void afterMenuStep(uint8_t *rdram, R5900Context *ctx, PS2Runtime *, uint32_t)
 {
     rg::timing::setSceneScale(rdram, ctx, rg::timing::frameScale());
     g_widgets.begin(g_share);
-    uint32_t seen = 0u;
     for (const uint32_t list : kWidgetLists)
     {
-        uint32_t link = get<uint32_t>(rdram, get<uint32_t>(rdram, list));
-        for (; link != 0u && seen < kMaxWidgets; link = get<uint32_t>(rdram, link + kWidgetNext), ++seen)
-        {
-            const uint32_t widget = get<uint32_t>(rdram, link);
-            if (widget == 0u)
-            {
-                break;
-            }
-            // A hidden one is left out, so one that shows starts at its place.
-            if ((get<uint16_t>(rdram, widget + kWidgetFlags) & 1u) == 0u)
-            {
-                g_widgets.add(rdram, widget + kWidgetPos, 2u);
-                g_widgets.add(rdram, widget + kWidgetColour, 4u);
-            }
-        }
+        rg::between::addWidgets(rdram, g_widgets, get<uint32_t>(rdram, list));
     }
 }
 

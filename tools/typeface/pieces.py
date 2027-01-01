@@ -83,8 +83,11 @@ SETS = {
     # The clock and the play time (the main and load menus, the transporter),
     # and the row's letters after it: the Battle Recorder's points ("P");
     # the dot between (a space here) is left as it is.
+    # The Revelation Flow's panel to place an item (Stock, Open Spaces) cuts
+    # the same digits 14 rows tall (2027-01-01).
     "clock": SetSpec("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, 0, 0, 12, 12, 16,
-                     "0123456789/: zPX"),
+                     "0123456789/: zPX",
+                     cuts=((0, 0, 12, 14),)),
     # The members' levels and attributes (Allies), large and small, and the
     # slash between the HP and AP and their most (the small one drawn from
     # a sprite inside its cell, 8x10 two texels in).
@@ -155,6 +158,52 @@ class PieceSet:
     palette: int  # dq8-gfx's hash of the picture's palette
     # char -> [(width, height, hash of the RGBA, x and y of the sprite in the cell)]
     variants: dict = field(default_factory=dict)
+
+
+# The place names' font (map\\caption\\common_caption.pac; the Insectron's match
+# captions too): the game draws each character as a piece of its own, its cell
+# CAPTION_CELL tall and its advance wide, from a page of CAPTION_COLUMNS cells a
+# row. Each is a word of one letter here. The console's letters are the menus'
+# words' typeface, larger and in relief. {character: (cell, advance)}, the US
+# page's, which the European ones keep.
+CAPTION_PACK, CAPTION_IMAGE = "map\\caption\\common_caption.pac", "common_caption.img"
+CAPTION_COLUMNS, CAPTION_CELL = 13, (28, 50)
+CAPTION_GLYPHS = dict(zip(
+    "0123456789:\u2019ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    enumerate((20, 16, 20, 18, 19, 19, 19, 19, 19, 19, 14, 10,
+               24, 20, 22, 22, 20, 18, 22, 22, 12, 15, 21, 17, 24, 22, 24, 20, 24, 20, 19, 20, 21, 22, 28, 22, 21, 20,
+               20, 20, 18, 20, 18, 14, 20, 18, 10, 14, 18, 12, 24, 19, 19, 19, 19, 16, 16, 16, 20, 19, 25, 20, 19, 18), 1)))
+# The letters of each size's own: the menus' words' at the size that fits the
+# whole alphabet, and what that font lacks or draws unlike the console. The
+# digits are the battle's large ones, but the 1 and 2 (the 2 narrower) the
+# menus' and the 3 the message font's, its ends cut aslant as the console's (the
+# user, 2026-12-31, from a sheet of four), the 0, 2 and 3 grown to the others'
+# weight against the console's (the user, 2027-01-01: the 2 stood out heavier).
+CAPTION_MARKS = "relief=1.5,0.5 rim=0.75"
+CAPTION_STYLE = "type=mainmenu grow=0 set=30.14,36.76,0"
+CAPTION_STYLES = {
+    **dict.fromkeys("456789", "type=battlebig grow=2 set=26.5,39.1,0"),
+    "0": "type=battlebig grow=3 set=27,39.1,0",
+    "2": "type=mainmenu grow=-2 set=27.4,36.76,0",
+    "3": "type=roguemenu grow=5 set=25.6,38.7,0",
+    # (Half a texel left of its fit: its piece ends at the console letter's side.)
+    "s": "type=mainmenu grow=0 place=30.14,36.76,22.65,0,-0.25",
+    "\u2019": "type=press grow=0 place=36,42,33.25,0,0",
+    "-": "type=mainmenu grow=0 place=36,21,9.7,0,0",
+    "\u201c": "type=heroscn grow=2 place=33,42,35.25,0,0",
+    "\u201d": "type=heroscn grow=2 place=33,42,33.25,0,0",
+    "\u201e": "type=heroscn grow=2 place=33,42,9.75,0,0",
+    "\u00b0": "type=heroscn grow=2 place=22,28,23.8,0,0",
+    **dict.fromkeys("\u00e2\u00df", "type=heroscn grow=2 set=30.5,38.8,0"),
+    "\u00c1": "type=heroscn grow=2 place=30.5,38,38.75,0,0",
+}
+
+
+def caption_words(glyphs: dict) -> list:
+    """The rows of WORDS for {character: (cell, advance)} of a page."""
+    (w, h), columns = CAPTION_CELL, CAPTION_COLUMNS
+    return [(c, cell % columns * w, cell // columns * h, advance, h,
+             f"{CAPTION_MARKS} {CAPTION_STYLES.get(c, CAPTION_STYLE)}") for c, (cell, advance) in glyphs.items()]
 
 
 # The words of the menus' pictures (step 3 of the menus' letters): a picture
@@ -257,6 +306,8 @@ class PieceSet:
 # "boxed" inside a frame the game draws in the same piece, a clear texel
 # from it (Word.boxed),
 # "foot" its dark edge a cell pixel deeper at the letters' feet (Word.foot),
+# "rim=A" its dark edge A opaque and of its darkest texels' colour, with
+# relief= alone (Word.rim),
 # "card" on a name card, a whole picture of a name, or of an epithet and a
 # name, and nothing else (Card): every word of the picture has the mark, with
 # "shadow" (the cards' own, CARD_SHADOW), and the card is drawn whole or stays
@@ -765,6 +816,9 @@ WORDS = [
     ("menu\\rc\\insect_vs_rc_en.pac", "insect_vs_EN.img", 4, [
         ("Not enough free space.", 18, 92, 188, 21, "shape flat block type=rogue grow=2 set=15.4,19.8,0 pens=message")]),
     ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        # In place of an unknown enemy's numbers (InsectBattleParamWindowLayout, 0x4F3620). Narrower than its fit
+        # (16.8) and a quarter of a texel right (place=): the game shows about 11 of its cell's 12 columns, and cut the edge.
+        ("?", 60, 0, 12, 16, "flat darkedge type=names grow=1 set=15.5,13.9,0 place=15.5,13.9,11.1875,0,0.25"),
         # The game draws EXP from column 27, inside its dark edge: its window starts there.
         ("HP", 0, 174, 24, 16, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"), ("EXP", 27, 174, 34, 16, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("Str", 0, 54, 24, 16, "flat darkedge type=insect grow=-1 set=14.64,16.74,0 pens=insect"), ("Def", 50, 54, 30, 16, "flat darkedge type=insect grow=-1 set=15.94,17.27,0 pens=insect"),
@@ -791,7 +845,13 @@ WORDS = [
         # each: a word's window starts there, not on the shadow's row above.
         ("BATTLE START", 0, 0, 384, 48, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=51.4,49.5,0.155 pens=mainmenu"),
         ("YOU WIN!", 60, 62, 270, 50, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"), ("YOU LOSE...", 60, 128, 270, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
-        ("1P WINS!", 60, 256, 270, 48, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"), ("2P WINS!", 60, 320, 270, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu")]),
+        ("1P WINS!", 60, 256, 270, 48, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"), ("2P WINS!", 60, 320, 270, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        # The same turns, small and upright on a light glow, at the battle's top. Each
+        # window is the piece the game shows (InsectBattleMenuEndTurn, 0x4FDA60).
+        ("PLAYER'S TURN", 0, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=17,17,0 pens=mainmenu"),
+        ("ENEMY'S TURN", 126, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=17,17,0 pens=mainmenu"),
+        ("PLAYER 1'S TURN", 0, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=15,17,0 pens=mainmenu"),
+        ("PLAYER 2'S TURN", 126, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=15,17,0 pens=mainmenu")]),
     ("menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 3, [
         ("PLAYER'S TURN", 0, 0, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"), ("ENEMY'S TURN", 0, 32, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"),
         ("PLAYER 1'S TURN", 0, 64, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu"), ("PLAYER 2'S TURN", 0, 96, 256, 32, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=32.9,30.8,0.16 pens=mainmenu")]),
@@ -1715,6 +1775,7 @@ EUR_WORDS = [
         ("Dif", 218, 110, 21, 15, "flat darkedge type=insect grow=-1 set=17.98,17.27,0 pens=insect"),
         ("PV", 134, 113, 20, 14, "flat type=mainmenu grow=-1 set=16.81,16.25,0 pens=mainmenu")]),
     ("FR", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("?", 60, 0, 12, 16, "flat darkedge type=names grow=1 set=15.5,13.9,0 place=15.5,13.9,11.1875,0,0.25"),
         ("PV", 1, 175, 23, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("EXP", 27, 175, 26, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("For", 1, 55, 24, 14, "flat darkedge type=insect grow=-1 set=18.64,16.74,0 pens=insect"),
@@ -1734,6 +1795,7 @@ EUR_WORDS = [
         ("Réflexion...", 22, 298, 77, 17, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
         ("VS", 219, 218, 34, 25, "relief=1.5,0.49 shape type=versus grow=4 set=26.2,27.09,0")]),
     ("DE", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("?", 60, 0, 12, 16, "flat darkedge type=names grow=1 set=15.5,13.9,0 place=15.5,13.9,11.1875,0,0.25"),
         ("GP", 1, 175, 23, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("ERF", 27, 175, 24, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("Kft", 1, 54, 21, 15, "flat darkedge type=insect grow=-1 set=17.87,16.74,0 pens=insect"),
@@ -1754,6 +1816,7 @@ EUR_WORDS = [
         ("Überlegen...", 19, 297, 84, 22, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
         ("VS", 219, 218, 34, 25, "relief=1.5,0.49 shape type=versus grow=4 set=26.2,27.09,0")]),
     ("ES", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("?", 60, 0, 12, 16, "flat darkedge type=names grow=1 set=15.5,13.9,0 place=15.5,13.9,11.1875,0,0.25"),
         ("PS", 1, 175, 23, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("EXP", 27, 175, 26, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("Frz", 1, 55, 23, 14, "flat darkedge type=insect grow=-1 set=18.53,16.74,0 pens=insect"),
@@ -1773,6 +1836,7 @@ EUR_WORDS = [
         ("Pensando...", 18, 298, 81, 17, "flat type=rogue grow=2 set=14.8,18.6,0 pens=message"),
         ("VS", 219, 218, 34, 25, "relief=1.5,0.49 shape type=versus grow=4 set=26.2,27.09,0")]),
     ("IT", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 1, [
+        ("?", 60, 0, 12, 16, "flat darkedge type=names grow=1 set=15.5,13.9,0 place=15.5,13.9,11.1875,0,0.25"),
         ("PV", 1, 175, 23, 14, "flat darkedge type=mainmenu grow=-2 set=16.81,16.25,0 pens=mainmenu"),
         ("ESP", 27, 175, 25, 14, "flat darkedge type=mainmenu grow=-2 set=15.16,16.25,0 pens=mainmenu"),
         ("For", 1, 55, 24, 14, "flat darkedge type=insect grow=-1 set=18.64,16.74,0 pens=insect"),
@@ -1796,25 +1860,41 @@ EUR_WORDS = [
         ("VOUS AVEZ GAGNÉ !", 11, 65, 363, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=41.92,43.12,0.155 pens=mainmenu"),
         ("VOUS AVEZ PERDU...", 20, 132, 344, 42, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=39.96,43.26,0.155 pens=mainmenu"),
         ("J1 A GAGNÉ !", 58, 256, 268, 48, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=47.71,39.82,0.155 pens=mainmenu"),
-        ("J2 A GAGNÉ !", 57, 320, 268, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=47.71,39.82,0.155 pens=mainmenu")]),
+        ("J2 A GAGNÉ !", 57, 320, 268, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=47.71,39.82,0.155 pens=mainmenu"),
+        ("AU JOUEUR", 0, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=18.5,16.4,0 pens=mainmenu"),
+        ("À L'ENNEMI", 126, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=19,16.4,0 pens=mainmenu"),
+        ("TOUR DU JOUEUR 1", 0, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=14.5,16.4,0 pens=mainmenu"),
+        ("TOUR DU JOUEUR 2", 126, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=14.5,16.4,0 pens=mainmenu")]),
     ("DE", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 2, [
         ("KAMPFBEGINN", 10, 1, 361, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=51.4,49.5,0.155 pens=mainmenu"),
         ("DU GEWINNST!", 37, 65, 310, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
         ("DU VERLIERST...", 25, 128, 333, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
         ("S1 GEWINNT!", 49, 257, 287, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
-        ("S2 GEWINNT!", 49, 320, 287, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu")]),
+        ("S2 GEWINNT!", 49, 320, 287, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("SPIELER IST DRAN", 0, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=15.3,16.8,0 pens=mainmenu"),
+        ("FEIND IST DRAN", 126, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=16.12,16.8,0 pens=mainmenu"),
+        ("SPIELER 1 IST DRAN", 0, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=14,16.8,0 pens=mainmenu"),
+        ("SPIELER 2 IST DRAN", 126, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=mainmenu grow=1 set=13.6,16.8,0 pens=mainmenu")]),
     ("ES", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 2, [
         ("EMPIEZA LA BATALLA", 9, 2, 362, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=39.21,49.5,0.155 pens=mainmenu"),
         ("¡GANAS!", 90, 65, 204, 47, "relief=3,0.46 ruled shadow edge ¡=uni00A1.Under type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,45.253,0.155,-0.625"),
         ("HAS PERDIDO...", 31, 128, 321, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
         ("¡GANA EL J1!", 37, 257, 312, 47, "relief=3,0.46 ruled shadow edge ¡=uni00A1.Under type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,45.253,0.155,-0.625"),
-        ("¡GANA EL J2!", 37, 320, 312, 46, "relief=3,0.46 ruled shadow edge ¡=uni00A1.Under type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,44.253,0.155,-0.625")]),
+        ("¡GANA EL J2!", 37, 320, 312, 46, "relief=3,0.46 ruled shadow edge ¡=uni00A1.Under type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,44.253,0.155,-0.625"),
+        ("Turno Del Jugador", 0, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=turn grow=1 set=14.65,17.1,0 pens=turn"),
+        ("Turno Del Enemigo", 126, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=turn grow=1 set=14.65,17.1,0 pens=turn"),
+        ("Turno Del Jugador 1", 0, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=turn grow=1 set=13.4,17.1,0 pens=turn"),
+        ("Turno Del Jugador 2", 126, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=turn grow=1 set=13.4,17.1,0 pens=turn")]),
     ("IT", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 2, [
         ("INIZIO SCONTRO", 10, 1, 360, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=0 set=51.4,49.5,0.155 pens=mainmenu"),
         ("HAI VINTO!", 67, 65, 249, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
         ("HAI PERSO...", 62, 128, 261, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
         ("VINCE IL G1!", 62, 257, 260, 47, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu place=49.4,49.3,45.261,0.155,0.875"),
-        ("VINCE IL G2!", 62, 320, 260, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu")]),
+        ("VINCE IL G2!", 62, 320, 260, 46, "relief=3,0.46 ruled shadow edge type=mainmenu grow=1 set=49.4,49.3,0.155 pens=mainmenu"),
+        ("Turno Giocatore", 0, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=turn grow=1 set=16.9,17,0 pens=turn"),
+        ("Turno Nemico", 126, 188, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=turn grow=1 set=19.7,17,0 pens=turn"),
+        ("Turno G1", 0, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=turn grow=1 set=20.6,17,0 pens=turn"),
+        ("Turno G2", 126, 380, 126, 22, "relief=1,0.46 halo shadow edge ring=0.4 type=turn grow=1 set=20.6,17,0 pens=turn")]),
     ("FR", "menu\\rc\\insectron_rc_en.pac", "insect01_EN.img", 3, [
         ("AU JOUEUR", 37, 7, 180, 24, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=35.97,24.4,0.16 pens=mainmenu"),
         ("À L'ENNEMI", 35, 33, 184, 29, "relief=2,0.46 ring=2 type=mainmenu grow=2 set=34.63,24.26,0.16 pens=mainmenu"),
@@ -2393,9 +2473,29 @@ EUR_WORDS = [
 ]
 
 
+# The place names' pages, after EUR_WORDS (at the end: no older word's number
+# moves): the US one, and the European ones, whose letters are one picture in the
+# four languages: in each, the accented ones and the signs its own names use
+# (european.py's build_caption_pack), and a sign two languages have in the first.
+CAPTION_WORDS = [
+    (None, CAPTION_PACK, CAPTION_IMAGE, 0, caption_words(CAPTION_GLYPHS)),
+    ("FR", CAPTION_PACK, CAPTION_IMAGE, 0, caption_words({
+        **CAPTION_GLYPHS, "\u00e9": (65, 18), "\u00e8": (66, 18), "\u00f4": (67, 20), "\u00ea": (68, 20), "\u00e2": (69, 20),
+        "-": (85, 18), "\u201c": (77, 16), "\u201d": (83, 16)})),
+    ("DE", CAPTION_PACK, CAPTION_IMAGE, 0, caption_words({
+        "\u00fc": (65, 20), "\u00f6": (66, 20), "\u00e4": (67, 20), ".": (88, 12), "\u201e": (84, 16), "\u00df": (70, 20)})),
+    ("ES", CAPTION_PACK, CAPTION_IMAGE, 0, caption_words({
+        "\u00e1": (65, 20), "\u00f3": (66, 19), "\u00c1": (67, 24)})
+        # The ª: on the console a small a, no line under it.
+        + [("a", 336, 300, 20, 50, f"{CAPTION_MARKS} type=mainmenu grow=2 set=21.5,27,0")]),
+    ("IT", CAPTION_PACK, CAPTION_IMAGE, 0, caption_words({
+        "(": (86, 16), ")": (87, 16), "\u00b0": (72, 14), ",": (89, 12)})),
+]
+
+
 def all_words():
-    """WORDS, then EUR_WORDS: (language or None, pack, entry, TIM2, words)."""
-    return [(None, *row) for row in WORDS] + EUR_WORDS
+    """WORDS, EUR_WORDS, CAPTION_WORDS: (language or None, pack, entry, TIM2, words)."""
+    return [(None, *row) for row in WORDS] + EUR_WORDS + CAPTION_WORDS
 
 
 @dataclass
@@ -2572,6 +2672,11 @@ class Word:
     # Inside a frame the game draws in the same piece, a clear texel from it
     # (2026-12-27: without it the game never swapped OPERATING).
     boxed: bool = False
+    # Its dark edge's opacity given, and its colour the darkest of its texels
+    # (the place names' letters, 2027-01-01): each letter is a word of its own
+    # there, and its edge read from its own texels ran from 0.59 (i, l) to 0.99
+    # (the s, cut by its piece's side), one name's letters unlike.
+    rim: float = 0.0
     # The name card it is on, the same one for each of the card's words.
     card: Card | None = None
     # On a tag of one colour a row, its box the tag inside its frame, and on a
@@ -3024,7 +3129,7 @@ def relief_core(rgba, w, x0, y0, bw, bh):
 def halo_texel(t) -> bool:
     """A light glow's texel, or one between it and the letters' dark edge: see-
     through and of no colour, as typeface_letters.cpp's haloTexel tells it."""
-    return 0 < t[3] < 0x60 and lightness(*t[:3]) >= 90 and max(t[:3]) - min(t[:3]) < 48
+    return 0 < t[3] <= 0x60 and lightness(*t[:3]) >= 90 and max(t[:3]) - min(t[:3]) < 48
 
 
 def shadow_core(rgba, w, x0, y0, bw, bh, edge=False, relief=False):
@@ -3180,7 +3285,7 @@ def name_card(entry: str, files: tuple, rgba, w: int, h: int, boxes) -> Card:
 
 
 def load_words(disc_folder: Path = ROOT / "disc"):
-    """[Word] of WORDS and EUR_WORDS: each word's box (the texels with ink in its window),
+    """[Word] of all_words: each word's box (the texels with ink in its window),
     the hash of the box's texels, its core (as core_cells takes it, from the
     word's own edge and rows) and the picture's palette hash. Without the
     European text's files (disc/EU) only WORDS, which come first: their
@@ -3188,9 +3293,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
     disc = european.disc_from_folder(disc_folder)
     rows = all_words()
     if not (disc_folder / "EU").is_dir():
-        rows = [row for row in rows if row[0] is None]
+        rows = rows[:len(WORDS)]
         if multiprocessing.current_process().name == "MainProcess":
-            print(f"{disc_folder / 'EU'} is missing: the European words are left out "
+            print(f"{disc_folder / 'EU'} is missing: the European words and the place names' are left out "
                   f"(python setup.py extract-european)", file=sys.stderr)
     packs = {}
     out = []
@@ -3245,6 +3350,9 @@ def load_words(disc_folder: Path = ROOT / "disc"):
             if "boxed" in flags and (backings or {"label", "card", "flat", "bevel", "darkedge", "block", "ruled", "halo", "foot"} & set(flags)
                                      or "relief" in named):
                 raise ValueError(f"{entry}#{tim}: {text!r}: boxed is for an edged or shadowed word on a clear background")
+            if "rim" in named and ("relief" not in named or backings or "band" in named
+                                   or {"ruled", "halo", "foot", "boxed", "shadow"} & set(flags)):
+                raise ValueError(f"{entry}#{tim}: {text!r}: rim= is for a word with relief= alone on a clear background")
             if "foot" in flags and (backings or {"label", "card", "shadow", "flat", "bevel", "darkedge", "block", "ruled"} & set(flags)
                                     or {"relief", "band"} & set(named)):
                 raise ValueError(f"{entry}#{tim}: {text!r}: foot is for a plain edged word of shaded rows")
@@ -3427,7 +3535,7 @@ def load_words(disc_folder: Path = ROOT / "disc"):
                             bevel="bevel" in flags, dark_edge="darkedge" in flags,
                             tag="tag" in flags, shape="shape" in flags, strip="strip" in flags, block="block" in flags,
                             relief=tuple(float(v) for v in named["relief"].split(",")) if "relief" in named else None, ruled="ruled" in flags,
-                            halo="halo" in flags, foot="foot" in flags,
+                            halo="halo" in flags, foot="foot" in flags, rim=float(named.get("rim", 0.0)),
                             boxed="boxed" in flags, lang=lang))
         marked = ["card" in (style[0].split() if style else []) for _, _, _, _, _, *style in words]
         if any(marked):

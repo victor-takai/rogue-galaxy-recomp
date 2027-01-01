@@ -2,19 +2,35 @@
 
 ## Unreleased
 
-- F1 > View > File log lists the files the game opens as it runs, and
+- The F1 menu has a new look: it fills the window, with nine pages along the
+  top and the options grouped by subject. A panel beside them says what the
+  selected option does. Left and right change an option, and Y, R or the
+  right click puts it back to its default; Restore this page does it for the
+  whole page. Controls draws your controller (Xbox, PlayStation 4 or 5; the
+  PlayStation 2's for the keyboard) and lights the buttons you press.
+- F1 > System > File log lists the files the game opens as it runs, and
   where each came from, for people who change the game's files
   ([#9](https://github.com/victor-takai/rogue-galaxy-recomp/issues/9)).
-- F1 > View no longer has Renderer statistics.
 - The Revelation Flow scrolls smoothly: the board and the cursor move and stop
   together, where the board jolted at each cell and pulled the cursor back.
+- What makes the picture better is together in F1 > Graphics. Sharper picture
+  is now PS2 blur, the other way round: off, the picture is the sharper one.
+- Undub in the F1 menu is now Japanese voices.
+- On the keyboard, Esc is now Start (it pauses, and still goes back in the
+  menus), and Tab alone opens the game's menu. Enter is free. Keys you changed
+  yourself stay.
+- Fast-forward can be put on another key, or on a button of the controller, in
+  F1 > Controls.
+- The F1 menu no longer has Renderer statistics, and F8 no longer turns HD
+  text on and off.
+- The frame rate shows as the number alone, without its box and graph.
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
-  with Display > Borders beside them (Menus in F1 > Settings > Game).
+  with Display > Borders beside them (Menu aspect ratio in F1 > HUD).
 - With the keyboard and mouse, the game's menus have a pointer that moves
   freely: point to select, click to choose, in the Insectron's battles and
-  the insect cages too. Its size is Menu pointer size in F1 > Settings > Game.
-- Native renderer in F1 > Settings > Game, on by default: the game drawn with
+  the insect cages too. Its size is Menu pointer size in F1 > HUD.
+- Native renderer in F1 > Graphics, on by default: the game drawn with
   the PC's renderer instead of imitating the PS2's graphics chip, faster in
   heavy scenes
   ([#10](https://github.com/victor-takai/rogue-galaxy-recomp/issues/10)).
@@ -34,14 +50,15 @@
   messages, and the battle's "SKIP:" shows the key alone.
 - With a controller, the battle's "SKIP: L3 button" reads "SKIP: L3", in the
   five languages.
+- The title's menu and the loading screen move at 60 frames per second.
 - The picture in the main menu's circle no longer has a blue tone.
 - In Allies and where an item is used, the faces no longer cover the top of
   "EXP".
-- The main menu no longer freezes for a moment as it opens, and with Menus on
-  Widescreen no dark circle shows at the right edge meanwhile.
-- With Menus on Widescreen, the background at the sides no longer changes at
-  once as the main menu opens, nor does the view behind it jump when Field of
-  view is not the game's own.
+- The main menu no longer freezes for a moment as it opens, and with Menu
+  aspect ratio on Widescreen no dark circle shows at the right edge meanwhile.
+- With Menu aspect ratio on Widescreen, the background at the sides no longer
+  changes at once as the main menu opens, nor does the view behind it jump when
+  Field of view is not the game's own.
 - A texture pack can continue the main menu's background past the game's own
   pictures, for wide screens
   ([docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
@@ -81,17 +98,16 @@
   design, the keyboard's and mouse's from Kenney's Input Prompts. A Steam
   Deck shows L1, R1, L2 and R2. With a keyboard, the battle's "L3 button"
   and the pause screens' "START button" show their keys.
-- The options' descriptions in F1 > Settings > Game are shorter and in
+- The options' descriptions in the F1 menu are shorter and in
   larger letters, and run across the menu's width; the details are in
   docs/OPTIONS.md. Buttons in the game's text is now Button icons.
-- Camera sensitivity X and Y in F1 > Settings > Game replace Faster camera
+- Camera sensitivity X and Y in F1 > Camera replace Faster camera
   rotation: how fast the stick turns the camera left and right, and up and
   down, from 0.5x to 3.0x. Who had the switch on starts at 2.0x in both.
-- Typeface letters in F1 > Settings > Game: above 1x, the game's letters
+- HD text in F1 > Graphics: above 1x, the game's letters
   drawn sharp from free typefaces made to look like them, instead of
-  enlarged blocks; the battle's team command panels too. F8 turns them on
-  or off.
-- Sharp menu frames in F1 > Settings > Game: above 1x, the menus' frames,
+  enlarged blocks; the battle's team command panels too.
+- HD menus in F1 > Graphics: above 1x, the menus' frames,
   boxes, arrows and round icons, the battle's panels and the Insectron's
   frames and icons, are drawn sharp instead of enlarged as blocks.
 - With "Native renderer" on, the menus, the letters and the help cards no
@@ -126,7 +142,7 @@
   same speed.
 - The game no longer stops after about 70 minutes on the title screen, or
   after many movies in one session.
-- Quick combine in F1 > Settings > Game: a weapon's commands in the item menu
+- Quick combine in F1 > Gameplay: a weapon's commands in the item menu
   get Combine, which opens Toady with that weapon already chosen.
 - A game folder moved to another place after the install updates again,
   instead of stopping and blaming the antivirus

@@ -45,6 +45,7 @@ FACES = {
     "heroslevel": "thirdparty/fonts/rogue-letters/RogueLettersLevel-Regular.otf",
     "labels": "thirdparty/fonts/rogue-letters/RogueLettersLabels-Regular.otf",
     "battle": "thirdparty/fonts/rogue-letters/RogueLettersBattle-Regular.otf",
+    "battlebig": "thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf",
     "mainmenu": "thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf",
     "rogue": "thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf",
     "party": "thirdparty/fonts/rogue-letters/RogueLettersParty-Regular.otf",

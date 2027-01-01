@@ -112,6 +112,7 @@ add_executable(roguegalaxy
     shop_prices.cpp
     step_fixes.cpp
     factory_sixty.cpp
+    title_sixty.cpp
     stick_response.cpp
     texture_pack.cpp
     team_command.cpp

@@ -112,7 +112,7 @@ Director's Cut (SCPS-17013).
    (or drop it onto the file). It copies about 3 GB of voices and movies
    into the folder.
 2. Turn the undub on in
-   [F1 > Settings > Language](OPTIONS.md#language).
+   [F1 > Sound & language](OPTIONS.md#sound--language).
 3. Start the game again.
 
 The text stays in its language: English, or one of the
@@ -120,7 +120,7 @@ The text stays in its language: English, or one of the
 
 `Install-Undub.bat` also reads what the Director's Cut changed in
 battles, which the US release did not get. Three options in
-F1 > Settings > Game turn it on, each part on its own
+F1 > Balance turn it on, each part on its own
 ([DIRECTORS-CUT.md](DIRECTORS-CUT.md)). The voices can stay English.
 
 ## European texts (optional)
@@ -132,7 +132,7 @@ the European disc (SCES-54552).
    image (or drop it onto the file). It builds the four languages' texts,
    about 320 MB, into the folder in a minute.
 2. Pick the language in
-   [F1 > Settings > Language > Text](OPTIONS.md#language).
+   [F1 > Sound & language > Text language](OPTIONS.md#sound--language).
 3. Start the game again.
 
 The voices stay as they are (English, or Japanese with the undub).
@@ -146,8 +146,8 @@ it was.
 
 ## Update
 
-The game tells you at start when a new version is out, and F1 > Rogue
-Galaxy > About links to it. Nothing updates by itself.
+The game tells you at start when a new version is out, and F1 > System >
+About links to it. Nothing updates by itself.
 
 To update, double-click `Update.bat`. It downloads the newest release,
 replaces only the files that changed and rebuilds what depends on them.

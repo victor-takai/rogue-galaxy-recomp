@@ -18,8 +18,8 @@ indexes (`config/SCUS_974.90/japanese.json`), then copies the voice archives
 (`DATA0_1`, `DATA1_1`) and every movie whose bytes differ from the US one
 into `disc/JA`, about 3 GB. The same run writes the Director's Cut's battle
 balance into `disc/JA/balance`, for the three Director's Cut options
-([DIRECTORS-CUT.md](DIRECTORS-CUT.md)). The menu's Settings > Language >
-"Undub (Japanese voices)" turns the undub on at the next start
+([DIRECTORS-CUT.md](DIRECTORS-CUT.md)). The menu's Sound & language >
+"Japanese voices" turns the undub on at the next start
 ([OPTIONS.md](OPTIONS.md)). `src/voice_language.cpp` then does what
 section 8 describes: the voice token reads `JA`, the voice archives are read
 from `JA/`, and a movie with a copy in `disc/JA/MOVIE` plays from there. The
@@ -29,7 +29,7 @@ PAL disc's files do not work in the US executable as they are, so
 ([DISC.md](DISC.md#the-european-disc-texts), `tools/disc/european.py`,
 `src/text_language.h`). `Install-European.bat` (through
 `tools/install/install-european.ps1`) runs it, which writes
-`disc/EU/<LANG>.DAT` and `.idx`, and the menu's Settings > Language > Text
+`disc/EU/<LANG>.DAT` and `.idx`, and the menu's Sound & language > Text language
 picks the language at the next start. The rest of this file is the study.
 
 ## 1. Two language tokens in every path
@@ -203,7 +203,7 @@ them: a movie carries its own sound.
   silent. Tested: with the voice token set to `JA` and the Japanese `DATA*_1`
   archives in the disc folder, the Japanese voices play in a voiced scene, 44.1 kHz
   included (`src/voice_language.cpp`, `RG_VOICE_LANG=JA`). This is now the
-  menu's Undub switch; `RG_VOICE_LANG` stays as a developer's switch.
+  menu's Japanese voices switch; `RG_VOICE_LANG` stays as a developer's switch.
   Movies are separate (section 7): the loose `MOVIE\*.MVI` of the Japanese disc
   play in place of the US ones, file by file.
 - **How the Japanese voices are mounted** (proposed, then shipped this way;
@@ -254,7 +254,7 @@ them: a movie carries its own sound.
 - Both need the player's own discs read at run time and a language setting; the
   chosen language and the disc paths have to reach the hook that fills the two
   tokens. (For the voices, the disc is read once, at install, into `disc/JA`,
-  and the setting is the Undub switch.)
+  and the setting is the Japanese voices switch.)
 
 ## 9. Not yet studied
 
