@@ -96,8 +96,9 @@ private:
     };
     Item item(const RowText &text, RowInfo::Kind kind, std::string byDefault, bool atDefault);
     // The value at the row's right end, between arrows when selected; a press
-    // of the mouse on an arrow turns it. Gives where the value begins.
-    float drawValue(Item &item, const char *value, float room, bool blocked);
+    // of the mouse on an arrow turns it. `less` and `more` are whether there is
+    // a value to that side. Gives where the left arrow begins.
+    float drawValue(Item &item, const char *value, float room, bool blocked, bool less, bool more);
 
     bool m_act = false;
     int m_index = 0;       // the rows of the page so far

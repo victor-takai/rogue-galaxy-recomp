@@ -28,6 +28,8 @@ void chip(const char *text, ImU32 color);
 // A button with an icon before its label.
 bool iconButton(const char *label, Icon icon, bool primary = false);
 
+// An arrow head about `middle`, `reach` high each way; `way` -1 points left.
+void arrowHead(ImDrawList *list, ImVec2 middle, float reach, float way, ImU32 color);
 // A small keycap, inline, for shortcut hints.
 void keycap(const char *text);
 void mutedText(const char *format, ...) IM_FMTARGS(1);

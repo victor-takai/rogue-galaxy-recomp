@@ -11,11 +11,11 @@
 
 namespace dq8::ui {
 namespace {
-constexpr const char *kLess = "\xE2\x80\xB9", *kMore = "\xE2\x80\xBA"; // U+2039, U+203A
 
 float rowHeight() { return std::floor(em(2.35f)); }
 float rowPadding() { return em(0.85f); }
-float arrowRoom() { return em(1.15f); }
+float arrowSide() { return std::floor(em(1.5f)); }
+float arrowRoom() { return arrowSide() + em(0.5f); }
 
 bool pressed(ImGuiKey key, ImGuiKey pad, bool repeat) {
     return ImGui::IsKeyPressed(key, repeat) || ImGui::IsKeyPressed(pad, repeat);
@@ -166,19 +166,27 @@ RowList::Item RowList::item(const RowText &text, RowInfo::Kind kind, std::string
     return item;
 }
 
-float RowList::drawValue(Item &item, const char *value, float room, bool blocked) {
+float RowList::drawValue(Item &item, const char *value, float room, bool blocked, bool less, bool more) {
     ImDrawList *list = ImGui::GetWindowDrawList();
     const float width = ImGui::CalcTextSize(value).x;
     const float right = item.max.x - rowPadding();
-    room = std::max(room, width);
+    room = std::max({room, width, em(1.6f)});
     const float left = right - room - 2.0f * arrowRoom();
     if (!item.selected || blocked) {
         textAt(list, right - width, item.min.y, item.max.y, item.ink, value);
         return left;
     }
-    const float arrow = ImGui::CalcTextSize(kLess).x;
-    textAt(list, left, item.min.y, item.max.y, item.ink, kLess);
-    textAt(list, right - arrow, item.min.y, item.max.y, item.ink, kMore);
+    // A button at each side, faint at the end of the values.
+    const float side = arrowSide(), y = std::floor((item.min.y + item.max.y - side) * 0.5f);
+    const auto arrow = [&](float x, float way, bool usable) {
+        const ImVec2 min(std::floor(x), y), max(min.x + side, y + side);
+        if (usable)
+            list->AddRectFilled(min, max, withAlpha(palette::kInk, mouseIn(min, max) ? 0.3f : 0.14f), em(0.35f));
+        arrowHead(list, ImVec2((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f), side * 0.19f, way,
+                  withAlpha(palette::kInk, usable ? 1.0f : 0.28f));
+    };
+    arrow(left, -1.0f, less);
+    arrow(right - side, 1.0f, more);
     textAt(list, left + arrowRoom() + (room - width) * 0.5f, item.min.y, item.max.y, item.ink, value);
     if (item.byMouse) {
         // Pressed and let go on the same arrow: a bar dragged past its end
@@ -226,7 +234,12 @@ bool RowList::choice(const RowText &text, int *index, const char *const *labels,
         room = std::max(room, ImGui::CalcTextSize(labels[which]).x);
     const char *value = shown ? shown : *index >= 0 && *index < count ? labels[*index] : "";
     // A long list of names would push the arrows across the row.
-    drawValue(row, value, std::min(room, em(9.0f)), text.blocked != nullptr);
+    bool less = false, more = false;
+    for (int which = 0; which < count; ++which) {
+        less |= which < *index && usable(which);
+        more |= which > *index && usable(which);
+    }
+    drawValue(row, value, std::min(room, em(9.0f)), text.blocked != nullptr, less, more);
 
     if (row.turn != 0) {
         for (int next = *index + row.turn; next >= 0 && next < count; next += row.turn) {
@@ -290,7 +303,8 @@ bool RowList::number(const RowText &text, int *value, const Range &range) {
     // At least one width for all, so the bars of a page line up.
     const float room = std::max({em(3.0f), ImGui::CalcTextSize(words(range.minimum).c_str()).x,
                                  ImGui::CalcTextSize(words(range.maximum).c_str()).x});
-    const float left = drawValue(row, words(*value).c_str(), room, text.blocked != nullptr);
+    const float left = drawValue(row, words(*value).c_str(), room, text.blocked != nullptr, *value > range.minimum,
+                                 *value < range.maximum);
 
     // A bar beside the value, which the mouse drags.
     const float length = em(9.0f);

@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cfloat>
 #include <cmath>
+#include <string_view>
 #include <cstdarg>
 #include <string>
 
@@ -130,6 +131,13 @@ bool iconButton(const char *label, Icon kind, bool primary) {
     return pressed;
 }
 
+void arrowHead(ImDrawList *list, ImVec2 middle, float reach, float way, ImU32 color) {
+    const float half = way * reach * 0.5f;
+    const ImVec2 points[] = {
+        {middle.x - half, middle.y - reach}, {middle.x + half, middle.y}, {middle.x - half, middle.y + reach}};
+    list->AddPolyline(points, 3, color, std::max(1.5f, reach * 0.45f));
+}
+
 void keycap(const char *text) {
     // Laid out one frame tall, so it lines up with framed text beside it.
     const float frame = ImGui::GetFrameHeight();
@@ -146,7 +154,13 @@ void keycap(const char *text) {
     list->AddRectFilled(ImVec2(min.x, min.y + 2.0f), ImVec2(max.x, max.y + 1.0f), IM_COL32(0, 0, 10, 120), rounding);
     list->AddRectFilled(min, max, IM_COL32(255, 255, 255, 34), rounding);
     list->AddRect(min, max, IM_COL32(255, 255, 255, 84), rounding, 1.0f);
-    centeredText(list, min, max, palette::kText, text);
+    // The arrow keys: the font's own marks are too small to read.
+    const std::string_view key = text;
+    if (key == "\xE2\x80\xB9" || key == "\xE2\x80\xBA")
+        arrowHead(list, ImVec2((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f), height * 0.2f,
+                  key == "\xE2\x80\xB9" ? -1.0f : 1.0f, palette::kText);
+    else
+        centeredText(list, min, max, palette::kText, text);
     ImGui::PopFont();
 }
 

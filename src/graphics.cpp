@@ -1254,9 +1254,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "The game shows the buttons of what you play with: an Xbox controller's, or your keyboard's keys. Off: "
          "PlayStation buttons.",
          true},
-        {"typeface_letters", "HD text (F8)",
+        {"typeface_letters", "HD text",
          "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
-         "pixels.",
+         "pixels. F8 changes it too.",
          false},
         {"menu_frames", "HD menus",
          "Above 1x, the frames, arrows and round icons of the game's menus are drawn sharp, instead of enlarged "

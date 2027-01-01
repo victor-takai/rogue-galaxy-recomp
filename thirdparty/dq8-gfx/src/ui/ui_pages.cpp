@@ -397,7 +397,7 @@ void Overlay::drawDisplayPage() {
 void Overlay::drawGraphicsPage() {
     m_rows.section("Picture");
     {
-        static constexpr const char *kScales[] = {"1\xC3\x97 (PS2)", "2\xC3\x97", "3\xC3\x97", "4\xC3\x97",
+        static constexpr const char *kScales[] = {"1\xC3\x97", "2\xC3\x97", "3\xC3\x97", "4\xC3\x97",
                                                   "5\xC3\x97",       "6\xC3\x97", "7\xC3\x97", "8\xC3\x97"};
         const uint32_t shown = shownResolutionScale();
         char help[256];
