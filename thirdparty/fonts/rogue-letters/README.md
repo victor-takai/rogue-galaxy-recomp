@@ -1,6 +1,6 @@
 # Rogue Letters
 
-The typefaces the HD text option draws the game's letters from,
+The typefaces HD interface's Text draws the game's letters from,
 made for this project after the console's (`tools/typeface/strokes`):
 
 - `RogueLetters-Regular.ttf` (the dialogue and the menus' lists): pen

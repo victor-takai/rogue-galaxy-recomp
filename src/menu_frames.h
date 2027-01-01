@@ -26,7 +26,7 @@ namespace rg::menuframes
 // Before the game runs, after rg::texturePack::install().
 void installRenderer();
 
-// The menu's "HD menus".
+// The menu's HD interface, Menus.
 void setEnabled(bool on);
 bool enabled();
 

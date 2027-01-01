@@ -53,7 +53,8 @@ bool hasPicture(const dq8::gfx::RegionRequest &request);
 
 // The packs found, in the order they are read (a later one over an earlier
 // one): `key` names the pack's switch in the settings (texture_pack_KEY),
-// `enabled` is where it starts.
+// `enabled` is where it starts; `ours` is textures/hd-art.zip, the pictures
+// that come with the game.
 struct PackInfo
 {
     std::string key, name;
@@ -62,6 +63,7 @@ struct PackInfo
     // Of the regions, a PCSX2 pack's whole textures, drawn at any scale; the
     // rest is 2D art, drawn above 1x only.
     size_t wholes;
+    bool ours;
 };
 std::vector<PackInfo> packs();
 

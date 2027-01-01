@@ -598,6 +598,9 @@ function Main {
         if ($buildingRevision) {
             [System.IO.File]::WriteAllText((Join-Path $Root "build\installed-revision"), "$buildingRevision`n")
         }
+        # After the record above: a window closed during the download leaves a
+        # game that is built.
+        $pictures = Get-HdPictures $python $BuildRoot $log
     } finally {
         Remove-ShortName $shortName
     }
@@ -606,6 +609,9 @@ function Main {
 
     Write-Step "Done"
     Write-Host "The game is $game"
+    if (-not $pictures) {
+        Write-Host "Its HD pictures could not be downloaded: run Install.bat again to get them." -ForegroundColor Yellow
+    }
     # Install-European.bat's or Install-Undub.bat's own work, still to do
     # (Invoke-InstallFirst): said again here, as the window may close with
     # the game. Not passed on to it.

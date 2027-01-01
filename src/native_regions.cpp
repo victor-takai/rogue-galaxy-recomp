@@ -69,9 +69,32 @@ struct Part
     Rect sampled;        // those
 };
 
+// A region of a texture as the draw reads it.
+struct Named
+{
+    native::Id texture = 0;
+    uint32_t width = 0, height = 0, psm = 0;
+    Rect region;
+    bool operator==(const Named &) const = default;
+};
+struct NamedHash
+{
+    size_t operator()(const Named &n) const
+    {
+        uint64_t h = dq8::gfx::regionhash::kSeed;
+        for (const uint64_t value : {uint64_t(n.texture), uint64_t(n.width) << 32 | uint64_t(n.height) << 8 | n.psm,
+                                     uint64_t(n.region.x0) << 32 | n.region.y0, uint64_t(n.region.x1) << 32 | n.region.y1})
+            h = (h ^ value) * 1099511628211ull;
+        return static_cast<size_t>(h ^ (h >> 32));
+    }
+};
+
 struct State
 {
     uint64_t generation = 0, packs = 0;
+    // The regions' hashes, asked for at every draw of them: a texture's
+    // texels never change under its id, and no id is used again.
+    std::unordered_map<Named, uint64_t, NamedHash> texels;
     std::unordered_map<uint64_t, Made> made;
     // Those made before the makers' answers changed: drawn until the new
     // answer comes.
@@ -260,7 +283,7 @@ Rect sheetOf(State &s, const Source &t)
 }
 
 // A region's texels as the GS backend hashes them (GsTextureCache::expand).
-uint64_t texelHash(const Source &t, const Rect &region)
+uint64_t readTexelHash(const Source &t, const Rect &region)
 {
     namespace hash = dq8::gfx::regionhash;
     uint64_t h = hash::step(hash::step(hash::step(hash::kSeed, t.width), t.height), t.psm);
@@ -282,6 +305,16 @@ uint64_t texelHash(const Source &t, const Rect &region)
         h = hash::bytes(h, row.data(), row.size());
     }
     return h;
+}
+
+uint64_t texelHash(State &s, const Source &t, const Rect &region)
+{
+    const Named name{t.texture, t.width, t.height, t.psm, region};
+    if (const auto known = s.texels.find(name); known != s.texels.end())
+        return known->second;
+    if (s.texels.size() >= 16384u)
+        s.texels.clear(); // those of textures long gone too
+    return s.texels[name] = readTexelHash(t, region);
 }
 
 // RG_OLD_ART_TRACE=1: a line for each picture that was not ready when it was
@@ -544,7 +577,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
     }
     else if (!(s.wanted[clut] = rg::texturePack::wantsPalette(clut)))
         return false;
-    const uint64_t texels = texelHash(t, region);
+    const uint64_t texels = texelHash(s, t, region);
     uint64_t id = dq8::gfx::regionhash::kSeed;
     for (const uint64_t value :
          {texels, clut, uint64_t(region.width()) << 32 | region.height(),
@@ -911,7 +944,7 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
             part.sheet = !sheet.empty() && (held || (r.x1 <= sheet.x1 && r.y1 <= sheet.y1)) &&
                          sampled.x0 >= r.x0 && sampled.y0 >= r.y0 && sampled.x1 <= std::min(r.x1, sheet.x1) &&
                          sampled.y1 <= std::min(r.y1, sheet.y1) &&
-                         rg::texturePack::sheetAnswers(held ? texelHash(source, r) : 0u, clutHashOf(s, source), r.x0,
+                         rg::texturePack::sheetAnswers(held ? texelHash(s, source, r) : 0u, clutHashOf(s, source), r.x0,
                                                        r.y0, r.width(), r.height());
             if (part.sheet)
             {

@@ -112,6 +112,7 @@ struct Pack
     std::string key;  // id as a settings key: letters, digits, _ and -
     std::string name; // pack.json's, or the id
     bool enabled = true;
+    bool ours = false; // textures/hd-art.zip
     std::unordered_map<uint64_t, Entry> exact;    // by regionKey
     std::unordered_map<uint64_t, Entry> wildcard; // by regionKey, clut 0
     std::unordered_map<uint64_t, Sheet> sheets;   // by palette
@@ -561,8 +562,9 @@ void loadZip(const std::filesystem::path &file)
 }
 
 // The packs, once: RG_TEXTURE_PACK=DIR (or a .zip) is that one pack; else
-// textures/hd (what make-pack.bat writes) first, then the folders and zips of
-// textures/packs by name, a later one over an earlier.
+// textures/hd-art.zip (the HD pictures that come with the game,
+// tools/hd_art.py) first, then textures/hd (what make-pack.bat writes), then
+// the folders and zips of textures/packs by name, a later one over an earlier.
 void scan()
 {
     std::lock_guard<std::mutex> lock(g_mutex);
@@ -588,6 +590,14 @@ void scan()
     }
     else
     {
+        if (std::filesystem::is_regular_file("textures/hd-art.zip", error))
+        {
+            loadZip("textures/hd-art.zip");
+            for (Pack &pack : g_packs)
+            {
+                pack.ours = true;
+            }
+        }
         if (std::filesystem::is_directory("textures/hd", error))
         {
             loadFolder("textures/hd");
@@ -1317,18 +1327,21 @@ int sheetPicture(uint64_t clut, uint32_t &width, uint32_t &height, std::vector<u
 
 std::vector<uint64_t> sheetsToMakeAhead()
 {
-    // In the game's texels: at 4x, 64 bytes each.
-    constexpr uint64_t kPackAtMost = 1024u * 1024u, kAtMost = 3u * kPackAtMost;
+    // In the game's texels: at 4x, 64 bytes each. A help card, as large as the
+    // screen, is not one of them, and does not count against its pack: the
+    // game's own HD pictures are one pack, the cards in it too.
+    constexpr uint64_t kAtMost = 3u * 1024u * 1024u;
+    const auto isCard = [](const Sheet &sheet) { return sheet.width == 512u && sheet.height == 448u; };
     std::lock_guard<std::mutex> lock(g_mutex);
     std::unordered_map<uint32_t, uint64_t> packs; // each one's texels, by its place
     std::vector<std::pair<uint64_t, uint64_t>> sheets;
     for (const auto &[clut, sheet] : g_merged->sheets)
     {
-        packs[sheet.entry.pack] += uint64_t(sheet.width) * sheet.height;
+        packs[sheet.entry.pack] += isCard(sheet) ? 0u : uint64_t(sheet.width) * sheet.height;
     }
     for (const auto &[clut, sheet] : g_merged->sheets)
     {
-        if (packs[sheet.entry.pack] <= kPackAtMost)
+        if (!isCard(sheet) && packs[sheet.entry.pack] <= kAtMost)
         {
             sheets.emplace_back(uint64_t(sheet.width) * sheet.height, clut);
         }
@@ -1405,7 +1418,7 @@ std::vector<PackInfo> packs()
     std::vector<PackInfo> list;
     for (const Pack &pack : g_packs)
     {
-        list.push_back({pack.key, pack.name, pack.regions, pack.enabled, pack.wholes});
+        list.push_back({pack.key, pack.name, pack.regions, pack.enabled, pack.wholes, pack.ours});
     }
     return list;
 }

@@ -10,6 +10,7 @@
     python setup.py overlays  [--disc disc] [--out build/overlays]
     python setup.py check     [--disc disc]
     python setup.py recompile [--disc disc] [--recomp path/to/ps2_recomp]
+    python setup.py hd-art
 
 `extract-japanese` copies the voices and the movies that differ from the US
 ones out of the Japanese Director's Cut into disc/JA, for the Japanese dub,
@@ -26,7 +27,8 @@ the MWo3 overlay table from an extracted tree. `overlays` wraps each code
 overlay as an ELF for ps2_recomp. `check` verifies the function maps and
 recompiler configs against the extracted disc and the pinned framework.
 `recompile` runs check and overlays, then ps2_recomp for every image into
-build/generated/<image>/, which CMake then builds into the game.
+build/generated/<image>/, which CMake then builds into the game. `hd-art`
+fetches the HD pictures (tools/hd_art.py), as the installers do at their end.
 
 Maintainers: `make-hashes` regenerates hashes.json from a known-good dump;
 `maps --rgdecomp <checkout>` regenerates the function maps; `vu1-manifest`
@@ -59,6 +61,7 @@ from pathlib import Path
 ROOT = Path(os.path.abspath(__file__)).parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import hd_art  # noqa: E402
 from disc.iso9660 import SECTOR, Entry, IsoImage  # noqa: E402
 from funcmap import check as fmcheck  # noqa: E402
 from funcmap import funcmap  # noqa: E402
@@ -1035,8 +1038,12 @@ def cmd_portable(args: argparse.Namespace) -> int:
                                                                        if Path(folder) == disc and n in skip])
     if (ROOT / "borders").is_dir():
         shutil.copytree(ROOT / "borders", out / "borders")
+    pictures = ROOT / "textures" / "hd-art.zip"
+    if pictures.is_file():
+        (out / "textures").mkdir(exist_ok=True)
+        shutil.copy2(pictures, out / "textures")
     print(f"done: {out}\n"
-          "Texture packs are not copied: copy textures\\packs (and textures\\hd) into its textures\\ by hand.\n"
+          "Your own texture packs are not copied: copy textures\\packs (and textures\\hd) into its textures\\ by hand.\n"
           "On a Steam Deck, build the game there instead (install.sh, docs/BUILDING.md).")
     return 0
 
@@ -1137,6 +1144,11 @@ def cmd_install(args: argparse.Namespace) -> int:
     return cmd_build(args)
 
 
+def cmd_hd_art(args: argparse.Namespace) -> int:
+    """The HD pictures, as config/hd-art.json names them, into textures/hd-art.zip."""
+    return 0 if hd_art.fetch_or_say(ROOT) else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Rogue Galaxy Recompiled: disc and recompiler-input tooling")
     ap.add_argument("--version", default=DEFAULT_VERSION, help=f"config/<version> to use (default {DEFAULT_VERSION})")
@@ -1199,6 +1211,9 @@ def main() -> int:
     p = sub.add_parser("install", help="from a dump to the game: verify, extract, tools, recompile, build")
     p.add_argument("--iso", help="your dump of the game (not needed once disc/ is extracted)")
     p.set_defaults(func=cmd_install)
+
+    p = sub.add_parser("hd-art", help="fetch the HD pictures into textures/hd-art.zip")
+    p.set_defaults(func=cmd_hd_art)
 
     p = sub.add_parser("portable", help="copy the built Windows game to a folder of its own, to take to another machine")
     p.add_argument("--out", required=True, help="a new or empty folder")

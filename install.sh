@@ -340,7 +340,7 @@ else
             libvulkan-dev mesa-vulkan-drivers vulkan-tools libgl-dev libegl-dev \
             libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev \
             libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libwayland-dev \
-            libdecor-0-dev libudev-dev libasound2-dev libpulse-dev libdbus-1-dev' 8>&- \
+            libdecor-0-dev libudev-dev libasound2-dev libpulse-dev libdbus-1-dev ca-certificates' 8>&- \
         || die "Installing the packages in the container failed."
     say "Building in the container"
     case "$iso" in
@@ -387,7 +387,21 @@ Icon=rogue-galaxy
 Categories=Game;
 EOF
 
+# The HD pictures (tools/hd_art.py), last: a window closed during the
+# download leaves a game that is built, with its menu entry.
+pictures=1
+if [ "$mode" = native ]; then
+    python3 setup.py hd-art 8>&- || pictures=
+else
+    distrobox enter rg-build -- python3 setup.py hd-art 8>&- || pictures=
+fi
+
 say "Done"
+if [ -z "$pictures" ]; then
+    echo "The HD pictures could not be downloaded: run  sh install.sh  again to get them."
+    # That window closes by itself below.
+    [ -z "$RG_OWN_WINDOW" ] || sleep 8
+fi
 note_beside
 if [ -n "$RG_OWN_WINDOW" ]; then
     # The script that opened this window starts the game once it closes; a

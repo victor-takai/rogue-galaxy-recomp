@@ -202,6 +202,9 @@ export DQ8_GFX_HIDDEN_WINDOW=${HIDDEN:-1}
 # The GS path, whatever the menu's default: only it logs the frame this
 # script waits for and the memory cmpvram.py compares.
 export RG_NATIVE_RENDERER=${RG_NATIVE_RENDERER:-0}
+# As the references were made, whatever the menu's defaults: the console's
+# own letters and menus.
+export RG_TYPEFACE_LETTERS=${RG_TYPEFACE_LETTERS:-0} RG_MENU_FRAMES=${RG_MENU_FRAMES:-0}
 # The scripted load menu picks a save by position: a second save of the
 # player's would change which one loads. The runs use a card holding only
 # File 01 (copied once from disc/mc0; delete the copy to refresh it).
