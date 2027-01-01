@@ -8069,6 +8069,7 @@ constexpr Piece kPieces[] = {
     {0x015CB8EA02A1829Bull, 14, 0, 17, 24, 2, 15, 24}, // damage '/' 17x24
     {0x015FE82F0696EE0Cull, 3, 6, 11, 16, 2, 10, 13}, // status '5' 11x16
     {0x0167BCF03F41D1EBull, 12, 1, 10, 16, 3, 8, 13}, // battle '1' 10x16
+    {0x0167CB4AF2B81567ull, 2, 10, 12, 14, 2, 10, 13}, // clock '9' 12x14
     {0x016F0129DC470597ull, 2, 4, 13, 16, 2, 10, 13}, // clock '3' 13x16
     {0x01704D48DB5D320Full, 3, 2, 10, 14, 3, 8, 13}, // status '1' 10x14
     {0x017C6EC29E5677F3ull, 18, 7, 22, 27, 1, 23, 24}, // battlebig '7' 22x27
@@ -8733,6 +8734,7 @@ constexpr Piece kPieces[] = {
     {0x0CC0604C424A2111ull, 15, 3, 13, 17, 2, 12, 15}, // result '2' 13x17
     {0x0CC063B47CFE3502ull, 16, 6, 14, 17, 3, 12, 15}, // resultgold '6' 14x17
     {0x0CC1CF8A532406EEull, 1, 121, 10, 23, 2, 8, 18}, // menu_eur 0 10x23
+    {0x0CCBB030E2C96AF6ull, 2, 4, 12, 14, 2, 10, 13}, // clock '3' 12x14
     {0x0CCC9432DFBFCC74ull, 0, 30, 10, 22, 2, 10, 17}, // menu 'C' 10x22
     {0x0CCF37DA49B1A0A1ull, 13, 3, 8, 12, 1, 8, 11}, // battlesmall '2' 8x12
     {0x0CD1CD17340C5ABDull, 7, 4, 11, 16, 2, 10, 13}, // insectstatus '3' 11x16
@@ -8922,6 +8924,7 @@ constexpr Piece kPieces[] = {
     {0x0FAF60C805BDC71Cull, 1, 108, 12, 21, 2, 10, 18}, // menu_eur 0 12x21
     {0x0FB652A0ED7C7FA9ull, 6, 0, 14, 19, 2, 12, 17}, // file '0' 14x19
     {0x0FC0B2BFCD730285ull, 3, 11, 11, 14, 4, 6, 12}, // status ':' 11x14
+    {0x0FC0B9365AB40992ull, 2, 0, 12, 14, 3, 8, 13}, // clock '/' 12x14
     {0x0FC48F7C71324500ull, 7, 5, 11, 15, 2, 10, 13}, // insectstatus '4' 11x15
     {0x0FC53E73251B07FFull, 6, 5, 14, 20, 3, 12, 17}, // file '5' 14x20
     {0x0FCE45D20D0E381Bull, 8, 1, 13, 15, 2, 10, 13}, // insectsheet '0' 13x15
@@ -9165,6 +9168,7 @@ constexpr Piece kPieces[] = {
     {0x1493E2048664D440ull, 0, 72, 6, 21, 2, 7, 17}, // menu 'r' 6x21
     {0x1497B33E30343363ull, 16, 5, 15, 17, 3, 12, 15}, // resultgold '5' 15x17
     {0x149B887EB4208648ull, 5, 6, 11, 13, 2, 10, 13}, // level '6' 11x13
+    {0x14A31B37E25CC3AFull, 2, 13, 12, 14, 2, 10, 13}, // clock 'X' 12x14
     {0x14A70E3936E89484ull, 9, 9, 11, 17, 2, 10, 13}, // insectbox '8' 11x17
     {0x14A70E3936E89484ull, 10, 9, 11, 17, 2, 10, 13}, // insectcapture '8' 11x17
     {0x14B433446299994Eull, 1, 47, 12, 21, 2, 10, 18}, // menu_eur 'S' 12x21
@@ -9260,6 +9264,8 @@ constexpr Piece kPieces[] = {
     {0x16703386878A0FCBull, 18, 6, 24, 27, 1, 23, 27}, // battlebig '6' 24x27
     {0x1671C2E3BCBEDA9Full, 15, 6, 12, 17, 2, 12, 15}, // result '5' 12x17
     {0x16786726BE196756ull, 11, 8, 15, 21, 2, 12, 20}, // money '8' 15x21
+    {0x167B3BD013EEF3B2ull, 2, 2, 12, 14, 3, 8, 13}, // clock '1' 12x14
+    {0x167D2B24F49B5BC7ull, 2, 7, 12, 14, 2, 10, 13}, // clock '6' 12x14
     {0x16866E343C76D462ull, 2, 13, 10, 15, 2, 10, 13}, // clock 'X' 10x15
     {0x1687070C343FD5E1ull, 7, 10, 13, 15, 2, 10, 13}, // insectstatus '9' 13x15
     {0x168C50ACC26E711Aull, 15, 5, 15, 18, 2, 12, 15}, // result '4' 15x18
@@ -9410,6 +9416,7 @@ constexpr Piece kPieces[] = {
     {0x1926B4ABB81ECE8Aull, 15, 9, 14, 18, 2, 12, 15}, // result '8' 14x18
     {0x1927E1724977EE65ull, 15, 9, 12, 18, 2, 12, 15}, // result '8' 12x18
     {0x193027C20D9023BCull, 6, 7, 14, 19, 2, 12, 17}, // file '7' 14x19
+    {0x193320113C9CC934ull, 2, 5, 12, 14, 2, 10, 13}, // clock '4' 12x14
     {0x19336A60D5061819ull, 5, 4, 11, 15, 2, 11, 13}, // level '4' 11x15
     {0x19388858776B58C6ull, 6, 7, 14, 19, 2, 12, 17}, // file '7' 14x19
     {0x193EA87369041D3Eull, 14, 7, 19, 24, 1, 16, 24}, // damage '6' 19x24
@@ -9528,6 +9535,7 @@ constexpr Piece kPieces[] = {
     {0x1BBD78B3CCB61A46ull, 8, 4, 12, 16, 2, 10, 13}, // insectsheet '3' 12x16
     {0x1BBD78B3CCB61A46ull, 9, 4, 12, 16, 2, 10, 13}, // insectbox '3' 12x16
     {0x1BBD78B3CCB61A46ull, 10, 4, 12, 16, 2, 10, 13}, // insectcapture '3' 12x16
+    {0x1BC0EC0D60833D69ull, 2, 7, 12, 14, 2, 10, 13}, // clock '6' 12x14
     {0x1BC157B80AB1DB59ull, 14, 3, 19, 26, 1, 16, 23}, // damage '2' 19x26
     {0x1BC218F6213674E2ull, 7, 8, 11, 15, 2, 10, 13}, // insectstatus '7' 11x15
     {0x1BC29F5CB85C762Eull, 5, 1, 11, 15, 4, 8, 13}, // level '1' 11x15
@@ -9535,6 +9543,7 @@ constexpr Piece kPieces[] = {
     {0x1BC88F10A7D767E0ull, 0, 35, 13, 21, 2, 10, 17}, // menu 'H' 13x21
     {0x1BD203E31DBD299Aull, 0, 50, 14, 23, 2, 12, 17}, // menu 'W' 14x23
     {0x1BD2CD6B6B75CD23ull, 3, 10, 10, 16, 2, 10, 13}, // status '9' 10x16
+    {0x1BD5E9D37EF26490ull, 2, 3, 12, 14, 2, 10, 13}, // clock '2' 12x14
     {0x1BD8937FF6351B0Dull, 4, 7, 10, 13, 2, 8, 10}, // statussmall '6' 10x13
     {0x1BE268681253D632ull, 14, 8, 17, 24, 2, 16, 23}, // damage '7' 17x24
     {0x1BE26EA8FCAB72C4ull, 16, 4, 13, 18, 3, 12, 15}, // resultgold '4' 13x18
@@ -9555,6 +9564,7 @@ constexpr Piece kPieces[] = {
     {0x1C127395086DC4DCull, 1, 58, 9, 22, 2, 8, 18}, // menu_eur 'c' 9x22
     {0x1C1865BFA1F25AA1ull, 1, 112, 10, 23, 2, 10, 18}, // menu_eur 0 10x23
     {0x1C1BD35E96A8CF18ull, 10, 4, 11, 16, 2, 10, 13}, // insectcapture '3' 11x16
+    {0x1C2189AE34E5D50Eull, 2, 7, 12, 14, 2, 10, 13}, // clock '6' 12x14
     {0x1C29A57F77AD8012ull, 0, 44, 11, 21, 2, 10, 18}, // menu 'Q' 11x21
     {0x1C3B8C1D5F3F41DAull, 0, 16, 11, 21, 2, 8, 17}, // menu '4' 11x21
     {0x1C3EBC24923AEFA0ull, 0, 81, 10, 21, 2, 9, 12}, // menu '~' 10x21
@@ -9597,6 +9607,7 @@ constexpr Piece kPieces[] = {
     {0x1CEEA1AC965757F6ull, 1, 67, 7, 21, 2, 5, 18}, // menu_eur 'l' 7x21
     {0x1CF1CAB2792DFD10ull, 5, 8, 13, 15, 1, 10, 13}, // level '8' 13x15
     {0x1CF3866C26FC6464ull, 7, 6, 11, 15, 2, 10, 13}, // insectstatus '5' 11x15
+    {0x1CF71883183D1C32ull, 2, 9, 12, 14, 2, 10, 13}, // clock '8' 12x14
     {0x1CFEA24FF164389Bull, 7, 10, 11, 15, 2, 10, 13}, // insectstatus '9' 11x15
     {0x1CFFEC921302FD0Bull, 6, 2, 15, 20, 2, 12, 17}, // file '2' 15x20
     {0x1D11ACD873DA01B5ull, 18, 2, 24, 28, 1, 24, 27}, // battlebig '2' 24x28
@@ -9773,6 +9784,7 @@ constexpr Piece kPieces[] = {
     {0x2005B5C88561B654ull, 12, 4, 10, 15, 1, 10, 13}, // battle '4' 10x15
     {0x20081F8C963BE132ull, 1, 3, 12, 23, 2, 12, 18}, // menu_eur '&' 12x23
     {0x20085416207FF134ull, 1, 22, 8, 23, 2, 8, 18}, // menu_eur '9' 8x23
+    {0x2009CF98EB052B67ull, 2, 2, 12, 14, 3, 8, 13}, // clock '1' 12x14
     {0x200A1A1243AF6D2Dull, 3, 1, 13, 14, 2, 10, 13}, // status '0' 13x14
     {0x201570E2B5A98ECFull, 12, 6, 12, 14, 1, 10, 13}, // battle '6' 12x14
     {0x201C6CE50D9E42A0ull, 2, 12, 11, 16, 3, 9, 13}, // clock 'P' 11x16
@@ -9827,6 +9839,7 @@ constexpr Piece kPieces[] = {
     {0x20C9762F32680951ull, 1, 41, 13, 23, 2, 13, 17}, // menu_eur 'M' 13x23
     {0x20CEBE214804CCCAull, 10, 0, 10, 15, 1, 6, 13}, // insectcapture '/' 10x15
     {0x20CF0835BED8ACE9ull, 0, 20, 11, 23, 2, 8, 17}, // menu '8' 11x23
+    {0x20CF53E6033668EBull, 2, 9, 12, 14, 2, 10, 13}, // clock '8' 12x14
     {0x20D28D8AC9C29EDFull, 6, 5, 14, 19, 3, 12, 17}, // file '5' 14x19
     {0x20D5E91C0E592B87ull, 8, 0, 8, 15, 1, 6, 12, 1}, // insectsheet '/' 8x15
     {0x20D5E91C0E592B87ull, 9, 0, 8, 15, 1, 6, 12, 1}, // insectbox '/' 8x15
@@ -9990,6 +10003,7 @@ constexpr Piece kPieces[] = {
     {0x23AC9F7306BA30E6ull, 0, 35, 12, 23, 2, 10, 17}, // menu 'H' 12x23
     {0x23AF1656B4A33FD0ull, 15, 6, 14, 19, 2, 12, 15}, // result '5' 14x19
     {0x23BF846D7492B651ull, 13, 3, 10, 14, 1, 8, 11}, // battlesmall '2' 10x14
+    {0x23C23BC938B407D5ull, 2, 11, 12, 14, 5, 7, 12}, // clock ':' 12x14
     {0x23C4B0C464D8BFA9ull, 7, 1, 12, 15, 2, 10, 13}, // insectstatus '0' 12x15
     {0x23C70663F2B61592ull, 13, 4, 11, 14, 1, 8, 11}, // battlesmall '3' 11x14
     {0x23C83E4E4B23394Bull, 13, 5, 8, 12, 1, 8, 11}, // battlesmall '4' 8x12
@@ -10733,6 +10747,7 @@ constexpr Piece kPieces[] = {
     {0x30A10274EDF6764Cull, 10, 5, 10, 17, 2, 10, 13}, // insectcapture '4' 10x17
     {0x30A916DF37289B0Bull, 4, 0, 8, 12, 2, 6, 10}, // statussmall '/' 8x12
     {0x30C1D30E3D27F9FDull, 3, 1, 11, 15, 2, 10, 13}, // status '0' 11x15
+    {0x30C2BAE82A413FA4ull, 2, 8, 12, 14, 2, 10, 13}, // clock '7' 12x14
     {0x30C7CB42F9D376C1ull, 0, 80, 8, 22, 2, 8, 17}, // menu 'z' 8x22
     {0x30D347CB34E6C059ull, 9, 4, 13, 15, 2, 10, 13}, // insectbox '3' 13x15
     {0x30D347CB34E6C059ull, 10, 4, 13, 15, 2, 10, 13}, // insectcapture '3' 13x15
@@ -10943,6 +10958,7 @@ constexpr Piece kPieces[] = {
     {0x3450E24816E62CC4ull, 4, 7, 11, 12, 2, 8, 10}, // statussmall '6' 11x12
     {0x345779D3F1856FD3ull, 8, 9, 13, 16, 2, 10, 13}, // insectsheet '8' 13x16
     {0x345779D3F1856FD3ull, 9, 9, 13, 16, 2, 10, 13}, // insectbox '8' 13x16
+    {0x3458FDB081A9E06Eull, 2, 9, 12, 14, 2, 10, 13}, // clock '8' 12x14
     {0x345C359B8B12600Full, 18, 6, 25, 28, 1, 23, 27}, // battlebig '6' 25x28
     {0x346C7306E5051B6Full, 8, 1, 13, 17, 2, 10, 13}, // insectsheet '0' 13x17
     {0x346C7306E5051B6Full, 9, 1, 13, 17, 2, 10, 13}, // insectbox '0' 13x17
@@ -11145,6 +11161,7 @@ constexpr Piece kPieces[] = {
     {0x373BF8C52A0A002Eull, 9, 0, 10, 16, 1, 6, 13}, // insectbox '/' 10x16
     {0x374CFE341F78D98Dull, 0, 54, 11, 23, 2, 8, 20}, // menu '_' 11x23
     {0x374D1BB2A1DBD912ull, 12, 4, 13, 14, 1, 10, 13}, // battle '4' 13x14
+    {0x37557FB278F73993ull, 2, 4, 12, 14, 2, 10, 13}, // clock '3' 12x14
     {0x37622EA7C49C741Cull, 8, 0, 10, 15, 2, 7, 12, 1}, // insectsheet '/' 10x15
     {0x37622EA7C49C741Cull, 9, 0, 10, 15, 2, 7, 12, 1}, // insectbox '/' 10x15
     {0x3763EF329D933E15ull, 4, 7, 10, 11, 2, 8, 10}, // statussmall '6' 10x11
@@ -11831,6 +11848,7 @@ constexpr Piece kPieces[] = {
     {0x4388E80E4E1AD597ull, 4, 2, 9, 13, 3, 7, 10}, // statussmall '1' 9x13
     {0x438A9AB48E82D0C6ull, 3, 1, 10, 16, 2, 10, 13}, // status '0' 10x16
     {0x438B4F110C7516ABull, 16, 0, 14, 18, 3, 12, 15}, // resultgold '0' 14x18
+    {0x4390029D727D7E47ull, 2, 13, 12, 14, 2, 10, 13}, // clock 'X' 12x14
     {0x439A7BFAC3C57BC5ull, 7, 7, 10, 15, 2, 10, 13}, // insectstatus '6' 10x15
     {0x439EA43747203150ull, 5, 8, 12, 13, 1, 10, 13}, // level '8' 12x13
     {0x43A2581227104CE9ull, 7, 6, 12, 16, 2, 10, 13}, // insectstatus '5' 12x16
@@ -12012,6 +12030,7 @@ constexpr Piece kPieces[] = {
     {0x467269EEB9D554F3ull, 2, 1, 13, 15, 2, 10, 13}, // clock '0' 13x15
     {0x468F5DF7927FD0EDull, 5, 4, 12, 13, 2, 11, 13}, // level '4' 12x13
     {0x46931696DF24845Full, 1, 13, 8, 21, 2, 8, 18}, // menu_eur '0' 8x21
+    {0x46951B4068E34302ull, 2, 5, 12, 14, 2, 10, 13}, // clock '4' 12x14
     {0x46974CD3B595B7E4ull, 7, 0, 9, 14, 2, 7, 12, 1}, // insectstatus '/' 9x14
     {0x46A6989D8CC0D0A5ull, 2, 11, 12, 15, 5, 7, 12}, // clock ':' 12x15
     {0x46A6AAEF767C1E3Eull, 1, 62, 11, 23, 2, 8, 20}, // menu_eur 'g' 11x23
@@ -12103,6 +12122,7 @@ constexpr Piece kPieces[] = {
     {0x482301E29A1AC66Dull, 1, 119, 9, 21, 2, 8, 18}, // menu_eur 0 9x21
     {0x4826DC3A2A378815ull, 3, 11, 12, 12, 5, 7, 11, 1}, // status ':' 12x12
     {0x482F056EE0725A21ull, 13, 3, 9, 14, 1, 8, 11}, // battlesmall '2' 9x14
+    {0x48325917375DB2C9ull, 2, 3, 12, 14, 2, 10, 13}, // clock '2' 12x14
     {0x48370A92502B0D0Cull, 0, 11, 9, 23, 2, 7, 18}, // menu '/' 9x23
     {0x483E88EC892632E2ull, 12, 2, 11, 15, 1, 10, 13}, // battle '2' 11x15
     {0x484FD9E5490F0BC4ull, 11, 8, 14, 21, 2, 12, 20}, // money '8' 14x21
@@ -12537,6 +12557,7 @@ constexpr Piece kPieces[] = {
     {0x4F67BFABBB21F9F9ull, 2, 2, 11, 15, 3, 8, 13}, // clock '1' 11x15
     {0x4F689E0362995E05ull, 14, 10, 17, 26, 1, 16, 24}, // damage '9' 17x26
     {0x4F69204A51B53A1Dull, 14, 10, 18, 24, 1, 16, 24}, // damage '9' 18x24
+    {0x4F72F1CB990F5102ull, 2, 0, 12, 14, 3, 8, 13}, // clock '/' 12x14
     {0x4F7D6B23844CDEFFull, 3, 9, 11, 16, 2, 10, 13}, // status '8' 11x16
     {0x4F7F74EB5A0E3D65ull, 2, 9, 13, 15, 2, 10, 13}, // clock '8' 13x15
     {0x4F8358108526D41Bull, 3, 3, 12, 16, 2, 10, 13}, // status '2' 12x16
@@ -12645,6 +12666,7 @@ constexpr Piece kPieces[] = {
     {0x51112D1848B548FBull, 2, 11, 13, 15, 5, 7, 12}, // clock ':' 13x15
     {0x511EAED6E460ABFCull, 7, 8, 13, 16, 2, 10, 13}, // insectstatus '7' 13x16
     {0x5124C556FB271F9Bull, 5, 5, 12, 15, 2, 10, 13}, // level '5' 12x15
+    {0x5125552D8AACE1E5ull, 2, 1, 12, 14, 2, 10, 13}, // clock '0' 12x14
     {0x512E0F0D246A84B8ull, 10, 0, 9, 16, 1, 6, 13}, // insectcapture '/' 9x16
     {0x51498A4731B36E3Cull, 7, 0, 11, 16, 2, 7, 13}, // insectstatus '/' 11x16
     {0x515184DD7F23348Aull, 14, 3, 19, 26, 1, 16, 23}, // damage '2' 19x26
@@ -13069,6 +13091,7 @@ constexpr Piece kPieces[] = {
     {0x590384981E878078ull, 10, 4, 12, 17, 2, 10, 13}, // insectcapture '3' 12x17
     {0x590B73E5B3220818ull, 5, 4, 13, 13, 2, 11, 13}, // level '4' 13x13
     {0x5910E0F0B82DD139ull, 1, 78, 12, 23, 2, 13, 18}, // menu_eur 'w' 12x23
+    {0x5924E08AA6916E3Dull, 2, 10, 12, 14, 2, 10, 13}, // clock '9' 12x14
     {0x5927268227A36365ull, 1, 65, 6, 22, 2, 7, 20}, // menu_eur 'j' 6x22
     {0x592913229CCA2010ull, 1, 81, 10, 22, 2, 8, 17}, // menu_eur 'z' 10x22
     {0x592E828448AF2145ull, 10, 8, 11, 16, 2, 10, 13}, // insectcapture '7' 11x16
@@ -13112,6 +13135,7 @@ constexpr Piece kPieces[] = {
     {0x59E7F23CDA24BAB6ull, 1, 66, 9, 23, 2, 8, 18}, // menu_eur 'k' 9x23
     {0x59EBEF9352DEDDD9ull, 15, 4, 13, 19, 2, 12, 15}, // result '3' 13x19
     {0x59FF555145512AFCull, 1, 74, 8, 22, 2, 8, 18}, // menu_eur 's' 8x22
+    {0x5A050B76147E7207ull, 2, 13, 12, 14, 2, 10, 13}, // clock 'X' 12x14
     {0x5A07C10A02D73FB3ull, 6, 7, 14, 21, 2, 12, 17}, // file '7' 14x21
     {0x5A0FEBC6FA2255EAull, 14, 7, 18, 25, 1, 16, 24}, // damage '6' 18x25
     {0x5A134108F59AC539ull, 6, 9, 14, 21, 2, 12, 17}, // file '9' 14x21
@@ -13350,6 +13374,7 @@ constexpr Piece kPieces[] = {
     {0x5EB753456299AEDDull, 0, 26, 11, 21, 2, 8, 16}, // menu '>' 11x21
     {0x5EB75D02BB284CC0ull, 0, 71, 10, 21, 2, 8, 20}, // menu 'q' 10x21
     {0x5EBF8BABB005F525ull, 3, 6, 10, 16, 2, 10, 13}, // status '5' 10x16
+    {0x5EC09F7B57661E55ull, 2, 5, 12, 14, 2, 10, 13}, // clock '4' 12x14
     {0x5EC4BA0B9A17ADB1ull, 13, 3, 10, 13, 1, 8, 11}, // battlesmall '2' 10x13
     {0x5EC5A8B11E759FE1ull, 4, 10, 8, 12, 2, 8, 10}, // statussmall '9' 8x12
     {0x5EC634ACE9E062D7ull, 8, 9, 11, 17, 2, 10, 13}, // insectsheet '8' 11x17
@@ -13438,6 +13463,7 @@ constexpr Piece kPieces[] = {
     {0x6077D52A39F702ABull, 16, 9, 14, 18, 3, 12, 15}, // resultgold '9' 14x18
     {0x6077F3E18150ACD8ull, 16, 0, 14, 18, 3, 12, 15}, // resultgold '0' 14x18
     {0x607A99C802651CA8ull, 6, 9, 13, 21, 2, 12, 17}, // file '9' 13x21
+    {0x607DFD838F4DE9B9ull, 2, 7, 12, 14, 2, 10, 13}, // clock '6' 12x14
     {0x6088516BCFE83FD9ull, 4, 1, 11, 11, 2, 8, 10}, // statussmall '0' 11x11
     {0x60946F12759BF3CAull, 16, 7, 12, 17, 3, 12, 15}, // resultgold '7' 12x17
     {0x6099094F4612A281ull, 6, 1, 13, 21, 4, 10, 17}, // file '1' 13x21
@@ -13498,6 +13524,7 @@ constexpr Piece kPieces[] = {
     {0x61675140DF1FFCAEull, 2, 4, 13, 16, 2, 10, 13}, // clock '3' 13x16
     {0x6171CB64AD6DBFA0ull, 15, 3, 14, 18, 2, 12, 15}, // result '2' 14x18
     {0x6173D7168F008A0Full, 4, 6, 9, 12, 2, 8, 10}, // statussmall '5' 9x12
+    {0x6177606212E71DC4ull, 2, 3, 12, 14, 2, 10, 13}, // clock '2' 12x14
     {0x61787C18334C8CE9ull, 18, 6, 23, 28, 1, 23, 27}, // battlebig '6' 23x28
     {0x618259052FBB4A34ull, 13, 7, 11, 13, 1, 8, 11}, // battlesmall '6' 11x13
     {0x618DFE74790AA942ull, 4, 2, 11, 13, 3, 7, 10}, // statussmall '1' 11x13
@@ -13545,6 +13572,7 @@ constexpr Piece kPieces[] = {
     {0x6242959EB4CC824Full, 16, 9, 14, 18, 3, 12, 15}, // resultgold '9' 14x18
     {0x6249D7316E46C01Dull, 1, 116, 10, 22, 2, 9, 18}, // menu_eur 0 10x22
     {0x6259371B0A351D96ull, 1, 74, 10, 23, 2, 8, 18}, // menu_eur 's' 10x23
+    {0x626458883C21ACB8ull, 2, 5, 12, 14, 2, 10, 13}, // clock '4' 12x14
     {0x6264EB80D7E806D2ull, 18, 0, 22, 28, 1, 23, 27}, // battlebig '0' 22x28
     {0x62672520D8489F9Eull, 0, 14, 11, 22, 2, 8, 17}, // menu '2' 11x22
     {0x626904DD19F40AACull, 8, 8, 13, 15, 2, 10, 13}, // insectsheet '7' 13x15
@@ -13822,6 +13850,7 @@ constexpr Piece kPieces[] = {
     {0x67708F41DD4E974Full, 1, 112, 11, 22, 2, 10, 18}, // menu_eur 0 11x22
     {0x677EB7402940945Full, 1, 23, 4, 22, 2, 5, 15}, // menu_eur ':' 4x22
     {0x678C355358D6BB24ull, 15, 9, 14, 19, 2, 12, 15}, // result '8' 14x19
+    {0x67903A31FE4710F5ull, 2, 1, 12, 14, 2, 10, 13}, // clock '0' 12x14
     {0x6790A55DFA5A88CEull, 1, 130, 10, 22, 2, 9, 18}, // menu_eur 0 10x22
     {0x67939104AABF7FE7ull, 3, 0, 10, 13, 2, 7, 12, 1}, // status '/' 10x13
     {0x67947EFF4FCE9690ull, 4, 2, 8, 13, 3, 7, 10}, // statussmall '1' 8x13
@@ -14401,6 +14430,7 @@ constexpr Piece kPieces[] = {
     {0x72D92CFE298EA728ull, 10, 2, 13, 16, 3, 8, 13}, // insectcapture '1' 13x16
     {0x72DDD6FB7BBEF810ull, 1, 84, 9, 22, 2, 7, 11}, // menu_eur 0 9x22
     {0x72DDFF15E5DC896Dull, 11, 0, 12, 21, 2, 12, 20}, // money '0' 12x21
+    {0x72E31D581BB491DFull, 2, 4, 12, 14, 2, 10, 13}, // clock '3' 12x14
     {0x72E5410FBD7E388Aull, 13, 6, 10, 12, 1, 8, 11}, // battlesmall '5' 10x12
     {0x72E7DD31F8646043ull, 18, 4, 22, 27, 1, 23, 25}, // battlebig '4' 22x27
     {0x72EC8AEA72E9C950ull, 0, 81, 11, 22, 2, 9, 12}, // menu '~' 11x22
@@ -14635,6 +14665,7 @@ constexpr Piece kPieces[] = {
     {0x7711C6F10D2A0EA8ull, 6, 9, 14, 21, 2, 12, 17}, // file '9' 14x21
     {0x7712C54E1EF85383ull, 5, 4, 11, 13, 2, 11, 13}, // level '4' 11x13
     {0x771617471C0FC760ull, 14, 1, 19, 26, 1, 16, 24}, // damage '0' 19x26
+    {0x7716F494D4A96425ull, 2, 1, 12, 14, 2, 10, 13}, // clock '0' 12x14
     {0x771B108C28E1F398ull, 18, 1, 25, 27, 5, 18, 26}, // battlebig '1' 25x27
     {0x7721303B9711620Dull, 1, 87, 9, 23, 2, 7, 10}, // menu_eur 0 9x23
     {0x7724A2D84E584A9Cull, 12, 6, 10, 14, 1, 10, 13}, // battle '6' 10x14
@@ -14708,6 +14739,7 @@ constexpr Piece kPieces[] = {
     {0x784FB48D56A40E28ull, 10, 0, 10, 16, 1, 6, 13}, // insectcapture '/' 10x16
     {0x785233E3DF78417Full, 5, 6, 11, 13, 2, 10, 13}, // level '6' 11x13
     {0x78560099D28DB8AEull, 4, 3, 8, 11, 2, 8, 10}, // statussmall '2' 8x11
+    {0x78585E5553D5B3D3ull, 2, 6, 12, 14, 2, 10, 13}, // clock '5' 12x14
     {0x785F5C60EFE3457Dull, 0, 37, 9, 22, 2, 8, 17}, // menu 'J' 9x22
     {0x7867DBA40A6B3CFCull, 12, 6, 12, 16, 1, 10, 13}, // battle '6' 12x16
     {0x786D0BC1C0AC1C8Full, 14, 9, 19, 24, 1, 16, 24}, // damage '8' 19x24
@@ -14905,6 +14937,7 @@ constexpr Piece kPieces[] = {
     {0x7BC9E8A28C4D4C5Bull, 5, 7, 12, 14, 2, 10, 13}, // level '7' 12x14
     {0x7BCF31E02AD20576ull, 0, 70, 8, 21, 2, 8, 20}, // menu 'p' 8x21
     {0x7BCF7024C0020934ull, 14, 7, 19, 26, 1, 16, 24}, // damage '6' 19x26
+    {0x7BD40FF74D242A11ull, 2, 0, 12, 14, 3, 8, 13}, // clock '/' 12x14
     {0x7BE0AD9971CB1860ull, 3, 6, 12, 14, 2, 10, 13}, // status '5' 12x14
     {0x7BE55D6C336E05FFull, 15, 7, 14, 17, 2, 12, 15}, // result '6' 14x17
     {0x7BE5F83D976792FFull, 2, 7, 13, 16, 2, 10, 13}, // clock '6' 13x16
@@ -14976,6 +15009,7 @@ constexpr Piece kPieces[] = {
     {0x7D0E8B3A9FBE562Eull, 0, 36, 9, 21, 2, 6, 17}, // menu 'I' 9x21
     {0x7D142AD3882C83F3ull, 0, 22, 4, 21, 2, 4, 16}, // menu ':' 4x21
     {0x7D15282E1FF070E6ull, 16, 6, 13, 18, 3, 12, 15}, // resultgold '6' 13x18
+    {0x7D1BAA8A75506508ull, 2, 0, 12, 14, 3, 8, 13}, // clock '/' 12x14
     {0x7D225BB513BB79E1ull, 4, 1, 8, 11, 2, 8, 10}, // statussmall '0' 8x11
     {0x7D2E2C32C84740ABull, 18, 1, 23, 28, 5, 18, 26}, // battlebig '1' 23x28
     {0x7D3300C4597825D6ull, 2, 4, 11, 17, 2, 10, 13}, // clock '3' 11x17
@@ -15539,6 +15573,7 @@ constexpr Piece kPieces[] = {
     {0x879971D0B84C8DDFull, 4, 6, 10, 13, 2, 8, 10}, // statussmall '5' 10x13
     {0x879BCF405323271Eull, 12, 9, 10, 14, 1, 10, 13}, // battle '9' 10x14
     {0x87A5B11478C120B3ull, 0, 76, 10, 22, 2, 8, 17}, // menu 'v' 10x22
+    {0x87A6E4E976B9ECEDull, 2, 4, 12, 14, 2, 10, 13}, // clock '3' 12x14
     {0x87AF1C43682D9BCEull, 6, 0, 14, 19, 2, 12, 17}, // file '0' 14x19
     {0x87B0DA6EE78D52ECull, 1, 37, 9, 21, 2, 6, 18}, // menu_eur 'I' 9x21
     {0x87B64D3E987C12F8ull, 0, 75, 9, 22, 2, 8, 17}, // menu 'u' 9x22
@@ -15768,6 +15803,7 @@ constexpr Piece kPieces[] = {
     {0x8BCD5C2B9E24B8C0ull, 10, 0, 11, 13, 2, 7, 12, 1}, // insectcapture '/' 11x13
     {0x8BCD9117BC32BB2Aull, 1, 143, 9, 21, 2, 7, 7}, // menu_eur 0 9x21
     {0x8BD6D2EB40A2545Eull, 14, 10, 20, 26, 2, 17, 24}, // damage '9' 20x26
+    {0x8BDCB3DBB792D770ull, 2, 9, 12, 14, 2, 10, 13}, // clock '8' 12x14
     {0x8BE1FA1853C7D0C5ull, 15, 4, 15, 18, 2, 12, 15}, // result '3' 15x18
     {0x8BE20AED5F1C8505ull, 0, 58, 9, 21, 2, 9, 17}, // menu 'd' 9x21
     {0x8BE4A04D56D03866ull, 6, 4, 12, 20, 2, 12, 17}, // file '4' 12x20
@@ -16009,7 +16045,9 @@ constexpr Piece kPieces[] = {
     {0x8FF0EF702BFDF6B5ull, 2, 11, 11, 16, 5, 7, 12}, // clock ':' 11x16
     {0x8FF1B51410335138ull, 5, 4, 13, 15, 2, 11, 13}, // level '4' 13x15
     {0x8FF55AE64EA5BE91ull, 10, 8, 10, 16, 2, 10, 13}, // insectcapture '7' 10x16
+    {0x8FF773DA81272E54ull, 2, 6, 12, 14, 2, 10, 13}, // clock '5' 12x14
     {0x8FF7AD0DD8B2680Full, 2, 3, 13, 15, 2, 10, 13}, // clock '2' 13x15
+    {0x90031ABA52B912D2ull, 2, 6, 12, 14, 2, 10, 13}, // clock '5' 12x14
     {0x9003CB06F8033915ull, 5, 4, 11, 14, 2, 11, 13}, // level '4' 11x14
     {0x9004D497EAEC597Cull, 1, 27, 9, 21, 2, 8, 16}, // menu_eur '>' 9x21
     {0x900F39BE4B486705ull, 3, 0, 10, 15, 2, 7, 13}, // status '/' 10x15
@@ -16199,6 +16237,7 @@ constexpr Piece kPieces[] = {
     {0x9357DFBE884C9D56ull, 14, 6, 18, 26, 1, 16, 24}, // damage '5' 18x26
     {0x935E8958D981496Aull, 2, 6, 13, 17, 2, 10, 13}, // clock '5' 13x17
     {0x935FBA701E9CF065ull, 3, 0, 10, 14, 2, 7, 13}, // status '/' 10x14
+    {0x93639E8914F78FF2ull, 2, 8, 12, 14, 2, 10, 13}, // clock '7' 12x14
     {0x9363CB496D2E415Full, 9, 3, 13, 15, 2, 10, 13}, // insectbox '2' 13x15
     {0x9363CB496D2E415Full, 10, 3, 13, 15, 2, 10, 13}, // insectcapture '2' 13x15
     {0x9364F820C1FE229Full, 4, 5, 10, 13, 2, 8, 10}, // statussmall '4' 10x13
@@ -16254,6 +16293,7 @@ constexpr Piece kPieces[] = {
     {0x94963BF10F96F2DDull, 12, 7, 11, 14, 2, 11, 13}, // battle '7' 11x14
     {0x9496536FD72541A2ull, 13, 2, 8, 14, 3, 6, 11}, // battlesmall '1' 8x14
     {0x9498786B7B3D5D4Bull, 2, 12, 11, 16, 3, 9, 13}, // clock 'P' 11x16
+    {0x9499520750869966ull, 2, 9, 12, 14, 2, 10, 13}, // clock '8' 12x14
     {0x949BCD5D33C1FFD2ull, 4, 8, 8, 13, 2, 8, 10}, // statussmall '7' 8x13
     {0x949C247507042EFEull, 15, 1, 12, 17, 2, 12, 15}, // result '0' 12x17
     {0x949DA42004475584ull, 13, 1, 11, 14, 1, 8, 11}, // battlesmall '0' 11x14
@@ -16350,6 +16390,7 @@ constexpr Piece kPieces[] = {
     {0x96BA974712F7A078ull, 7, 8, 11, 15, 2, 10, 13}, // insectstatus '7' 11x15
     {0x96BA9777743265B2ull, 2, 9, 12, 16, 2, 10, 13}, // clock '8' 12x16
     {0x96C00F203B1CE3F6ull, 6, 2, 13, 19, 2, 12, 17}, // file '2' 13x19
+    {0x96C0D4B5F2A50C58ull, 2, 12, 12, 14, 3, 9, 13}, // clock 'P' 12x14
     {0x96C11048992375F4ull, 0, 18, 9, 23, 2, 8, 17}, // menu '6' 9x23
     {0x96C452C19C2E89A3ull, 4, 7, 9, 12, 2, 8, 10}, // statussmall '6' 9x12
     {0x96D3C0360C36E279ull, 12, 0, 10, 16, 1, 10, 13}, // battle '0' 10x16
@@ -16408,6 +16449,7 @@ constexpr Piece kPieces[] = {
     {0x97C53606568DE1EFull, 3, 7, 12, 16, 2, 10, 13}, // status '6' 12x16
     {0x97C9EEDFBA13B789ull, 0, 20, 9, 23, 2, 8, 17}, // menu '8' 9x23
     {0x97CA3692AE0BCDC1ull, 12, 7, 13, 15, 2, 11, 13}, // battle '7' 13x15
+    {0x97CD3A0D048C8E11ull, 2, 8, 12, 14, 2, 10, 13}, // clock '7' 12x14
     {0x97D70B4A3C3EF564ull, 14, 2, 20, 24, 4, 13, 23}, // damage '1' 20x24
     {0x97D8775D8BD1D798ull, 2, 5, 10, 16, 2, 10, 13}, // clock '4' 10x16
     {0x97DDB98DA0458075ull, 16, 2, 13, 17, 3, 12, 15}, // resultgold '2' 13x17
@@ -16519,6 +16561,7 @@ constexpr Piece kPieces[] = {
     {0x998E7F5CC64C4071ull, 0, 34, 11, 23, 2, 10, 17}, // menu 'G' 11x23
     {0x999450DE05797500ull, 5, 2, 13, 15, 2, 10, 13}, // level '2' 13x15
     {0x99973E80855011EDull, 4, 9, 11, 12, 2, 8, 10}, // statussmall '8' 11x12
+    {0x999801BCA861DCB5ull, 2, 11, 12, 14, 5, 7, 12}, // clock ':' 12x14
     {0x99984E3F014DA26Bull, 2, 7, 10, 15, 2, 10, 13}, // clock '6' 10x15
     {0x999883D318C62F1Dull, 11, 0, 13, 21, 2, 12, 20}, // money '0' 13x21
     {0x999A2069BEA47A6Dull, 0, 30, 13, 23, 2, 10, 17}, // menu 'C' 13x23
@@ -16646,6 +16689,7 @@ constexpr Piece kPieces[] = {
     {0x9BABE8BA28D27912ull, 18, 2, 23, 28, 1, 24, 27}, // battlebig '2' 23x28
     {0x9BB040CB181CFF91ull, 4, 9, 8, 12, 2, 8, 10}, // statussmall '8' 8x12
     {0x9BBE15ACF22D7B9Bull, 12, 6, 10, 14, 1, 10, 13}, // battle '6' 10x14
+    {0x9BBEB18596F2CA08ull, 2, 12, 12, 14, 3, 9, 13}, // clock 'P' 12x14
     {0x9BBF489DA30AF2E8ull, 1, 23, 6, 23, 2, 5, 15}, // menu_eur ':' 6x23
     {0x9BC2097C10D9664Dull, 1, 16, 8, 23, 2, 8, 18}, // menu_eur '3' 8x23
     {0x9BC3E1140B95C4CAull, 13, 9, 11, 12, 1, 8, 11}, // battlesmall '8' 11x12
@@ -16702,6 +16746,7 @@ constexpr Piece kPieces[] = {
     {0x9C7C8F0E1D058792ull, 0, 59, 9, 21, 2, 8, 17}, // menu 'e' 9x21
     {0x9C7D67C6D443A8A8ull, 14, 4, 20, 25, 1, 15, 24}, // damage '3' 20x25
     {0x9C81EFEE9BC1F6F1ull, 1, 28, 11, 22, 2, 8, 18}, // menu_eur '?' 11x22
+    {0x9C8A3E1B0ED449C5ull, 2, 11, 12, 14, 5, 7, 12}, // clock ':' 12x14
     {0x9C92E69F73EDBE81ull, 1, 21, 11, 22, 2, 8, 18}, // menu_eur '8' 11x22
     {0x9C9CA6B37BE43649ull, 7, 1, 13, 16, 2, 10, 13}, // insectstatus '0' 13x16
     {0x9C9ED20230D2BA91ull, 16, 3, 15, 19, 3, 12, 15}, // resultgold '3' 15x19
@@ -16743,6 +16788,7 @@ constexpr Piece kPieces[] = {
     {0x9D3C13F235222336ull, 4, 6, 11, 11, 2, 8, 10}, // statussmall '5' 11x11
     {0x9D4A7EA506C7BFCAull, 6, 6, 15, 21, 2, 12, 17}, // file '6' 15x21
     {0x9D4F03ABFA81FAE2ull, 10, 0, 9, 15, 1, 6, 13}, // insectcapture '/' 9x15
+    {0x9D55C9AB5626259Bull, 2, 14, 12, 14, 2, 9, 13}, // clock 'z' 12x14
     {0x9D59C7A439B44E43ull, 6, 7, 13, 21, 2, 12, 17}, // file '7' 13x21
     {0x9D62A405E328922Bull, 4, 0, 10, 11, 3, 7, 9, 1}, // statussmall '/' 10x11
     {0x9D6397801CC9B8DCull, 18, 4, 25, 27, 1, 23, 25}, // battlebig '4' 25x27
@@ -16936,6 +16982,7 @@ constexpr Piece kPieces[] = {
     {0xA08044700BBE2795ull, 8, 4, 13, 15, 2, 10, 13}, // insectsheet '3' 13x15
     {0xA08044700BBE2795ull, 9, 4, 13, 15, 2, 10, 13}, // insectbox '3' 13x15
     {0xA08529C481EFD8D4ull, 10, 0, 12, 17, 3, 8, 13}, // insectcapture '/' 12x17
+    {0xA0865388B94213CDull, 2, 1, 12, 14, 2, 10, 13}, // clock '0' 12x14
     {0xA08693C3B03D7DB6ull, 1, 144, 7, 22, 2, 7, 8}, // menu_eur 0 7x22
     {0xA086CF6F6EDFC8B8ull, 5, 3, 13, 15, 2, 10, 13}, // level '3' 13x15
     {0xA0894F5A55F0C7FCull, 15, 2, 13, 18, 4, 10, 15}, // result '1' 13x18
@@ -17008,12 +17055,14 @@ constexpr Piece kPieces[] = {
     {0xA1DBBA81F71EB047ull, 2, 2, 10, 17, 3, 8, 13}, // clock '1' 10x17
     {0xA1DC9183CD5BB399ull, 10, 2, 13, 17, 3, 8, 13}, // insectcapture '1' 13x17
     {0xA1DDB9B0591D0118ull, 1, 130, 11, 23, 2, 9, 18}, // menu_eur 0 11x23
+    {0xA1E02FBF66CD377Eull, 2, 13, 12, 14, 2, 10, 13}, // clock 'X' 12x14
     {0xA1E7F7CF5C5152A1ull, 10, 2, 10, 17, 3, 8, 13}, // insectcapture '1' 10x17
     {0xA1EFDE7F89880C9Bull, 15, 9, 13, 18, 2, 12, 15}, // result '8' 13x18
     {0xA1F26C7358E5F112ull, 18, 7, 24, 27, 1, 23, 24}, // battlebig '7' 24x27
     {0xA1F27E233DC70844ull, 7, 0, 10, 14, 3, 8, 12, 1}, // insectstatus '/' 10x14
     {0xA1F4FAC488B8EC16ull, 8, 0, 10, 15, 1, 6, 12, 1}, // insectsheet '/' 10x15
     {0xA1F591CA8B4B013Aull, 5, 5, 13, 13, 2, 10, 13}, // level '5' 13x13
+    {0xA1FC46BFF7FEFEB3ull, 2, 14, 12, 14, 2, 9, 13}, // clock 'z' 12x14
     {0xA1FF86DAFC14886Dull, 18, 1, 25, 28, 5, 18, 26}, // battlebig '1' 25x28
     {0xA2037AA90EAA8828ull, 6, 3, 13, 21, 2, 12, 17}, // file '3' 13x21
     {0xA20F4ECFDDDF8A7Eull, 12, 7, 13, 15, 2, 11, 13}, // battle '7' 13x15
@@ -17259,6 +17308,7 @@ constexpr Piece kPieces[] = {
     {0xA6581CFE699BC1A0ull, 2, 14, 12, 15, 2, 9, 13}, // clock 'z' 12x15
     {0xA65C6CF6942F1FA6ull, 8, 0, 10, 15, 3, 8, 13}, // insectsheet '/' 10x15
     {0xA65C6CF6942F1FA6ull, 9, 0, 10, 15, 3, 8, 13}, // insectbox '/' 10x15
+    {0xA65FA5EB8FFF4DCEull, 2, 14, 12, 14, 2, 9, 13}, // clock 'z' 12x14
     {0xA660D40FDE9BDB4Aull, 14, 6, 19, 26, 1, 16, 24}, // damage '5' 19x26
     {0xA6693C604DEFAA14ull, 15, 4, 15, 18, 2, 12, 15}, // result '3' 15x18
     {0xA66C139EF52BE04Aull, 14, 7, 20, 25, 1, 16, 24}, // damage '6' 20x25
@@ -17571,6 +17621,7 @@ constexpr Piece kPieces[] = {
     {0xAC36229AB59462C8ull, 1, 75, 8, 22, 2, 8, 18}, // menu_eur 't' 8x22
     {0xAC3B4BFC01CFD10Bull, 3, 2, 10, 15, 3, 8, 13}, // status '1' 10x15
     {0xAC441191D4198B11ull, 16, 3, 14, 18, 3, 12, 15}, // resultgold '3' 14x18
+    {0xAC475B6ADF0F40FDull, 2, 4, 12, 14, 2, 10, 13}, // clock '3' 12x14
     {0xAC4D824D47EBA258ull, 7, 0, 13, 16, 3, 8, 13}, // insectstatus '/' 13x16
     {0xAC4DB4BA1E769081ull, 10, 2, 11, 16, 3, 8, 13}, // insectcapture '1' 11x16
     {0xAC557D4496250149ull, 7, 1, 11, 16, 2, 10, 13}, // insectstatus '0' 11x16
@@ -17763,6 +17814,7 @@ constexpr Piece kPieces[] = {
     {0xB012C89DE6225E98ull, 9, 7, 10, 16, 2, 10, 13}, // insectbox '6' 10x16
     {0xB012E49F2ED75759ull, 1, 131, 8, 23, 2, 9, 18}, // menu_eur 0 8x23
     {0xB0148D0B7FA311CBull, 0, 43, 10, 23, 2, 10, 17}, // menu 'P' 10x23
+    {0xB0253B2A2314625Full, 2, 2, 12, 14, 3, 8, 13}, // clock '1' 12x14
     {0xB026FAB04287D843ull, 10, 7, 11, 17, 2, 10, 13}, // insectcapture '6' 11x17
     {0xB02A84CC6908B3BAull, 10, 0, 9, 14, 1, 6, 13}, // insectcapture '/' 9x14
     {0xB0308BE67C59DFE9ull, 3, 11, 9, 12, 4, 6, 11, 1}, // status ':' 9x12
@@ -18444,6 +18496,7 @@ constexpr Piece kPieces[] = {
     {0xBC183E396BA10E72ull, 1, 91, 13, 22, 2, 13, 17}, // menu_eur 0 13x22
     {0xBC18B2A2339C2DC6ull, 8, 0, 10, 13, 3, 8, 12, 1}, // insectsheet '/' 10x13
     {0xBC18B2A2339C2DC6ull, 9, 0, 10, 13, 3, 8, 12, 1}, // insectbox '/' 10x13
+    {0xBC19D60EA1EB43F8ull, 2, 12, 12, 14, 3, 9, 13}, // clock 'P' 12x14
     {0xBC1DAF2087FB910Aull, 5, 0, 11, 13, 2, 10, 13}, // level '0' 11x13
     {0xBC2124E05A4474D6ull, 0, 14, 10, 21, 2, 8, 17}, // menu '2' 10x21
     {0xBC3717F292D57582ull, 14, 5, 19, 26, 1, 15, 23}, // damage '4' 19x26
@@ -18546,6 +18599,7 @@ constexpr Piece kPieces[] = {
     {0xBE4BFC60239AB679ull, 18, 6, 23, 27, 1, 23, 27}, // battlebig '6' 23x27
     {0xBE516527DC7AF811ull, 6, 6, 12, 20, 2, 12, 17}, // file '6' 12x20
     {0xBE560225B49EEA73ull, 11, 9, 13, 21, 2, 12, 20}, // money '9' 13x21
+    {0xBE6181EBFF049C05ull, 2, 10, 12, 14, 2, 10, 13}, // clock '9' 12x14
     {0xBE68E7ED7A04B84Eull, 1, 107, 10, 21, 2, 10, 18}, // menu_eur 0 10x21
     {0xBE6D78060ECA7063ull, 14, 6, 20, 25, 1, 16, 24}, // damage '5' 20x25
     {0xBE7E50A9E652F6CEull, 2, 7, 12, 15, 2, 10, 13}, // clock '6' 12x15
@@ -18588,6 +18642,7 @@ constexpr Piece kPieces[] = {
     {0xBF2DE861DD8725FFull, 2, 7, 11, 15, 2, 10, 13}, // clock '6' 11x15
     {0xBF301AC564C0E243ull, 15, 7, 14, 19, 2, 12, 15}, // result '6' 14x19
     {0xBF3202BE822079CEull, 4, 8, 8, 13, 2, 8, 10}, // statussmall '7' 8x13
+    {0xBF32DCD2CA165380ull, 2, 12, 12, 14, 3, 9, 13}, // clock 'P' 12x14
     {0xBF3B6621CA4EE882ull, 7, 3, 12, 16, 2, 10, 13}, // insectstatus '2' 12x16
     {0xBF573C4A6E15DCEAull, 2, 12, 11, 15, 3, 9, 13}, // clock 'P' 11x15
     {0xBF59C2435D855342ull, 14, 4, 20, 24, 1, 15, 24}, // damage '3' 20x24
@@ -18881,6 +18936,7 @@ constexpr Piece kPieces[] = {
     {0xC478400CBACFDA4Eull, 8, 2, 11, 17, 3, 8, 13}, // insectsheet '1' 11x17
     {0xC478400CBACFDA4Eull, 9, 2, 11, 17, 3, 8, 13}, // insectbox '1' 11x17
     {0xC478F4CB0025519Dull, 15, 0, 13, 17, 3, 11, 15}, // result '/' 13x17
+    {0xC47AD5B0E30F9355ull, 2, 11, 12, 14, 5, 7, 12}, // clock ':' 12x14
     {0xC47DCBA89EE0641Cull, 3, 4, 10, 16, 2, 10, 13}, // status '3' 10x16
     {0xC49253452F218CADull, 16, 9, 14, 18, 3, 12, 15}, // resultgold '9' 14x18
     {0xC4929E1851B83127ull, 3, 0, 10, 13, 2, 7, 13}, // status '/' 10x13
@@ -18894,6 +18950,7 @@ constexpr Piece kPieces[] = {
     {0xC4B83C1C464E84B1ull, 15, 10, 14, 19, 2, 12, 15}, // result '9' 14x19
     {0xC4BE4A850672B60Bull, 13, 7, 11, 12, 1, 8, 11}, // battlesmall '6' 11x12
     {0xC4C5838AD55446D6ull, 12, 9, 12, 14, 1, 10, 13}, // battle '9' 12x14
+    {0xC4DAC95071C944D0ull, 2, 8, 12, 14, 2, 10, 13}, // clock '7' 12x14
     {0xC4E4813C81A51ABCull, 5, 5, 12, 15, 2, 10, 13}, // level '5' 12x15
     {0xC4E8FB1D2C9796DDull, 7, 5, 12, 15, 2, 10, 13}, // insectstatus '4' 12x15
     {0xC4ED11D7FD3E3E28ull, 15, 10, 15, 17, 2, 12, 15}, // result '9' 15x17
@@ -19193,6 +19250,7 @@ constexpr Piece kPieces[] = {
     {0xCA0FA6E6EBE9DF42ull, 10, 0, 13, 17, 3, 8, 13}, // insectcapture '/' 13x17
     {0xCA1B598D822CCCE8ull, 7, 8, 10, 15, 2, 10, 13}, // insectstatus '7' 10x15
     {0xCA1E973CB28EBC6Bull, 2, 7, 10, 17, 2, 10, 13}, // clock '6' 10x17
+    {0xCA271826C1F042E5ull, 2, 11, 12, 14, 5, 7, 12}, // clock ':' 12x14
     {0xCA2B24F12C198BE9ull, 4, 2, 9, 11, 3, 7, 10}, // statussmall '1' 9x11
     {0xCA325911270C0976ull, 1, 81, 11, 21, 2, 8, 17}, // menu_eur 'z' 11x21
     {0xCA3A6AC69A04ABB0ull, 2, 0, 13, 17, 3, 8, 13}, // clock '/' 13x17
@@ -19261,6 +19319,7 @@ constexpr Piece kPieces[] = {
     {0xCB7E5680A802828Dull, 3, 11, 11, 15, 5, 7, 12}, // status ':' 11x15
     {0xCB864AD5090C7F58ull, 1, 107, 11, 21, 2, 10, 18}, // menu_eur 0 11x21
     {0xCB9220CFBB5E452Eull, 6, 7, 12, 19, 2, 12, 17}, // file '7' 12x19
+    {0xCB937D84E4AE6D50ull, 2, 3, 12, 14, 2, 10, 13}, // clock '2' 12x14
     {0xCB9864B237D322CFull, 2, 8, 12, 17, 2, 10, 13}, // clock '7' 12x17
     {0xCB9B7424DA78D18Bull, 4, 0, 10, 10, 3, 7, 9, 1}, // statussmall '/' 10x10
     {0xCBA3CA8F65E125BEull, 2, 13, 12, 17, 2, 10, 13}, // clock 'X' 12x17
@@ -19376,6 +19435,7 @@ constexpr Piece kPieces[] = {
     {0xCD96B32CE8F7E7DEull, 10, 4, 12, 17, 2, 10, 13}, // insectcapture '3' 12x17
     {0xCD96FC5F1025553Bull, 6, 2, 13, 19, 2, 12, 17}, // file '2' 13x19
     {0xCD998B925FFADFC3ull, 3, 9, 13, 14, 2, 10, 13}, // status '8' 13x14
+    {0xCD9BA3198927008Cull, 2, 6, 12, 14, 2, 10, 13}, // clock '5' 12x14
     {0xCDA28D2549D39568ull, 14, 5, 20, 26, 2, 16, 23}, // damage '4' 20x26
     {0xCDA780B987C58C40ull, 2, 14, 13, 16, 2, 9, 13}, // clock 'z' 13x16
     {0xCDAF389EE2BE22A6ull, 8, 0, 10, 14, 1, 6, 12, 1}, // insectsheet '/' 10x14
@@ -19846,6 +19906,7 @@ constexpr Piece kPieces[] = {
     {0xD5290F8E317A209Cull, 7, 0, 11, 14, 2, 7, 13}, // insectstatus '/' 11x14
     {0xD531B59ACD2BC045ull, 2, 10, 12, 17, 2, 10, 13}, // clock '9' 12x17
     {0xD535A5B12A26DA66ull, 11, 5, 12, 22, 2, 12, 20}, // money '5' 12x22
+    {0xD53CE3541C3BC21Aull, 2, 10, 12, 14, 2, 10, 13}, // clock '9' 12x14
     {0xD53F42DC5C8FDD8Cull, 12, 5, 10, 16, 1, 10, 13}, // battle '5' 10x16
     {0xD54781CD89C156ECull, 5, 2, 10, 13, 2, 10, 13}, // level '2' 10x13
     {0xD54FC054747376B6ull, 6, 5, 12, 19, 3, 12, 17}, // file '5' 12x19
@@ -19914,6 +19975,7 @@ constexpr Piece kPieces[] = {
     {0xD69D2752FA56D328ull, 4, 5, 8, 11, 2, 8, 10}, // statussmall '4' 8x11
     {0xD6A03F6050A91C97ull, 1, 39, 11, 23, 2, 8, 18}, // menu_eur 'K' 11x23
     {0xD6A140D8CB05D68Eull, 1, 119, 11, 22, 2, 8, 18}, // menu_eur 0 11x22
+    {0xD6A4629016159CC0ull, 2, 13, 12, 14, 2, 10, 13}, // clock 'X' 12x14
     {0xD6AC30CBC4B8FF07ull, 7, 0, 8, 13, 1, 6, 12, 1}, // insectstatus '/' 8x13
     {0xD6B6DA8DE508C94Aull, 1, 63, 11, 23, 2, 8, 18}, // menu_eur 'h' 11x23
     {0xD6C82E2CF6F647D2ull, 4, 6, 8, 11, 2, 8, 10}, // statussmall '5' 8x11
@@ -20249,6 +20311,7 @@ constexpr Piece kPieces[] = {
     {0xDC711E04A8CC28EEull, 12, 6, 13, 14, 1, 10, 13}, // battle '6' 13x14
     {0xDC744597E150CE7Dull, 0, 37, 11, 22, 2, 8, 17}, // menu 'J' 11x22
     {0xDC7822500ACC9CFAull, 15, 0, 13, 19, 3, 11, 15}, // result '/' 13x19
+    {0xDC7C294D9C3303C4ull, 2, 6, 12, 14, 2, 10, 13}, // clock '5' 12x14
     {0xDC7D8C0E798554D3ull, 0, 63, 4, 22, 2, 4, 17}, // menu 'i' 4x22
     {0xDC849DDF650D93DBull, 3, 10, 11, 14, 2, 10, 13}, // status '9' 11x14
     {0xDC9010E645389033ull, 2, 14, 10, 16, 2, 9, 13}, // clock 'z' 10x16
@@ -20681,6 +20744,7 @@ constexpr Piece kPieces[] = {
     {0xE46B7F3704A27CF6ull, 1, 25, 11, 23, 2, 8, 16}, // menu_eur '<' 11x23
     {0xE46DB9B06ABFE740ull, 6, 4, 14, 21, 2, 12, 17}, // file '4' 14x21
     {0xE4794626F870D36Aull, 1, 103, 11, 22, 2, 10, 18}, // menu_eur 0 11x22
+    {0xE47A160B9DB2D83Eull, 2, 14, 12, 14, 2, 9, 13}, // clock 'z' 12x14
     {0xE4830795C9F7CE74ull, 9, 7, 13, 17, 2, 10, 13}, // insectbox '6' 13x17
     {0xE4830795C9F7CE74ull, 10, 7, 13, 17, 2, 10, 13}, // insectcapture '6' 13x17
     {0xE483C8A5FA9A5BB4ull, 0, 8, 4, 21, 2, 5, 19}, // menu ',' 4x21
@@ -20728,12 +20792,14 @@ constexpr Piece kPieces[] = {
     {0xE542590B5675C96Eull, 7, 8, 12, 16, 2, 10, 13}, // insectstatus '7' 12x16
     {0xE54420DD19B2A8C8ull, 1, 83, 6, 22, 2, 4, 20}, // menu_eur 0 6x22
     {0xE548733AC78D6530ull, 1, 86, 6, 22, 2, 5, 6}, // menu_eur 0 6x22
+    {0xE54C70538DEC3822ull, 2, 10, 12, 14, 2, 10, 13}, // clock '9' 12x14
     {0xE55374C508EF4567ull, 3, 10, 13, 14, 2, 10, 13}, // status '9' 13x14
     {0xE557451625895ED1ull, 1, 141, 6, 22, 2, 5, 8}, // menu_eur 0 6x22
     {0xE5577D1E5C6CD876ull, 14, 5, 20, 26, 1, 15, 23}, // damage '4' 20x26
     {0xE55BB190ECAC6D73ull, 0, 24, 11, 22, 2, 8, 16}, // menu '<' 11x22
     {0xE56405CD162451E8ull, 4, 0, 10, 9, 3, 7, 9, 1}, // statussmall '/' 10x9
     {0xE56E1322094D6D8Bull, 1, 46, 10, 21, 2, 10, 18}, // menu_eur 'R' 10x21
+    {0xE56E655122BC1867ull, 2, 2, 12, 14, 3, 8, 13}, // clock '1' 12x14
     {0xE57A78956DD6A7B5ull, 1, 117, 10, 21, 2, 9, 18}, // menu_eur 0 10x21
     {0xE57C31FAEBB5B143ull, 13, 6, 8, 13, 1, 8, 11}, // battlesmall '5' 8x13
     {0xE57C4F1629D2D5B9ull, 13, 4, 9, 12, 1, 8, 11}, // battlesmall '3' 9x12
@@ -21000,6 +21066,7 @@ constexpr Piece kPieces[] = {
     {0xE9FFCE826EBC0E54ull, 15, 3, 15, 18, 2, 12, 15}, // result '2' 15x18
     {0xEA032B92F086FB9Dull, 18, 0, 23, 27, 1, 23, 27}, // battlebig '0' 23x27
     {0xEA0566183CE2A253ull, 11, 9, 15, 21, 2, 12, 20}, // money '9' 15x21
+    {0xEA0C50B1B14E87E0ull, 2, 14, 12, 14, 2, 9, 13}, // clock 'z' 12x14
     {0xEA11F177D905E94Bull, 3, 6, 10, 16, 2, 10, 13}, // status '5' 10x16
     {0xEA146519CCE5ADC9ull, 1, 61, 9, 22, 2, 8, 18}, // menu_eur 'f' 9x22
     {0xEA1ABDC6533B031Aull, 6, 1, 15, 21, 4, 10, 17}, // file '1' 15x21
@@ -21024,7 +21091,9 @@ constexpr Piece kPieces[] = {
     {0xEA5C239D7301625Dull, 4, 10, 11, 13, 2, 8, 10}, // statussmall '9' 11x13
     {0xEA5F4A3A83CA7277ull, 15, 3, 12, 18, 2, 12, 15}, // result '2' 12x18
     {0xEA65144B6FB664E6ull, 14, 10, 20, 25, 1, 16, 24}, // damage '9' 20x25
+    {0xEA6C793923A7BD8Bull, 2, 12, 12, 14, 3, 9, 13}, // clock 'P' 12x14
     {0xEA74A1FC083AAB62ull, 2, 5, 13, 15, 2, 10, 13}, // clock '4' 13x15
+    {0xEA7B026CF1D74E53ull, 2, 2, 12, 14, 3, 8, 13}, // clock '1' 12x14
     {0xEA7DAC978C3E88FFull, 0, 10, 5, 21, 2, 4, 17}, // menu '.' 5x21
     {0xEA8C63D9F2B1CE57ull, 4, 1, 10, 13, 2, 8, 10}, // statussmall '0' 10x13
     {0xEA903B8040911027ull, 6, 8, 15, 19, 2, 12, 17}, // file '8' 15x19
@@ -21286,6 +21355,7 @@ constexpr Piece kPieces[] = {
     {0xEEBB93B442CF3285ull, 3, 11, 13, 15, 5, 7, 12}, // status ':' 13x15
     {0xEEBC503061E0208Bull, 3, 0, 9, 14, 1, 6, 12, 1}, // status '/' 9x14
     {0xEECD4D0B149A6A76ull, 1, 25, 9, 21, 2, 8, 16}, // menu_eur '<' 9x21
+    {0xEECFA19D37937AF5ull, 2, 1, 12, 14, 2, 10, 13}, // clock '0' 12x14
     {0xEECFF6FFF94FBCCEull, 2, 14, 13, 16, 2, 9, 13}, // clock 'z' 13x16
     {0xEED3D035B735CF39ull, 7, 0, 10, 16, 2, 7, 13}, // insectstatus '/' 10x16
     {0xEEDA46086AFC846Cull, 8, 6, 13, 15, 2, 10, 13}, // insectsheet '5' 13x15
@@ -21712,6 +21782,7 @@ constexpr Piece kPieces[] = {
     {0xF66F2C4486C8C366ull, 6, 7, 13, 19, 2, 12, 17}, // file '7' 13x19
     {0xF6700694A10C03F5ull, 5, 8, 11, 13, 1, 10, 13}, // level '8' 11x13
     {0xF67476E4410A30BAull, 11, 8, 13, 22, 2, 12, 20}, // money '8' 13x22
+    {0xF676407F1AB34C8Aull, 2, 0, 12, 14, 3, 8, 13}, // clock '/' 12x14
     {0xF67691F3BB948078ull, 7, 0, 9, 16, 2, 7, 13}, // insectstatus '/' 9x16
     {0xF6781CE7DF802620ull, 0, 71, 10, 22, 2, 8, 20}, // menu 'q' 10x22
     {0xF67B960458DE1523ull, 6, 5, 14, 20, 3, 12, 17}, // file '5' 14x20
@@ -21786,6 +21857,7 @@ constexpr Piece kPieces[] = {
     {0xF7D773008254BEC5ull, 15, 7, 15, 19, 2, 12, 15}, // result '6' 15x19
     {0xF7DA66355AC1DB3Dull, 10, 9, 11, 17, 2, 10, 13}, // insectcapture '8' 11x17
     {0xF7DBCEF91CE21FADull, 18, 4, 25, 27, 1, 23, 25}, // battlebig '4' 25x27
+    {0xF7DC1F1430B8592Eull, 2, 7, 12, 14, 2, 10, 13}, // clock '6' 12x14
     {0xF7DE4B8E570C5AD8ull, 0, 36, 6, 22, 2, 6, 17}, // menu 'I' 6x22
     {0xF7E5FCAAA663C956ull, 2, 8, 10, 16, 2, 10, 13}, // clock '7' 10x16
     {0xF7E79E451CD097B9ull, 1, 16, 11, 23, 2, 8, 18}, // menu_eur '3' 11x23
@@ -21855,6 +21927,7 @@ constexpr Piece kPieces[] = {
     {0xF90BDB94D2C2D96Dull, 0, 54, 9, 23, 2, 8, 20}, // menu '_' 9x23
     {0xF918E5A383127A16ull, 14, 2, 18, 25, 4, 13, 23}, // damage '1' 18x25
     {0xF91E786E6550FAD0ull, 15, 3, 12, 18, 2, 12, 15}, // result '2' 12x18
+    {0xF921C94C2E8E71B8ull, 2, 3, 12, 14, 2, 10, 13}, // clock '2' 12x14
     {0xF9242C74F402FF85ull, 2, 11, 12, 15, 5, 7, 12}, // clock ':' 12x15
     {0xF92653209274B0AEull, 0, 29, 13, 22, 2, 10, 17}, // menu 'B' 13x22
     {0xF929626574E5A7C8ull, 18, 2, 22, 27, 1, 24, 27}, // battlebig '2' 22x27
@@ -22103,6 +22176,7 @@ constexpr Piece kPieces[] = {
     {0xFD7CD1C4F3A14F07ull, 10, 0, 10, 14, 1, 6, 13}, // insectcapture '/' 10x14
     {0xFD7CD5505BFE23F2ull, 15, 10, 14, 19, 2, 12, 15}, // result '9' 14x19
     {0xFD86C6C1F8BB1787ull, 2, 4, 13, 17, 2, 10, 13}, // clock '3' 13x17
+    {0xFD883108432B9DB3ull, 2, 5, 12, 14, 2, 10, 13}, // clock '4' 12x14
     {0xFD972A002FC9826Eull, 18, 6, 22, 28, 1, 23, 27}, // battlebig '6' 22x28
     {0xFD9AFCFB6850719Cull, 6, 3, 12, 21, 2, 12, 17}, // file '3' 12x21
     {0xFD9ECF8E591ABDD7ull, 15, 8, 13, 17, 2, 12, 15}, // result '7' 13x17
@@ -22252,6 +22326,7 @@ constexpr Piece kPieces[] = {
     {0xFFE59BE172A2A6FEull, 5, 2, 13, 15, 2, 10, 13}, // level '2' 13x15
     {0xFFEC1E33D8B52849ull, 0, 27, 8, 22, 2, 8, 17}, // menu '?' 8x22
     {0xFFF06423D829CA00ull, 17, 0, 16, 20, 1, 13, 16}, // registered 0 16x20
+    {0xFFF2BE858BD5D34Full, 2, 8, 12, 14, 2, 10, 13}, // clock '7' 12x14
     {0xFFFA35275366AF3Bull, 1, 137, 12, 23, 2, 12, 18}, // menu_eur 0 12x23
     {0xFFFF2776E55C2466ull, 1, 133, 11, 23, 2, 8, 18}, // menu_eur 0 11x23
 };

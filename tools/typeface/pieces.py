@@ -83,8 +83,11 @@ SETS = {
     # The clock and the play time (the main and load menus, the transporter),
     # and the row's letters after it: the Battle Recorder's points ("P");
     # the dot between (a space here) is left as it is.
+    # The Revelation Flow's panel to place an item (Stock, Open Spaces) cuts
+    # the same digits 14 rows tall (2027-01-01).
     "clock": SetSpec("menu\\rc\\menu_static_img_en.pac", "main_menu_top_a2_EN.img", 2, 0, 0, 12, 12, 16,
-                     "0123456789/: zPX"),
+                     "0123456789/: zPX",
+                     cuts=((0, 0, 12, 14),)),
     # The members' levels and attributes (Allies), large and small, and the
     # slash between the HP and AP and their most (the small one drawn from
     # a sprite inside its cell, 8x10 two texels in).
