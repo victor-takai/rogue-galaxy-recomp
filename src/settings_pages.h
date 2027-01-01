@@ -22,6 +22,10 @@ class PS2Runtime;
 // last row, +0x14 and +0x16 the column and row). States 0x7F to 0x81 open it,
 // read the cursor (MenuOptionsSelectState, 0x34FE70) and close it.
 //
+// Above the panel, "L1 1/4 R1" says there are more pages: two texts added to
+// the names' (their list copied to memory of ours as the screen opens), with
+// the game's own button tags, so they show the controller's or the keys.
+//
 // Turning a page writes those fields: our strings (in memory of the
 // runtime's) for the names, the On and Off words (row 3's pieces) for a
 // switch's choices, the rows past the page's hidden and out of the cursor's

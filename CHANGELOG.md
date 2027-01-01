@@ -25,6 +25,8 @@
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
   with Display > Borders beside them (Menu aspect ratio in F1 > HUD).
+- The game's own Settings screen shows L1 and R1 with the page's number, so you
+  can tell it has more pages.
 - With the keyboard and mouse, the game's menus have a pointer that moves
   freely: point to select, click to choose, in the Insectron's battles and
   the insect cages too. Its size is Menu pointer size in F1 > HUD.

@@ -185,8 +185,8 @@ it pauses the game and its scenes, and goes back in the menus and talks.
 ## In the game's own menu
 
 Most of the same options are on the game's Settings screen (System >
-Settings in the main menu): L1 and R1 turn the page, and a number's - and
-+ buttons lower and raise it. With the text in French, German, Spanish or
+Settings in the main menu): L1 and R1, shown above the panel with the page's
+number, turn the page, and a number's - and + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
 Menu aspect ratio, Button icons, HD text, HD menus, the mouse camera's three options, Menu pointer size, Check for new
 versions, Quick combine, Challenge chance, the three Director's Cut options, Native renderer, the text's

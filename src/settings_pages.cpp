@@ -239,14 +239,31 @@ std::map<std::string, Range> g_ranges;
 std::mutex g_changesMutex;
 std::deque<Change> g_changes;
 
-// Our strings in guest memory: a row's name each, an empty one, "-" and "+".
+// Our strings in guest memory: a row's name each, an empty one, "-" and "+",
+// and the pages' line in two.
 uint32_t g_text = 0u;
 constexpr uint32_t kEmptyString = kRows;
 constexpr uint32_t kMinusString = kRows + 1;
-constexpr uint32_t kStrings = kRows + 3;
+constexpr uint32_t kTurnString = kRows + 3;
+constexpr uint32_t kTurnRightString = kRows + 4;
+constexpr uint32_t kStrings = kRows + 5;
 // Our text lists in guest memory: a choice's sign and the list's end each.
 uint32_t g_signs = 0u;
 constexpr uint32_t kSignsBytes = kChoices * 2 * kTextStride;
+
+// The names' text list in guest memory, the game's with two more: L1 with the
+// page's number of how many, and R1, above the panel's right end. This far
+// from the first name; R1 so far past L1's width, whatever the number's own
+// (a 1 is narrower), so that it stays put as the page turns.
+uint32_t g_names = 0u;
+uint32_t g_turnRight = 0u;
+constexpr uint32_t kNamesMost = 30u;
+constexpr int16_t kTurnNumber = 37;
+// L1's width in the text, the first of the special characters' sizes
+// (src/button_glyphs.cpp writes a key's there).
+constexpr uint32_t kL1Width = 0x0044E680u + 6u;
+constexpr int16_t kTurnRight = 244;
+constexpr int16_t kTurnUp = 56;
 
 bool ourSigns(uint32_t texts)
 {
@@ -427,6 +444,88 @@ void writeString(uint8_t *rdram, uint32_t address, const char *text)
     char buffer[kTextBytes] = {};
     std::snprintf(buffer, sizeof(buffer), "%s", text);
     std::memcpy(rdram + (address & 0x1FFFFFFFu), buffer, sizeof(buffer));
+}
+
+// "[l1] 2/4" and "[r1]": the tags the game's texts draw as its buttons, which
+// follow the controller or the keys in use (src/button_glyphs.h).
+void writeTurn(uint8_t *rdram)
+{
+    char text[kTextBytes];
+    std::snprintf(text, sizeof(text), "[l1] %d/%d", g_page + 1, kPageCount);
+    writeString(rdram, g_text + kTurnString * kTextBytes, text);
+}
+
+// R1's place, L1's width being the button's or the key's shown now.
+void placeTurn(uint8_t *rdram)
+{
+    int16_t left = 0, width = 0;
+    if (g_turnRight != 0u && readGuest(rdram, g_turnRight - kTextStride, left) && readGuest(rdram, kL1Width, width))
+    {
+        writeGuest(rdram, g_turnRight, static_cast<int16_t>(left + width + kTurnNumber));
+    }
+}
+
+// The names' widget takes our copy of its list, which ends in the pages'
+// line; it slides, fades and hides with the names. The game sets the names
+// by their place in the widget's list, so it writes in ours from then on.
+void addTurn(uint8_t *rdram)
+{
+    uint32_t layout = 0u, list = 0u;
+    if (g_text == 0u || g_names == 0u || !g_enabled.load(std::memory_order_relaxed) ||
+        !readGuest(rdram, kLayout, layout))
+    {
+        return;
+    }
+    const uint32_t labels = findWidget(rdram, layout, kLabels);
+    if (!labels || !readGuest(rdram, labels + kWidgetTexts, list) || list == 0u)
+    {
+        return;
+    }
+    writeTurn(rdram);
+    if (list == g_names)
+    {
+        placeTurn(rdram);
+        return;
+    }
+    uint8_t entry[kTextStride] = {};
+    int16_t first[2] = {};
+    for (uint32_t count = 0u; count < kNamesMost && readGuest(rdram, list + count * kTextStride, entry); ++count)
+    {
+        int16_t x = 0;
+        std::memcpy(&x, entry, sizeof(x));
+        if (count == 0u)
+        {
+            std::memcpy(first, entry, sizeof(first));
+        }
+        if (x != -1)
+        {
+            writeGuest(rdram, g_names + count * kTextStride, entry);
+            continue;
+        }
+        if (count < static_cast<uint32_t>(kRows))
+        {
+            return;
+        }
+        writeGuest(rdram, g_names + (count + 2u) * kTextStride, entry);
+        // The font and the rest as the first name's.
+        readGuest(rdram, list, entry);
+        const int16_t place[2] = {static_cast<int16_t>(first[0] + kTurnRight),
+                                  static_cast<int16_t>(first[1] - kTurnUp)};
+        uint32_t string = g_text + kTurnString * kTextBytes;
+        const uint16_t noWrap = 0u;
+        std::memcpy(entry, place, sizeof(place));
+        std::memcpy(entry + kTextString, &string, sizeof(string));
+        std::memcpy(entry + kTextWrap, &noWrap, sizeof(noWrap));
+        std::memcpy(entry + kTextColour, &kSignColour, sizeof(kSignColour));
+        writeGuest(rdram, g_names + count * kTextStride, entry);
+        string = g_text + kTurnRightString * kTextBytes;
+        std::memcpy(entry + kTextString, &string, sizeof(string));
+        g_turnRight = g_names + (count + 1u) * kTextStride;
+        writeGuest(rdram, g_turnRight, entry);
+        placeTurn(rdram);
+        writeGuest(rdram, labels + kWidgetTexts, g_names);
+        return;
+    }
 }
 
 void writeLabel(uint8_t *rdram, const Screen &screen, int index, const Row &row)
@@ -674,6 +773,7 @@ void turnPage(uint8_t *rdram, int direction)
         // Not the screen we changed: leave it to the game.
         g_page = 0;
         g_saved.valid = false;
+        writeTurn(rdram);
         return;
     }
     g_page = (g_page + direction + kPageCount) % kPageCount;
@@ -686,6 +786,7 @@ void turnPage(uint8_t *rdram, int direction)
     {
         showPage(rdram, screen, g_page);
     }
+    writeTurn(rdram);
     int16_t column = 0, row = 0;
     readGuest(rdram, screen.grid + 0x14u, column);
     readGuest(rdram, screen.grid + 0x16u, row);
@@ -717,6 +818,11 @@ void backToGame(uint8_t *rdram)
     }
     g_page = 0;
     g_saved.valid = false;
+    // Seen while the screen slides away.
+    if (g_text != 0u)
+    {
+        writeTurn(rdram);
+    }
 }
 
 void returnOne(R5900Context *ctx)
@@ -742,6 +848,8 @@ void selectState(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         turnPage(rdram, -1);
     }
+    // The controller may change while the screen is up.
+    placeTurn(rdram);
     g_selectState(rdram, ctx, runtime);
 }
 
@@ -824,6 +932,7 @@ void openState(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     if (getRegU32(ctx, 5) != 0u)
     {
         backToGame(rdram);
+        addTurn(rdram);
     }
     g_openState(rdram, ctx, runtime);
 }
@@ -840,14 +949,17 @@ void install(PS2Runtime &runtime)
 {
     g_text = runtime.guestCalloc(kStrings, kTextBytes);
     g_signs = runtime.guestCalloc(kChoices * 2, kTextStride);
+    g_names = runtime.guestCalloc(kNamesMost + 2u, kTextStride);
     if (g_text != 0u)
     {
         uint8_t *rdram = runtime.memory().getRDRAM();
         writeString(rdram, g_text + kMinusString * kTextBytes, "-");
         writeString(rdram, g_text + (kMinusString + 1u) * kTextBytes, "+");
+        writeString(rdram, g_text + kTurnRightString * kTextBytes, "[r1]");
     }
     const bool complete =
-        g_text != 0u && g_signs != 0u && rg::timing::hookFunction(runtime, kOptionsSetItem, &setItem, g_setItem) &&
+        g_text != 0u && g_signs != 0u && g_names != 0u &&
+        rg::timing::hookFunction(runtime, kOptionsSetItem, &setItem, g_setItem) &&
         rg::timing::hookFunction(runtime, kOptionsRefresh, &refresh, g_refresh) &&
         rg::timing::hookFunction(runtime, kOptionsCloseState, &closeState, g_closeState) &&
         rg::timing::hookFunction(runtime, kOptionsSelectState, &selectState, g_selectState) &&
