@@ -23,7 +23,9 @@ Nothing read from the disc goes into git, an issue or a pull request:
 screen (`textures/`), VU1 recordings, frame dumps. The one exception: a
 reporter may attach a save to an issue, as the `disc\mc0` folder zipped;
 saves never go into git. The repository holds only checksums and addresses
-(`config/`).
+(`config/`). The game's HD pictures live outside it too, as one file the
+installers fetch (`config/hd-art.json`, `tools/hd_art.py`); never commit
+them here.
 
 ## Build and run
 

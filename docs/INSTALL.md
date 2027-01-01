@@ -30,7 +30,9 @@ Then:
 3. Double-click `Install.bat` and choose your disc image.
 4. Wait about 20 minutes on a fast PC, up to an hour on a slower one. It
    downloads the build tools (about 300 MB) into the folder, extracts the
-   disc and builds the game. Nothing is installed in Windows.
+   disc, builds the game and then downloads its HD pictures (about 330 MB;
+   [how to do without them](TEXTURE_PACKS.md#the-hd-pictures)). Nothing is
+   installed in Windows.
 5. Play with `Rogue Galaxy.exe`. The install offers to start the game at
    the end; its window then closes when the game does.
 
@@ -154,7 +156,8 @@ replaces only the files that changed and rebuilds what depends on them.
 That takes a few minutes, or about as long as the first install when the
 new version changes how the game's code is translated. The build tools
 stay unless the new version needs newer ones. The first update from 0.3.0
-or earlier builds the whole game again.
+or earlier builds the whole game again. New HD pictures, when the version
+has them, are a download of about 330 MB.
 
 What is kept: your disc, saves (`disc\mc0`), settings
 (`%APPDATA%\RogueGalaxy\Recompiled`), textures, the undub's files

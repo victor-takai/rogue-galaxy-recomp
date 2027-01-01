@@ -14,6 +14,8 @@ namespace {
 
 float rowHeight() { return std::floor(em(2.35f)); }
 float rowPadding() { return em(0.85f); }
+// Where a row's name begins, from the row's left.
+float labelStart(const RowText &text) { return rowPadding() + (text.part ? em(1.4f) : 0.0f); }
 float arrowSide() { return std::floor(em(1.5f)); }
 float arrowRoom() { return arrowSide() + em(0.5f); }
 
@@ -157,9 +159,9 @@ RowList::Item RowList::item(const RowText &text, RowInfo::Kind kind, std::string
     else if (m_sectionRow % 2 == 1)
         list->AddRectFilled(item.min, item.max, palette::kRow, em(0.42f));
     item.ink = withAlpha(item.selected ? palette::kInk : palette::kText, blocked ? (item.selected ? 0.9f : 0.42f) : 1.0f);
-    textAt(list, item.min.x + rowPadding(), item.min.y, item.max.y, item.ink, text.label);
+    textAt(list, item.min.x + labelStart(text), item.min.y, item.max.y, item.ink, text.label);
     if (text.restart && !blocked) {
-        const float after = item.min.x + rowPadding() + ImGui::CalcTextSize(text.label).x + em(0.7f);
+        const float after = item.min.x + labelStart(text) + ImGui::CalcTextSize(text.label).x + em(0.7f);
         ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 0.82f);
         textAt(list, after, item.min.y, item.max.y, item.selected ? withAlpha(palette::kInk, 0.75f) : palette::kWarn,
                "next start");
@@ -314,7 +316,7 @@ bool RowList::number(const RowText &text, int *value, const Range &range) {
     const float length = em(9.0f);
     const ImVec2 barMin(left - em(0.9f) - length, row.min.y), barMax(left - em(0.9f), row.max.y);
     const float span = static_cast<float>(std::max(range.maximum - range.minimum, 1));
-    if (barMin.x > row.min.x + rowPadding() + ImGui::CalcTextSize(text.label).x + em(1.0f)) {
+    if (barMin.x > row.min.x + labelStart(text) + ImGui::CalcTextSize(text.label).x + em(1.0f)) {
         const ImVec2 click = ImGui::GetIO().MouseClickedPos[0];
         const float reach = em(0.5f);
         if (!text.blocked && ImGui::GetActiveID() == id && ImGui::IsMouseDown(ImGuiMouseButton_Left) &&

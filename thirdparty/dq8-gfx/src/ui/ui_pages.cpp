@@ -153,7 +153,7 @@ void Overlay::drawPage() {
         if (none)
             m_rows.section("Texture packs");
         if (m_rows.action({"Open the texture packs folder",
-                           "Put a pack there, a folder or a .zip, and restart the game. None are included "
+                           "Put a pack of yours there, a folder or a .zip, and restart the game "
                            "(docs\\TEXTURE_PACKS.md)."},
                           none ? "None found" : ""))
             openFolder(m_host.texturePackFolder);
@@ -203,6 +203,7 @@ void Overlay::drawGameOption(const GameOption &option) {
     // does nothing.
     text.blocked = m_host.gameOptionBlocked ? m_host.gameOptionBlocked(option.key) : nullptr;
     text.restart = waitsForRestart(option);
+    text.part = option.part;
     text.id = option.key.c_str();
     if (option.number()) {
         const int value = gameNumber(option);
@@ -443,6 +444,8 @@ void Overlay::drawGraphicsPage() {
         m_backend.setDisplayOptions(m_settings.display);
         markDirty();
     }
+    // The host's with no title of their own, last in Picture.
+    drawGameSection("");
 }
 
 void Overlay::drawCameraPage() {
@@ -1063,7 +1066,7 @@ void Overlay::drawFiles() {
                         ImGui::PushStyleColor(ImGuiCol_Text, palette::kTextMuted);
                         if (ImGui::Selectable(seconds, false, ImGuiSelectableFlags_SpanAllColumns)) {
                             ImGui::SetClipboardText((kHeader + line(file)).c_str());
-                            notify("Copied " + file.path, Icon::Copy);
+                            notify("Copied", Icon::Copy, 3.0, file.path);
                         }
                         ImGui::PopStyleColor();
                     } else {
