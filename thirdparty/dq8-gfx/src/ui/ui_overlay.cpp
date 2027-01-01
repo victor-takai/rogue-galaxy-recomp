@@ -318,7 +318,7 @@ std::string Overlay::speedLabel(float speed) const {
     if (speed <= 0.0f)
         return "Unlimited";
     char text[16];
-    std::snprintf(text, sizeof(text), "%g\xC3\x97", static_cast<double>(speed));
+    std::snprintf(text, sizeof(text), "%gx", static_cast<double>(speed));
     return text;
 }
 

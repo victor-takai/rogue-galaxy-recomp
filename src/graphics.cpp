@@ -702,7 +702,7 @@ void toggleTypefaceLetters()
     }
     if (g_menu->shownResolutionScale() <= 1u)
     {
-        g_menu->notify("HD text shows above 1\xC3\x97: raise Graphics > Internal resolution for it",
+        g_menu->notify("HD text shows above 1x: raise Graphics > Internal resolution for it",
                        dq8::ui::Icon::Info);
         return;
     }
@@ -1363,7 +1363,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         dq8::ui::GameOption option{"texture_pack_" + pack.key, "Pack: " + pack.name,
                                    "The game's art is drawn from this pack's " + std::to_string(pack.regions) +
                                        (pack.regions == 1u ? " picture" : " pictures") +
-                                       ", where it has them: 2D art above 1\xC3\x97, a PCSX2 pack's 3D at any "
+                                       ", where it has them: 2D art above 1x, a PCSX2 pack's 3D at any "
                                        "scale. Where packs share a picture, the one lower in this list wins.",
                                    pack.enabled};
         packs.keys.push_back(option.key);
@@ -1423,9 +1423,9 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         // The scale as Graphics shows it: one picked while paused counts.
         const uint32_t scale = g_menu ? g_menu->shownResolutionScale() : backend.activeResolutionScale();
         if (flatPacks.count(key) != 0u && scale <= 1u)
-            return "Its 2D art shows above 1\xC3\x97: raise Graphics > Internal resolution for this.";
+            return "Its 2D art shows above 1x: raise Graphics > Internal resolution for this.";
         if ((key == "typeface_letters" || key == "menu_frames") && scale <= 1u)
-            return "It shows above 1\xC3\x97: raise Graphics > Internal resolution for this.";
+            return "It shows above 1x: raise Graphics > Internal resolution for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);
     };
     host.gameChoiceBlocked = &gameChoiceBlocked;

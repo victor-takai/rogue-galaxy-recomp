@@ -155,7 +155,7 @@ void Overlay::drawPage() {
                      [](const GameOption &option) { return option.key.rfind("texture_pack_", 0) == 0; })) {
         m_rows.section("Texture packs");
         m_rows.action({"No texture packs found",
-                       "Put one (a folder or a .zip) in textures\\packs. A pack's 2D art shows above 1\xC3\x97, a "
+                       "Put one (a folder or a .zip) in textures\\packs. A pack's 2D art shows above 1x, a "
                        "PCSX2 pack's 3D at any scale. None are included (docs\\TEXTURE_PACKS.md)."});
     }
 
@@ -397,8 +397,7 @@ void Overlay::drawDisplayPage() {
 void Overlay::drawGraphicsPage() {
     m_rows.section("Picture");
     {
-        static constexpr const char *kScales[] = {"1\xC3\x97", "2\xC3\x97", "3\xC3\x97", "4\xC3\x97",
-                                                  "5\xC3\x97",       "6\xC3\x97", "7\xC3\x97", "8\xC3\x97"};
+        static constexpr const char *kScales[] = {"1x", "2x", "3x", "4x", "5x", "6x", "7x", "8x"};
         const uint32_t shown = shownResolutionScale();
         char help[256];
         std::snprintf(help, sizeof(help),
@@ -439,7 +438,7 @@ void Overlay::drawGameplayPage() {
                       &fast, 0))
         setFastForward(fast);
     static constexpr float kSpeeds[] = {2.0f, 3.0f, 4.0f, 0.0f};
-    static constexpr const char *kSpeedNames[] = {"2\xC3\x97", "3\xC3\x97", "4\xC3\x97", "Unlimited"};
+    static constexpr const char *kSpeedNames[] = {"2x", "3x", "4x", "Unlimited"};
     int speed = 0;
     for (int index = 0; index < 4; ++index)
         if (m_settings.fastForwardSpeed == kSpeeds[index])
@@ -775,7 +774,7 @@ void Overlay::drawAbout() {
             settingRow("Renderer");
             ImGui::Text("SDL GPU (%s)", m_backend.driverName().c_str());
             settingRow("Internal resolution");
-            ImGui::Text("%u%s", m_backend.activeResolutionScale(), kTimes);
+            ImGui::Text("%ux", m_backend.activeResolutionScale());
             const int sdl = SDL_GetVersion();
             settingRow("Built with");
             ImGui::Text("SDL %d.%d.%d, Dear ImGui %s", SDL_VERSIONNUM_MAJOR(sdl), SDL_VERSIONNUM_MINOR(sdl),
