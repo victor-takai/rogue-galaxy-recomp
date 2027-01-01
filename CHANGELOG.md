@@ -8,6 +8,8 @@
   them (about 330 MB).
 - HD interface in F1 > Graphics turns its three parts, Text, Menus and
   Pictures, on or off together.
+- The messages in the corner (a screenshot saved, a controller connected) are
+  smaller and shorter, and no longer cover the F1 menu's explanations.
 - The F1 menu has a new look: it fills the window, with nine pages along the
   top and the options grouped by subject. A panel beside them says what the
   selected option does. Left and right change an option, and Y, R or the

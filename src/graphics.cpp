@@ -1001,17 +1001,16 @@ bool pump(void *userData)
         freeCameraWas = freeCamera;
         if (g_menu)
         {
-            g_menu->notify(freeCamera ? "Free camera on: Start or F6 to leave" : "Free camera off",
-                           dq8::ui::Icon::Camera);
+            g_menu->notify(freeCamera ? "Free camera on" : "Free camera off", dq8::ui::Icon::Camera, 3.0,
+                           freeCamera ? "Start or F6 to leave" : "");
         }
     }
     // Items the bag had no room for, sent to the storage.
     if (const unsigned sent = rg::inventory::takeSentToStorage(); sent != 0u && g_menu)
     {
-        g_menu->notify(sent == 1u ? "The bag is full: the item went to the transporter's item storage"
-                                  : "The bag is full: " + std::to_string(sent) +
-                                        " items went to the transporter's item storage",
-                       dq8::ui::Icon::Info);
+        g_menu->notify("The bag is full", dq8::ui::Icon::Info, 3.0,
+                       (sent == 1u ? std::string("The item") : std::to_string(sent) + " items") +
+                           " went to the transporter's item storage");
     }
     // A newer release found by the check of this run: a toast, once.
     static bool releaseTold = false;
@@ -1022,8 +1021,8 @@ bool pump(void *userData)
         if (const rg::updates::Release newer = rg::updates::newer(); !newer.version.empty())
         {
             releaseTold = true;
-            g_menu->notify("Version " + newer.version + " is out: run Update.bat, or see F1 > System > About", dq8::ui::Icon::Info,
-                           10.0);
+            g_menu->notify("Version " + newer.version + " is out", dq8::ui::Icon::Info, 10.0,
+                           "Run Update.bat, or see F1 > System > About");
         }
     }
     uint32_t held = 0u, pressed = 0u, sticks = 0u;

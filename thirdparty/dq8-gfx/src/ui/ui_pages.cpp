@@ -1066,7 +1066,7 @@ void Overlay::drawFiles() {
                         ImGui::PushStyleColor(ImGuiCol_Text, palette::kTextMuted);
                         if (ImGui::Selectable(seconds, false, ImGuiSelectableFlags_SpanAllColumns)) {
                             ImGui::SetClipboardText((kHeader + line(file)).c_str());
-                            notify("Copied " + file.path, Icon::Copy);
+                            notify("Copied", Icon::Copy, 3.0, file.path);
                         }
                         ImGui::PopStyleColor();
                     } else {
