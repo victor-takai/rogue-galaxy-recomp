@@ -2134,7 +2134,7 @@ void sweep(std::vector<uint8_t> &image, int width, int height, int length)
 constexpr uint8_t kHaloLight = 0xE0u;
 bool haloTexel(const uint8_t *t)
 {
-    return t[3] != 0u && t[3] < 0x60u && 3u * t[0] + 6u * t[1] + t[2] >= 900u &&
+    return t[3] != 0u && t[3] <= 0x60u && 3u * t[0] + 6u * t[1] + t[2] >= 900u &&
            std::max({t[0], t[1], t[2]}) - std::min({t[0], t[1], t[2]}) < 48;
 }
 
@@ -4882,7 +4882,10 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             coloured = roomy && pieceColours(read.data(), request.width, request.height, colours,
                                              word.shadowStrength > 0.0f, 0.65f, word.onLabel, word.bevel,
                                              word.darkEdge, int(std::ceil(word.relief)));
-            if (coloured && word.halo)
+            // (A small one keeps its rows from reliefFaces, as a word without a glow:
+            // in strokes of two or three texels the middle one is a half tone,
+            // and the Insectron's turns came out dull.)
+            if (coloured && word.halo && word.height > 24u)
             {
                 faceRows(read.data(), request.width, request.height, colours);
             }
