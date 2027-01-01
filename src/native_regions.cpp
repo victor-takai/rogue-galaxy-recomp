@@ -80,6 +80,7 @@ struct State
     std::unordered_map<uint64_t, uint64_t> clutHash; // by palette record, CPSM and CSM
     std::unordered_map<uint64_t, bool> wanted;       // by that hash
     std::unordered_map<uint64_t, Rect> sheets;       // by that hash too: a pack's sheet, or empty
+    std::unordered_set<uint64_t> past;               // those with a picture drawn past the texture
     // A glyph's border copies, marked: how many have come since the last
     // other primitive, the first one's texels, whether a picture stands for
     // them, and their marks (SdlGpuBackend's border* members).
@@ -685,7 +686,7 @@ uint64_t sheetId(uint64_t clut)
 // The sheets of the packs with few of them, one at a time from the start: the
 // first menu with portraits or items does not open without them. The renderer
 // keeps them (the oldest pictures, they would be the first it lets go).
-constexpr uint64_t kSheetsKept = 192u << 20;
+constexpr uint64_t kSheetsKept = 256u << 20;
 void sheetsAhead(State &s, native::Id &nextTexture)
 {
     if (s.sheetsOf != s.packs)
@@ -893,22 +894,45 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
             const bool overBlack = s.borderBefore == 1 && part.region == s.borderGlyph;
             const Rect sheet = p.sprite ? sheetOf(s, source) : Rect{};
             const Rect &r = part.region;
-            part.sheet = !sheet.empty() && r.x1 <= source.heldWidth && r.y1 <= source.heldHeight &&
+            // The menus' chart goes on in the sheet's picture past what the
+            // game's texture holds (ui_fit.cpp): there are no texels to name
+            // the region by there.
+            const bool held = r.x1 <= source.heldWidth && r.y1 <= source.heldHeight;
+            if (!held && !sheet.empty())
+                sampled = r; // one drawn backwards samples a texel past it
+            // One drawn smaller skips texels, the last ones too: with all the
+            // game's width shown and the sheet's picture going on past it,
+            // stopping at the last sampled left a gap before what goes on.
+            else if (r.x0 == 0u && r.x1 == source.heldWidth && r.x1 < sheet.x1 && sampled.x1 <= r.x1)
+            {
+                sampled.x0 = r.x0;
+                sampled.x1 = r.x1;
+            }
+            part.sheet = !sheet.empty() && (held || (r.x1 <= sheet.x1 && r.y1 <= sheet.y1)) &&
                          sampled.x0 >= r.x0 && sampled.y0 >= r.y0 && sampled.x1 <= std::min(r.x1, sheet.x1) &&
                          sampled.y1 <= std::min(r.y1, sheet.y1) &&
-                         rg::texturePack::sheetAnswers(texelHash(source, r), clutHashOf(s, source), r.x0, r.y0,
-                                                       r.width(), r.height());
+                         rg::texturePack::sheetAnswers(held ? texelHash(source, r) : 0u, clutHashOf(s, source), r.x0,
+                                                       r.y0, r.width(), r.height());
             if (part.sheet)
             {
                 part.region = sheet;
                 part.sampled = sampled;
                 part.larger = sheetPicture(s, source, sheet, nextTexture, part.made);
+                if (!held)
+                    s.past.insert(clutHashOf(s, source));
             }
             else
                 part.larger = picture(s, source, part.region, sampled, scale, false, false, bold, overBlack,
                                       nextTexture, part.made);
             part.dropped = !part.larger && s.waiting;
         }
+        // Built while the pack was on, drawn after it was switched off or the
+        // scale put back to 1x.
+        if (!part.larger && !s.past.empty() && frame && source.indices && source.colors &&
+            texelRect(v, p, source, part.region) &&
+            (part.region.x1 > source.heldWidth || part.region.y1 > source.heldHeight) &&
+            s.past.contains(clutHashOf(s, source)))
+            part.dropped = any = true;
         any = any || part.larger || part.dropped;
         parts.push_back(part);
     };

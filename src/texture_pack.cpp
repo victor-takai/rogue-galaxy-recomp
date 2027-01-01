@@ -155,6 +155,7 @@ struct Pending
     int blockFormats = 0;
     // For a sheet, the size of the game's own.
     uint32_t sheetWidth = 0u, sheetHeight = 0u;
+    bool lasting = false; // for g_sheetsLasting
 };
 
 // RG_TEXTURE_PACK_DECODE=1: every picture goes to the GPU decoded, as RGBA8
@@ -180,6 +181,9 @@ std::unordered_map<uint64_t, Image> g_ready;
 // each part shown on its own, a new one every frame of a slide.
 constexpr size_t kSheetsKept = 4u;
 std::deque<std::pair<uint64_t, Image>> g_sheetsKept;
+// The ones sheetReady was asked about, all kept: what is drawn on its answer
+// must find the picture there after, whatever else was read since.
+std::unordered_map<uint64_t, Image> g_sheetsLasting;
 
 // "TEXELS_CLUT_WxH", CLUT being 16 hex digits or "any"; no extension.
 bool parseRegionName(const std::string &name, uint64_t &key, bool &wildcard)
@@ -674,6 +678,7 @@ void rebuild()
     g_asked.clear();
     g_ready.clear();
     g_sheetsKept.clear();
+    g_sheetsLasting.clear();
     // The regions' pictures of the packs with few are read now, not when a
     // menu first shows them. (A PCSX2 pack's textures are the scenery's.)
     constexpr size_t kFew = 256u;
@@ -954,6 +959,11 @@ void reader()
             continue;
         }
         g_asked.erase(job.key);
+        if (job.lasting)
+        {
+            g_sheetsLasting[job.key] = std::move(image);
+            continue;
+        }
         g_sheetsKept.emplace_front(job.key, std::move(image));
         if (g_sheetsKept.size() > kSheetsKept)
         {
@@ -1066,46 +1076,62 @@ void queuePicture(uint64_t key, const Entry &entry, int blockFormats = 0)
     g_wake.notify_one();
 }
 
-// A sheet's picture queued to be read, unless it is, with g_mutex held.
-void queueSheet(uint64_t key, const Sheet &sheet)
+// The sheet's picture where it is kept, the latest first from here on, with
+// g_mutex held; asked for, and null, when it is not. `lasting` keeps it for
+// good (g_sheetsLasting).
+const Image *keptSheet(const Sheet &sheet, uint64_t key, bool lasting = false)
 {
-    if (!g_asked.insert(key).second)
+    if (const auto found = g_sheetsLasting.find(key); found != g_sheetsLasting.end())
     {
-        return;
+        return &found->second;
     }
-    // The sheets still waiting that newer ones have passed (cards turned
-    // faster than they are read) go: one still on the screen is asked for
-    // again.
-    size_t waiting = 0u;
-    for (size_t i = g_queue.size(); i-- > 0u;)
+    const auto kept = std::find_if(g_sheetsKept.begin(), g_sheetsKept.end(),
+                                   [&](const auto &item) { return item.first == key; });
+    if (kept != g_sheetsKept.end())
     {
-        if (g_queue[i].sheetWidth != 0u && ++waiting >= kSheetsKept)
+        if (lasting)
         {
-            g_asked.erase(g_queue[i].key);
-            g_queue.erase(g_queue.begin() + static_cast<std::ptrdiff_t>(i));
+            Image &image = g_sheetsLasting[key] = std::move(kept->second);
+            g_sheetsKept.erase(kept);
+            return &image;
         }
+        std::rotate(g_sheetsKept.begin(), kept, kept + 1);
+        return &g_sheetsKept.front().second;
     }
-    Pending job{key, g_generation, sheet.entry};
-    job.sheetWidth = sheet.width;
-    job.sheetHeight = sheet.height;
-    g_queue.push_back(std::move(job));
-    g_wake.notify_one();
+    if (g_asked.insert(key).second)
+    {
+        // The sheets still waiting that newer ones have passed (cards
+        // turned faster than they are read) go: one still on the screen
+        // is asked for again.
+        size_t waiting = 0u;
+        for (size_t i = g_queue.size(); i-- > 0u;)
+        {
+            if (g_queue[i].sheetWidth != 0u && !g_queue[i].lasting && ++waiting >= kSheetsKept)
+            {
+                g_asked.erase(g_queue[i].key);
+                g_queue.erase(g_queue.begin() + static_cast<std::ptrdiff_t>(i));
+            }
+        }
+        Pending job{key, g_generation, sheet.entry};
+        job.sheetWidth = sheet.width;
+        job.sheetHeight = sheet.height;
+        job.lasting = lasting;
+        g_queue.push_back(std::move(job));
+        g_wake.notify_one();
+    }
+    return nullptr;
 }
 
 // A part of a sheet's picture, with g_mutex held; clear past the image's edge.
 int fromSheet(const Sheet &sheet, uint64_t clut, uint32_t left, uint32_t top, uint32_t across, uint32_t down,
               uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
-    const uint64_t key = sheetKey(clut, sheet.width, sheet.height);
-    const auto kept = std::find_if(g_sheetsKept.begin(), g_sheetsKept.end(),
-                                   [&](const auto &item) { return item.first == key; });
-    if (kept == g_sheetsKept.end())
+    const Image *kept = keptSheet(sheet, sheetKey(clut, sheet.width, sheet.height));
+    if (!kept)
     {
-        queueSheet(key, sheet);
         return dq8::gfx::kRegionPending;
     }
-    std::rotate(g_sheetsKept.begin(), kept, kept + 1);
-    const Image &image = g_sheetsKept.front().second;
+    const Image &image = *kept;
     if (image.rgba.empty())
     {
         return dq8::gfx::kRegionNone;
@@ -1179,8 +1205,14 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     std::lock_guard<std::mutex> lock(g_mutex);
     if (const Sheet *sheet = findSheet(*g_merged, request))
     {
-        return fromSheet(*sheet, request.clut, request.x, request.y, request.width, request.height, width, height,
-                         rgba);
+        const int reply = fromSheet(*sheet, request.clut, request.x, request.y, request.width, request.height, width,
+                                    height, rgba);
+        // Whole, where what is drawn beside it goes on from its last texel (the
+        // menus' chart): on a wide screen the ones the draw skips there are its
+        // ends, and cleared they were black lines between the pieces.
+        const bool whole = (reply & dq8::gfx::kRegionReady) == dq8::gfx::kRegionReady &&
+                           g_sheetsLasting.contains(sheetKey(request.clut, sheet->width, sheet->height));
+        return whole ? reply | dq8::gfx::kRegionUnmasked : reply;
     }
     const Entry *entry = findEntry(*g_merged, request, key);
     if (!entry)
@@ -1248,6 +1280,29 @@ bool sheetAnswers(uint64_t texels, uint64_t clut, uint32_t x, uint32_t y, uint32
     return findSheet(*g_merged, texels, clut, x, y, width, height) != nullptr;
 }
 
+bool sheetReady(uint64_t clut)
+{
+    if (!g_dumpDirectory.empty())
+    {
+        return false;
+    }
+    for (const FirstSource &source : g_firstSources)
+    {
+        if (!source.yields && source.palettes && source.palettes(clut))
+        {
+            return false;
+        }
+    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    const auto found = g_merged->sheets.find(clut);
+    if (found == g_merged->sheets.end())
+    {
+        return false;
+    }
+    const Image *image = keptSheet(found->second, sheetKey(clut, found->second.width, found->second.height), true);
+    return image && !image->rgba.empty();
+}
+
 int sheetPicture(uint64_t clut, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
     std::lock_guard<std::mutex> lock(g_mutex);
@@ -1309,18 +1364,7 @@ void gameFileRequested(const std::string &name)
         {
             continue;
         }
-        const uint64_t key = sheetKey(file->second, sheet->second.width, sheet->second.height);
-        const auto kept = std::find_if(g_sheetsKept.begin(), g_sheetsKept.end(),
-                                       [&](const auto &held) { return held.first == key; });
-        if (kept == g_sheetsKept.end())
-        {
-            queueSheet(key, sheet->second);
-        }
-        else
-        {
-            // Not let go for the ones read next.
-            std::rotate(g_sheetsKept.begin(), kept, kept + 1);
-        }
+        keptSheet(sheet->second, sheetKey(file->second, sheet->second.width, sheet->second.height));
     }
 }
 

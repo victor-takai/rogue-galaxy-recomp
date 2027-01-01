@@ -73,6 +73,21 @@ needs of the one picture. A file of the same pack named for a region, or its
 `ignore`, wins over it there. It must not be used for a palette that other
 images share: each would be drawn with this picture.
 
+The main menu's background is a chart in four such images, and on a wide
+screen some pages show past them, where the game has nothing: the sides are
+filled with the image mirrored. A picture of one of the four may hold the
+chart going on there instead: name it 512 wide (`any_CLUT_512xH.png`), with
+the game's own W columns first, then the chart past the right side, then the
+chart past the left side, half of the remaining 512 - W columns each. It is
+used from an internal resolution of 2x.
+
+| Image | CLUT | W x H | Each side |
+| --- | --- | --- | --- |
+| Middle | `A7D9EEEFEAA25C37` | 288x256 | 112 |
+| Right | `BED462927414A57F` | 256x256 | 128 |
+| Top | `C049F7F6951D2D9B` | 288x192 | 112 |
+| Bottom | `C162C5AEB45C441D` | 288x224 | 112 |
+
 An optional `pack.json` beside them:
 
 ```json

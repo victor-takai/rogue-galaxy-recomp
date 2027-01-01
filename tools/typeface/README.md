@@ -82,7 +82,8 @@ python -I tools/typeface/make_table.py \
     words_flow=thirdparty/fonts/rogue-letters/RogueLettersFlow-Regular.otf \
     words_framed=thirdparty/fonts/rogue-letters/RogueLettersFramed-Regular.otf \
     words_sell=thirdparty/fonts/rogue-letters/RogueLettersSell-Regular.otf \
-    words_versus=thirdparty/fonts/rogue-letters/RogueLettersVersus-Regular.otf
+    words_versus=thirdparty/fonts/rogue-letters/RogueLettersVersus-Regular.otf \
+    words_names=thirdparty/fonts/rogue-letters/RogueLettersNames-Regular.ttf
 ```
 
 The whole run takes about twelve minutes and writes the table as it is in

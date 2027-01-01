@@ -126,6 +126,12 @@ constexpr uint32_t kDistanceBlock = 0x15Cu;
 constexpr uint32_t kGameMode = 0x004B51A0u;
 constexpr uint32_t kModeField = 6u;
 constexpr uint32_t kModeBattle = 7u;
+constexpr uint32_t kModeMainMenu = 17u;
+// The camera the scene shows: the main menu puts its own (4, its models')
+// there once it covers the field, and the field's back as it closes.
+constexpr uint32_t kScene = 0x00481998u;
+constexpr uint32_t kSceneCamera = 0x4344u;
+constexpr int32_t kMenuCamera = 4;
 constexpr int kGameFieldOfView = 52;
 constexpr float kPi = 3.14159265358979f;
 
@@ -269,6 +275,18 @@ float vertical(int degrees)
     return 2.0f * std::atan(std::tan(static_cast<float>(degrees) * kPi / 360.0f) * 0.75f);
 }
 
+// The field, under the main menu as it opens or closes too: without it the
+// picture jumped to the game's own angle in the frame the menu was asked for.
+bool fieldInView(const uint8_t *rdram, uint32_t mode)
+{
+    if (mode != kModeMainMenu)
+    {
+        return mode == kModeField || mode == kModeBattle;
+    }
+    const uint32_t camera = (read<uint32_t>(rdram, kScene) & 0x1FFFFFFFu) + kSceneCamera;
+    return camera != kSceneCamera && inRam(camera, 4u) && read<int32_t>(rdram, camera) != kMenuCamera;
+}
+
 void viewSetProjection(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     const uint32_t mode = read<uint32_t>(rdram, kGameMode);
@@ -276,7 +294,7 @@ void viewSetProjection(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     if (degrees != kGameFieldOfView)
     {
         static const float game = vertical(kGameFieldOfView);
-        if ((mode == kModeField || mode == kModeBattle) && std::fabs(ctx->f[12] - game) < 1e-3f)
+        if (fieldInView(rdram, mode) && std::fabs(ctx->f[12] - game) < 1e-3f)
         {
             ctx->f[12] = vertical(degrees);
         }

@@ -446,6 +446,7 @@ def layout_groups(entries: list[CfgEntry]) -> list[tuple[int, int, int]]:
 
 LAYOUT_TEXT_GRID = 19   # [widget id, n], then n LAYOUT_TEXT_CELL records: where a text list's rows go
 LAYOUT_TEXT_CELL = 20   # [x, y, ...]
+LAYOUT_TEXT_FIXED = 32  # [widget id, text]: a text the layout itself writes
 LAYOUT_TEXT_WIDTH = 34  # [widget id, width]: how wide a text box is
 
 
@@ -490,6 +491,34 @@ def merge_layout_text(us: list[CfgEntry], pal_lang: list[CfgEntry]) -> tuple[lis
         at = b
         changed += 1
     out += us[at:]
+    return out, changed
+
+
+def translated_lines(pal_en: bytes, pal: bytes) -> dict[bytes, bytes]:
+    """{English line: the language's line of the same label} of a labelled text; a line
+    the language writes in two ways is left out."""
+    def lines(data: bytes) -> dict[int, bytes]:
+        return {i: b.split(b"\n", 1)[1].strip() for i, b in text_blocks(data)[1] if i is not None and b"\n" in b}
+
+    theirs = lines(pal)
+    found: dict[bytes, set[bytes]] = {}
+    for ident, english in lines(pal_en).items():
+        if english and theirs.get(ident):
+            found.setdefault(english, set()).add(theirs[ident])
+    return {english: words.pop() for english, words in found.items() if len(words) == 1}
+
+
+def translate_fixed_texts(layout: list[CfgEntry], lines: dict[bytes, bytes]) -> tuple[list[CfgEntry], int]:
+    """The texts the US layout writes itself (the shop's "On Hand", "Price"...) in the
+    language's words. The PAL layout has none: its executable writes them, from lines the
+    US text file of the pack lacks."""
+    out = []
+    changed = 0
+    for e in layout:
+        if e.ident == LAYOUT_TEXT_FIXED and e.types == (1, 0) and lines.get(e.params[1], e.params[1]) != e.params[1]:
+            e = CfgEntry(e.ident, e.types, [e.params[0], lines[e.params[1]]])
+            changed += 1
+        out.append(e)
     return out, changed
 
 
@@ -1056,6 +1085,11 @@ def build_pack(us_pack: bytes, pal_pack: bytes, pal_en_pack: bytes | None, code:
         not (is_text(e.name) or is_table(e.name)) and not e.name.lower().startswith("menu_font_setting")
         and (e.name.lower() not in pal_en or pal_en[e.name.lower()].data != e.data)
         for e in language)
+    # The pack's lines in English and in the language, for the texts its layouts write.
+    lines: dict[bytes, bytes] = {}
+    for name, p in pal.items():
+        if is_text(name) and not name.startswith("menu_font_setting") and name in pal_en:
+            lines |= translated_lines(pal_en[name].data, p.data)
     out = []
     for e in us_entries:
         lower = e.name.lower()
@@ -1093,6 +1127,8 @@ def build_pack(us_pack: bytes, pal_pack: bytes, pal_en_pack: bytes | None, code:
                         layout, texts = merge_layout_text(layout, pal_layout)
                         layout, cells = widen_text_cells(layout, pal_layout)
                         texts += cells
+                        layout, fixed = translate_fixed_texts(layout, lines)
+                        texts += fixed
                         if TITLE_LAYOUT.search(lower):
                             layout, lifted = lift_title_menu(layout)
                             groups += 1 if lifted else 0
