@@ -6,7 +6,7 @@
 # only what is missing. It uses the Python that Install.bat downloaded into
 # toolchain\, so Install.bat has to have run first: before the game is
 # installed, it runs Install.bat's install instead. Afterwards, in the game's
-# menu (F1): Sound & language > Undub, Battles & rewards > Director's Cut
+# menu (F1): Sound & language > Japanese voices, Battles & rewards > Director's Cut
 # balance, enemy behavior and party AI.
 #
 #   Install-Undub.bat                   (or drop the Japanese .iso onto it)

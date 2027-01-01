@@ -16,6 +16,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -114,6 +115,8 @@ enum class SettingsPage : uint8_t {
 
 struct HostServices {
     std::string version;
+    // Where texture packs go, made and opened from Graphics; empty for none.
+    std::filesystem::path texturePackFolder;
     // The commit it was built from, beside the version in the About window
     // (Rogue Galaxy: added).
     std::string revision;
@@ -311,6 +314,7 @@ private:
     void drawPage();
     void drawDisplayPage();
     void drawGraphicsPage();
+    void drawCameraPage();
     void drawGameplayPage();
     void drawControlsPage();
     void drawBindingTable(bool keyboard);
@@ -413,6 +417,7 @@ private:
     std::string m_sideRow; // what the panel held at the last frame
     bool m_quitAsk = false;
     bool m_restoreAsk = false;
+    bool m_bindingsAsk = false;
     bool m_cancelPrompt = false;
     NavBefore m_navBefore;
     // The last input was a controller's, so the hints show its buttons.
@@ -422,6 +427,7 @@ private:
     // RG_UI_SCRIPT's "press": the buttons a script holds, and until when.
     std::vector<std::pair<SDL_GamepadButton, uint64_t>> m_scriptButtons;
     bool m_keyboardBindings = false;
+    bool m_bindingsPicked = false; // by the player; until then, by what is connected
     gfx::PadInput m_hoveredInput = gfx::PadInput::Count;
     Capture m_capture;
     // Whether the pointer is over the capture prompt (its buttons are not a

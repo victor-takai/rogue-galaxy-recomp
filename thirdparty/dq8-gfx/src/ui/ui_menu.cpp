@@ -59,7 +59,7 @@ void Overlay::drawMenu() {
 
     // Whether the rows have the keys: nothing open over them.
     const bool popup = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
-    const bool over = popup || m_aboutOpen || m_shortcutsOpen || m_quitAsk || m_restoreAsk || m_capture.active;
+    const bool over = popup || m_aboutOpen || m_shortcutsOpen || m_quitAsk || m_restoreAsk || m_bindingsAsk || m_capture.active;
     // L1 and R1 turn the pages, as in the game's own menus, Q and E on the
     // keyboard; not while a value is held.
     if (!over && !m_gamepadNavHeld && !ImGui::IsAnyItemActive()) {
@@ -248,8 +248,6 @@ void Overlay::drawSide(bool wide, float width, float height) {
     }
     if (!row.help.empty())
         text(IM_COL32(200, 209, 227, 255), row.help.c_str());
-    if (row.experimental)
-        text(palette::kTextMuted, "Experimental.");
     if (!row.blocked.empty())
         text(palette::kWarn, row.blocked.c_str());
     if (row.restart)

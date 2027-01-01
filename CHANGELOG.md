@@ -13,6 +13,7 @@
   ([#9](https://github.com/victor-takai/rogue-galaxy-recomp/issues/9)).
 - What makes the picture better is together in F1 > Graphics. Sharper picture
   is now PS2 blur, the other way round: off, the picture is the sharper one.
+- Undub in the F1 menu is now Japanese voices.
 - The F1 menu no longer has Renderer statistics.
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3

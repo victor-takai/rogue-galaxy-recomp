@@ -71,6 +71,11 @@ void RowList::section(const char *title) {
     m_sectionRow = 0;
 }
 
+void RowList::gap() {
+    ImGui::Dummy(ImVec2(0.0f, em(1.0f)));
+    m_sectionRow = 0;
+}
+
 bool RowList::selectedItem() {
     const ImGuiIO &io = ImGui::GetIO();
     if (ImGui::IsItemHovered() &&
@@ -128,12 +133,11 @@ RowList::Item RowList::item(const RowText &text, RowInfo::Kind kind, std::string
                 ImGui::NavMoveRequestCancel();
         }
         item.reset = !byDefault.empty() && wantsDefault();
-        m_next = {kind,
+        m_next = {blocked && !*text.blocked ? RowInfo::Kind::None : kind,
                   text.label,
                   text.help ? text.help : "",
                   blocked ? text.blocked : "",
                   std::move(byDefault),
-                  text.experimental,
                   text.restart && !blocked,
                   atDefault};
     }
@@ -149,10 +153,10 @@ RowList::Item RowList::item(const RowText &text, RowInfo::Kind kind, std::string
 
     ImDrawList *list = ImGui::GetWindowDrawList();
     if (item.selected)
-        list->AddRectFilled(item.min, item.max, withAlpha(palette::kGold, blocked ? 0.6f : 1.0f), em(0.42f));
+        list->AddRectFilled(item.min, item.max, withAlpha(palette::kGold, blocked ? 0.72f : 1.0f), em(0.42f));
     else if (m_sectionRow % 2 == 1)
         list->AddRectFilled(item.min, item.max, palette::kRow, em(0.42f));
-    item.ink = withAlpha(item.selected ? palette::kInk : palette::kText, blocked ? (item.selected ? 0.75f : 0.42f) : 1.0f);
+    item.ink = withAlpha(item.selected ? palette::kInk : palette::kText, blocked ? (item.selected ? 0.9f : 0.42f) : 1.0f);
     textAt(list, item.min.x + rowPadding(), item.min.y, item.max.y, item.ink, text.label);
     if (text.restart && !blocked) {
         const float after = item.min.x + rowPadding() + ImGui::CalcTextSize(text.label).x + em(0.7f);
@@ -239,7 +243,7 @@ bool RowList::choice(const RowText &text, int *index, const char *const *labels,
         less |= which < *index && usable(which);
         more |= which > *index && usable(which);
     }
-    drawValue(row, value, std::min(room, em(9.0f)), text.blocked != nullptr, less, more);
+    drawValue(row, value, shown ? 0.0f : std::min(room, em(9.0f)), text.blocked != nullptr, less, more);
 
     if (row.turn != 0) {
         for (int next = *index + row.turn; next >= 0 && next < count; next += row.turn) {

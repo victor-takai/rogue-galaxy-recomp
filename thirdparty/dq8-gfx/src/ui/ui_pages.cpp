@@ -11,13 +11,16 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace dq8::ui {
@@ -132,11 +135,21 @@ const Settings &defaults() {
 std::string percent(int value) { return std::to_string(value) + "%"; }
 } // namespace
 
+namespace {
+void openFolder(const std::filesystem::path &folder) {
+    std::error_code error;
+    std::filesystem::create_directories(folder, error);
+    const auto name = folder.u8string();
+    SDL_OpenURL(("file://" + std::string(name.begin(), name.end())).c_str());
+}
+} // namespace
+
 void Overlay::drawPage() {
     m_drawnSections.clear();
     switch (m_page) {
     case SettingsPage::Display: drawDisplayPage(); break;
     case SettingsPage::Graphics: drawGraphicsPage(); break;
+    case SettingsPage::Camera: drawCameraPage(); break;
     case SettingsPage::Gameplay: drawGameplayPage(); break;
     case SettingsPage::Controls: drawControlsPage(); break;
     case SettingsPage::Sound: drawSoundPage(); break;
@@ -150,26 +163,36 @@ void Overlay::drawPage() {
         m_rows.section(section.title.c_str());
         drawGameSection(section);
     }
-    if (m_page == SettingsPage::Graphics &&
-        std::none_of(m_host.gameOptions.begin(), m_host.gameOptions.end(),
-                     [](const GameOption &option) { return option.key.rfind("texture_pack_", 0) == 0; })) {
-        m_rows.section("Texture packs");
-        m_rows.action({"No texture packs found",
-                       "Put one (a folder or a .zip) in textures\\packs. A pack's 2D art shows above 1x, a "
-                       "PCSX2 pack's 3D at any scale. None are included (docs\\TEXTURE_PACKS.md)."});
+    if (m_page == SettingsPage::Graphics && !m_host.texturePackFolder.empty()) {
+        // Under the packs' switches, the page's last section.
+        const bool none = std::none_of(
+            m_host.gameOptions.begin(), m_host.gameOptions.end(),
+            [](const GameOption &option) { return option.key.rfind("texture_pack_", 0) == 0; });
+        if (none)
+            m_rows.section("Texture packs");
+        if (m_rows.action({"Open the texture packs folder",
+                           "Put a pack there, a folder or a .zip, and restart the game. None are included "
+                           "(docs\\TEXTURE_PACKS.md)."},
+                          none ? "None found" : ""))
+            openFolder(m_host.texturePackFolder);
     }
 
     // The whole page back to its defaults, asked first (drawPrompts).
     int changed = m_rows.changed();
+    if (m_page == SettingsPage::Graphics && gfx::native::enabled() &&
+        m_settings.display.removeLineBlend != defaults().display.removeLineBlend)
+        ++changed;
     if (m_page == SettingsPage::Controls) {
         const gfx::PadConfig byDefault = gfx::PadConfig::defaults();
         for (size_t input = 0; input < gfx::kPadInputCount; ++input)
             changed += (m_settings.pad.controller[input] != byDefault.controller[input] ? 1 : 0) +
                        (m_settings.pad.keyboard[input] != byDefault.keyboard[input] ? 1 : 0);
     }
-    m_rows.section("Defaults");
-    if (m_rows.action({"Restore this page", "Every option of this page goes back to its default. Asks first.",
-                       changed == 0 ? "Everything here is at its default." : nullptr},
+    m_rows.gap();
+    if (m_rows.action({"Restore this page",
+                       changed == 0 ? "Everything here is at its default."
+                                    : "Every option of this page goes back to its default. Asks first.",
+                       changed == 0 ? "" : nullptr},
                       changed == 0 ? "" : (std::to_string(changed) + " changed").c_str()))
         m_restoreAsk = true;
 }
@@ -255,7 +278,7 @@ void Overlay::drawDisplayPage() {
     {
         int mode = m_settings.fullscreen ? 1 : 0;
         static constexpr const char *kModes[] = {"Windowed", "Fullscreen"};
-        if (m_rows.choice({"Window mode", "F11 or Alt+Enter changes it too."}, &mode, kModes, 2, 0))
+        if (m_rows.choice({"Window mode", "In a window, or over the whole screen. F11 or Alt+Enter changes it too."}, &mode, kModes, 2, 0))
             setFullscreen(mode == 1);
 
         static constexpr SDL_GPUPresentMode kPresent[] = {SDL_GPU_PRESENTMODE_VSYNC, SDL_GPU_PRESENTMODE_MAILBOX,
@@ -295,34 +318,32 @@ void Overlay::drawDisplayPage() {
     }
 
     m_rows.section("Picture");
+    drawGameSection("Picture");
     {
         const char *help = "";
         const int wide = m_backend.gameWidescreen();
         switch (m_settings.display.aspect) {
         case gfx::SdlGpuAspect::Auto:
-            help = wide == 1   ? "Auto follows Widescreen: the window's shape."
-                   : wide == 0 ? "Auto follows Widescreen: 4:3."
-                   : wide == 2 ? "Auto follows Widescreen; this screen is kept at 4:3 (HUD & menus > Menu aspect ratio)."
+            help = wide == 1   ? "Fills the window, because Widescreen is on."
+                   : wide == 0 ? "4:3, because Widescreen is off."
+                   : wide == 2 ? "This screen is kept at 4:3 (HUD & menus > Menu aspect ratio)."
                                : "4:3, the shape the game draws for; it has no wide-screen option.";
             break;
         case gfx::SdlGpuAspect::Standard: help = "The shape a television gave the game."; break;
         case gfx::SdlGpuAspect::Wide:
             help = wide >= 1 ? "16:9 whatever the window; the game draws for it."
-                             : "Stretches the 4:3 picture to 16:9; the game draws for 4:3.";
+                             : "Stretches the 4:3 picture to 16:9. For a wider view, turn on Widescreen.";
             break;
         case gfx::SdlGpuAspect::Native: help = "Square pixels, as drawn; narrower than on a television."; break;
         case gfx::SdlGpuAspect::Stretch: help = "Fills the window, whatever its shape."; break;
         }
         static constexpr const char *kAspects[] = {"Auto", "4:3", "16:9", "Native", "Stretch"};
         int aspect = static_cast<int>(m_settings.display.aspect);
-        RowText text{"Aspect ratio", help};
-        text.experimental = true;
-        if (m_rows.choice(text, &aspect, kAspects, 5, static_cast<int>(defaults().display.aspect))) {
+        if (m_rows.choice({"Aspect ratio", help}, &aspect, kAspects, 5, static_cast<int>(defaults().display.aspect))) {
             m_settings.display.aspect = static_cast<gfx::SdlGpuAspect>(aspect);
             apply();
         }
     }
-    drawGameSection("Picture");
 
     m_rows.section("Scaling to the window");
     {
@@ -397,7 +418,6 @@ void Overlay::drawDisplayPage() {
 void Overlay::drawGraphicsPage() {
     m_rows.section("Picture");
     {
-        static constexpr const char *kScales[] = {"1x", "2x", "3x", "4x", "5x", "6x", "7x", "8x"};
         const uint32_t shown = shownResolutionScale();
         char help[256];
         std::snprintf(help, sizeof(help),
@@ -406,9 +426,17 @@ void Overlay::drawGraphicsPage() {
                       512u * shown, kTimes, 448u * shown,
                       m_pendingScale == 0u ? "" : pausing() ? " Applies when the game resumes." : " Applying...");
         int scale = static_cast<int>(std::clamp(shown, 1u, 8u)) - 1;
-        RowText text{"Internal resolution", help};
-        text.experimental = true;
-        if (m_rows.choice(text, &scale, kScales, 8, static_cast<int>(defaults().resolutionScale) - 1))
+        // The list says what each comes to; the row, the multiple alone.
+        std::array<std::string, 8> names;
+        std::array<const char *, 8> labels;
+        for (unsigned times = 1u; times <= names.size(); ++times) {
+            names[times - 1u] = std::to_string(times) + "x (" + std::to_string(512u * times) + " " + kTimes + " " +
+                                std::to_string(448u * times) + ")";
+            labels[times - 1u] = names[times - 1u].c_str();
+        }
+        const std::string multiple = std::to_string(scale + 1) + "x";
+        if (m_rows.choice({"Internal resolution", help}, &scale, labels.data(), static_cast<int>(labels.size()),
+                          static_cast<int>(defaults().resolutionScale) - 1, nullptr, multiple.c_str()))
             requestScale(static_cast<uint32_t>(scale) + 1u);
     }
     drawGameSection("Picture");
@@ -426,6 +454,28 @@ void Overlay::drawGraphicsPage() {
         m_backend.setDisplayOptions(m_settings.display);
         markDirty();
     }
+    // The row shows Off then, not what is saved, which the page's defaults
+    // cover all the same (drawPage() counts it).
+    if (native && m_rows.restoring() && removed != defaults().display.removeLineBlend) {
+        removed = defaults().display.removeLineBlend;
+        m_backend.setDisplayOptions(m_settings.display);
+        markDirty();
+    }
+}
+
+void Overlay::drawCameraPage() {
+    m_rows.section("View");
+    drawGameSection("View");
+    m_rows.section("Stick");
+    drawGameSection("Stick");
+    gfx::PadConfig config = m_settings.pad;
+    const gfx::PadConfig byDefault = gfx::PadConfig::defaults();
+    bool changed = m_rows.toggle({"Invert camera left and right", "For the right stick and the keys bound to it."},
+                                 &config.invertCameraX, byDefault.invertCameraX);
+    changed |= m_rows.toggle({"Invert camera up and down", "For the right stick and the keys bound to it."},
+                             &config.invertCameraY, byDefault.invertCameraY);
+    if (changed)
+        setPadConfig(config);
 }
 
 void Overlay::drawGameplayPage() {
@@ -443,9 +493,7 @@ void Overlay::drawGameplayPage() {
     for (int index = 0; index < 4; ++index)
         if (m_settings.fastForwardSpeed == kSpeeds[index])
             speed = index;
-    RowText text{"Fast-forward speed", "How fast Fast-forward runs the game."};
-    text.experimental = true;
-    if (m_rows.choice(text, &speed, kSpeedNames, 4, 0)) {
+    if (m_rows.choice({"Fast-forward speed", "How fast Fast-forward runs the game."}, &speed, kSpeedNames, 4, 0)) {
         m_settings.fastForwardSpeed = kSpeeds[speed];
         if (m_fastForward)
             m_host.setSpeed(m_settings.fastForwardSpeed);
@@ -471,6 +519,25 @@ void Overlay::drawSoundPage() {
 }
 
 void Overlay::drawSystemPage() {
+    m_rows.section("Game");
+    if (canPause()) {
+        bool paused = m_userPaused;
+        if (m_rows.toggle({"Pause (F2)", "Stops the game, with the menu closed too, until it is turned off."}, &paused,
+                          0))
+            setUserPaused(paused);
+        bool changed = m_rows.toggle({"Pause while the menu is open", "Off: the game goes on behind the menu."},
+                                     &m_settings.pauseInMenu, defaults().pauseInMenu);
+        changed |= m_rows.toggle({"Pause in the background", "Stops the game while its window is not in front."},
+                                 &m_settings.pauseInBackground, defaults().pauseInBackground);
+        if (changed) {
+            applyPause();
+            markDirty();
+        }
+    }
+    // Asked first: a stray press would lose what was not saved.
+    if (m_rows.action({"Quit the game", "Asks first. Progress since your last save is lost."}, kQuitShortcut))
+        m_quitAsk = true;
+
     m_rows.section("This menu");
     // Applied once the bar is let go of: the menu resizing under the mouse
     // would move the bar away from it.
@@ -500,32 +567,13 @@ void Overlay::drawSystemPage() {
                       &m_settings.backStartOpensMenu, defaults().backStartOpensMenu))
         markDirty();
 
-    if (canPause()) {
-        m_rows.section("Pause");
-        bool paused = m_userPaused;
-        if (m_rows.toggle({"Pause (F2)", "Stops the game, with the menu closed too, until it is turned off."}, &paused,
-                          0))
-            setUserPaused(paused);
-        bool changed = m_rows.toggle({"Pause while the menu is open", "Off: the game goes on behind the menu."},
-                                     &m_settings.pauseInMenu, defaults().pauseInMenu);
-        changed |= m_rows.toggle({"Pause in the background", "Stops the game while its window is not in front."},
-                                 &m_settings.pauseInBackground, defaults().pauseInBackground);
-        if (changed) {
-            applyPause();
-            markDirty();
-        }
-    }
-
     m_rows.section("Screenshots");
     if (m_rows.action({"Take a screenshot", "The game's picture alone, as it is now, without the menu."}, "F12"))
         takeScreenshot(false);
     if (m_rows.action({"Screenshot with the menu", "The whole window, this menu too."}, "Shift+F12"))
         takeScreenshot(true);
-    if (m_rows.action({"Open the screenshots folder"})) {
-        std::error_code error;
-        std::filesystem::create_directories(screenshotFolder(), error);
-        SDL_OpenURL(("file://" + screenshotFolder()).c_str());
-    }
+    if (m_rows.action({"Open the screenshots folder"}))
+        openFolder(screenshotFolder());
 
     m_rows.section("Tools");
     drawGameSection("Tools");
@@ -542,9 +590,6 @@ void Overlay::drawSystemPage() {
         m_aboutOpen = true;
     if (m_rows.action({"Report a problem", "Opens the project's issues on GitHub, in your browser."}))
         SDL_OpenURL(kIssuesUrl);
-    // Asked first: a stray press would lose what was not saved.
-    if (m_rows.action({"Quit the game", "Asks first. Progress since your last save is lost."}, kQuitShortcut))
-        m_quitAsk = true;
 }
 
 void Overlay::drawControlsPage() {
@@ -604,7 +649,7 @@ void Overlay::drawControlsPage() {
         }
     }
 
-    m_rows.section("Analog sticks");
+    m_rows.section("Sticks and triggers");
     const auto share = [&](const RowText &text, float &value, RowList::Range range) {
         int now = static_cast<int>(std::lround(value * 100.0f));
         range.text = percent;
@@ -617,11 +662,6 @@ void Overlay::drawControlsPage() {
           {0, 40, 1, static_cast<int>(std::lround(byDefault.stickDeadZone * 100.0f)), {}});
     share({"Trigger threshold", "How far L2 and R2 travel before they count as pressed."}, config.triggerThreshold,
           {5, 90, 1, static_cast<int>(std::lround(byDefault.triggerThreshold * 100.0f)), {}});
-    changed |= m_rows.toggle({"Invert camera left and right", "The right stick and the keys bound to it."},
-                             &config.invertCameraX, byDefault.invertCameraX);
-    changed |= m_rows.toggle({"Invert camera up and down",
-                              "The right stick and the keys bound to it; the mouse has its own, on the Camera page."},
-                             &config.invertCameraY, byDefault.invertCameraY);
     if (m_rows.restoring()) {
         config.controller = byDefault.controller;
         config.keyboard = byDefault.keyboard;
@@ -632,18 +672,15 @@ void Overlay::drawControlsPage() {
 
     m_rows.section("Buttons");
     static constexpr const char *kDevices[] = {"Controller", "Keyboard"};
+    if (!m_bindingsPicked)
+        m_keyboardBindings = controllers.empty() && m_settings.pad.keyboardEnabled;
     int device = m_keyboardBindings ? 1 : 0;
     if (m_rows.choice({"Bindings of", "Whose buttons the table under this shows."}, &device, kDevices, 2, -1))
-        m_keyboardBindings = device == 1;
+        showBindings(device == 1);
     drawBindingTable(m_keyboardBindings);
     if (m_rows.action({m_keyboardBindings ? "Restore the default keys" : "Restore the default buttons",
-                       "Every binding of the table over this goes back to how it came."})) {
-        gfx::PadConfig restored = m_settings.pad;
-        (m_keyboardBindings ? restored.keyboard : restored.controller) =
-            m_keyboardBindings ? byDefault.keyboard : byDefault.controller;
-        setPadConfig(restored);
-        notify(m_keyboardBindings ? "Keys restored" : "Buttons restored", Icon::Check);
-    }
+                       "Every binding of the table above goes back to how it came. Asks first."}))
+        m_bindingsAsk = true;
 }
 
 void Overlay::drawBindingTable(bool keyboard) {
@@ -829,10 +866,10 @@ void Overlay::drawShortcuts() {
             ImGui::TableSetupColumn("keys", ImGuiTableColumnFlags_WidthFixed, em(7.5f));
             ImGui::TableSetupColumn("what", ImGuiTableColumnFlags_WidthFixed, em(15.0f));
             static constexpr const char *kF1[] = {"F1"}, *kF2[] = {"F2"}, *kF3[] = {"F3"}, *kF4[] = {"F4"},
-                                        *kF11[] = {"F11"}, *kAltEnter[] = {"Alt", "Enter"}, *kF12[] = {"F12"},
+                                        *kFullscreen[] = {"F11", "Alt+Enter"}, *kF12[] = {"F12"},
                                         *kShiftF12[] = {"Shift", "F12"}, *kEsc[] = {"Esc"},
                                         *kPages[] = {"Q", "E"}, *kReset[] = {"R"};
-            shortcutRow(kF1, 1, "Open or close this menu");
+            shortcutRow(kF1, 1, "Open or close the menu");
             if (canPause())
                 shortcutRow(kF2, 1, "Pause or resume");
             shortcutRow(kF3, 1, "Show the frame rate");
@@ -845,8 +882,7 @@ void Overlay::drawShortcuts() {
                 const char *const keys[] = {SDL_GetScancodeName(shortcut.key)};
                 shortcutRow(keys, 1, shortcut.what.c_str());
             }
-            shortcutRow(kF11, 1, "Fullscreen");
-            shortcutRow(kAltEnter, 2, "Fullscreen");
+            shortcutRow(kFullscreen, 2, "Fullscreen", "/");
             shortcutRow(kF12, 1, "Take screenshot");
             shortcutRow(kShiftF12, 2, "Screenshot with the menu");
             shortcutRow(kPages, 2, "Previous and next page", "/");
@@ -862,20 +898,39 @@ void Overlay::drawShortcuts() {
         if (ImGui::BeginTable("##pad", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)) {
             ImGui::TableSetupColumn("keys", ImGuiTableColumnFlags_WidthFixed, em(7.5f));
             ImGui::TableSetupColumn("what", ImGuiTableColumnFlags_WidthFixed, em(15.0f));
-            static constexpr const char *kGuide[] = {"Guide"}, *kBackStart[] = {"Back", "Start"},
-                                        *kViewMenu[] = {"View", "Menu"}, *kShoulders[] = {"L1", "R1"},
-                                        *kBack[] = {"B / Circle"}, *kTop[] = {"Y / Triangle"},
-                                        *kClear[] = {"X / Square"};
-            if (m_host.steamDeck)
-                shortcutRow(kViewMenu, 2, "Open or close the menu");
-            else if (m_settings.backStartOpensMenu)
-                shortcutRow(kBackStart, 2, "Open or close the menu");
+            // As the controller in hand names them, as along the menu's edges.
+            const SDL_GamepadType type = displayedControllerType();
+            const float height = std::floor(em(1.45f));
+            const auto row = [&](std::initializer_list<SDL_GamepadButton> buttons, const char *joiner, const char *what) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                bool first = true;
+                for (const SDL_GamepadButton button : buttons) {
+                    if (!std::exchange(first, false)) {
+                        ImGui::SameLine(0.0f, em(0.3f));
+                        ImGui::AlignTextToFramePadding();
+                        mutedText("%s", joiner);
+                        ImGui::SameLine(0.0f, em(0.3f));
+                    }
+                    const gfx::PadBinding binding = gfx::PadBinding::button(button);
+                    const ImVec2 at = ImGui::GetCursorScreenPos();
+                    const float frame = ImGui::GetFrameHeight();
+                    drawBindingChip(ImGui::GetWindowDrawList(), binding, type,
+                                    ImVec2(at.x, std::floor(at.y + (frame - height) * 0.5f)), height);
+                    ImGui::Dummy(ImVec2(bindingChipWidth(binding, type, height), frame));
+                }
+                ImGui::TableNextColumn();
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(what);
+            };
+            if (m_host.steamDeck || m_settings.backStartOpensMenu)
+                row({SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_START}, "+", "Open or close the menu");
             if (!m_host.steamDeck)
-                shortcutRow(kGuide, 1, "Open or close the menu");
-            shortcutRow(kShoulders, 2, "Previous and next page", "/");
-            shortcutRow(kBack, 1, "Back to the game");
-            shortcutRow(kTop, 1, "Back to the default");
-            shortcutRow(kClear, 1, "Clear a binding (Controls)");
+                row({SDL_GAMEPAD_BUTTON_GUIDE}, "", "Open or close the menu");
+            row({SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER}, "/", "Previous and next page");
+            row({SDL_GAMEPAD_BUTTON_EAST}, "", "Back to the game");
+            row({SDL_GAMEPAD_BUTTON_NORTH}, "", "Back to the default");
+            row({SDL_GAMEPAD_BUTTON_WEST}, "", "Clear a binding (Controls)");
             ImGui::EndTable();
         }
         ImGui::EndGroup();

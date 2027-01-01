@@ -277,7 +277,10 @@ void Overlay::openShortcuts() {
     m_shortcutsOpen = true;
 }
 
-void Overlay::showBindings(bool keyboard) { m_keyboardBindings = keyboard; }
+void Overlay::showBindings(bool keyboard) {
+    m_keyboardBindings = keyboard;
+    m_bindingsPicked = true;
+}
 
 void Overlay::toggleMenu(bool fromController) {
     if (m_menuOpen) {
@@ -819,7 +822,8 @@ void Overlay::drawFrame() {
 }
 
 // What is asked first: Quit, from the System page (a stray press would lose
-// what was not saved), and a page's defaults. B or Esc answers no.
+// what was not saved), and the defaults of a page or of the bindings. B or
+// Esc answers no.
 void Overlay::drawPrompts() {
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
     const auto prompt = [&](const char *name, bool &ask, const char *title, const char *what, const char *yes) {
@@ -866,6 +870,16 @@ void Overlay::drawPrompts() {
                "Restore")) {
         m_rows.restore();
         notify(std::string(pageName()) + " restored", Icon::Check);
+    }
+    if (prompt("Restore?##bindings", m_bindingsAsk,
+               m_keyboardBindings ? "Restore the default keys?" : "Restore the default buttons?",
+               "Your own bindings are lost.", "Restore")) {
+        const gfx::PadConfig byDefault = gfx::PadConfig::defaults();
+        gfx::PadConfig restored = m_settings.pad;
+        (m_keyboardBindings ? restored.keyboard : restored.controller) =
+            m_keyboardBindings ? byDefault.keyboard : byDefault.controller;
+        setPadConfig(restored);
+        notify(m_keyboardBindings ? "Keys restored" : "Buttons restored", Icon::Check);
     }
     m_cancelPrompt = false;
 }

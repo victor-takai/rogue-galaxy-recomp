@@ -19,8 +19,8 @@ struct RowText {
     const char *help = nullptr;
     // Why the option does nothing now, as the line that says what would make
     // it work: the row is greyed out and cannot be changed, only read.
+    // Empty, it is only greyed out.
     const char *blocked = nullptr;
-    bool experimental = false;
     // Changed since this run started, and waiting for the next one.
     bool restart = false;
     // What tells the row from the others of its page; the label when null.
@@ -34,7 +34,6 @@ struct RowInfo {
     std::string help;
     std::string blocked;
     std::string byDefault; // the default's text; empty when there is none
-    bool experimental = false;
     bool restart = false;
     bool atDefault = true;
 };
@@ -56,11 +55,13 @@ public:
     int changed() const { return m_changed; }
 
     void section(const char *title);
+    // The space above a section, for a row that is in none.
+    void gap();
     // Each true when the player changed the value (or chose the action).
     // `byDefault` below 0 is no default.
     bool toggle(const RowText &text, bool *value, int byDefault);
     // `enabled` may be null; a value it holds false for cannot be picked.
-    // `shown` is the value's text where it is not one of the labels.
+    // `shown` is the value's text in the row where it is not its label.
     bool choice(const RowText &text, int *index, const char *const *labels, int count, int byDefault,
                 const bool *enabled = nullptr, const char *shown = nullptr);
     struct Range {
