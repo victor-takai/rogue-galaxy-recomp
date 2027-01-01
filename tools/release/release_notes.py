@@ -121,7 +121,7 @@ def picture_for(version: str, tag: str) -> str:
     if tagged and (ROOT / own).is_file():
         sys.exit(f"{own} is not in {tag}: commit it before tagging, or move it away")
     return (f'<p align="center"><img src="{RAW}/{tag}/{PICTURE}" '
-            f'width="70%" alt="The F1 menu\'s Game page"></p>\n\n')
+            f'width="70%" alt="The F1 menu"></p>\n\n')
 
 
 def main() -> int:

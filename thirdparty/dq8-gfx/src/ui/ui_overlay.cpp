@@ -19,14 +19,6 @@
 namespace dq8::ui {
 namespace {
 constexpr double kCaptureSeconds = 6.0;
-#if defined(__APPLE__)
-constexpr const char *kQuitShortcut = "Cmd+Q";
-#else
-constexpr const char *kQuitShortcut = "Alt+F4";
-#endif
-constexpr const char *kProjectUrl = "https://github.com/victor-takai/rogue-galaxy-recomp";
-constexpr const char *kIssuesUrl = "https://github.com/victor-takai/rogue-galaxy-recomp/issues";
-
 // Function keys the menu owns; with the game's own (HostServices::
 // gameShortcuts: Rogue Galaxy's F6, the free camera), never bound: binding
 // one would fight the shortcut.
@@ -101,6 +93,7 @@ Overlay::~Overlay() {
         ImGui_ImplSDLGPU3_Shutdown();
     if (m_platformReady)
         ImGui_ImplSDL3_Shutdown();
+    m_padPicture.release();
     ImGui::DestroyContext(m_context);
 }
 
@@ -123,7 +116,7 @@ bool Overlay::initialize(SDL_Window *window, SDL_GPUTextureFormat format, std::s
     io.ConfigNavEscapeClearFocusItem = false;
     // Holding X would bring up ImGui's window switcher.
     m_context->ConfigNavWindowingWithGamepad = false;
-    loadFonts();
+    m_titleFont = loadFonts();
     if (!ImGui_ImplSDL3_InitForSDLGPU(window)) {
         error = "Dear ImGui could not attach to the window";
         return false;
@@ -142,6 +135,11 @@ bool Overlay::initialize(SDL_Window *window, SDL_GPUTextureFormat format, std::s
     m_rendererReady = true;
     updateScale();
     loadScript();
+    for (const GameOption &option : m_host.gameOptions)
+        if (std::none_of(m_host.gameSections.begin(), m_host.gameSections.end(), [&](const auto &section) {
+                return std::find(section.keys.begin(), section.keys.end(), option.key) != section.keys.end();
+            }))
+            std::fprintf(stderr, "[ui] the option %s is in no section of the menu\n", option.key.c_str());
     // Guide is often the system's (Steam, the Xbox Game Bar), so Back + Start
     // is named first.
     if (m_host.steamDeck)
@@ -198,9 +196,10 @@ void Overlay::setGameOptionValue(const std::string &key, bool on) {
         if (option.remembered) {
             m_settings.gameOptions[key] = on;
             m_settings.gameNumbers.erase(key);
-            // Saved now: the menu, closed, draws no frame to save it in.
+            // The menu's own changes wait for the last of a drag; the others
+            // are saved now.
             markDirty();
-            saveIfDirty(true);
+            saveIfDirty(!m_menuOpen);
         }
         if (m_host.setGameOption)
             m_host.setGameOption(key, on);
@@ -215,7 +214,7 @@ void Overlay::setGameNumberValue(const std::string &key, int value) {
         m_settings.gameNumbers[key] = value;
         m_settings.gameOptions.erase(key);
         markDirty();
-        saveIfDirty(true);
+        saveIfDirty(!m_menuOpen);
         if (m_host.setGameNumber)
             m_host.setGameNumber(key, value);
     }
@@ -250,24 +249,22 @@ void Overlay::setMenuOpen(bool open) {
         return;
     m_menuOpen = open;
     if (!open) {
-        m_settingsOpen = m_aboutOpen = m_shortcutsOpen = false;
+        m_aboutOpen = m_shortcutsOpen = false;
         m_capture.active = false;
         m_closePopups = true;
+        // Closed, no frame may come to save in.
+        saveIfDirty(true);
+    } else {
+        m_focusPage = true;
+        m_rows.waitForRelease();
     }
     applyPause();
 }
 
 void Overlay::openSettings(SettingsPage page) {
     setMenuOpen(true);
-    m_settingsOpen = true;
-    m_focusSettings = true;
-    m_focusList = true;
     m_page = page;
-}
-
-void Overlay::showMenu(const char *label) {
-    setMenuOpen(true);
-    m_showMenu = label;
+    m_focusPage = true;
 }
 
 void Overlay::openAbout() {
@@ -280,7 +277,7 @@ void Overlay::openShortcuts() {
     m_shortcutsOpen = true;
 }
 
-void Overlay::showBindings(bool keyboard) { m_selectBindings = keyboard ? 1 : 0; }
+void Overlay::showBindings(bool keyboard) { m_keyboardBindings = keyboard; }
 
 void Overlay::toggleMenu(bool fromController) {
     if (m_menuOpen) {
@@ -288,39 +285,8 @@ void Overlay::toggleMenu(bool fromController) {
         return;
     }
     setMenuOpen(true);
-    if (fromController) {
-        // A controller starts in the window, on the page list.
-        m_settingsOpen = true;
-        m_focusSettings = true;
-        m_focusList = true;
+    if (fromController)
         m_gamepadNavHeld = true;
-    }
-}
-
-// The top bar is a window of its own, which a controller reaches only by
-// holding X and cycling windows; this takes it there, and back.
-void Overlay::toggleBarFocus() {
-    ImGuiContext &g = *ImGui::GetCurrentContext();
-    ImGuiWindow *bar = ImGui::FindWindowByName("##MainMenuBar");
-    if (!bar)
-        return;
-    const bool inBar = g.NavWindow && g.NavWindow->RootWindowForNav == bar;
-    const bool inPopup = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
-    if (inBar || inPopup) {
-        ImGui::ClosePopupsExceptModals();
-        g.NavLayer = ImGuiNavLayer_Main;
-        if (m_settingsOpen) {
-            m_focusSettings = true;
-            m_focusList = true;
-        } else {
-            ImGui::FocusWindow(nullptr);
-        }
-        return;
-    }
-    ImGui::FocusWindow(bar);
-    g.NavLayer = ImGuiNavLayer_Menu;
-    ImGui::NavInitWindow(bar, true);
-    ImGui::SetNavCursorVisible(true);
 }
 
 void Overlay::notify(std::string text, Icon kind, double seconds) {
@@ -371,6 +337,15 @@ bool Overlay::handleEvent(const SDL_Event &event) {
     ImGui::SetCurrentContext(m_context);
     if (m_capture.active && captureEvent(event))
         return true;
+    if (m_captureKeyDown != SDL_SCANCODE_UNKNOWN &&
+        (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) &&
+        event.key.scancode == m_captureKeyDown) {
+        if (event.type == SDL_EVENT_KEY_DOWN && event.key.repeat)
+            return true;
+        m_captureKeyDown = SDL_SCANCODE_UNKNOWN;
+        if (event.type == SDL_EVENT_KEY_UP)
+            return true;
+    }
     if (m_captureMouseDown != 0u) {
         if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == m_captureMouseDown) {
             m_captureMouseDown = 0u;
@@ -445,7 +420,7 @@ bool Overlay::handleEvent(const SDL_Event &event) {
     default:
         break;
     }
-    // Over View > File log with the menu closed, a click or the wheel is
+    // Over System > File log with the menu closed, a click or the wheel is
     // the window's alone: the game's menus would take it as a press
     // (Rogue Galaxy: added).
     const bool files =
@@ -526,6 +501,7 @@ bool Overlay::captureEvent(const SDL_Event &event) {
                        Icon::Warning);
                 return true;
             }
+            m_captureKeyDown = event.key.scancode;
             finish(gfx::PadBinding::key(event.key.scancode));
             return true;
         }
@@ -552,8 +528,11 @@ bool Overlay::captureEvent(const SDL_Event &event) {
     }
     switch (event.type) {
     case SDL_EVENT_KEY_DOWN:
-        if (event.key.scancode == SDL_SCANCODE_ESCAPE)
+        if (event.key.scancode == SDL_SCANCODE_ESCAPE) {
+            // Held on, its repeats do not close the menu too.
+            m_captureKeyDown = event.key.scancode;
             m_capture.active = false;
+        }
         return true;
     case SDL_EVENT_KEY_UP:
         return true;
@@ -583,60 +562,28 @@ bool Overlay::captureEvent(const SDL_Event &event) {
     }
 }
 
-namespace {
-bool inside(const ImGuiWindow *window, const ImGuiWindow *pane) {
-    for (; window && pane; window = window->ParentWindow)
-        if (window == pane)
-            return true;
-    return false;
-}
-} // namespace
-
-// ImGui has already done its part of Back by now (ended a slider's
-// adjustment, closed a combo or a menu, left the top bar's layer); this is
-// the rest, judged by where the cursor was before it.
-void Overlay::backOut(bool pad) {
+// ImGui has already done its part of Back by now (closed a list of values);
+// this is the rest, judged by where the cursor was before it.
+void Overlay::backOut() {
     const NavBefore &before = m_navBefore;
     if (before.itemActive)
         return;
     if (before.modalOpen) {
-        m_cancelQuit = true; // the only modal Back reaches: the capture prompt takes its own input
+        m_cancelPrompt = true; // the only modal Back reaches: the capture prompt takes its own input
         return;
     }
     if (before.popupOpen)
         return;
-    if (before.menuLayer) {
-        // Out of the top bar, back to the window.
-        if (m_settingsOpen) {
-            m_focusSettings = true;
-            m_focusList = true;
-        }
-        return;
-    }
-    if (m_aboutOpen) {
+    if (m_aboutOpen)
         m_aboutOpen = false;
-        return;
-    }
-    if (m_shortcutsOpen) {
+    else if (m_shortcutsOpen)
         m_shortcutsOpen = false;
-        return;
-    }
-    if (m_settingsOpen && inside(before.window, m_pagePane)) {
-        m_focusList = true;
-        return;
-    }
-    // From the page list: a controller goes back to the game; Esc closes
-    // the window first, leaving the top bar, as it always has.
-    if (m_settingsOpen && !pad)
-        m_settingsOpen = false;
     else
         setMenuOpen(false);
 }
 
 void Overlay::rememberNavigation() {
     const ImGuiContext &g = *m_context;
-    m_navBefore.window = g.NavWindow;
-    m_navBefore.menuLayer = g.NavLayer == ImGuiNavLayer_Menu;
     m_navBefore.itemActive = g.ActiveId != 0;
     m_navBefore.popupOpen = !g.OpenPopupStack.empty();
     m_navBefore.modalOpen = false;
@@ -644,13 +591,11 @@ void Overlay::rememberNavigation() {
         if (popup.Window && (popup.Window->Flags & ImGuiWindowFlags_Modal))
             m_navBefore.modalOpen = true;
 
-    // Past a slider, a list and the top bar, Back is backOut()'s alone.
-    // ImGui's own, inside a child window, puts the cursor on the child as a
-    // whole for a frame (a bright frame around the page or the list) before
-    // backOut() moves it on. Owned keys still read as pressed with
-    // IsKeyPressed(key, repeat), which asks for any owner.
-    if (m_menuOpen && !m_capture.active && !m_navBefore.itemActive && !m_navBefore.popupOpen &&
-        !m_navBefore.menuLayer) {
+    // Past a list of values, Back is backOut()'s alone. ImGui's own, inside a
+    // child window, puts the cursor on the child as a whole. Owned keys still
+    // read as pressed with IsKeyPressed(key, repeat), which asks for any
+    // owner.
+    if (m_menuOpen && !m_capture.active && !m_navBefore.itemActive && !m_navBefore.popupOpen) {
         static const ImGuiID kBackOwner = ImHashStr("dq8 back");
         ImGui::SetKeyOwner(ImGuiKey_Escape, kBackOwner);
         ImGui::SetKeyOwner(ImGuiKey_GamepadFaceRight, kBackOwner);
@@ -667,7 +612,8 @@ void Overlay::feedGamepad() {
     for (const auto &controller : m_backend.padInput().controllers())
         if (SDL_Gamepad *gamepad = SDL_GetGamepadFromID(controller.id))
             gamepads.push_back(gamepad);
-    if (gamepads.empty()) {
+    std::erase_if(m_scriptButtons, [&](const auto &held) { return held.second < m_presents; });
+    if (gamepads.empty() && m_scriptButtons.empty()) {
         io.BackendFlags &= ~ImGuiBackendFlags_HasGamepad;
         m_stickHeld = {};
         return;
@@ -675,7 +621,9 @@ void Overlay::feedGamepad() {
     io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
     const auto button = [&](SDL_GamepadButton which) {
         return std::any_of(gamepads.begin(), gamepads.end(),
-                           [&](SDL_Gamepad *gamepad) { return SDL_GetGamepadButton(gamepad, which); });
+                           [&](SDL_Gamepad *gamepad) { return SDL_GetGamepadButton(gamepad, which); }) ||
+               std::any_of(m_scriptButtons.begin(), m_scriptButtons.end(),
+                           [&](const auto &held) { return held.first == which; });
     };
     const auto axis = [&](SDL_GamepadAxis which) {
         // The one pushed furthest.
@@ -728,8 +676,9 @@ void Overlay::feedGamepad() {
     const float rx = axis(SDL_GAMEPAD_AXIS_RIGHTX), ry = axis(SDL_GAMEPAD_AXIS_RIGHTY);
     analog(ImGuiKey_GamepadLStickLeft, -rx);
     analog(ImGuiKey_GamepadLStickRight, rx);
-    analog(ImGuiKey_GamepadLStickUp, -ry);
-    analog(ImGuiKey_GamepadLStickDown, ry);
+    m_sideStick = m_sideOverflows && std::fabs(ry) > 0.25f ? ry : 0.0f;
+    analog(ImGuiKey_GamepadLStickUp, m_sideOverflows ? 0.0f : -ry);
+    analog(ImGuiKey_GamepadLStickDown, m_sideOverflows ? 0.0f : ry);
 }
 
 std::string Overlay::padButtonName(SDL_GamepadButton button) const {
@@ -779,7 +728,15 @@ void Overlay::updateScale() {
         if (density > 0.0f && scale > 0.0f)
             display = scale / density;
     }
-    const float scale = std::clamp(display * static_cast<float>(m_settings.uiScale) / 100.0f, 0.5f, 4.0f);
+    // The menu covers the window, so it grows with it, as the game's own do:
+    // laid out for 1280x720, a little smaller than in proportion past that.
+    if (m_menuOpen && m_targetWidth != 0u && m_targetHeight != 0u) {
+        const float density = m_window ? std::max(SDL_GetWindowPixelDensity(m_window), 0.1f) : 1.0f;
+        const float fit = std::min(static_cast<float>(m_targetWidth) / 1280.0f,
+                                   static_cast<float>(m_targetHeight) / 720.0f);
+        display = std::max(display, 0.85f * fit / density);
+    }
+    const float scale = std::clamp(display * static_cast<float>(m_settings.uiScale) / 100.0f, 0.5f, 6.0f);
     if (std::fabs(scale - m_appliedScale) < 0.001f)
         return;
     applyStyle(scale);
@@ -821,7 +778,7 @@ void Overlay::drawFrame() {
         const bool keyBack = (io.ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) &&
                              ImGui::IsKeyPressed(ImGuiKey_Escape, false);
         if (padBack || keyBack)
-            backOut(padBack);
+            backOut();
     }
     collectSavedScreenshots();
     sampleFrameRate();
@@ -837,14 +794,12 @@ void Overlay::drawFrame() {
             m_pendingScale = 0u;
         }
     }
-    // Y (the pad's top face button) moves between the top bar and the window.
-    if (m_menuOpen && !m_capture.active && !m_navBefore.modalOpen &&
-        (io.ConfigFlags & ImGuiConfigFlags_NavEnableGamepad) && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceUp, false))
-        toggleBarFocus();
     if (m_menuOpen)
-        drawMenuBar();
-    if (m_settingsOpen)
-        drawSettingsWindow();
+        drawMenu();
+    if (m_closeMenu) {
+        m_closeMenu = false;
+        setMenuOpen(false);
+    }
     if (m_aboutOpen)
         drawAbout();
     if (m_shortcutsOpen)
@@ -852,7 +807,7 @@ void Overlay::drawFrame() {
     m_filesHovered = false;
     if (m_filesOpen && m_host.openedFiles)
         drawFiles();
-    drawQuitPrompt();
+    drawPrompts();
     drawCapturePrompt();
     drawFps();
     drawSpeedBadge();
@@ -863,196 +818,56 @@ void Overlay::drawFrame() {
     saveIfDirty(false);
 }
 
-void Overlay::drawMenuBar() {
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(em(0.75f), em(0.5f)));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(1.35f), em(0.6f)));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(em(0.9f), em(0.45f)));
-    if (ImGui::BeginMainMenuBar()) {
-        ImDrawList *list = ImGui::GetWindowDrawList();
-        const ImVec2 barMin = ImGui::GetWindowPos(), barSize = ImGui::GetWindowSize();
-        // A white rule under the bar, like the edge of the game's windows.
-        list->PushClipRect(barMin, ImVec2(barMin.x + barSize.x, barMin.y + barSize.y + 3.0f), false);
-        list->AddLine(ImVec2(barMin.x, barMin.y + barSize.y - 1.0f),
-                      ImVec2(barMin.x + barSize.x, barMin.y + barSize.y - 1.0f), withAlpha(palette::kBorder, 0.85f),
-                      2.0f);
-        list->PopClipRect();
-
-        const float crown = em(1.15f);
-        const ImVec2 cursor = ImGui::GetCursorScreenPos();
-        drawIcon(list, Icon::Disc, ImVec2(cursor.x + crown * 0.5f, barMin.y + barSize.y * 0.5f), crown,
-                 palette::kGold);
-        ImGui::Dummy(ImVec2(crown, ImGui::GetTextLineHeight()));
-
-        const auto beginMenu = [&](const char *label) {
-            if (m_showMenu == label) {
-                ImGui::OpenPopup(label);
-                m_showMenu.clear();
-            }
-            return ImGui::BeginMenu(label);
-        };
-        if (beginMenu("Rogue Galaxy")) {
-            if (menuItem("About Rogue Galaxy Recompiled"))
-                m_aboutOpen = true;
-            // Named as the window it opens, which lists the controller too.
-            if (menuItem("Shortcuts"))
-                m_shortcutsOpen = true;
-            ImGui::Separator();
-            if (menuItem("Quit", kQuitShortcut))
-                m_quitAsk = true;
-            ImGui::EndMenu();
-        }
-        if (beginMenu("Game")) {
-            if (canPause() && menuItem("Pause", "F2", m_userPaused))
-                setUserPaused(!m_userPaused);
-            if (canChangeSpeed()) {
-                if (menuItem("Fast-forward", "F4", m_fastForward))
-                    setFastForward(!m_fastForward);
-                if (beginSubmenu("Fast-forward speed")) {
-                    for (const float speed : {2.0f, 3.0f, 4.0f, 0.0f}) {
-                        if (menuItem(speedLabel(speed).c_str(), nullptr, m_settings.fastForwardSpeed == speed)) {
-                            m_settings.fastForwardSpeed = speed;
-                            markDirty();
-                            if (m_fastForward)
-                                m_host.setSpeed(speed);
-                        }
-                    }
-                    ImGui::EndMenu();
-                }
-            }
-            if (canPause() || canChangeSpeed())
-                ImGui::Separator();
-            if (menuItem("Mute sound", nullptr, m_settings.muted)) {
-                m_settings.muted = !m_settings.muted;
-                applyVolume();
-                markDirty();
-            }
-            ImGui::Separator();
-            if (menuItem("Take screenshot", "F12"))
-                takeScreenshot(false);
-            if (menuItem("Screenshot with the menu", "Shift+F12"))
-                takeScreenshot(true);
-            if (menuItem("Open screenshots folder")) {
-                std::error_code error;
-                std::filesystem::create_directories(screenshotFolder(), error);
-                SDL_OpenURL(("file://" + screenshotFolder()).c_str());
-            }
-            ImGui::EndMenu();
-        }
-        if (beginMenu("Settings")) {
-            static constexpr const char *kPages[] = {"Display", "Sound", "Controls", "Game",
-                                                     "Language", "Textures", "Interface"};
-            for (int page = 0; page < static_cast<int>(SettingsPage::Count); ++page)
-                if (menuItem(kPages[page], nullptr, m_settingsOpen && m_page == static_cast<SettingsPage>(page)))
-                    openSettings(static_cast<SettingsPage>(page));
-            ImGui::EndMenu();
-        }
-        if (beginMenu("View")) {
-            if (menuItem("Fullscreen", "F11", m_settings.fullscreen))
-                setFullscreen(!m_settings.fullscreen);
-            if (menuItem("Frame rate", "F3", m_settings.showFps)) {
-                m_settings.showFps = !m_settings.showFps;
-                markDirty();
-            }
-            if (m_host.openedFiles && menuItem("File log", nullptr, m_filesOpen))
-                m_filesOpen = !m_filesOpen;
-            ImGui::EndMenu();
-        }
-        if (beginMenu("Help")) {
-            if (menuItem("Shortcuts"))
-                m_shortcutsOpen = true;
-            if (menuItem("Project page"))
-                SDL_OpenURL(kProjectUrl);
-            if (menuItem("Report a problem"))
-                SDL_OpenURL(kIssuesUrl);
-            ImGui::Separator();
-            if (menuItem("About Rogue Galaxy Recompiled"))
-                m_aboutOpen = true;
-            ImGui::EndMenu();
-        }
-        drawStatus();
-        ImGui::EndMainMenuBar();
-    }
-    ImGui::PopStyleVar(3);
-}
-
-// The bar's right end: pause state, frame rate, what is playing, the way out.
-void Overlay::drawStatus() {
-    const auto controllers = m_backend.padInput().controllers();
-    const auto active = std::find_if(controllers.begin(), controllers.end(),
-                                     [](const gfx::ControllerInfo &info) { return info.active; });
-    std::string device = active != controllers.end() ? controllerFamilyName(active->type)
-                         : m_settings.pad.keyboardEnabled ? "Keyboard" : "No input";
-    if (active != controllers.end() && active->batteryPercent >= 0 &&
-        (active->power == SDL_POWERSTATE_ON_BATTERY || active->power == SDL_POWERSTATE_CHARGING))
-        device += " " + std::to_string(active->batteryPercent) + "%";
-    char fps[32] = "- FPS";
-    if (!pausing())
-        std::snprintf(fps, sizeof(fps), "%.0f FPS", m_fps);
-    std::string state = pausing() ? "Paused" : "";
-    if (m_fastForward)
-        state += (state.empty() ? "" : "  ") + std::string("Fast ") + speedLabel(m_settings.fastForwardSpeed);
-
-    const ImGuiStyle &style = ImGui::GetStyle();
-    const float iconSize = em(1.05f);
-    const float gap = style.ItemSpacing.x;
-    float width = iconSize + em(0.4f) + ImGui::CalcTextSize(device.c_str()).x + gap +
-                  ImGui::CalcTextSize(fps).x + gap + ImGui::CalcTextSize("F1").x + em(0.8f);
-    if (!state.empty())
-        width += ImGui::CalcTextSize(state.c_str()).x + gap;
-    const float x = ImGui::GetWindowWidth() - width - style.WindowPadding.x - em(0.4f);
-    if (x <= ImGui::GetCursorPosX())
-        return;
-    ImGui::SetCursorPosX(x);
-    if (!state.empty())
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(palette::kGold), "%s", state.c_str());
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(palette::kTextMuted), "%s", fps);
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    const float middle = ImGui::GetWindowPos().y + ImGui::GetWindowHeight() * 0.5f;
-    drawIcon(ImGui::GetWindowDrawList(), active != controllers.end() ? Icon::Controls : Icon::Keyboard,
-             ImVec2(at.x + iconSize * 0.5f, middle), iconSize, palette::kText);
-    ImGui::Dummy(ImVec2(iconSize, ImGui::GetTextLineHeight()));
-    ImGui::SameLine(0.0f, em(0.4f));
-    ImGui::TextUnformatted(device.c_str());
-    keycap("F1");
-}
-
-// Quit, from the page list or the top bar, asked first: a stray press would
-// lose what was not saved. B or Esc answers no.
-void Overlay::drawQuitPrompt() {
-    constexpr const char *kName = "Quit?##quit";
-    if (m_quitAsk) {
-        ImGui::OpenPopup(kName);
-        m_quitAsk = false;
-    }
+// What is asked first: Quit, from the System page (a stray press would lose
+// what was not saved), and a page's defaults. B or Esc answers no.
+void Overlay::drawPrompts() {
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x + viewport->Size.x * 0.5f, viewport->Pos.y + viewport->Size.y * 0.5f),
-                            ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(1.6f), em(1.2f)));
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove;
-    if (ImGui::BeginPopupModal(kName, nullptr, flags)) {
-        decorateWindow();
-        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.2f);
-        ImGui::TextUnformatted("Quit Rogue Galaxy?");
-        ImGui::PopFont();
-        mutedText("Progress since your last save is lost.");
-        ImGui::Dummy(ImVec2(0.0f, em(0.6f)));
-        // Cancel first: it is where the cursor starts.
-        const ImVec2 buttonSize(em(7.0f), 0.0f);
-        if (ImGui::Button("Cancel", buttonSize) || m_cancelQuit)
-            ImGui::CloseCurrentPopup();
-        ImGui::SetItemDefaultFocus();
-        ImGui::SameLine();
-        if (ImGui::Button("Quit", buttonSize)) {
-            SDL_Event quit{};
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
-            ImGui::CloseCurrentPopup();
+    const auto prompt = [&](const char *name, bool &ask, const char *title, const char *what, const char *yes) {
+        if (ask) {
+            ImGui::OpenPopup(name);
+            ask = false;
         }
-        ImGui::EndPopup();
+        ImGui::SetNextWindowPos(
+            ImVec2(viewport->Pos.x + viewport->Size.x * 0.5f, viewport->Pos.y + viewport->Size.y * 0.5f),
+            ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(1.6f), em(1.2f)));
+        const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove;
+        bool agreed = false;
+        if (ImGui::BeginPopupModal(name, nullptr, flags)) {
+            decorateWindow();
+            ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.2f);
+            ImGui::TextUnformatted(title);
+            ImGui::PopFont();
+            mutedText("%s", what);
+            ImGui::Dummy(ImVec2(0.0f, em(0.6f)));
+            // Cancel first: it is where the cursor starts.
+            const ImVec2 buttonSize(em(7.0f), 0.0f);
+            if (ImGui::Button("Cancel", buttonSize) || m_cancelPrompt)
+                ImGui::CloseCurrentPopup();
+            ImGui::SetItemDefaultFocus();
+            ImGui::SameLine();
+            if (ImGui::Button(yes, buttonSize)) {
+                agreed = true;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::PopStyleVar();
+        return agreed;
+    };
+    if (prompt("Quit?##quit", m_quitAsk, "Quit Rogue Galaxy?", "Progress since your last save is lost.", "Quit")) {
+        SDL_Event quit{};
+        quit.type = SDL_EVENT_QUIT;
+        SDL_PushEvent(&quit);
     }
-    m_cancelQuit = false;
-    ImGui::PopStyleVar();
+    const std::string title = std::string("Restore ") + pageName() + "?";
+    if (prompt("Restore?##restore", m_restoreAsk, title.c_str(), "Every option of the page goes back to its default.",
+               "Restore")) {
+        m_rows.restore();
+        notify(std::string(pageName()) + " restored", Icon::Check);
+    }
+    m_cancelPrompt = false;
 }
 
 void Overlay::drawCapturePrompt() {
@@ -1156,6 +971,11 @@ void Overlay::windowBounds(ImVec2 &min, ImVec2 &max) const {
 void Overlay::drawFps() {
     m_toastTop = 0.0f;
     m_fpsLeftBottom = 0.0f;
+    if (m_menuOpen) {
+        // Its bottom line says it, and the messages go under the tabs.
+        m_toastTop = m_tabsBottom;
+        return;
+    }
     if (!m_settings.showFps)
         return;
     ImVec2 min, max;
@@ -1205,7 +1025,7 @@ void Overlay::drawFps() {
 }
 
 void Overlay::drawSpeedBadge() {
-    if (!m_fastForward)
+    if (!m_fastForward || m_menuOpen)
         return;
     ImVec2 min, max;
     windowBounds(min, max);
@@ -1247,7 +1067,7 @@ void Overlay::drawPauseBanner() {
         ImGui::TextUnformatted("Paused");
         ImGui::PopFont();
         mutedText("%s", background && !m_userPaused ? "Until the game's window is active again"
-                        : padInUse()                ? "Open the menu: Game > Pause in the top bar resumes"
+                        : padInUse()                ? "Open the menu: System > Pause resumes"
                                                     : "Press F2 to resume");
         ImGui::EndGroup();
         drawIconBeside(room, Icon::Pause, palette::kGold);
@@ -1512,9 +1332,15 @@ void Overlay::requestScale(uint32_t scale) {
 SDL_GamepadType Overlay::displayedControllerType() const {
     const auto controllers = m_backend.padInput().controllers();
     for (const auto &controller : controllers)
-        if (controller.active)
+        if (controller.inHand)
             return controller.type;
     return controllers.empty() ? SDL_GAMEPAD_TYPE_STANDARD : controllers.front().type;
+}
+
+PadLook Overlay::displayedPad() const {
+    if (m_keyboardBindings || m_backend.padInput().controllers().empty())
+        return PadLook::PlayStation2;
+    return padLookOf(displayedControllerType());
 }
 
 } // namespace dq8::ui

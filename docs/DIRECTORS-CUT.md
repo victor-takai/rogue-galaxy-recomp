@@ -12,7 +12,7 @@ Japanese disc:
 | Director's Cut enemy behavior | The enemies' attacks and AI: [below](#enemy-behavior) |
 | Director's Cut party AI | The allies' AI: [below](#party-ai) |
 
-They are in F1 > Settings > Game, under Battles and rewards, off by
+They are in F1 > Battles & rewards, under Director's Cut, off by
 default, and take effect at the next start. Each needs `Install-Undub.bat`
 to have read your image of the Director's Cut
 ([INSTALL.md](INSTALL.md#undub-optional)); until then the menu greys them

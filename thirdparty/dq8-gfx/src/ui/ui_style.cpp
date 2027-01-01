@@ -5,6 +5,10 @@
 // Roboto Medium, from Dear ImGui's misc/fonts, embedded at build time.
 extern const unsigned char kUiFontData[];
 extern const unsigned int kUiFontData_size;
+// Rogue Letters, drawn for this project after the console's letters (OFL,
+// thirdparty/fonts/rogue-letters): the titles'.
+extern const unsigned char kUiTitleFontData[];
+extern const unsigned int kUiTitleFontData_size;
 
 namespace dq8::ui {
 namespace {
@@ -15,12 +19,20 @@ ImVec4 rgba(int r, int g, int b, float a) { return ImVec4(r / 255.0f, g / 255.0f
 } // namespace
 
 ImFont *loadFonts() {
-    ImFontConfig config;
-    // The data is static; the atlas must not try to free it.
-    config.FontDataOwnedByAtlas = false;
     ImGuiIO &io = ImGui::GetIO();
-    return io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(kUiFontData),
-                                          static_cast<int>(kUiFontData_size), kBaseFontSize, &config);
+    const auto add = [&](const unsigned char *data, unsigned int size, bool merge) {
+        ImFontConfig config;
+        // The data is static; the atlas must not try to free it.
+        config.FontDataOwnedByAtlas = false;
+        config.MergeMode = merge;
+        return io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(data), static_cast<int>(size), kBaseFontSize,
+                                              &config);
+    };
+    add(kUiFontData, kUiFontData_size, false);
+    ImFont *title = add(kUiTitleFontData, kUiTitleFontData_size, false);
+    // For the few characters it has not.
+    add(kUiFontData, kUiFontData_size, true);
+    return title;
 }
 
 void applyStyle(float scale) {
@@ -65,33 +77,33 @@ void applyStyle(float scale) {
     c[ImGuiCol_TitleBg] = color(palette::kWindowSolid);
     c[ImGuiCol_TitleBgActive] = color(palette::kWindowSolid);
     c[ImGuiCol_TitleBgCollapsed] = color(palette::kWindow);
-    c[ImGuiCol_MenuBarBg] = rgba(8, 11, 32, 0.95f);
+    c[ImGuiCol_MenuBarBg] = rgba(14, 20, 33, 0.95f);
     c[ImGuiCol_ScrollbarBg] = rgba(0, 0, 0, 0.0f);
     c[ImGuiCol_ScrollbarGrab] = rgba(255, 255, 255, 0.18f);
     c[ImGuiCol_ScrollbarGrabHovered] = rgba(255, 255, 255, 0.28f);
-    c[ImGuiCol_ScrollbarGrabActive] = rgba(244, 203, 82, 0.70f);
+    c[ImGuiCol_ScrollbarGrabActive] = rgba(227, 203, 152, 0.70f);
     c[ImGuiCol_CheckMark] = color(palette::kGold);
     c[ImGuiCol_SliderGrab] = color(palette::kGold);
-    c[ImGuiCol_SliderGrabActive] = rgba(255, 224, 130, 1.0f);
+    c[ImGuiCol_SliderGrabActive] = rgba(245, 226, 184, 1.0f);
     c[ImGuiCol_Button] = rgba(255, 255, 255, 0.08f);
-    c[ImGuiCol_ButtonHovered] = rgba(110, 140, 255, 0.30f);
-    c[ImGuiCol_ButtonActive] = rgba(110, 140, 255, 0.45f);
-    c[ImGuiCol_Header] = rgba(110, 140, 255, 0.22f);
-    c[ImGuiCol_HeaderHovered] = rgba(110, 140, 255, 0.30f);
-    c[ImGuiCol_HeaderActive] = rgba(110, 140, 255, 0.42f);
+    c[ImGuiCol_ButtonHovered] = rgba(63, 134, 207, 0.30f);
+    c[ImGuiCol_ButtonActive] = rgba(63, 134, 207, 0.45f);
+    c[ImGuiCol_Header] = rgba(63, 134, 207, 0.22f);
+    c[ImGuiCol_HeaderHovered] = rgba(63, 134, 207, 0.30f);
+    c[ImGuiCol_HeaderActive] = rgba(63, 134, 207, 0.42f);
     c[ImGuiCol_Separator] = rgba(255, 255, 255, 0.16f);
-    c[ImGuiCol_SeparatorHovered] = rgba(244, 203, 82, 0.60f);
+    c[ImGuiCol_SeparatorHovered] = rgba(227, 203, 152, 0.60f);
     c[ImGuiCol_SeparatorActive] = color(palette::kGold);
     c[ImGuiCol_ResizeGrip] = rgba(255, 255, 255, 0.0f);
-    c[ImGuiCol_ResizeGripHovered] = rgba(244, 203, 82, 0.40f);
-    c[ImGuiCol_ResizeGripActive] = rgba(244, 203, 82, 0.70f);
+    c[ImGuiCol_ResizeGripHovered] = rgba(227, 203, 152, 0.40f);
+    c[ImGuiCol_ResizeGripActive] = rgba(227, 203, 152, 0.70f);
     c[ImGuiCol_InputTextCursor] = color(palette::kGold);
     c[ImGuiCol_Tab] = rgba(255, 255, 255, 0.05f);
-    c[ImGuiCol_TabHovered] = rgba(110, 140, 255, 0.30f);
-    c[ImGuiCol_TabSelected] = rgba(244, 203, 82, 0.20f);
+    c[ImGuiCol_TabHovered] = rgba(63, 134, 207, 0.30f);
+    c[ImGuiCol_TabSelected] = rgba(227, 203, 152, 0.20f);
     c[ImGuiCol_TabSelectedOverline] = color(palette::kGold);
     c[ImGuiCol_TabDimmed] = rgba(255, 255, 255, 0.04f);
-    c[ImGuiCol_TabDimmedSelected] = rgba(244, 203, 82, 0.14f);
+    c[ImGuiCol_TabDimmedSelected] = rgba(227, 203, 152, 0.14f);
     c[ImGuiCol_PlotLines] = color(palette::kGold);
     c[ImGuiCol_PlotHistogram] = color(palette::kGold);
     c[ImGuiCol_TableHeaderBg] = rgba(255, 255, 255, 0.05f);
@@ -100,9 +112,9 @@ void applyStyle(float scale) {
     c[ImGuiCol_TableRowBg] = rgba(0, 0, 0, 0.0f);
     c[ImGuiCol_TableRowBgAlt] = rgba(255, 255, 255, 0.025f);
     c[ImGuiCol_TextLink] = color(palette::kSky);
-    c[ImGuiCol_TextSelectedBg] = rgba(244, 203, 82, 0.30f);
+    c[ImGuiCol_TextSelectedBg] = rgba(227, 203, 152, 0.30f);
     // Softer than the cursor, which already marks the focused entry in menus.
-    c[ImGuiCol_NavCursor] = rgba(244, 203, 82, 0.55f);
+    c[ImGuiCol_NavCursor] = rgba(227, 203, 152, 0.55f);
     c[ImGuiCol_ModalWindowDimBg] = rgba(0, 0, 10, 0.55f);
 
     style.FontSizeBase = kBaseFontSize;

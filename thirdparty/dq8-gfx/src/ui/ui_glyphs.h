@@ -1,9 +1,11 @@
 // Vector drawings for the menu: icons, the PS2 pad's button marks, what a
-// binding asks the player to press, and a DualShock 2 lit by live input.
-// Drawn rather than loaded, so they stay sharp at any scale and ship nothing.
+// binding asks the player to press. Drawn rather than loaded, so they stay
+// sharp at any scale and ship nothing. And the controllers of the Controls
+// page, pictures lit by live input (ui_pad_picture.h).
 #pragma once
 
 #include "gfx/backends/sdlgpu/sdlgpu_input.h"
+#include "ui/ui_pad_picture.h"
 
 #include <imgui.h>
 #include <string>
@@ -51,9 +53,15 @@ void drawBindingChip(ImDrawList *list, const gfx::PadBinding &binding, SDL_Gamep
 std::string bindingLabel(const gfx::PadBinding &binding, SDL_GamepadType type);
 const char *controllerFamilyName(SDL_GamepadType type);
 
-// A DualShock 2 fitted into the box, lit by `pad`. `highlight` rings one
-// input, or none when it is PadInput::Count.
-void drawPadDiagram(ImDrawList *list, ImVec2 min, ImVec2 size, const gfx::PadSnapshot &pad,
-                    gfx::PadInput highlight);
+// The picture that stands for a controller; the PlayStation 2's where there
+// is none of its own.
+PadLook padLookOf(SDL_GamepadType type);
+constexpr uint32_t padInputBit(gfx::PadInput input) { return 1u << static_cast<uint32_t>(input); }
+
+// A controller fitted into the box, lit by `pad`, the inputs named by their
+// place on the PlayStation 2's (Cross is the lower button of any). `marked`
+// has the padInputBit of each input to mark.
+void drawPadDiagram(ImDrawList *list, PadPicture &picture, PadLook look, ImVec2 min, ImVec2 size,
+                    const gfx::PadSnapshot &pad, uint32_t marked);
 
 } // namespace dq8::ui

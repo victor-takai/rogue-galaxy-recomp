@@ -1292,6 +1292,10 @@ struct SdlGpuBackend::Impl {
     // textures the fitting and captures need.
     SdlGpuOverlay *overlay = nullptr;
     bool overlayCaptured = false;
+    // A hidden window has no swapchain image: with RG_UI_SCRIPT the frame is
+    // composed all the same, for the script's steps and its screenshots
+    // (Rogue Galaxy: added).
+    bool composeHidden = false;
     SdlGpuDisplayOptions displayOptions{};
     SDL_GPUPresentMode appliedPresentMode = SDL_GPU_PRESENTMODE_VSYNC;
     SdlGpuBackend::GameWidescreenQuery widescreenQuery = nullptr;
@@ -4684,7 +4688,16 @@ struct SdlGpuBackend::Impl {
         lastShown = std::chrono::steady_clock::now();
         if (times)
             times->acquire = lastShown - acquireStart;
-        if (!swapchain || swapchainWidth == 0u || swapchainHeight == 0u) {
+        if (!swapchain && composeHidden) {
+            int hiddenWidth = 0, hiddenHeight = 0;
+            SDL_GetWindowSizeInPixels(window, &hiddenWidth, &hiddenHeight);
+            swapchainWidth = static_cast<uint32_t>(std::max(hiddenWidth, 0));
+            swapchainHeight = static_cast<uint32_t>(std::max(hiddenHeight, 0));
+        }
+        const bool compose = !swapchain && swapchainWidth != 0u && swapchainHeight != 0u &&
+                             ensureScratch(compositeTexture, swapchainWidth, swapchainHeight,
+                                           SDL_GetGPUSwapchainTextureFormat(device.handle(), window));
+        if (!compose && (!swapchain || swapchainWidth == 0u || swapchainHeight == 0u)) {
             // Minimised or otherwise unavailable this frame; nothing to show.
             if (!submitAfterPending([&] { return SDL_SubmitGPUCommandBuffer(commands); }))
                 return fail("SDL_SubmitGPUCommandBuffer(minimized): ");
@@ -4694,7 +4707,7 @@ struct SdlGpuBackend::Impl {
 
         // A capture composes off screen first, since a swapchain image cannot
         // be read back.
-        SDL_GPUTexture *target = swapchain;
+        SDL_GPUTexture *target = compose ? compositeTexture.texture : swapchain;
         std::optional<CaptureRequest> capture;
         if (!captureRequests.empty() &&
             ensureScratch(compositeTexture, swapchainWidth, swapchainHeight,
@@ -4732,7 +4745,7 @@ struct SdlGpuBackend::Impl {
             overlay->render(commands, target, swapchainWidth, swapchainHeight);
         if (capture && capture->withOverlay)
             copyOut(whole);
-        if (target != swapchain)
+        if (swapchain && target != swapchain)
             blitRegion(commands, target, whole, swapchain, whole, SDL_GPU_FILTER_NEAREST,
                        SDL_GPU_LOADOP_DONT_CARE);
 
@@ -5351,6 +5364,7 @@ struct SdlGpuBackend::Impl {
             if (event.type == SDL_EVENT_QUIT ||
                 event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                 windowCloseRequested = true;
+            pad.noteUse(event);
             if (overlay && overlay->handleEvent(event))
                 continue;
             // Hotplug always reaches the pad; input only while the game has it.
@@ -6080,6 +6094,8 @@ bool SdlGpuBackend::openWindow(const char *title, uint32_t width, uint32_t heigh
     // same, and frames reach DQ8_GFX_SCREENSHOT_DIR (Rogue Galaxy: added).
     const char *hiddenWindow = std::getenv("DQ8_GFX_HIDDEN_WINDOW");
     const bool hidden = hiddenWindow && *hiddenWindow && *hiddenWindow != '0';
+    const char *menuScript = std::getenv("RG_UI_SCRIPT");
+    m_impl->composeHidden = hidden && menuScript && *menuScript;
     const SDL_PropertiesID properties = SDL_CreateProperties();
     SDL_SetStringProperty(properties, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
     SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);

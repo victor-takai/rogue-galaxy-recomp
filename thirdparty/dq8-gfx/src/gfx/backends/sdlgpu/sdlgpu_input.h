@@ -96,6 +96,7 @@ struct ControllerInfo {
     bool active = false; // drives the game under the current selection
     SDL_PowerState power = SDL_POWERSTATE_UNKNOWN;
     int batteryPercent = -1;
+    bool inHand = false; // of the active ones, the one the player uses (noteUse)
 };
 
 // The pad as the game last saw it.
@@ -122,6 +123,11 @@ public:
     SdlPadInput &operator=(const SdlPadInput &) = delete;
     ~SdlPadInput();
     bool initialize(std::string &error);
+    // Every event, the menu open too: which controller the player uses.
+    // Another takes over once the one in hand has been idle for a second and
+    // stays so a moment after: one device that shows up as two controllers
+    // (DS4Windows) presses both at once, and would switch back and forth.
+    void noteUse(const SDL_Event &event);
     void handleEvent(const SDL_Event &event);
     void poll(const bool *keys, bool focused);
     void read(uint32_t &held, uint32_t &pressed, uint32_t &sticks);
@@ -164,6 +170,10 @@ public:
     // The pad as the bindings read the devices now, even while the menu
     // keeps it from the game; for a live preview of the bindings.
     PadSnapshot preview() const;
+    // What is pressed on the controller itself, whatever it is bound to: each
+    // button and stick as the input it comes bound to (its lower button is
+    // Cross), the camera's inversions aside.
+    PadSnapshot controllerPreview() const;
     // Buttons held now stay released for the game until they are let go, so a
     // button that closed the menu does not reach the game as a fresh press.
     void suppressHeld();
@@ -177,7 +187,8 @@ private:
     };
     // `overrides`: with the game's menus' own meanings of the right click,
     // the wheel and Esc (the live game), or as Controls lists the bindings.
-    PadSnapshot sample(const bool *keys, SDL_MouseButtonFlags mouse, bool overrides = true) const;
+    PadSnapshot sample(const PadConfig &config, const bool *keys, SDL_MouseButtonFlags mouse,
+                       bool overrides = true) const;
     // Whether Esc is on Triangle (the menu's key), the only use of it that
     // goes back in the game's menus.
     bool escOpensMenu() const;
@@ -188,9 +199,12 @@ private:
     // The one that plays under ControllerSelection::One, if connected.
     const Gamepad *chosenGamepad() const;
     Gamepad *findGamepad(SDL_JoystickID id);
+    bool takenOver(uint64_t now) const { return m_nextInHand != 0 && now - m_nextAt >= 250u; }
 
     PadConfig m_config = PadConfig::defaults();
     std::vector<Gamepad> m_gamepads;
+    SDL_JoystickID m_inHand = 0, m_nextInHand = 0;  // the one used, and the one taking over
+    uint64_t m_inHandAt = 0u, m_nextAt = 0u;        // its last use; the other's first
     bool m_initialized = false;
     uint32_t m_held = 0u;
     uint32_t m_pressed = 0u;

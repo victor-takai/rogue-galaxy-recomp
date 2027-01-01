@@ -388,7 +388,41 @@ std::vector<ControllerInfo> SdlPadInput::controllers() const {
         info.power = SDL_GetGamepadPowerInfo(gamepad.handle, &info.batteryPercent);
         result.push_back(std::move(info));
     }
+    // The first that plays, until one is used.
+    const SDL_JoystickID used = takenOver(SDL_GetTicks()) ? m_nextInHand : m_inHand;
+    ControllerInfo *inHand = nullptr;
+    for (ControllerInfo &info : result)
+        if (info.active && (!inHand || info.id == used))
+            inHand = &info;
+    if (inHand)
+        inHand->inHand = true;
     return result;
+}
+
+void SdlPadInput::noteUse(const SDL_Event &event) {
+    const bool button = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+    if (!button && (event.type != SDL_EVENT_GAMEPAD_AXIS_MOTION ||
+                    std::abs(static_cast<int>(event.gaxis.value)) <= kAxisFull / 2))
+        return;
+    const SDL_JoystickID id = button ? event.gbutton.which : event.gaxis.which;
+    const Gamepad *gamepad = findGamepad(id);
+    if (!gamepad || !gamepadActive(*gamepad))
+        return;
+    const uint64_t now = SDL_GetTicks();
+    if (takenOver(now)) {
+        m_inHand = m_nextInHand;
+        m_inHandAt = m_nextAt;
+        m_nextInHand = 0;
+    }
+    const Gamepad *holder = findGamepad(m_inHand);
+    if (id == m_inHand || !holder || !gamepadActive(*holder)) {
+        m_inHand = id;
+        m_inHandAt = now;
+        m_nextInHand = 0;
+    } else if (m_nextInHand == 0 && now - m_inHandAt >= 1000u) {
+        m_nextInHand = id;
+        m_nextAt = now;
+    }
 }
 
 void SdlPadInput::handleEvent(const SDL_Event &event) {
@@ -531,7 +565,15 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
 
 PadSnapshot SdlPadInput::preview() const {
     // The bindings as Controls lists them, without the menus' own meanings.
-    return sample(SDL_GetKeyboardState(nullptr), m_mouseButtons & SDL_GetMouseState(nullptr, nullptr), false);
+    return sample(m_config, SDL_GetKeyboardState(nullptr), m_mouseButtons & SDL_GetMouseState(nullptr, nullptr), false);
+}
+
+PadSnapshot SdlPadInput::controllerPreview() const {
+    PadConfig straight = PadConfig::defaults();
+    straight.keyboardEnabled = false;
+    straight.stickDeadZone = m_config.stickDeadZone;
+    straight.triggerThreshold = m_config.triggerThreshold;
+    return sample(straight, nullptr, 0u, false);
 }
 
 bool SdlPadInput::escOpensMenu() const {
@@ -550,14 +592,15 @@ void SdlPadInput::setInMenus(bool on) {
     m_inMenus = on;
 }
 
-PadSnapshot SdlPadInput::sample(const bool *keys, SDL_MouseButtonFlags mouse, bool overrides) const {
-    if (!m_config.keyboardEnabled)
+PadSnapshot SdlPadInput::sample(const PadConfig &config, const bool *keys, SDL_MouseButtonFlags mouse,
+                                bool overrides) const {
+    if (!config.keyboardEnabled)
         keys = nullptr;
     if (!keys)
         mouse = 0u;
     const bool menus = overrides && m_inMenus;
     const bool escHeldOver = overrides && m_escSuppressed;
-    const int threshold = static_cast<int>(m_config.triggerThreshold * kAxisFull);
+    const int threshold = static_cast<int>(config.triggerThreshold * kAxisFull);
     uint32_t held = 0u;
     // In the game's menus the right click is Circle, whatever it is bound
     // to, and so is Esc while it is the menu's key (on Triangle; a player's
@@ -596,20 +639,20 @@ PadSnapshot SdlPadInput::sample(const bool *keys, SDL_MouseButtonFlags mouse, bo
     };
     for (const auto &gamepad : m_gamepads)
         if (gamepadActive(gamepad) && SDL_GamepadConnected(gamepad.handle))
-            read(gamepad.handle, nullptr, m_config.controller);
+            read(gamepad.handle, nullptr, config.controller);
     if (keys)
-        read(nullptr, keys, m_config.keyboard);
+        read(nullptr, keys, config.keyboard);
 
     const auto axis = [&](PadInput negative, PadInput positive) {
         return stick[index(positive)] - stick[index(negative)];
     };
     int rightX = axis(PadInput::RightStickLeft, PadInput::RightStickRight);
     int rightY = axis(PadInput::RightStickUp, PadInput::RightStickDown);
-    if (m_config.invertCameraX)
+    if (config.invertCameraX)
         rightX = -rightX;
-    if (m_config.invertCameraY)
+    if (config.invertCameraY)
         rightY = -rightY;
-    const int deadZone = static_cast<int>(m_config.stickDeadZone * kAxisFull);
+    const int deadZone = static_cast<int>(config.stickDeadZone * kAxisFull);
     const uint8_t lx = stickByte(axis(PadInput::LeftStickLeft, PadInput::LeftStickRight), deadZone);
     const uint8_t ly = stickByte(axis(PadInput::LeftStickUp, PadInput::LeftStickDown), deadZone);
     const uint8_t rx = stickByte(rightX, deadZone);
@@ -632,7 +675,7 @@ void SdlPadInput::poll(const bool *keys, bool focused) {
         m_escSuppressed = false;
     const SDL_MouseButtonFlags mouse = m_mouseButtons;
     m_mouseSuppressed &= mouse;
-    const PadSnapshot state = sample(keys, mouse & ~m_mouseSuppressed);
+    const PadSnapshot state = sample(m_config, keys, mouse & ~m_mouseSuppressed);
     uint32_t held = state.held;
     if (m_suppressPending) {
         m_suppressed = held;

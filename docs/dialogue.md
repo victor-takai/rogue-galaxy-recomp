@@ -18,7 +18,7 @@ indexes (`config/SCUS_974.90/japanese.json`), then copies the voice archives
 (`DATA0_1`, `DATA1_1`) and every movie whose bytes differ from the US one
 into `disc/JA`, about 3 GB. The same run writes the Director's Cut's battle
 balance into `disc/JA/balance`, for the three Director's Cut options
-([DIRECTORS-CUT.md](DIRECTORS-CUT.md)). The menu's Settings > Language >
+([DIRECTORS-CUT.md](DIRECTORS-CUT.md)). The menu's Sound & language >
 "Undub (Japanese voices)" turns the undub on at the next start
 ([OPTIONS.md](OPTIONS.md)). `src/voice_language.cpp` then does what
 section 8 describes: the voice token reads `JA`, the voice archives are read
@@ -29,7 +29,7 @@ PAL disc's files do not work in the US executable as they are, so
 ([DISC.md](DISC.md#the-european-disc-texts), `tools/disc/european.py`,
 `src/text_language.h`). `Install-European.bat` (through
 `tools/install/install-european.ps1`) runs it, which writes
-`disc/EU/<LANG>.DAT` and `.idx`, and the menu's Settings > Language > Text
+`disc/EU/<LANG>.DAT` and `.idx`, and the menu's Sound & language > Text language
 picks the language at the next start. The rest of this file is the study.
 
 ## 1. Two language tokens in every path

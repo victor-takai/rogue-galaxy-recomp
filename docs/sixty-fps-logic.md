@@ -1,6 +1,6 @@
 # 60 fps logic: the game's time scale, and Red-tv's PAL patch mapped onto NTSC-U
 
-Static analysis of October 2026 for the 60 fps mode (the menu's Game > 60
+Static analysis of October 2026 for the 60 fps mode (the menu's Display > 60
 frames per second, on by default; `RG_FPS=60` or `RG_FPS=30` decides for one
 run; `src/scene_timing.cpp`):
 what the game scales by its time step, what it counts in frames, and what the

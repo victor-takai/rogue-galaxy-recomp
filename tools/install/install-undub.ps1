@@ -6,7 +6,7 @@
 # only what is missing. It uses the Python that Install.bat downloaded into
 # toolchain\, so Install.bat has to have run first: before the game is
 # installed, it runs Install.bat's install instead. Afterwards, in the game's
-# menu (F1): Settings > Language > Undub, Settings > Game > Director's Cut
+# menu (F1): Sound & language > Undub, Battles & rewards > Director's Cut
 # balance, enemy behavior and party AI.
 #
 #   Install-Undub.bat                   (or drop the Japanese .iso onto it)
@@ -103,9 +103,9 @@ if ($code -ne 0) {
 
 Write-Host ""
 if (Test-Path -LiteralPath (Join-Path $Root "disc\JA\balance\tables.txt")) {
-    Write-Host "Done. In the game, press F1: Settings > Language turns on the undub, and Settings > Game the" -ForegroundColor Green
+    Write-Host "Done. In the game, press F1: Sound & language turns on the undub, and Battles & rewards the" -ForegroundColor Green
     Write-Host "Director's Cut balance, enemy behavior and party AI. They take effect at the next start." -ForegroundColor Green
 } else {
-    Write-Host "Done. In the game, press F1: Settings > Language turns on the undub, from the next start." -ForegroundColor Green
+    Write-Host "Done. In the game, press F1: Sound & language turns on the undub, from the next start." -ForegroundColor Green
     Write-Host "The Director's Cut options' files were not made; the reason is above."
 }

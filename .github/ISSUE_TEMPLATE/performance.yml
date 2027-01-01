@@ -34,7 +34,7 @@ body:
   - type: input
     attributes:
       label: Version
-      description: F1 > Rogue Galaxy > About, or "built from main at" and the commit.
+      description: F1 > System > About, or "built from main at" and the commit.
       placeholder: 0.4.1 (abc1234)
     validations:
       required: true
@@ -61,7 +61,7 @@ body:
   - type: dropdown
     attributes:
       label: Internal resolution
-      description: F1 > Settings > Display.
+      description: F1 > Graphics.
       options:
         - 1x
         - 2x

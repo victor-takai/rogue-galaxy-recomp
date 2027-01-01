@@ -13,33 +13,18 @@ bool beginWindow(const char *name, bool *open, ImGuiWindowFlags flags);
 
 // An on/off switch.
 bool toggle(const char *id, bool *value);
-// A row of mutually exclusive choices, filling the width it is given.
-// `enabled` may be null; a disabled choice is shown but cannot be picked.
-bool segmented(const char *id, int *value, const char *const *labels, int count,
-               const bool *enabled = nullptr);
+// Its picture alone, for the item just submitted: `onGold` on a selected row.
+void drawSwitch(ImVec2 min, ImVec2 size, bool on, bool onGold, float alpha = 1.0f);
 
 void sectionHeader(const char *title);
-// A two-column table of settings: the label (with an optional chip such as
-// "Experimental" beside it) on the left, the control on the right, and the
-// help under both, across the table. A control is one line tall; what goes
-// under it is a settingNote, which is put under the help.
+// A two-column table: what, and beside it what comes next.
 bool beginSettings(const char *id);
-void settingRow(const char *label, const char *help = nullptr, const char *chipText = nullptr);
-// A line about the row's setting, after its control: under the row's help
-// text where it has one (the help runs under the control), else under the
-// control.
-void settingNote(ImU32 colour, const char *text);
+void settingRow(const char *label);
 void endSettings();
 // A small rounded label after the item before it, or on the next line when
 // it does not fit beside it. Call after SameLine().
 void chip(const char *text, ImU32 color);
 
-// The settings window's page list: the selected entry carries the cursor.
-bool navItem(const char *label, Icon icon, bool selected);
-// A menu entry that shows the triangle cursor when hovered or focused.
-bool menuItem(const char *label, const char *shortcut = nullptr, bool selected = false, bool enabled = true);
-// The same for an entry that opens a submenu; EndMenu() when it returns true.
-bool beginSubmenu(const char *label);
 // A button with an icon before its label.
 bool iconButton(const char *label, Icon icon, bool primary = false);
 
