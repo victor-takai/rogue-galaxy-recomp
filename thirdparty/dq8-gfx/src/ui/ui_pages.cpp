@@ -203,6 +203,7 @@ void Overlay::drawGameOption(const GameOption &option) {
     // does nothing.
     text.blocked = m_host.gameOptionBlocked ? m_host.gameOptionBlocked(option.key) : nullptr;
     text.restart = waitsForRestart(option);
+    text.part = option.part;
     text.id = option.key.c_str();
     if (option.number()) {
         const int value = gameNumber(option);

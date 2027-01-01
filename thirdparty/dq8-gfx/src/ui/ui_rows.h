@@ -23,6 +23,8 @@ struct RowText {
     const char *blocked = nullptr;
     // Changed since this run started, and waiting for the next one.
     bool restart = false;
+    // A part of the row above: the name is set in.
+    bool part = false;
     // What tells the row from the others of its page; the label when null.
     const char *id = nullptr;
 };

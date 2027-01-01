@@ -6,8 +6,8 @@
   help and factory cards (in English), the characters' faces, the insects, the
   item and menu icons and the main menu's background. The install downloads
   them (about 330 MB).
-- Letters and menus in F1 > Graphics turns HD text, HD menus and HD pictures
-  on or off together.
+- HD interface in F1 > Graphics turns HD text, HD menus and HD pictures on or
+  off together.
 - The F1 menu has a new look: it fills the window, with nine pages along the
   top and the options grouped by subject. A panel beside them says what the
   selected option does. Left and right change an option, and Y, R or the

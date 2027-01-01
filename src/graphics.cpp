@@ -421,7 +421,7 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
     rg::buttons::setGlyphs(glyphs, labels, stickKey, startKey);
 }
 
-// F1 > Graphics > Letters and menus: one switch over HD text, HD menus and HD
+// F1 > Graphics > HD interface: one switch over HD text, HD menus and HD
 // pictures, each kept as the player left it while the switch is off. Empty
 // until the menu applies the switch, the last of its options, so nothing is
 // drawn one way and then the other at the start. The menu's thread.
@@ -1390,7 +1390,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         host.gameOptions.push_back(std::move(option));
     }
     // The last, after the parts it is over (applyHd).
-    host.gameOptions.push_back({"hd_letters_menus", "Letters and menus",
+    host.gameOptions.push_back({"hd_letters_menus", "HD interface",
                                 "Above 1x, the game's letters, menus and their pictures are sharp. Off: enlarged "
                                 "pixels, as on the PS2. The options below choose each part.",
                                 true});
@@ -1432,6 +1432,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     for (dq8::ui::GameOption &option : host.gameOptions)
     {
         option.wholeSteps = stepped.count(option.key) != 0u;
+        option.part = option.key == "typeface_letters" || option.key == "menu_frames" || option.key == "hd_pictures";
     }
     // The game's own Settings screen shows them on pages of its own.
     for (const dq8::ui::GameOption &option : host.gameOptions)
@@ -1455,7 +1456,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         if ((hdPart || key == "hd_letters_menus") && scale <= 1u)
             return "It shows above 1x: raise Graphics > Internal resolution for this.";
         if (hdPart && !g_hd.all.value_or(true))
-            return "Turn on Letters and menus for this.";
+            return "Turn on HD interface for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);
     };
     host.gameChoiceBlocked = &gameChoiceBlocked;

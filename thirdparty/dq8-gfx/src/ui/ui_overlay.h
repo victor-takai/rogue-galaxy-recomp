@@ -73,6 +73,9 @@ struct GameOption {
     // bar stops on them alone, and a value off them (read from the file,
     // kept from an older step) is taken as the nearest (Rogue Galaxy: added).
     bool wholeSteps = false;
+    // One of the parts of the switch above it: its name is set in under that
+    // one's (Rogue Galaxy: added).
+    bool part = false;
     bool number() const { return maximum > minimum; }
     // `value` as the option takes it: within its range, and on a step when
     // wholeSteps (Rogue Galaxy: added). The nearest step, the lower on a
