@@ -20,6 +20,7 @@
 #include "button_art.h"
 #include "button_drawings.h"
 #include "native_producer.h"
+#include "native_regions.h"
 #include "gfx/backends/sdlgpu/sdlgpu_regions.h"
 #include "menu_frames.h"
 #include "ps2_runtime.h"
@@ -1464,7 +1465,7 @@ struct Drawing
 };
 std::mutex g_drawMutex;
 std::condition_variable g_drawWake;
-std::deque<DrawJob> g_drawQueue;
+std::deque<DrawJob> g_drawQueue, g_drawAhead; // g_drawAhead: what no draw waits for, after the rest
 std::unordered_set<uint64_t> g_drawAsked;
 std::unordered_map<uint64_t, Drawing> g_drawReady;
 constexpr size_t kDrawingsMost = 256u;
@@ -1474,6 +1475,8 @@ size_t g_drawReadyBytes = 0u;
 // A menu's picture's button was handed to the renderer since setGlyphs last
 // had it ask again.
 std::atomic<bool> g_placesHanded{false};
+// Drawn too, but not known to have been shown (made ahead, or by drawKeptArt).
+std::atomic<bool> g_placesDrawn{false};
 // installRenderer has run with the drawings on.
 
 // `texels` (width x height, RGBA) enlarged `scale` times, each a block.
@@ -1752,9 +1755,10 @@ void drawer()
         DrawJob job;
         {
             std::unique_lock lock(g_drawMutex);
-            g_drawWake.wait(lock, [] { return !g_drawQueue.empty(); });
-            job = std::move(g_drawQueue.front());
-            g_drawQueue.pop_front();
+            g_drawWake.wait(lock, [] { return !g_drawQueue.empty() || !g_drawAhead.empty(); });
+            std::deque<DrawJob> &from = g_drawQueue.empty() ? g_drawAhead : g_drawQueue;
+            job = std::move(from.front());
+            from.pop_front();
         }
         Drawing drawing;
         std::vector<uint8_t> cell;
@@ -1814,7 +1818,7 @@ void drawer()
 }
 
 template <typename Make>
-int drawingFor(uint64_t key, Make make, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba);
+int drawingFor(uint64_t key, bool ahead, Make make, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba);
 
 int lookupDrawn(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
@@ -1899,7 +1903,7 @@ int lookupDrawn(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_
         key = (key ^ part) * 0x100000001B3ull;
     }
     return drawingFor(
-        key,
+        key, request.ahead,
         [&] {
             DrawJob job{key, icon, request.scale, request.width, request.height};
             job.columns = columns;
@@ -2066,10 +2070,6 @@ bool placesIn(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t he
         std::fprintf(stderr, "[buttons] piece %ux%u at %u,%u of a menu's picture (%016llX), %ux: %zu buttons\n",
                      width, height, x, y, static_cast<unsigned long long>(clut), scale, overs.size());
     }
-    if (!overs.empty())
-    {
-        g_placesHanded.store(true, std::memory_order_relaxed);
-    }
     return !overs.empty();
 }
 
@@ -2093,6 +2093,7 @@ void drawKeptArt(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t
     std::vector<Over> overs;
     if (placesIn(clut, x, y, width, height, scale, overs))
     {
+        g_placesDrawn.store(true, std::memory_order_relaxed);
         if (rg::menuframes::showing())
         {
             rg::menuframes::drawPressFrame(texels, width, height, scale, under);
@@ -2132,6 +2133,7 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
     {
         return dq8::gfx::kRegionNone;
     }
+    (request.ahead ? g_placesDrawn : g_placesHanded).store(true, std::memory_order_relaxed);
     // The Burning Strike's, their drawings kept: answered at once (a slice of
     // the flying sign's trail is shown for a frame or two, and a drawing
     // asked for then came after it had gone: the game's own sign flew by,
@@ -2210,7 +2212,7 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
         }
     }
     return drawingFor(
-        key,
+        key, request.ahead,
         [&] {
             DrawJob job{key, drawn::Icon{}, request.scale, request.width, request.height};
             job.texels.assign(request.full, request.full + bytes);
@@ -2223,7 +2225,7 @@ int lookupPlaces(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32
 
 // rg::typeface::setPieceClaim's: a word's piece a keyboard's key takes
 // (Typeface letters would draw the word).
-bool claimPiece(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
+bool claimPiece(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height, bool ahead)
 {
     if (!g_drawn.load(std::memory_order_relaxed))
     {
@@ -2240,10 +2242,15 @@ bool claimPiece(uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t 
     {
         uint32_t w = 0u, h = 0u;
         placeSize(place->button, w, h);
+        // Shown with a button on it: asked again when the buttons change
+        // (setGlyphs), whether drawn now or kept from an asking ahead.
+        if (!ahead && uint32_t(place->x) < x + width && x < uint32_t(place->x) + w &&
+            uint32_t(place->y) < y + height && y < uint32_t(place->y) + h)
+        {
+            g_placesHanded.store(true, std::memory_order_relaxed);
+        }
         if (wordPlace(place->button) && place->x == x && place->y == y && w == width && h == height)
         {
-            // Asked again when the key comes or goes (setGlyphs).
-            g_placesHanded.store(true, std::memory_order_relaxed);
             return placeIcon(place->button).glyph == Glyph::Key;
         }
     }
@@ -2307,7 +2314,7 @@ int lookupLoading(const dq8::gfx::RegionRequest &request, uint32_t &width, uint3
         key = (key ^ part) * 0x100000001B3ull;
     }
     return drawingFor(
-        key,
+        key, request.ahead,
         [&] {
             DrawJob job{key, icon, request.scale, request.width, request.height};
             job.texels.assign(request.full, request.full + bytes);
@@ -2326,7 +2333,7 @@ bool wantedLoading(uint64_t clut)
 
 // The drawing made for `key`, or the job `make` gives queued for it.
 template <typename Make>
-int drawingFor(uint64_t key, Make make, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
+int drawingFor(uint64_t key, bool ahead, Make make, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
     std::lock_guard lock(g_drawMutex);
     if (auto ready = g_drawReady.find(key); ready != g_drawReady.end())
@@ -2344,10 +2351,25 @@ int drawingFor(uint64_t key, Make make, uint32_t &width, uint32_t &height, std::
         rgba = drawing.rgba;
         return dq8::gfx::kRegionReady;
     }
+    if (ahead && (g_drawReady.size() >= kDrawingsMost / 2u || g_drawReadyBytes >= kDrawingsBytes / 2u))
+    {
+        // Room left for what shows: past the most, all are let go (keepDrawing).
+        return dq8::gfx::kRegionReady;
+    }
     if (g_drawAsked.insert(key).second)
     {
-        g_drawQueue.push_back(make());
+        (ahead ? g_drawAhead : g_drawQueue).push_back(make());
         g_drawWake.notify_one();
+    }
+    else if (!ahead)
+    {
+        // Asked for ahead, and now a draw waits for it.
+        const auto early = std::find_if(g_drawAhead.begin(), g_drawAhead.end(), [&](const DrawJob &job) { return job.key == key; });
+        if (early != g_drawAhead.end())
+        {
+            g_drawQueue.push_back(std::move(*early));
+            g_drawAhead.erase(early);
+        }
     }
     return dq8::gfx::kRegionPending;
 }
@@ -2486,11 +2508,15 @@ void setGlyphs(const Glyphs &glyphs, const KeyLabels &labels, const KeyLabel &st
     // Typeface letters forgets its pieces (one with a word and a button was
     // made with the old button). The text's follow the picture the game
     // redraws.
-    if ((changed || labelsChanged) && g_rendererInstalled.load(std::memory_order_relaxed) &&
-        g_placesHanded.exchange(false, std::memory_order_relaxed))
+    if ((changed || labelsChanged) && g_rendererInstalled.load(std::memory_order_relaxed))
     {
-        rg::typeface::forgetDrawn();
-        rg::texturePack::refresh();
+        const bool handed = g_placesHanded.exchange(false, std::memory_order_relaxed);
+        if (const bool drawn = g_placesDrawn.exchange(false, std::memory_order_relaxed); handed || drawn)
+        {
+            rg::typeface::forgetDrawn();
+            // None shown: only what was made ahead is made again.
+            handed ? rg::texturePack::refresh() : rg::nativeregions::askAgain();
+        }
     }
 }
 

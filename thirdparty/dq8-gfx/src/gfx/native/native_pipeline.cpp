@@ -671,7 +671,8 @@ void Renderer::apply(SDL_GPUDevice *device, Record &record, std::string &error)
                     : r.format == PixelFormat::Bc3 ? blockAlphas(*r.texels, bytes)
                                                    : std::pair<uint8_t, uint8_t>(uint8_t(0), uint8_t(255));
                 const Image &image = m_images[r.id] =
-                    Image{texture, r.format, r.width, r.height, r.palette, bytes, most, least, 0u, r.scale};
+                    Image{texture, r.format, r.width, r.height, r.palette, bytes, most, least, 0u, r.scale,
+                          r.kept};
                 heldOf(image).order.push_back(r.id);
                 heldOf(image).bytes += bytes;
                 m_uploads.push_back({texture, r.width, r.height, r.texels, r.scale > 1u ? r.id : 0u});
@@ -1143,7 +1144,8 @@ std::string Renderer::statsLine()
     }
     const auto d = [](uint64_t a, uint64_t b) { return std::to_string(a - b); };
     line += " | held: textures " + std::to_string(m_images.size()) + " (" + std::to_string(m_held[0].bytes >> 20) +
-            " MiB, larger pictures " + std::to_string(m_held[1].bytes >> 20) + "), palettes " + std::to_string(m_palettes.size()) + ", evicted " + d(m_evicted, m_evictedReported) +
+            " MiB, larger pictures " + std::to_string(m_held[1].bytes >> 20) +
+            ", kept " + std::to_string(m_held[2].bytes >> 20) + "), palettes " + std::to_string(m_palettes.size()) + ", evicted " + d(m_evicted, m_evictedReported) +
             ", refused " + d(m_refused, m_refusedReported);
     {
         Queue &q = queue();

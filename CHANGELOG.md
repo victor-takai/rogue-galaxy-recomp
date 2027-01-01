@@ -19,6 +19,8 @@
 - F1 > System > File log lists the files the game opens as it runs, and
   where each came from, for people who change the game's files
   ([#9](https://github.com/victor-takai/rogue-galaxy-recomp/issues/9)).
+- The Revelation Flow scrolls smoothly: the board and the cursor move and stop
+  together, where the board jolted at each cell and pulled the cursor back.
 - What makes the picture better is together in F1 > Graphics. Sharper picture
   is now PS2 blur, the other way round: off, the picture is the sharper one.
 - Undub in the F1 menu is now Japanese voices.
@@ -119,6 +121,10 @@
 - Menus, under HD interface in F1 > Graphics, on by default: above 1x, the
   menus' frames, boxes, arrows and round icons, the battle's panels and the
   Insectron's frames and icons, are drawn sharp instead of enlarged as blocks.
+- With "Native renderer" on, the menus, the letters and the help cards no
+  longer show the game's own art for a moment before the sharp one: it is
+  made ahead. The first time after an install, or after a change of the
+  internal scale, a piece may take a moment to appear.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).

@@ -1196,7 +1196,7 @@ uint16_t read16(const uint8_t *p)
 // The glyphs of a page the table knows, from a 4-bit TIM2 (white over 16
 // alpha levels): each one's alpha, cell by cell, code n the nth cell.
 // Whether it added any (the page was read before, at another load, or not).
-bool readPage(const uint8_t *rdram, const TypefaceFont &font, uint8_t fontIndex, const uint8_t *tim, uint32_t size,
+bool readPage(const std::vector<uint8_t> &characters, const TypefaceFont &font, uint8_t fontIndex, const uint8_t *tim, uint32_t size,
               const char *name)
 {
     if (size < 0x40u || std::memcmp(tim, "TIM2", 4) != 0)
@@ -1236,12 +1236,11 @@ bool readPage(const uint8_t *rdram, const TypefaceFont &font, uint8_t fontIndex,
         char character = 0;
         if (!font.byCode)
         {
-            const uint8_t *entry = getConstMemPtr(rdram, kFontTable + 4u * code);
-            if (!entry)
+            if (code >= characters.size())
             {
                 break;
             }
-            character = static_cast<char>(entry[0]);
+            character = static_cast<char>(characters[code]);
         }
         int16_t glyph = -1;
         for (size_t i = 0; i < font.count; ++i)
@@ -1333,6 +1332,54 @@ bool readPage(const uint8_t *rdram, const TypefaceFont &font, uint8_t fontIndex,
 // after it has none to refresh.
 void refreshPictures();
 
+// The pages this run and the ones before read, of one text (the European or
+// not), kept for the next run (rg::pictureCache::fontPages).
+std::mutex g_pagesMutex;
+std::vector<rg::pictureCache::FontPage> g_pages;
+
+bool europeanPage(const std::string &name)
+{
+    return name.size() > 10u && name.compare(name.size() - 10u, 10u, "_eur_0.tm2") == 0;
+}
+
+void keepPage(rg::pictureCache::FontPage &&page)
+{
+    std::lock_guard<std::mutex> lock(g_pagesMutex);
+    const auto last = std::find_if(g_pages.begin(), g_pages.end(), [&](const auto &p) { return p.name == page.name; });
+    if (last != g_pages.end() && last->characters == page.characters && last->picture == page.picture)
+    {
+        return;
+    }
+    std::erase_if(g_pages, [&](const auto &p) {
+        return p.name == page.name || europeanPage(p.name) != europeanPage(page.name);
+    });
+    g_pages.push_back(std::move(page));
+    rg::pictureCache::keepFontPages(g_pages);
+}
+
+// The font a page is of, by its file's name in small letters; -1 for none.
+int fontOfPage(const std::string &lower)
+{
+    constexpr const char kPrefix[] = "fonttex_";
+    constexpr size_t kPrefixLength = sizeof(kPrefix) - 1u;
+    const bool european = europeanPage(lower);
+    if (lower.rfind(kPrefix, 0) != 0 ||
+        !(european || (lower.size() > 9u && lower.compare(lower.size() - 9u, 9u, "_en_0.tm2") == 0)))
+    {
+        return -1;
+    }
+    const std::string font =
+        lower.substr(kPrefixLength, lower.find('_', kPrefixLength) - kPrefixLength) + (european ? "_eur" : "");
+    for (size_t i = 0; i < std::size(kFonts); ++i)
+    {
+        if (font == kFonts[i]->name)
+        {
+            return int(i);
+        }
+    }
+    return -1;
+}
+
 // After ArchiveFindEntryByName: a font's first page (FontTex_normal_EN_0.tm2),
 // read where the pack lies; with the European text (src/text_language.cpp
 // asks for the EUR pages: FontTex_normal_EUR_0.tm2) the European font's.
@@ -1356,39 +1403,41 @@ void afterFindEntry(uint8_t *rdram, R5900Context *ctx, PS2Runtime *, uint32_t)
     {
         lower += static_cast<char>(std::tolower(static_cast<unsigned char>(*p)));
     }
-    constexpr const char kPrefix[] = "fonttex_";
-    auto endsWith = [&](const std::string &suffix) {
-        return lower.size() > suffix.size() && lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0;
-    };
-    const bool european = endsWith("_eur_0.tm2");
-    if (lower.rfind(kPrefix, 0) != 0 || !(european || endsWith("_en_0.tm2")))
+    const int font = fontOfPage(lower);
+    if (font < 0)
     {
         return;
     }
-    const std::string font = lower.substr(sizeof(kPrefix) - 1u, lower.find('_', sizeof(kPrefix) - 1u) -
-                                                                    (sizeof(kPrefix) - 1u)) +
-                             (european ? "_eur" : "");
     const uint32_t dataOffset = read32(e + 0x40u), size = read32(e + 0x44u);
     if (uint64_t(offset) + dataOffset + size > kRdramSize)
     {
         return;
     }
-    for (uint8_t i = 0; i < std::size(kFonts); ++i)
+    const uint8_t *tim = getConstMemPtr(rdram, entry + dataOffset);
+    if (!tim)
     {
-        if (font == kFonts[i]->name)
-        {
-            const uint8_t *tim = getConstMemPtr(rdram, entry + dataOffset);
-            // Regions answered before the page was read are asked again. Only
-            // when it brought glyphs and the letters are on: every larger
-            // picture is let go (a pack's too), and the game looks the pages
-            // up again at every overlay load.
-            if (tim && readPage(rdram, *kFonts[i], i, tim, size, name) &&
-                g_enabled.load(std::memory_order_relaxed))
-            {
-                refreshPictures();
-            }
-        }
+        return;
     }
+    rg::pictureCache::FontPage page{lower, {}, {tim, tim + size}};
+    for (uint32_t code = 0; code < kTableCodes; ++code)
+    {
+        const uint8_t *character = getConstMemPtr(rdram, kFontTable + 4u * code);
+        if (!character)
+        {
+            break;
+        }
+        page.characters.push_back(character[0]);
+    }
+    // Regions answered before the page was read are asked again. Only
+    // when it brought glyphs and the letters are on: every larger
+    // picture is let go (a pack's too), and the game looks the pages
+    // up again at every overlay load.
+    if (readPage(page.characters, *kFonts[font], uint8_t(font), tim, size, name) &&
+        g_enabled.load(std::memory_order_relaxed))
+    {
+        refreshPictures();
+    }
+    keepPage(std::move(page));
 }
 
 void archiveFindEntryByName(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -3667,7 +3716,8 @@ bool wantedPalette(uint64_t clut)
 // The picture made for a job, once a drawer has it (a font's glyph in the
 // job's colour), or the job queued once (one drawn ahead and not yet made
 // moved to the front).
-int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
+// `ahead`: no draw waits for it (RegionRequest::ahead).
+int answer(const Job &job, bool ahead, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba)
 {
     std::lock_guard<std::mutex> lock(g_jobsMutex);
     if (!g_enabled.load(std::memory_order_relaxed))
@@ -3689,6 +3739,13 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
     {
         // From the runs before, or let go by the budget.
         const uint64_t keptAs = keptKey(job);
+        if (ahead && g_readyBytes > kKeptBytes / 2u && keptAs != 0u &&
+            rg::pictureCache::has(rg::pictureCache::Maker::Letters, keptAs))
+        {
+            // Unpacked when it shows: here it would take the place of others
+            // made ahead, some of them kept nowhere else.
+            return dq8::gfx::kRegionReady;
+        }
         if (rg::pictureCache::Picture kept;
             keptAs != 0u && rg::pictureCache::find(rg::pictureCache::Maker::Letters, keptAs, kept))
         {
@@ -3700,6 +3757,21 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
             putOnScreen(picture, job, job.screen);
             ready = makeReady(job.key, std::move(picture));
         }
+    }
+    if (ahead)
+    {
+        if (ready != g_ready.end())
+        {
+            return ready->second.rgba.empty() ? dq8::gfx::kRegionNone : dq8::gfx::kRegionReady;
+        }
+        if (g_asked.insert(job.key).second)
+        {
+            g_aheadKeys.insert(job.key);
+            g_ahead.push_back(job);
+            g_ahead.back().generation = g_generation;
+            g_wake.notify_one();
+        }
+        return dq8::gfx::kRegionPending;
     }
     if (ready != g_ready.end())
     {
@@ -3796,12 +3868,12 @@ int answer(const Job &job, uint32_t &width, uint32_t &height, std::vector<uint8_
     }
     else if (g_aheadKeys.erase(job.key) != 0u)
     {
-        const auto ahead = std::find_if(g_ahead.begin(), g_ahead.end(), [&](const Job &queued) { return queued.key == job.key; });
-        if (ahead != g_ahead.end())
+        const auto early = std::find_if(g_ahead.begin(), g_ahead.end(), [&](const Job &queued) { return queued.key == job.key; });
+        if (early != g_ahead.end())
         {
-            g_queue.push_back(std::move(*ahead));
+            g_queue.push_back(std::move(*early));
             g_queue.back().asked = now;
-            g_ahead.erase(ahead);
+            g_ahead.erase(early);
         }
     }
     return dq8::gfx::kRegionPending;
@@ -4419,6 +4491,7 @@ int lookupCard(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
         {
             continue;
         }
+        if (!request.ahead)
         {
             std::lock_guard<std::mutex> lock(g_jobsMutex);
             g_awaitedCard = g_awaitedCard == &card ? nullptr : g_awaitedCard;
@@ -4439,7 +4512,7 @@ int lookupCard(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
                              request.height, unsigned(card.words));
             }
         }
-        return answer(job, width, height, rgba);
+        return answer(job, request.ahead, width, height, rgba);
     }
     return kNoWord;
 }
@@ -4490,6 +4563,7 @@ void cardRequested(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t path)
     file.erase(0u, file.find_last_of('/') + 1u);
     std::transform(file.begin(), file.end(), file.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    rg::texturePack::gameFileRequested(file);
     const std::string asked = ' ' + file + ' ';
     for (const NameCard &card : kNameCards)
     {
@@ -5806,7 +5880,7 @@ int lookupWord(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t &
             job.parts.push_back(std::move(first));
             job.parts.push_back(std::move(second));
         }
-        const int answered = answer(job, width, height, rgba);
+        const int answered = answer(job, request.ahead, width, height, rgba);
         // An icon handed over with its frame: unfiltered, as the game draws
         // the frame. Filtered, half a pixel off, each of the frame's lines
         // blended into its neighbours and a dark seam parted it from the
@@ -6053,7 +6127,7 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
     {
         job.console.assign(request.full, request.full + size_t(request.width) * request.height * 4u);
     }
-    return answer(job, width, height, rgba);
+    return answer(job, request.ahead, width, height, rgba);
 }
 
 // With the palettes trace (for finding text the letters miss): a region of
@@ -6114,7 +6188,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     if (const uint64_t clut = unaliased(request.clut); piecePalette(clut))
     {
         if (const PieceClaim claim = g_pieceClaim.load(std::memory_order_relaxed);
-            claim && claim(request.clut, request.x, request.y, request.width, request.height))
+            claim && claim(request.clut, request.x, request.y, request.width, request.height, request.ahead))
         {
             return dq8::gfx::kRegionNone;
         }
@@ -6233,7 +6307,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
     }
     // The glyph asked for queued first, ahead of its font's others.
     const Job job = glyphJob(alpha, cell, request.scale, version, request.bold, colour, request.overBlack);
-    const int answered = answer(job, width, height, rgba);
+    const int answered = answer(job, request.ahead, width, height, rgba);
     drawAhead(cell, request.scale, version, request.bold, request.overBlack);
     return answered;
 }
@@ -6302,6 +6376,21 @@ void installRenderer(dq8::gfx::SdlGpuBackend &)
     for (unsigned n = 0; n < drawers; ++n)
     {
         std::thread(drawer).detach();
+    }
+    // The font pages of the runs before (not for the sheets, which are
+    // written as the game loads each; read here for the same reason).
+    if (const char *sheet = std::getenv("RG_TYPEFACE_SHEET"); !sheet || !*sheet)
+    {
+        std::lock_guard<std::mutex> lock(g_pagesMutex);
+        g_pages = rg::pictureCache::fontPages();
+        for (const rg::pictureCache::FontPage &page : g_pages)
+        {
+            if (const int font = fontOfPage(page.name); font >= 0)
+            {
+                readPage(page.characters, *kFonts[font], uint8_t(font), page.picture.data(),
+                         uint32_t(page.picture.size()), page.name.c_str());
+            }
+        }
     }
     rg::texturePack::addFirstSource(&lookup, &wantedPalette);
 }
@@ -6375,7 +6464,12 @@ void setPieceClaim(PieceClaim claim)
 
 void forgetDrawn()
 {
-    forgetPictures();
+    std::lock_guard<std::mutex> lock(g_jobsMutex);
+    // The renderer may still draw the "+" it has (setPixelShape).
+    const std::unordered_set<int> shapes = g_shapesHanded;
+    forgetPicturesLocked();
+    g_shapesHanded = shapes;
+    queueAwaitedCard();
 }
 
 void setEnabled(bool on)

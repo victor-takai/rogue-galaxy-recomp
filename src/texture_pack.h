@@ -91,6 +91,14 @@ bool sheetReady(uint64_t clut);
 bool sheetAnswers(uint64_t texels, uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 // The sheet's whole picture, answered as RegionLookup does.
 int sheetPicture(uint64_t clut, uint32_t &width, uint32_t &height, std::vector<uint8_t> &rgba);
+// The palettes of the sheets of the packs with few of them (the icons', the
+// portraits': shown by one menu or another all through the game, unlike the
+// help cards), the smallest first, for the renderer to have before they show.
+std::vector<uint64_t> sheetsToMakeAhead();
+// The game asks for a file (its name, without the folders): the sheet a pack
+// says stands for it (pack.json's "game_files") is read from here on, and the
+// next file's with it, not from when it is first drawn. Any thread.
+void gameFileRequested(const std::string &name);
 // Whether a pack that is on has whole textures (RegionRequest::whole), and a
 // count that changes when their answers may: a pack read or switched. The
 // icons' and the letters' pictures, which refresh() is for too, are not

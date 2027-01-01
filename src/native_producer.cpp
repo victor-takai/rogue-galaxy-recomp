@@ -6,11 +6,13 @@
 #include <array>
 #include <deque>
 #include <atomic>
+#include <chrono>
 #include <map>
 #include <set>
 #include <string>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -246,6 +248,8 @@ uint64_t triggeredDumpFlip()
     }
     return triggered;
 }
+std::atomic<bool> g_drawing{false}; // the game has sent something (prepareRegions)
+
 State &state()
 {
     static State instance;
@@ -3970,6 +3974,23 @@ void noteLocalCopy(uint32_t sbp, uint32_t sbw, uint32_t spsm, uint32_t sx, uint3
     mirrorCopy(s, sbp, sbw, spsm, sx, sy, dbp, dbw, dpsm, dx, dy, width, height);
 }
 
+void prepareRegions()
+{
+    std::thread([] {
+        const auto until = std::chrono::steady_clock::now() + std::chrono::minutes(2);
+        while (!g_drawing.load(std::memory_order_relaxed) && std::chrono::steady_clock::now() < until)
+        {
+            if (native::enabled())
+            {
+                State &s = state();
+                std::lock_guard lock(s.mutex);
+                rg::nativeregions::tick(native::renderScale(), s.nextTexture, true);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(4));
+        }
+    }).detach();
+}
+
 void hostUpload(uint32_t dbp, uint32_t dbw, uint32_t dpsm, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                 const uint8_t *data, uint32_t bytes)
 {
@@ -3977,6 +3998,8 @@ void hostUpload(uint32_t dbp, uint32_t dbw, uint32_t dpsm, uint32_t x, uint32_t 
         return;
     State &s = state();
     std::lock_guard lock(s.mutex);
+    rg::nativeregions::tick(native::renderScale(), s.nextTexture);
+    g_drawing.store(true, std::memory_order_relaxed);
     const uint32_t psm = dpsm & 0x3Fu, bits = hostBits(psm);
     dbw = std::max(dbw, 1u);
     const uint32_t stride = dbw * 64u;
@@ -4052,6 +4075,8 @@ bool piece(const GSNativeMesh &mesh, const GSDrawState *drawState, bool texels, 
     State &s = state();
     std::lock_guard lock(s.mutex);
     forgetEvicted(s);
+    rg::nativeregions::tick(native::renderScale(), s.nextTexture);
+    g_drawing.store(true, std::memory_order_relaxed);
     ++s.counts.pieces;
     if (!drawState)
     {
@@ -4684,6 +4709,7 @@ namespace rg::nativeproducer
 {
 uint32_t texture(const TextureLevel &) { return 0u; }
 void palette(const uint8_t *, uint32_t, uint32_t, uint32_t, uint32_t) {}
+void prepareRegions() {}
 void target(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, int) {}
 void noteWithheld(bool, uint32_t) {}
 void notePassed(Passed) {}

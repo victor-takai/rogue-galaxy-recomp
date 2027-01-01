@@ -6301,6 +6301,7 @@ std::atomic<int> g_forced{-1}; // RG_MENU_FRAMES, over the menu: -1 unset
 bool g_trace = false;
 // setCornerStretch, over 1 in steps of 1/kStretchSteps, from -127 to 127.
 std::atomic<int> g_stretch[2]{}; // the frame's, the shadow's
+constexpr uint32_t kStretchNote = 1u, kMedalNote = 3u; // in rg::pictureCache, 1 and 2 the stretches
 std::atomic<int> g_medalColumn{0}; // setMedalColumn's, from 14 in steps of 1/kMedalSteps
 
 // The drawings, made on threads of their own, by a hash of the scale, the piece
@@ -6315,7 +6316,7 @@ struct Job
 };
 std::mutex g_mutex;
 std::condition_variable g_wake;
-std::deque<Job> g_queue;
+std::deque<Job> g_queue, g_ahead; // g_ahead: what no draw waits for, after the rest
 std::unordered_set<uint64_t> g_asked;
 std::unordered_map<uint64_t, std::vector<uint8_t>> g_ready;
 
@@ -6327,9 +6328,10 @@ void drawer()
         Job job;
         {
             std::unique_lock lock(g_mutex);
-            g_wake.wait(lock, [] { return !g_queue.empty(); });
-            job = std::move(g_queue.front());
-            g_queue.pop_front();
+            g_wake.wait(lock, [] { return !g_queue.empty() || !g_ahead.empty(); });
+            std::deque<Job> &from = g_queue.empty() ? g_ahead : g_queue;
+            job = std::move(from.front());
+            from.pop_front();
         }
         const uint32_t scale = job.scale, piece = job.piece;
         const float stretch = 1.0f + float(int(job.stretch) - 128) / kStretchSteps;
@@ -6423,15 +6425,29 @@ int lookup(const dq8::gfx::RegionRequest &asked, uint32_t &width, uint32_t &heig
     }
     if (ready != g_ready.end())
     {
-        rgba = ready->second;
+        if (!request.ahead)
+        {
+            rgba = ready->second;
+        }
         // Whole: the game mirrors the pieces to close the ring.
         return dq8::gfx::kRegionReady | dq8::gfx::kRegionUnmasked;
     }
     if (g_asked.insert(key).second)
     {
-        g_queue.push_back({key, request.scale, uint32_t(drawing), stretch, request.width, request.height,
-                           {request.full, request.full + size_t(request.width) * request.height * 4u}, request.texels, request.clut});
+        (request.ahead ? g_ahead : g_queue)
+            .push_back({key, request.scale, uint32_t(drawing), stretch, request.width, request.height,
+                        {request.full, request.full + size_t(request.width) * request.height * 4u}, request.texels, request.clut});
         g_wake.notify_one();
+    }
+    else if (!request.ahead)
+    {
+        // Asked for ahead, and now a draw waits for it.
+        const auto ahead = std::find_if(g_ahead.begin(), g_ahead.end(), [&](const Job &job) { return job.key == key; });
+        if (ahead != g_ahead.end())
+        {
+            g_queue.push_back(std::move(*ahead));
+            g_ahead.erase(ahead);
+        }
     }
     return dq8::gfx::kRegionPending;
 }
@@ -6715,6 +6731,18 @@ void prepare()
         return;
     }
     std::thread([scale] {
+        // The stretches of the run before, until the menus give theirs.
+        for (int i = 0; i < 2; ++i)
+        {
+            if (int steps = 0, none = 0; rg::pictureCache::noted(kStretchNote + uint32_t(i), steps))
+            {
+                g_stretch[i].compare_exchange_strong(none, std::clamp(steps, -127, 127));
+            }
+        }
+        if (int steps = 0, none = 0; rg::pictureCache::noted(kMedalNote, steps))
+        {
+            g_medalColumn.compare_exchange_strong(none, std::clamp(steps, -127, 127));
+        }
         rg::pictureCache::each(rg::pictureCache::Maker::Frames, scale, [](uint64_t key, rg::pictureCache::Picture &&kept) {
             std::lock_guard lock(g_mutex);
             g_ready.emplace(key, std::move(kept.bytes));
@@ -6838,6 +6866,7 @@ void drawPressFrame(const uint8_t *texels, uint32_t width, uint32_t height, uint
 void setMedalColumn(float column)
 {
     const int steps = std::clamp(int(std::lround((column - 14.0f) * kMedalSteps)), -127, 127);
+    rg::pictureCache::note(kMedalNote, steps);
     if (g_medalColumn.exchange(steps, std::memory_order_relaxed) != steps && g_enabled.load(std::memory_order_relaxed))
     {
         rg::texturePack::refresh();
@@ -6847,6 +6876,7 @@ void setMedalColumn(float column)
 void setCornerStretch(bool shadow, float stretch)
 {
     const int steps = std::clamp(int(std::lround((stretch - 1.0f) * kStretchSteps)), -127, 127);
+    rg::pictureCache::note(kStretchNote + uint32_t(shadow), steps);
     if (g_stretch[shadow].exchange(steps, std::memory_order_relaxed) != steps && g_enabled.load(std::memory_order_relaxed))
     {
         if (g_trace)

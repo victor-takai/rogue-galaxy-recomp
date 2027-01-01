@@ -71,7 +71,7 @@ round icon goes before the drawing of Menus, under HD interface.
 
 ## A pack's files
 
-A picture is a PNG or a DDS named for the region it replaces, a whole 2 to 8
+A picture is a PNG, a QOI or a DDS named for the region it replaces, a whole 2 to 8
 times larger in each direction (`TEXELS_CLUT_WxH.png` of 24x24 texels is 48x48
 up to 192x192, at most 8192 a side). One file a region. A DDS is read as BC1,
 BC2, BC3 or BC7 (DXT1, DXT3, DXT5, or the DX10 header's formats) or as 8-bit
@@ -126,6 +126,10 @@ An optional `pack.json` beside them:
   turns it on).
 - `aliases`: a region's name for any PNG inside the pack's folder (no `..`,
   no absolute path), instead of naming the file after the region.
+- `game_files`: for a whole image's picture, the game's file it stands for
+  (`"game_files": { "hb0110.img": "any_CLUT_WxH" }`, the file's name without
+  its folder). The picture is then read as soon as the game asks for that
+  file, and the next file of the list, by name, with it: a card's next page.
 - `filter`: `"linear"` (the default) draws the pack's pictures filtered
   across their own texels; `"nearest"` draws them as they are, for pixel art
   made at a whole multiple of the original (a 4x nearest copy of a region then
@@ -133,8 +137,13 @@ An optional `pack.json` beside them:
 - `ignore`: regions left as the game draws them, whatever the packs before
   this one gave; `any_CLUT_WxH` takes away their picture of a whole image.
 
-A picture is read on a thread of its own the first time its region shows;
-the game draws the original until it is ready.
+A picture is read on a thread of its own the first time its region shows.
+With "Native renderer" on, nothing is drawn in its place until it is ready,
+or the original when that takes over two seconds; with it off, the original
+is drawn meanwhile. A large picture shows sooner as a `.qoi`
+([qoiformat.org](https://qoiformat.org), without loss as PNG is), which is
+read in about a third of the time. When both a `.qoi` and another file are
+there for a region, the other file is used.
 
 ## Packs made for PCSX2
 

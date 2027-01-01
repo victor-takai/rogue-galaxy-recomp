@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -30,6 +31,13 @@ extern "C" int stbi_write_png(const char *filename, int w, int h, int comp, cons
 extern "C" unsigned char *stbi_load_from_memory(const unsigned char *buffer, int len, int *x, int *y,
                                                 int *channels_in_file, int desired_channels);
 extern "C" void stbi_image_free(void *retval_from_stbi_load);
+// raylib's qoi.h, linked in too (its pixels are malloc's).
+struct QoiHeader
+{
+    unsigned int width, height;
+    unsigned char channels, colorspace;
+};
+extern "C" void *qoi_decode(const void *data, int size, QoiHeader *header, int channels);
 
 namespace rg::texturePack
 {
@@ -68,11 +76,12 @@ std::string lowerCase(std::string text)
 }
 
 // The packs (docs/TEXTURE_PACKS.md): each region's larger version, by the
-// collected file's name, TEXELS_CLUT_WxH.png (or .dds). CLUT may be "any",
+// collected file's name, TEXELS_CLUT_WxH.png (.qoi, .dds). CLUT may be "any",
 // which answers for every palette the content shows with (a palette's own
 // file wins). A pack is a folder or a zip. Read on a thread of its own, so a
 // picture seen for the first time costs the GS thread nothing; it draws the
-// region as it is until the picture is ready (the item menu reloads one icon
+// region as it is until the picture is ready, and the native renderer
+// nothing (src/native_regions.cpp; the item menu reloads one icon
 // slot icon after icon, and reading each from disk there held its frames up).
 constexpr int kFormat = 1;
 constexpr uint32_t kLargestPicture = 8192u;
@@ -107,6 +116,9 @@ struct Pack
     std::unordered_map<uint64_t, Entry> exact;    // by regionKey
     std::unordered_map<uint64_t, Entry> wildcard; // by regionKey, clut 0
     std::unordered_map<uint64_t, Sheet> sheets;   // by palette
+    // pack.json's "game_files": the palette of the sheet that stands for a
+    // file of the game's, by its name (no folder, in small letters).
+    std::map<std::string, uint64_t> gameFiles;
     std::unordered_set<uint64_t> ignore;          // regionKeys left as the game draws them
     std::unordered_set<uint64_t> ignoreWildcard;
     std::unordered_set<uint64_t> ignoreSheets; // by palette
@@ -120,6 +132,7 @@ struct Merged
 {
     std::unordered_map<uint64_t, Entry> exact, wildcard;
     std::unordered_map<uint64_t, Sheet> sheets;
+    std::map<std::string, uint64_t> gameFiles;
     std::unordered_set<uint64_t> ignored;
     // The last pack to ignore each region, and each region with any palette:
     // a sheet of a pack read later goes over it.
@@ -158,11 +171,16 @@ std::shared_ptr<const Merged> g_merged = std::make_shared<Merged>();
 std::atomic<bool> g_anyPicture{false}, g_anyWhole{false};
 std::atomic<uint64_t> g_generation{0u}; // rebuild()'s count
 std::deque<Pending> g_queue;
+// Those no draw has asked for yet (rebuild), read when nothing else waits, up
+// to kAheadAtMost decoded: a pack of large pictures would fill the memory.
+std::unordered_map<uint64_t, Pending> g_ahead;
+constexpr uint64_t kAheadAtMost = 64u << 20;
+uint64_t g_aheadBytes = 0u;
 std::unordered_set<uint64_t> g_asked;
 std::unordered_map<uint64_t, Image> g_ready;
 // The sheets last cut from or read, the latest first: the GS path asks for
 // each part shown on its own, a new one every frame of a slide.
-constexpr size_t kSheetsKept = 2u;
+constexpr size_t kSheetsKept = 4u;
 std::deque<std::pair<uint64_t, Image>> g_sheetsKept;
 // The ones sheetReady was asked about, all kept: what is drawn on its answer
 // must find the picture there after, whatever else was read since.
@@ -239,7 +257,26 @@ bool hasExtension(const std::string &name, const char *extension)
 
 bool isPicture(const std::string &name)
 {
-    return hasExtension(name, ".png") || hasExtension(name, ".dds");
+    return hasExtension(name, ".png") || hasExtension(name, ".dds") || hasExtension(name, ".qoi");
+}
+
+// A whole file, in one read.
+bool readFile(const std::string &path, std::vector<uint8_t> &bytes)
+{
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file)
+    {
+        return false;
+    }
+    const auto size = static_cast<std::streamoff>(file.tellg());
+    if (size < 0)
+    {
+        return false;
+    }
+    bytes.resize(static_cast<size_t>(size));
+    file.seekg(0);
+    file.read(reinterpret_cast<char *>(bytes.data()), size);
+    return file.gcount() == size;
 }
 
 // Where a pack's files are read from: a folder, or a zip (its files at the
@@ -308,6 +345,10 @@ struct Source
                 }
             }
         }
+        // The .qoi ones first: another file of the same region goes over
+        // them (a PNG just redrawn, beside the one made from the last).
+        std::stable_partition(names.begin(), names.end(),
+                              [](const std::string &name) { return hasExtension(name, ".qoi"); });
         return names;
     }
 };
@@ -434,6 +475,24 @@ bool loadPack(const Source &source, const std::string &id, Pack &pack)
                 continue;
             }
             add(aliasName, aliasValue.string);
+        }
+    }
+    if (const auto *files = index.find("game_files"); files && files->type == rg::json::Value::Type::Object)
+    {
+        for (size_t i = 0; i < files->names.size(); ++i)
+        {
+            uint64_t clut = 0u;
+            uint32_t width = 0u, height = 0u;
+            const rg::json::Value &sheet = files->values[i];
+            if (sheet.type == rg::json::Value::Type::String && parseSheetName(sheet.string, clut, width, height))
+            {
+                pack.gameFiles[lowerCase(files->names[i])] = clut;
+            }
+            else
+            {
+                std::fprintf(stderr, "[rg] texture pack %s: game file %s left out\n", id.c_str(),
+                             files->names[i].c_str());
+            }
         }
     }
     if (const auto *ignore = index.find("ignore"); ignore && ignore->type == rg::json::Value::Type::Array)
@@ -598,6 +657,10 @@ void rebuild()
             Sheet &sheet = merged->sheets[item.first] = item.second;
             sheet.entry.pack = order;
         }
+        for (const auto &item : pack.gameFiles)
+        {
+            merged->gameFiles[item.first] = item.second;
+        }
         for (const uint64_t key : pack.ignore)
         {
             merged->exact.erase(key);
@@ -620,10 +683,33 @@ void rebuild()
     g_merged = std::move(merged);
     ++g_generation;
     g_queue.clear();
+    g_ahead.clear();
+    g_aheadBytes = 0u;
     g_asked.clear();
     g_ready.clear();
     g_sheetsKept.clear();
     g_sheetsLasting.clear();
+    // The regions' pictures of the packs with few are read now, not when a
+    // menu first shows them. (A PCSX2 pack's textures are the scenery's.)
+    constexpr size_t kFew = 256u;
+    order = 0u;
+    std::unordered_set<uint32_t> few;
+    for (const Pack &pack : g_packs)
+    {
+        ++order;
+        if (pack.enabled && pack.wholes == 0u && pack.exact.size() <= kFew)
+        {
+            few.insert(order);
+        }
+    }
+    for (const auto &[key, entry] : g_merged->exact)
+    {
+        if (few.count(entry.pack) && g_asked.insert(key).second)
+        {
+            g_ahead.emplace(key, Pending{key, g_generation, entry});
+        }
+    }
+    g_wake.notify_all();
 }
 
 // The sheet whose image holds a region, or null. Past the image's edge by a
@@ -752,12 +838,10 @@ bool decodePicture(const Entry &entry, Image &image, int blockFormats)
     }
     else
     {
-        std::ifstream file(entry.path, std::ios::binary);
-        if (!file)
+        if (!readFile(entry.path, bytes))
         {
             return false;
         }
-        bytes.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
     }
     if (hasExtension(entry.path, ".dds"))
     {
@@ -770,6 +854,30 @@ bool decodePicture(const Entry &entry, Image &image, int blockFormats)
             std::fprintf(stderr, "[rg] texture pack: %s: %s\n", entry.path.c_str(), error);
             return false;
         }
+    }
+    else if (hasExtension(entry.path, ".qoi"))
+    {
+        // Without loss, as PNG, and read in a third of the time.
+        const auto big = [&](size_t at) {
+            return uint32_t(bytes[at]) << 24 | uint32_t(bytes[at + 1u]) << 16 | uint32_t(bytes[at + 2u]) << 8 |
+                   bytes[at + 3u];
+        };
+        if (bytes.size() < 14u || bytes.size() > size_t(256u) << 20u || big(4u) > kLargestPicture ||
+            big(8u) > kLargestPicture)
+        {
+            return false;
+        }
+        QoiHeader header{};
+        void *pixels = qoi_decode(bytes.data(), static_cast<int>(bytes.size()), &header, 4);
+        if (!pixels)
+        {
+            return false;
+        }
+        image.width = header.width;
+        image.height = header.height;
+        const auto *first = static_cast<const uint8_t *>(pixels);
+        image.rgba.assign(first, first + size_t(header.width) * header.height * 4u);
+        std::free(pixels);
     }
     else
     {
@@ -807,11 +915,21 @@ void reader()
     for (;;)
     {
         Pending job;
+        bool ahead = false;
         {
             std::unique_lock<std::mutex> lock(g_mutex);
-            g_wake.wait(lock, [] { return !g_queue.empty(); });
-            job = std::move(g_queue.front());
-            g_queue.pop_front();
+            g_wake.wait(lock, [] { return !g_queue.empty() || !g_ahead.empty(); });
+            ahead = g_queue.empty();
+            if (ahead)
+            {
+                job = std::move(g_ahead.begin()->second);
+                g_ahead.erase(g_ahead.begin());
+            }
+            else
+            {
+                job = std::move(g_queue.front());
+                g_queue.pop_front();
+            }
         }
         Image image;
         if (!decodePicture(job.entry, image, job.blockFormats))
@@ -836,6 +954,14 @@ void reader()
         if (job.generation != g_generation)
         {
             continue;
+        }
+        if (ahead && (g_aheadBytes += image.rgba.size()) > kAheadAtMost)
+        {
+            for (const auto &[key, left] : g_ahead)
+            {
+                g_asked.erase(key); // read when a draw asks for it
+            }
+            g_ahead.clear();
         }
         if (job.sheetWidth == 0u)
         {
@@ -944,6 +1070,22 @@ bool inPack(const dq8::gfx::RegionRequest &request)
     return findEntry(*g_merged, request, key) != nullptr || findSheet(*g_merged, request) != nullptr;
 }
 
+// A region's picture queued to be read, unless it is, with g_mutex held: one
+// being read ahead goes before the others of those.
+void queuePicture(uint64_t key, const Entry &entry, int blockFormats = 0)
+{
+    if (const auto ahead = g_ahead.find(key); ahead != g_ahead.end())
+    {
+        g_ahead.erase(ahead);
+    }
+    else if (!g_asked.insert(key).second)
+    {
+        return;
+    }
+    g_queue.push_back(Pending{key, g_generation, entry, blockFormats});
+    g_wake.notify_one();
+}
+
 // The sheet's picture where it is kept, the latest first from here on, with
 // g_mutex held; asked for, and null, when it is not. `lasting` keeps it for
 // good (g_sheetsLasting).
@@ -1045,14 +1187,10 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
             rgba = std::move(image.rgba);
             return dq8::gfx::kRegionReady | (image.nearest ? dq8::gfx::kRegionNearest : 0) | image.blocks;
         }
-        if (g_asked.insert(key).second)
-        {
-            g_queue.push_back(Pending{key, g_generation, *found, request.blockFormats});
-            g_wake.notify_one();
-        }
+        queuePicture(key, *found, request.blockFormats);
         return dq8::gfx::kRegionPending;
     }
-    if (!g_dumpDirectory.empty())
+    if (!g_dumpDirectory.empty() && !request.ahead)
     {
         collect(request);
     }
@@ -1068,7 +1206,8 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
             return first;
         }
     }
-    if (request.border || request.shadow)
+    // (A pack's picture is handed over once: not to an asking ahead.)
+    if (request.border || request.shadow || request.ahead)
     {
         return dq8::gfx::kRegionNone;
     }
@@ -1105,11 +1244,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
         rgba = std::move(image.rgba);
         return image.nearest ? dq8::gfx::kRegionReady | dq8::gfx::kRegionNearest : dq8::gfx::kRegionReady;
     }
-    if (g_asked.insert(key).second)
-    {
-        g_queue.push_back(Pending{key, g_generation, *entry});
-        g_wake.notify_one();
-    }
+    queuePicture(key, *entry);
     return dq8::gfx::kRegionPending;
 }
 
@@ -1188,6 +1323,62 @@ int sheetPicture(uint64_t clut, uint32_t &width, uint32_t &height, std::vector<u
     }
     const Sheet &sheet = found->second;
     return fromSheet(sheet, clut, 0u, 0u, sheet.width, sheet.height, width, height, rgba);
+}
+
+std::vector<uint64_t> sheetsToMakeAhead()
+{
+    // In the game's texels: at 4x, 64 bytes each. A help card, as large as the
+    // screen, is not one of them, and does not count against its pack: the
+    // game's own HD pictures are one pack, the cards in it too.
+    constexpr uint64_t kAtMost = 3u * 1024u * 1024u;
+    const auto isCard = [](const Sheet &sheet) { return sheet.width == 512u && sheet.height == 448u; };
+    std::lock_guard<std::mutex> lock(g_mutex);
+    std::unordered_map<uint32_t, uint64_t> packs; // each one's texels, by its place
+    std::vector<std::pair<uint64_t, uint64_t>> sheets;
+    for (const auto &[clut, sheet] : g_merged->sheets)
+    {
+        packs[sheet.entry.pack] += isCard(sheet) ? 0u : uint64_t(sheet.width) * sheet.height;
+    }
+    for (const auto &[clut, sheet] : g_merged->sheets)
+    {
+        if (!isCard(sheet) && packs[sheet.entry.pack] <= kAtMost)
+        {
+            sheets.emplace_back(uint64_t(sheet.width) * sheet.height, clut);
+        }
+    }
+    std::sort(sheets.begin(), sheets.end());
+    std::vector<uint64_t> cluts;
+    uint64_t texels = 0u;
+    for (const auto &[size, clut] : sheets)
+    {
+        if ((texels += size) > kAtMost)
+        {
+            break;
+        }
+        cluts.push_back(clut);
+    }
+    return cluts;
+}
+
+void gameFileRequested(const std::string &name)
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    const Merged &merged = *g_merged;
+    if (merged.gameFiles.empty())
+    {
+        return;
+    }
+    // The file's own, then the next one's by name: a card's next page.
+    auto file = merged.gameFiles.find(lowerCase(name));
+    for (int n = 0; n < 2 && file != merged.gameFiles.end(); ++n, ++file)
+    {
+        const auto sheet = merged.sheets.find(file->second);
+        if (sheet == merged.sheets.end())
+        {
+            continue;
+        }
+        keptSheet(sheet->second, sheetKey(file->second, sheet->second.width, sheet->second.height));
+    }
 }
 
 bool anyWhole()
@@ -1280,6 +1471,8 @@ void install(dq8::gfx::SdlGpuBackend &backend)
                         pack.enabled ? "" : ", off");
         }
     }
+    // Two: a card asked for does not wait for the one read ahead before it.
+    std::thread(reader).detach();
     std::thread(reader).detach();
     g_backend = &backend;
     backend.setRegionReplacements(&lookup, &wanted);

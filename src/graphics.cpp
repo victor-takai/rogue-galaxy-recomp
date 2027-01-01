@@ -48,6 +48,7 @@
 #include "team_command.h"
 #include "menu_cursor.h"
 #include "menu_frames.h"
+#include "native_producer.h"
 #include "picture_cache.h"
 #include "typeface_letters.h"
 #include "vif1_thread.h"
@@ -1609,6 +1610,7 @@ Setup::Setup(PS2Runtime &runtime)
         rg::buttons::installRenderer();
         rg::teamCommand::installRenderer();
         rg::menuframes::installRenderer();
+        rg::nativeproducer::prepareRegions();
         sdl->setSideImageLoader(&loadBorderImage);
         if (noWindow)
         {

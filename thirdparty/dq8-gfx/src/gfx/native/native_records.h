@@ -65,6 +65,7 @@ struct Texture
     // the game's, a side. UVs, wrapping and regions count the game's.
     uint8_t scale = 1;
     Id palette = 0; // an Index8 texture's own palette, when the producer knows it
+    bool kept = false; // never let go for room, only when its producer asks (a Texture of no size)
     Bytes texels;   // mip 0 first, rows in order
 };
 

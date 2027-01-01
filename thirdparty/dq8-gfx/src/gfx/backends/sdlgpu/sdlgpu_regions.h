@@ -47,6 +47,9 @@ struct RegionRequest {
     // shows it at its plain weight, where a border with grey copies beside
     // the glyph (the three-sixteenths mark) makes it read fuller.
     bool overBlack = false;
+    // Asked before any draw shows it, only for the picture to be made: after
+    // those a draw waits for, and kRegionReady with nothing in `rgba`.
+    bool ahead = false;
     // A whole texture, not a region (3D art, a pack made for PCSX2): `texels`
     // is the hash PCSX2 names it by (XXH3-64 of its GS blocks), `clut` the
     // hash of its palette as PCSX2 makes it, `width` and `height` are the

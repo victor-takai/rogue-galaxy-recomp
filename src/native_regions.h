@@ -38,6 +38,16 @@ struct Source
 // Whether any maker of pictures is there.
 bool available();
 
+// Whatever the game sends, from its start: a few of the pictures the runs
+// before asked for, asked of the makers ahead of their first draw. `scale` as
+// draw's; `boot`: the game draws nothing yet; `nextTexture` as draw's. The
+// sheets of the packs with few of them are made here too.
+void tick(uint32_t scale, dq8::gfx::native::Id &nextTexture, bool boot = false);
+
+// The makers forgot what they made ahead (the buttons changed): asked of them
+// again. Any thread.
+void askAgain();
+
 // `draw`: a window-space draw of triangles (its vertices in order, three
 // each; a sprite is six) from `source` with texel UVs, in a target of
 // `scale` host pixels a game pixel; `frame`: it is the frame itself, the only
