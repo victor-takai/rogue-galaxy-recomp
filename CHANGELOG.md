@@ -11,13 +11,12 @@
 - F1 > System > File log lists the files the game opens as it runs, and
   where each came from, for people who change the game's files
   ([#9](https://github.com/victor-takai/rogue-galaxy-recomp/issues/9)).
-- What makes the picture better is together in F1 > Graphics. Integer
-  scaling is now Whole-number scaling, and Sharper picture is Remove PS2
-  blur.
+- What makes the picture better is together in F1 > Graphics. Sharper picture
+  is now PS2 blur, the other way round: off, the picture is the sharper one.
 - The F1 menu no longer has Renderer statistics.
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
-  with Display > Borders beside them (Menu shape in F1 > HUD & menus).
+  with Display > Borders beside them (Menu aspect ratio in F1 > HUD & menus).
 - With the keyboard and mouse, the game's menus have a pointer that moves
   freely: point to select, click to choose, in the Insectron's battles and
   the insect cages too. Its size is Menu pointer size in F1 > HUD & menus.
@@ -44,11 +43,11 @@
 - The picture in the main menu's circle no longer has a blue tone.
 - In Allies and where an item is used, the faces no longer cover the top of
   "EXP".
-- The main menu no longer freezes for a moment as it opens, and with Menu shape
-  on Widescreen no dark circle shows at the right edge meanwhile.
-- With Menu shape on Widescreen, the background at the sides no longer changes
-  at once as the main menu opens, nor does the view behind it jump when Field of
-  view is not the game's own.
+- The main menu no longer freezes for a moment as it opens, and with Menu
+  aspect ratio on Widescreen no dark circle shows at the right edge meanwhile.
+- With Menu aspect ratio on Widescreen, the background at the sides no longer
+  changes at once as the main menu opens, nor does the view behind it jump when
+  Field of view is not the game's own.
 - A texture pack can continue the main menu's background past the game's own
   pictures, for wide screens
   ([docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
@@ -94,11 +93,11 @@
 - Camera sensitivity X and Y in F1 > Camera replace Faster camera
   rotation: how fast the stick turns the camera left and right, and up and
   down, from 0.5x to 3.0x. Who had the switch on starts at 2.0x in both.
-- Sharp text in F1 > Graphics: above 1x, the game's letters
+- HD text in F1 > Graphics: above 1x, the game's letters
   drawn sharp from free typefaces made to look like them, instead of
   enlarged blocks; the battle's team command panels too. F8 turns them on
   or off.
-- Sharp menus in F1 > Graphics: above 1x, the menus' frames,
+- HD menus in F1 > Graphics: above 1x, the menus' frames,
   boxes, arrows and round icons, the battle's panels and the Insectron's
   frames and icons, are drawn sharp instead of enlarged as blocks.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in

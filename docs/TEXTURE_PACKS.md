@@ -46,13 +46,13 @@ console's 0x80 is opaque, written as 255). A picture the game fixes as it
 loads is collected fixed, under a new name: the Revelation menu's "Player"
 and "Party" labels without the disc's pink dots (`src/art_fixes.h`), so a
 picture of them collected before that fix needs collecting again (or an
-alias). With the menu's Sharp text on, the Latin letters it covers (the three fonts' glyphs, and the menus' grey
+alias). With the menu's HD text on, the Latin letters it covers (the three fonts' glyphs, and the menus' grey
 letters, numbers and the words of their pictures) are drawn from the
 typeface, over a pack's pictures of them. Above 1x the button icons of the
 game's text are drawn sharp by the game; a pack's picture of one goes
 before that drawing, and before the typeface's letters among those icons (the
 framed M and S of a weapon and the framed ?, the signs after a weapon's name). A pack's picture of a menu's frame, arrow or
-round icon goes before the drawing of Sharp menus.
+round icon goes before the drawing of HD menus.
 
 ## A pack's files
 

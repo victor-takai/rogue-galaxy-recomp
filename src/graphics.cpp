@@ -690,7 +690,7 @@ bool boundToPad(const dq8::gfx::PadConfig &config, SDL_Scancode key)
     return false;
 }
 
-// F8: the menu's Sharp text switch flipped, so F1 shows the same and
+// F8: the menu's HD text switch flipped, so F1 shows the same and
 // it is saved. At 1x, where the switch is greyed out, a toast says why and
 // it stays as it is.
 void toggleTypefaceLetters()
@@ -702,14 +702,14 @@ void toggleTypefaceLetters()
     }
     if (g_menu->shownResolutionScale() <= 1u)
     {
-        g_menu->notify("Sharp text shows above 1\xC3\x97: raise Graphics > Internal resolution for it",
+        g_menu->notify("HD text shows above 1\xC3\x97: raise Graphics > Internal resolution for it",
                        dq8::ui::Icon::Info);
         return;
     }
     if (rg::typeface::forced())
     {
-        g_menu->notify(rg::typeface::enabled() ? "Sharp text is held on by RG_TYPEFACE_LETTERS"
-                                               : "Sharp text is held off by RG_TYPEFACE_LETTERS",
+        g_menu->notify(rg::typeface::enabled() ? "HD text is held on by RG_TYPEFACE_LETTERS"
+                                               : "HD text is held off by RG_TYPEFACE_LETTERS",
                        dq8::ui::Icon::Info);
         return;
     }
@@ -718,7 +718,7 @@ void toggleTypefaceLetters()
     const auto found = options.find("typeface_letters");
     const bool on = !(found != options.end() && found->second);
     g_menu->setGameOptionValue("typeface_letters", on);
-    g_menu->notify(on ? "Sharp text on" : "Sharp text off", dq8::ui::Icon::Interface);
+    g_menu->notify(on ? "HD text on" : "HD text off", dq8::ui::Icon::Interface);
 }
 
 // "Walk (hold)" (Controls): the left stick at 70% of its push each way, after
@@ -1127,7 +1127,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     // listed beside the menu's in the Shortcuts window; the diagnostics keys,
     // which act in every run, not.
     host.gameShortcuts = {{SDL_SCANCODE_F6, "Free camera"},
-                          {SDL_SCANCODE_F8, "Sharp text"},
+                          {SDL_SCANCODE_F8, "HD text"},
                           {SDL_SCANCODE_F7, "Frame capture and state report", false},
                           {SDL_SCANCODE_F9, "A mark in the log", false},
                           {SDL_SCANCODE_F10, "Stall report", false}};
@@ -1210,7 +1210,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {"widescreen", "Widescreen",
          "A wider view of the game, with the HUD and the movies fitted to it.",
          false},
-        {"menus", "Menu shape",
+        {"menus", "Menu aspect ratio",
          "With Widescreen, the game's menus: fitted to the wide picture, or 4:3 with Display > Borders beside "
          "them.",
          false, 0, 1, 0, "", 1, true, false, {"Widescreen", "4:3"}},
@@ -1254,11 +1254,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "The game shows the buttons of what you play with: an Xbox controller's, or your keyboard's keys. Off: "
          "PlayStation buttons.",
          true},
-        {"typeface_letters", "Sharp text (F8)",
+        {"typeface_letters", "HD text (F8)",
          "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
          "pixels.",
          false},
-        {"menu_frames", "Sharp menus",
+        {"menu_frames", "HD menus",
          "Above 1x, the frames, arrows and round icons of the game's menus are drawn sharp, instead of enlarged "
          "pixels.",
          false},

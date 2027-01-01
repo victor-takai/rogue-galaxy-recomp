@@ -37,7 +37,7 @@ Keys that work without the menu:
 | F3 | Frame-rate counter |
 | F4 | Fast-forward |
 | F6 | Free camera |
-| F8 | Sharp text |
+| F8 | HD text |
 | F11 or Alt+Enter | Fullscreen |
 | F12 | Take screenshot |
 | Shift+F12 | Screenshot with the menu |
@@ -58,7 +58,7 @@ F9 and F10 cannot be bound in Controls: they are kept for diagnostics
 | Aspect ratio | Auto (the default) follows Widescreen: the window's shape with it on, 4:3 without. Or 4:3, 16:9, Native (square pixels) and Stretch. |
 | Widescreen | Off by default. A wider view, from 4:3 to 32:9; with Aspect ratio on Auto (the default) it fills the window. With the picture shown at 4:3 (Aspect ratio on 4:3 or Native, or a window no wider than 4:3) it does nothing, and the menu greys it out. |
 | Scaling filter | Sharp by default; Smooth; Nearest; or FSR 1, AMD's upscaler, which acts only when the picture is enlarged on both sides. FSR sharpness is its own, 70% by default. |
-| Whole-number scaling | Off by default. Whole multiples of the picture's height, with borders. |
+| Integer scaling | Off by default. Whole multiples of the picture's height, with borders. |
 | Borders | What fills the sides of a 4:3 picture: black (the default), the picture blurred, or your own image from the `borders` folder. |
 
 ## Graphics
@@ -66,11 +66,11 @@ F9 and F10 cannot be bound in Controls: they are kept for diagnostics
 | Option | |
 |---|---|
 | Internal resolution | 1x (the PS2's) to 8x, 2x by default. |
-| Native renderer | On by default. Draws the game with the PC's renderer instead of imitating the PS2's graphics chip, which is faster in heavy scenes. The picture is nearly the same: thin edges fall a little differently. With it on, Remove PS2 blur is always on. A graphics card that cannot run it gets the imitated chip, and the menu says so. Takes effect at the next start. |
+| Native renderer | On by default. Draws the game with the PC's renderer instead of imitating the PS2's graphics chip, which is faster in heavy scenes. The picture is nearly the same: thin edges fall a little differently. With it on, the picture never has the PS2 blur. A graphics card that cannot run it gets the imitated chip, and the menu says so. Takes effect at the next start. |
 | Draw distance | 1.0x to 4.0x the game's, from the next map loaded. |
-| Remove PS2 blur | Drops the PS2's line blending, which only blurs on a monitor. Always so with Native renderer. |
-| Sharp text (F8) | Above 1x, the game's Latin letters drawn sharp from free typefaces made to look like them (the dialogue's, menus' and names' from Rogue Letters, Rogue Letters Menu and Rogue Letters Names, drawn for this project after the console's letters; the digits from Rogue Letters Digits, drawn after the console's; the members' names in the menus from Rogue Letters Party and Rogue Letters Hooded, drawn after the console's; words of the menus' pictures from TeX Gyre Heros and fonts made from it and from TeX Gyre Termes), in their own places and widths, instead of enlarged as blocks: the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers and the words of their pictures (Items, Save, the battle's results); and the battle's team command panels (the tactic's picture at the top of the screen), drawn from shapes measured on the console's. With the text in French, German, Spanish or Italian too, accents included. Off by default; F8 turns them on or off. |
-| Sharp menus | Above 1x, the plain shapes of the game's menus are drawn sharp instead of enlarged as blocks: the main menu's ring and list, the frames, panels, boxes, tabs, bars and arrows of its screens, the Factory's, the shop's, the Revelation Flow's board, the battle's panels, gauges and suggestions, the battle's end with its money bag, the menus' round icons, the Load and Save screens' clock and transporter, and the Insectron's frames, bands, bars, discs, signs and icons. The backgrounds, the items and the characters' faces stay as the game draws them, and a texture pack's picture of a piece goes before its drawing. Off by default. |
+| PS2 blur | On by default. The PS2's line blending, which steadied the picture on a television and only blurs it on a monitor. Always off with Native renderer. |
+| HD text (F8) | Above 1x, the game's Latin letters drawn sharp from free typefaces made to look like them (the dialogue's, menus' and names' from Rogue Letters, Rogue Letters Menu and Rogue Letters Names, drawn for this project after the console's letters; the digits from Rogue Letters Digits, drawn after the console's; the members' names in the menus from Rogue Letters Party and Rogue Letters Hooded, drawn after the console's; words of the menus' pictures from TeX Gyre Heros and fonts made from it and from TeX Gyre Termes), in their own places and widths, instead of enlarged as blocks: the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers and the words of their pictures (Items, Save, the battle's results); and the battle's team command panels (the tactic's picture at the top of the screen), drawn from shapes measured on the console's. With the text in French, German, Spanish or Italian too, accents included. Off by default; F8 turns them on or off. |
+| HD menus | Above 1x, the plain shapes of the game's menus are drawn sharp instead of enlarged as blocks: the main menu's ring and list, the frames, panels, boxes, tabs, bars and arrows of its screens, the Factory's, the shop's, the Revelation Flow's board, the battle's panels, gauges and suggestions, the battle's end with its money bag, the menus' round icons, the Load and Save screens' clock and transporter, and the Insectron's frames, bands, bars, discs, signs and icons. The backgrounds, the items and the characters' faces stay as the game draws them, and a texture pack's picture of a piece goes before its drawing. Off by default. |
 | Texture packs | A switch for each pack found ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)). |
 
 ## Camera
@@ -90,7 +90,7 @@ F9 and F10 cannot be bound in Controls: they are kept for diagnostics
 
 | Option | |
 |---|---|
-| Menu shape | What Widescreen does with the game's menus, messages and battle panels. Widescreen (the default): in their own shape, a menu's frame and bars and a battle's panels at the picture's edges, the rest in the middle; the title, load and story screens fill the picture too. 4:3: those screens and a menu that covers the screen are shown at 4:3, with Display > Borders beside them; what is drawn over the game, the insect cage and the Insectron are as with Widescreen. Without Widescreen, or with the picture shown at 4:3, it does nothing, and the menu greys it out. |
+| Menu aspect ratio | What Widescreen does with the game's menus, messages and battle panels. Widescreen (the default): in their own shape, a menu's frame and bars and a battle's panels at the picture's edges, the rest in the middle; the title, load and story screens fill the picture too. 4:3: those screens and a menu that covers the screen are shown at 4:3, with Display > Borders beside them; what is drawn over the game, the insect cage and the Insectron are as with Widescreen. Without Widescreen, or with the picture shown at 4:3, it does nothing, and the menu greys it out. |
 | Button icons | The buttons in the game's text follow what you play with: an Xbox controller's A, B, X, Y, LB, RB, LT and RT (on a Steam Deck, L1, R1, L2 and R2), or on the keyboard and mouse the keys (a letter or digit, TAB, ESC and the like, the space bar) and mouse buttons, as bound in Controls. On by default. Above 1x every button icon, the PlayStation's too, is drawn sharp in the console's design instead of enlarged as blocks, and so are the buttons in the menus' own pictures (the battle's suggestions and Burning Strike, the pause screens, the help lines), which there follow what you play with too; the keys and the mouse are Kenney's Input Prompts in the plates' colours. |
 | Menu pointer size | 0.5x to 1.5x, 0.7x by default: the size of the mouse's pointer in the game's menus. |
 | Minimap size | 0.5x to 1.0x the game's, toward its corner. |
@@ -185,7 +185,7 @@ Most of the same options are on the game's Settings screen (System >
 Settings in the main menu): L1 and R1 turn the page, and a number's - and
 + buttons lower and raise it. With the text in French, German, Spanish or
 Italian, the options are named in that language there too. Widescreen,
-Menu shape, Button icons, Sharp text, Sharp menus, the mouse camera's three options, Menu pointer size, Check for new
+Menu aspect ratio, Button icons, HD text, HD menus, the mouse camera's three options, Menu pointer size, Check for new
 versions, Quick combine, Challenge chance, the three Director's Cut options, Native renderer, the text's
 language, the undub, the texture packs and Display > Borders are in F1
 alone.

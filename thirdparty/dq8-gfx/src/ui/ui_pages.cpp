@@ -302,7 +302,7 @@ void Overlay::drawDisplayPage() {
         case gfx::SdlGpuAspect::Auto:
             help = wide == 1   ? "Auto follows Widescreen: the window's shape."
                    : wide == 0 ? "Auto follows Widescreen: 4:3."
-                   : wide == 2 ? "Auto follows Widescreen; this screen is kept at 4:3 (HUD & menus > Menu shape)."
+                   : wide == 2 ? "Auto follows Widescreen; this screen is kept at 4:3 (HUD & menus > Menu aspect ratio)."
                                : "4:3, the shape the game draws for; it has no wide-screen option.";
             break;
         case gfx::SdlGpuAspect::Standard: help = "The shape a television gave the game."; break;
@@ -356,7 +356,7 @@ void Overlay::drawDisplayPage() {
                           {0, 100, 5, defaults().display.fsrSharpness, percent}))
             apply();
     }
-    if (m_rows.toggle({"Whole-number scaling", "Whole multiples of the picture's height: even lines, with borders."},
+    if (m_rows.toggle({"Integer scaling", "Whole multiples of the picture's height: even lines, with borders."},
                       &m_settings.display.integerScale, defaults().display.integerScale))
         apply();
     {
@@ -385,7 +385,7 @@ void Overlay::drawDisplayPage() {
                            bars ? nullptr
                            : m_settings.display.aspect == gfx::SdlGpuAspect::Stretch
                                ? "Stretch fills the window: pick another Aspect ratio for this."
-                               : "The picture fills the window: change Aspect ratio or turn on Whole-number scaling for "
+                               : "The picture fills the window: change Aspect ratio or turn on Integer scaling for "
                                  "this."},
                           &sides, kSides, 3, static_cast<int>(defaults().display.sides))) {
             m_settings.display.sides = static_cast<gfx::SdlGpuSides>(sides);
@@ -415,10 +415,15 @@ void Overlay::drawGraphicsPage() {
     drawGameSection("Picture");
     // The native pipeline shows its own frame, never two display circuits
     // blended.
-    if (m_rows.toggle({"Remove PS2 blur",
-                       "Drops the PS2's line blending, a deflicker for TVs that only blurs on a monitor.",
-                       gfx::native::enabled() ? "The Native renderer's picture never has it." : nullptr},
-                      &m_settings.display.removeLineBlend, defaults().display.removeLineBlend)) {
+    const bool native = gfx::native::enabled();
+    bool &removed = m_settings.display.removeLineBlend;
+    bool blur = !native && !removed;
+    if (m_rows.toggle({"PS2 blur",
+                       "The PS2's line blending, which steadied the picture on a television and only blurs it on a "
+                       "monitor.",
+                       native ? "The Native renderer's picture never has it." : nullptr},
+                      &blur, native ? -1 : defaults().display.removeLineBlend ? 0 : 1)) {
+        removed = !blur;
         m_backend.setDisplayOptions(m_settings.display);
         markDirty();
     }
