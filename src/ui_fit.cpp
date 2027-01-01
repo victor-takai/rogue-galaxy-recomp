@@ -20,8 +20,10 @@
 #include "overlay/overlay_manager.h"
 #include "ps2_runtime.h"
 #include "runtime/ps2_memory.h"
+#include "return_hook.h"
 #include "runtime/ps2_pad_host.h"
 #include "scene_timing.h"
+#include "texture_pack.h"
 #include "typeface_letters.h"
 #include "widescreen.h"
 
@@ -67,6 +69,8 @@ constexpr Range kUiDrawWidgetText{0x002921F0u, 0x002922F4u};
 constexpr uint32_t kUiDrawWidgetsTexts = 0x00291F2Cu;
 constexpr uint32_t kWidgetId = 0x00u;
 constexpr uint32_t kWidgetParent = 0x02u;
+constexpr uint32_t kWidgetTexture = 0x04u; // its name
+constexpr uint32_t kWidgetAlpha = 0x3Cu;
 
 // A script's window over the scene (MenuWinDraw(window), the window in s3).
 // One that shows a copy of the screen (the scene darkened behind a help card
@@ -107,8 +111,12 @@ struct Placed
     Menu menu = Menu::Listed;
     bool reach = false; // what ends at the right edge goes on to it
 };
+constexpr uint32_t kDrawContext = 0x004810A4u, kNameTable = 0x3BA0u; // the textures loaded, by name
 constexpr uint32_t kMainMenuList = 0x004DB1B0u;     // MenuMainDraw's
 constexpr uint32_t kMenuOpeningList = 0x004DB190u; // the panel it opens with, until its data is in
+// Set once the main menu's own list is built, until it takes over.
+constexpr uint32_t kMenuListReady = 0x004823B4u;
+constexpr uint16_t kOpeningFaded[] = {0x0001u, 0x0002u}; // the sheets and the field's picture, in either list
 constexpr uint32_t kFactoryList = 0x0050FD00u;      // the factory overlay's
 constexpr uint32_t kFactoryMenuLast = 0x0019u;      // its menu's last number, but the hand's
 constexpr uint32_t kShopList = 0x00527C40u;         // the normal overlay's, as the next two
@@ -464,11 +472,12 @@ std::array<DrawnList, 4> g_transporterLists{};
 constexpr uint64_t kListGone = 20u;
 bool g_picture = false;         // the group is kFieldPicture, the main menu's or its opening panel's
 std::vector<Vertex> g_vertices;
+bool g_panelChart = false;        // the main menu's opening panel was drawn with a pack's chart at its sides
 std::vector<size_t> g_shadows;    // the first vertex of each shadow glyphOutline noted
 std::vector<uint32_t> g_scissors; // SCISSOR_1 data written in the group
 size_t g_runStart = 0u;           // the first vertex of the run open
 bool g_textGroup = false;         // the group is a text of FontDrawText's
-bool g_uncut = false;             // the group is the board's background
+bool g_uncut = false;             // the group is the board's background, or a sheet cut to the frame's width
 bool g_sky = false;               // or the Galaxy Map's, extended
 bool g_capture = false;           // the group is a window showing a copy of the screen
 bool g_asked = false;             // the Galaxy Map's question was drawn this frame
@@ -817,16 +826,101 @@ void narrowWhole(uint8_t *rdram, const Vertex &a, const Vertex &b, float scale, 
 // neighbour the game draws later takes their place (dropStrips: under one that
 // fades with its menu they would show through); one drawn before is left
 // showing. The Revelation Flow's background, tiles in one run that end where
-// the board does, goes on the same way from the tiles at its edge.
+// the board does, goes on the same way from the tiles at its edge. With a
+// pack that has the main menu's chart past its sheets (kChart below), the
+// strips show that instead.
 constexpr int32_t kStrip = 128 * 16;
-// The main menu's opening panel has the middle sheet alone, whose hole ends 67
-// pixels from its right edge: narrower strips at that side, or the hole came
-// in mirrored there until the menu's own list, with the neighbour, took
-// over.
-constexpr int32_t kOpeningStrip = 48 * 16;
 constexpr float kStripBottom = 32.0f; // the menu's top strip ends at 24
 constexpr uint32_t kRegRgbaq = 0x01u;
 constexpr uint32_t kSpriteBytes = 5u * 16u; // RGBAQ, UV, XYZ2, UV, XYZ2, an A+D each
+
+// The main menu's chart, one drawing in four sheets by their widgets, and the
+// palette each has in a pack. The disc has nothing past them, and a page
+// stops with one alone on the screen, both its sides open. A pack's picture
+// of a sheet may be wider than the game's, up to the 512 texels a texture
+// has here: after the game's own columns, half of the rest is the chart going
+// on at the right and the other half the chart at the left. The strips show
+// that in place of the mirror.
+struct Chart
+{
+    uint16_t widget;
+    uint64_t clut;
+};
+constexpr Chart kChart[] = {{0x0003u, 0xA7D9EEEFEAA25C37ull},  // the middle
+                            {0x0004u, 0xBED462927414A57Full},  // the right
+                            {0x0005u, 0xC049F7F6951D2D9Bull},  // the top
+                            {0x0006u, 0xC162C5AEB45C441Dull}}; // the bottom
+constexpr uint16_t kRightSheet = 0x0004u;
+constexpr uint32_t kRegTex0 = 0x06u;
+constexpr uint32_t kChartTexels = 512u, kChartTw = 9u;
+
+// The group's TEX0, a few registers before its first sprite's.
+bool readTex0(uint8_t *rdram, const Vertex &first, uint64_t &tex0)
+{
+    for (uint32_t back = 1u; back <= 4u; ++back)
+    {
+        const uint32_t at = first.tex - 16u - back * 16u;
+        uint64_t reg = 0u;
+        if (load(rdram, at + 8u, reg) && reg == kRegTex0)
+        {
+            return load(rdram, at, tex0);
+        }
+    }
+    return false;
+}
+
+uint32_t texWidth(uint64_t tex0)
+{
+    return 1u << std::min<uint32_t>(static_cast<uint32_t>(tex0 >> 26) & 15u, 10u);
+}
+
+// The chart's pictures, asked for before the menu first opens: read as it
+// opened, its sides would show the mirror and then, at once, the chart.
+void askForChart()
+{
+    static uint64_t asked = UINT64_MAX;
+    const uint64_t packs = rg::texturePack::packsGeneration();
+    if (asked == packs || rg::menuframes::scale() < 2u)
+    {
+        return;
+    }
+    asked = packs;
+    if (g_trace)
+    {
+        std::fprintf(stderr, "[uifit] chart asked for\n");
+    }
+    for (const Chart &chart : kChart)
+    {
+        uint32_t width = 0u, height = 0u;
+        if (rg::texturePack::sheetSize(chart.clut, width, height) && width == kChartTexels)
+        {
+            rg::texturePack::sheetReady(chart.clut);
+        }
+    }
+}
+
+// The texels of the chart a pack has past each side of the sheet the group
+// draws, `texels` wide and `rows` high, or 0. The other sheets are asked for
+// with it, read by the time a page slides to them.
+uint32_t chartPast(uint8_t *rdram, uint32_t texels, uint32_t rows)
+{
+    if (g_widget == 0u || (g_list != kMainMenuList && g_list != kMenuOpeningList) || rg::menuframes::scale() < 2u)
+    {
+        return 0u;
+    }
+    const uint32_t id = half(rdram, g_widget + kWidgetId);
+    uint32_t past = 0u;
+    for (const Chart &chart : kChart)
+    {
+        uint32_t width = 0u, height = 0u;
+        if (rg::texturePack::sheetSize(chart.clut, width, height) && width == kChartTexels &&
+            rg::texturePack::sheetReady(chart.clut) && chart.widget == id && width > texels && height >= rows)
+        {
+            past = (width - texels) / 2u;
+        }
+    }
+    return past;
+}
 
 // The Galaxy Map's widget the group draws, or 0.
 uint32_t galaxyWidget(uint8_t *rdram)
@@ -891,6 +985,28 @@ void extendSheets(uint8_t *rdram, float scale)
         sheet.top = std::min({sheet.top, ya, yb});
         sheet.bottom = std::max({sheet.bottom, ya, yb});
     }
+    // The chart's right sheet is drawn 288 texels wide from a texture of 256,
+    // the last one again to the end: past a 4:3 frame, but not a wide one.
+    uint64_t tex0 = 0u;
+    const bool textured = wide && !sky && readTex0(rdram, g_vertices[first], tex0);
+    if (textured)
+    {
+        const double held = texWidth(tex0) * 16.0;
+        for (size_t i = 0; i < count; i += 2u)
+        {
+            const Vertex &a = g_vertices[first + i], &b = g_vertices[first + i + 1u];
+            int32_t xa = 0, xb = 0;
+            double ua = 0.0, ub = 0.0;
+            if (readX(rdram, a, xa) && readX(rdram, b, xb) && readU(rdram, a, ua) && readU(rdram, b, ub) && ua < held && ub > held)
+            {
+                xb = xa + static_cast<int32_t>(std::lround((xb - xa) * (held - ua) / (ub - ua)));
+                writeX(rdram, b, xb);
+                writeU(rdram, b, held);
+                sheet.right = xb;
+                g_uncut = true; // no wider than the frame now, but a sheet still
+            }
+        }
+    }
     // One sheet, drawn once or more in the same place, or the board's tiles.
     const bool board = !wide && g_boardShown && sheet.right - sheet.left > kFrameWidth;
     const float top = std::max(sheet.top, 0.0f), bottom = std::min(sheet.bottom, kFrameHeight);
@@ -908,12 +1024,50 @@ void extendSheets(uint8_t *rdram, float scale)
     }
     dropStrips(rdram, sheet);
     g_sheets.push_back(sheet);
+    if (g_trace)
+    {
+        static std::vector<Sheet> last(8u);
+        const size_t at = (g_sheets.size() - 1u) % last.size();
+        Sheet &was = last[at];
+        if (was.left != sheet.left || was.right != sheet.right || was.top != sheet.top || was.bottom != sheet.bottom)
+        {
+            was = sheet;
+            double ua = 0.0, ub = 0.0;
+            readU(rdram, g_vertices[first], ua);
+            readU(rdram, g_vertices[first + 1u], ub);
+            std::fprintf(stderr, "[uifit] sheet %zu list=0x%06X widget=0x%X x=%d..%d y=%.0f..%.0f u=%.1f..%.1f open=%s%s\n", at, g_list,
+                         g_widget != 0u ? half(rdram, g_widget + kWidgetId) : 0u, (sheet.left - kFrameLeft) / 16,
+                         (sheet.right - kFrameLeft) / 16, sheet.top, sheet.bottom, ua / 16.0, ub / 16.0, openLeft ? "L" : "", openRight ? "R" : "");
+        }
+    }
 
     uint32_t write = word(rdram, g_packet + kPacketWrite);
     if (g_vertices.back().address + 16u != write)
     {
         return;
     }
+    double texels = 0.0, rows = 0.0;
+    readU(rdram, g_vertices[first + 1u], texels);
+    for (size_t i = first; i < first + count; ++i)
+    {
+        rows = std::max(rows, static_cast<double>((word(rdram, g_vertices[i].tex) >> 16) & 0x3FFFu));
+    }
+    const uint32_t past =
+        textured ? chartPast(rdram, static_cast<uint32_t>(texels / 16.0), static_cast<uint32_t>(rows / 16.0)) : 0u;
+    if (g_list == kMenuOpeningList)
+    {
+        // The neighbour comes at the right before long: a mirror until then
+        // would change to it at once (drawOpening).
+        g_panelChart = past != 0u;
+        openRight = openRight && g_panelChart;
+    }
+    // The chart's sides are past a texture of 256.
+    const bool widen = past != 0u && texWidth(tex0) < kChartTexels;
+    const auto setTex0 = [&](uint64_t value) {
+        store(rdram, write, value);
+        store(rdram, write + 8u, uint64_t(kRegTex0));
+        write += 16u;
+    };
     // Each sprite at the sheet's edge, from there outwards to the frame's.
     const auto extend = [&](const Vertex &a, const Vertex &b, bool left) {
         int32_t xa = 0, xb = 0;
@@ -922,11 +1076,18 @@ void extendSheets(uint8_t *rdram, float scale)
         readX(rdram, b, xb);
         readU(rdram, a, ua);
         readU(rdram, b, ub);
-        const int32_t width = std::min(sky ? kFrameWidth : !left && g_list == kMenuOpeningList ? kOpeningStrip : kStrip, xb - xa);
+        const bool chart = past != 0u && ua == 0.0;
+        const int32_t mirror = sky ? kFrameWidth : kStrip;
+        const int32_t width = chart ? static_cast<int32_t>(std::lround(past * 16.0 * (xb - xa) / ub)) : std::min(mirror, xb - xa);
         const int32_t step = std::max(static_cast<int32_t>(std::lround(width * scale / 16.0f)) * 16, 16);
         // The texture's u at the edge, and a strip's width into the sprite.
-        const double edge = left ? ua : ub;
-        const double into = edge + (left ? ub - ua : ua - ub) * width / (xb - xa);
+        double edge = left ? ua : ub;
+        double into = edge + (left ? ub - ua : ua - ub) * width / (xb - xa);
+        if (chart)
+        {
+            into = ub + past * 16.0;
+            edge = left ? into + past * 16.0 : ub;
+        }
         bool mirrored = true;
         for (int32_t x = squeeze(left ? xa : xb, scale, sky ? kFrameRight : kFrameCentre); left ? x > kFrameLeft : x < kFrameRight;
              x += left ? -step : step, mirrored = !mirrored)
@@ -953,6 +1114,10 @@ void extendSheets(uint8_t *rdram, float scale)
             write += kSpriteBytes;
         }
     };
+    if (widen)
+    {
+        setTex0((tex0 & ~(uint64_t(15u) << 26)) | (uint64_t(kChartTw) << 26));
+    }
     for (size_t i = 0; i < count; i += 2u)
     {
         const Vertex a = g_vertices[first + i], b = g_vertices[first + i + 1u];
@@ -967,6 +1132,10 @@ void extendSheets(uint8_t *rdram, float scale)
         {
             extend(a, b, false);
         }
+    }
+    if (widen)
+    {
+        setTex0(tex0);
     }
     store(rdram, g_packet + kPacketWrite, write);
 }
@@ -2790,6 +2959,146 @@ void fontDrawTextGradient(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime
     g_fontGradientOriginal(rdram, ctx, runtime);
 }
 
+// The widget `id` of a list, or 0.
+uint32_t widgetOf(uint8_t *rdram, uint32_t list, uint16_t id)
+{
+    uint32_t node = word(rdram, list);
+    for (int guard = 0; node != 0u && guard < 4096; ++guard)
+    {
+        const uint32_t widget = word(rdram, node);
+        if (widget == 0u || half(rdram, widget + kWidgetId) == id)
+        {
+            return widget;
+        }
+        node = word(rdram, node + 8u);
+    }
+    return 0u;
+}
+
+// NameTableFindByName(0x159FB0) for a widget's texture, any of that name.
+// While it is not there, UiDrawWidgets draws the widget from the texture of
+// the one before it.
+bool textureLoaded(uint8_t *rdram, uint32_t widget)
+{
+    const uint32_t context = word(rdram, kDrawContext);
+    const uint32_t table = context != 0u ? word(rdram, context + kNameTable) : 0u;
+    std::string name;
+    const auto append = [&](uint32_t at) {
+        uint8_t c = 0u;
+        for (; name.size() < 64u && load(rdram, at, c) && c != 0u; ++at)
+        {
+            name.push_back(static_cast<char>(c));
+        }
+    };
+    append(widget + kWidgetTexture);
+    if (table == 0u || name.empty())
+    {
+        return false;
+    }
+    append(table + 0x1E4u);
+    int32_t hash = 0;
+    for (const char c : name)
+    {
+        hash = (((hash << 8) + static_cast<int8_t>(c)) % 0x65) & 0xFF;
+    }
+    uint32_t node = word(rdram, table + 0x30u + static_cast<uint32_t>(hash) * 4u);
+    for (int guard = 0; node != 0u && guard < 4096; ++guard)
+    {
+        const uint32_t texture = word(rdram, node);
+        uint8_t c = 0u;
+        size_t i = 0u;
+        while (i < name.size() && load(rdram, texture + 8u + static_cast<uint32_t>(i), c) && c == static_cast<uint8_t>(name[i]))
+        {
+            ++i;
+        }
+        if (i == name.size() && load(rdram, texture + 8u + static_cast<uint32_t>(i), c) && c == 0u)
+        {
+            return true;
+        }
+        node = word(rdram, node + 4u);
+    }
+    return false;
+}
+
+struct Alpha
+{
+    uint32_t address;
+    uint32_t value;
+};
+std::array<Alpha, std::size(kOpeningFaded) + 1u> g_ownAlphas{}; // and the right sheet's
+
+void restoreAlphas(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t)
+{
+    for (const Alpha &alpha : g_ownAlphas)
+    {
+        store(rdram, alpha.address, alpha.value);
+    }
+}
+
+// The main menu fades in as its opening panel, and takes over once the fade is
+// done, though its own list is ready halfway. The panel has the middle sheet
+// alone, so a wide screen showed the neighbour's drawing at the right all at
+// once. The menu's own list is drawn in the panel's place as soon as its
+// sheets' textures are there, as faded as the panel; its alphas are put back,
+// since the game takes them as they are after. The right sheet fades in from
+// there on, but where a pack's chart was already in its place.
+void drawOpening(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    static float before = 0.0f, bare = 0.0f; // the panel's alpha, and the last one with nothing at the right
+    float alpha = 0.0f;
+    load(rdram, widgetOf(rdram, kMenuOpeningList, kOpeningFaded[0]) + kWidgetAlpha, alpha);
+    if (alpha < before)
+    {
+        bare = 0.0f; // another opening
+    }
+    before = alpha;
+    uint8_t loaded = 0u;
+    bool ready = fitting() && g_backgrounds && load(rdram, kMenuListReady, loaded) && loaded != 0u;
+    std::array<uint32_t, std::size(kOpeningFaded)> faded{};
+    for (size_t i = 0; ready && i < faded.size(); ++i)
+    {
+        const uint32_t panel = widgetOf(rdram, kMenuOpeningList, kOpeningFaded[i]);
+        const uint32_t widget = widgetOf(rdram, kMainMenuList, kOpeningFaded[i]);
+        ready = panel != 0u && widget != 0u;
+        if (ready)
+        {
+            faded[i] = word(rdram, panel + kWidgetAlpha);
+            g_ownAlphas[i] = {widget + kWidgetAlpha, word(rdram, widget + kWidgetAlpha)};
+        }
+    }
+    for (const Chart &chart : kChart)
+    {
+        const uint32_t widget = ready ? widgetOf(rdram, kMainMenuList, chart.widget) : 0u;
+        ready = widget != 0u && textureLoaded(rdram, widget);
+        if (ready && chart.widget == kRightSheet)
+        {
+            g_ownAlphas.back() = {widget + kWidgetAlpha, word(rdram, widget + kWidgetAlpha)};
+        }
+    }
+    if (g_trace)
+    {
+        std::fprintf(stderr, "[uifit] opening panel, alpha %.3f, the menu's list %s\n", alpha, ready ? "ready" : "not yet");
+    }
+    if (!ready)
+    {
+        g_widgetsOriginal(rdram, ctx, runtime);
+        bare = g_panelChart ? 0.0f : alpha;
+        return;
+    }
+    for (size_t i = 0; i < faded.size(); ++i)
+    {
+        store(rdram, g_ownAlphas[i].address, faded[i]);
+    }
+    if (bare > 0.0f && bare < 1.0f && alpha > 0.0f)
+    {
+        float own = 0.0f;
+        load(rdram, g_ownAlphas.back().address, own);
+        store(rdram, g_ownAlphas.back().address, own * std::clamp((alpha - bare) / (1.0f - bare) / alpha, 0.0f, 1.0f));
+    }
+    ctx->r[4] = _mm_set_epi64x(0, static_cast<int32_t>(kMainMenuList));
+    rg::hooks::callThen(g_widgetsOriginal, rdram, ctx, runtime, &restoreAlphas, 0u);
+}
+
 void drawWidgets(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     const uint32_t ra = getRegU32(ctx, 31);
@@ -2808,6 +3117,15 @@ void drawWidgets(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
             drawn = g_transporterLists.begin();
         }
         *drawn = {list, ps2PadCurrentGuestFrame()};
+    }
+    if (fitting() && g_backgrounds)
+    {
+        askForChart();
+    }
+    if (getRegU32(ctx, 4) == kMenuOpeningList)
+    {
+        drawOpening(rdram, ctx, runtime);
+        return;
     }
     g_widgetsOriginal(rdram, ctx, runtime);
 }

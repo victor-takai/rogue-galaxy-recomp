@@ -37,6 +37,12 @@
   "EXP".
 - The main menu no longer freezes for a moment as it opens, and with Menus on
   Widescreen no dark circle shows at the right edge meanwhile.
+- With Menus on Widescreen, the background at the sides no longer changes at
+  once as the main menu opens, nor does the view behind it jump when Field of
+  view is not the game's own.
+- A texture pack can continue the main menu's background past the game's own
+  pictures, for wide screens
+  ([docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.
 - With the European texts, the small words for a miss and for no damage in
