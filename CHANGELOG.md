@@ -14,13 +14,20 @@
 - What makes the picture better is together in F1 > Graphics. Sharper picture
   is now PS2 blur, the other way round: off, the picture is the sharper one.
 - Undub in the F1 menu is now Japanese voices.
-- The F1 menu no longer has Renderer statistics.
+- On the keyboard, Esc is now Start (it pauses, and still goes back in the
+  menus), and Tab alone opens the game's menu. Enter is free. Keys you changed
+  yourself stay.
+- Fast-forward can be put on another key, or on a button of the controller, in
+  F1 > Controls.
+- The F1 menu no longer has Renderer statistics, and F8 no longer turns HD
+  text on and off.
+- The frame rate shows as the number alone, without its box and graph.
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
-  with Display > Borders beside them (Menu aspect ratio in F1 > HUD & menus).
+  with Display > Borders beside them (Menu aspect ratio in F1 > HUD).
 - With the keyboard and mouse, the game's menus have a pointer that moves
   freely: point to select, click to choose, in the Insectron's battles and
-  the insect cages too. Its size is Menu pointer size in F1 > HUD & menus.
+  the insect cages too. Its size is Menu pointer size in F1 > HUD.
 - Native renderer in F1 > Graphics, on by default: the game drawn with
   the PC's renderer instead of imitating the PS2's graphics chip, faster in
   heavy scenes
@@ -96,8 +103,7 @@
   down, from 0.5x to 3.0x. Who had the switch on starts at 2.0x in both.
 - HD text in F1 > Graphics: above 1x, the game's letters
   drawn sharp from free typefaces made to look like them, instead of
-  enlarged blocks; the battle's team command panels too. F8 turns them on
-  or off.
+  enlarged blocks; the battle's team command panels too.
 - HD menus in F1 > Graphics: above 1x, the menus' frames,
   boxes, arrows and round icons, the battle's panels and the Insectron's
   frames and icons, are drawn sharp instead of enlarged as blocks.

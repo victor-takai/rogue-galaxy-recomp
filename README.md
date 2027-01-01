@@ -75,7 +75,7 @@ Updating, the Steam Deck's game mode, the undub and the European texts:
 
 A gamepad, or the keyboard and mouse: the sword on the left click, the
 guard on E or the right click, jump on Space, the gun on F, the menus on
-Tab or Esc. In the game's menus the mouse moves a pointer: the left click
+Tab, the pause on Esc. In the game's menus the mouse moves a pointer: the left click
 chooses, the right click and Esc go back and the wheel scrolls. All of it can be
 changed in F1 > Controls.
 
@@ -84,19 +84,18 @@ changed in F1 > Controls.
 | Left stick | W A S D (hold Left Ctrl to walk) |
 | Right stick | The mouse, or I J K L |
 | D-pad | Arrow keys; the wheel is left and right |
-| ✕ / ○ / ▢ / △ | Left click / Space / F / Tab or Esc |
+| ✕ / ○ / ▢ / △ | Left click / Space / F / Tab |
 | L1 / R1 / L2 / R2 | Q / E or right click / 1 / 2 |
 | L3 / R3 | C / V |
-| Start / Select | Enter / M |
+| Start / Select | Esc / M |
 
 F11 or Alt+Enter toggles fullscreen. F12 takes a screenshot.
 
 ### The F1 menu
 
 **F1**, the Guide button or Back + Start opens the menu over the game, with
-nine pages along the top: Display, Graphics, Camera, HUD & menus,
-Gameplay, Battles & rewards, Controls, Sound & language and System. The
-panel beside the options says what the selected one does. Most game options are also on the game's own Settings screen
+nine pages along the top: Display, Graphics, Camera, HUD, Gameplay,
+Balance, Controls, Sound & language and System. The panel beside the options says what the selected one does. Most game options are also on the game's own Settings screen
 (System > Settings). Every option and where it is:
 [docs/OPTIONS.md](docs/OPTIONS.md).
 

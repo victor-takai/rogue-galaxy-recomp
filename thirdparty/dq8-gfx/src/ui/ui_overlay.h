@@ -234,11 +234,16 @@ public:
     void notify(std::string text, Icon icon = Icon::Info, double seconds = 3.0);
     void setUserPaused(bool paused);
     void setFastForward(bool on);
+    // The key it is on, in brackets after its name; empty for none.
+    std::string fastForwardKey() const;
     // Waits for the next key or controller input and binds it.
     void beginBindingCapture(gfx::PadInput input, bool keyboard, int slot);
     // Waiting for one, so a key of the host's own is not taken for it too
     // (Rogue Galaxy: added).
     bool capturingBinding() const { return m_capture.active; }
+    // What a mouse button, the wheel or the controller bound to Fast-forward
+    // did; after the events.
+    void takePadShortcuts();
     void takeScreenshot(bool withMenu);
     std::string screenshotFolder() const;
 
@@ -449,9 +454,8 @@ private:
     float m_fps = 0.0f;
     // Below the counter when they share a corner.
     float m_toastTop = 0.0f;
+    float m_messageScale = 1.0f; // of the messages, the menu open or not
     float m_fpsLeftBottom = 0.0f;
-    std::array<float, 64> m_fpsHistory{};
-    size_t m_fpsHistoryNext = 0u;
 
     // System > File log: the host's list as last fetched, and the filter.
     std::vector<OpenedFile> m_files;

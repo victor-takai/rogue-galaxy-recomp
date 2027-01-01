@@ -45,6 +45,7 @@ constexpr PadInputInfo kInputs[kPadInputCount] = {
     {0u, "Right stick left", "rstick_left"},
     {0u, "Right stick right", "rstick_right"},
     {0u, "Walk (hold)", "walk"},
+    {0u, "Fast-forward", "fast_forward"},
 };
 
 constexpr int kAxisFull = 32768;
@@ -137,11 +138,12 @@ PadConfig PadConfig::defaults() {
     // For the keyboard and mouse, what each button does in Rogue Galaxy: the
     // sword (and talk, look, confirm) on the left click, the guard (R1, held)
     // on E or the right click, jump (and back) on Space, the gun on F, the menu
-    // on Tab or Esc (which in the menus goes back), the shoulders on Q and E,
-    // 1 and 2 (L1 and L2 take the
+    // on Tab, the pause on Esc (which in the menus goes back), the shoulders
+    // on Q and E, 1 and 2 (L1 and L2 take the
     // allies' suggestions), L3 (wave one off, or swap the leader) on C, the
     // first-person view on V, the target lock on the arrows and the next
-    // target on the wheel. The user's layout, 2026-11-06.
+    // target on the wheel. The user's layout, 2026-11-06
+    // and 2026-12-31 (Esc, which was the menu's too; Start was on Enter).
     const auto bind = [&](PadInput input, PadBinding first, PadBinding second = {}) {
         config.keyboard[index(input)] = {first, second};
     };
@@ -153,15 +155,15 @@ PadConfig PadConfig::defaults() {
     bind(PadInput::Cross, PadBinding::mouse(SDL_BUTTON_LEFT));
     bind(PadInput::Circle, key(SDL_SCANCODE_SPACE));
     bind(PadInput::Square, key(SDL_SCANCODE_F));
-    // Esc opens the menu, and in the game's menus goes back (setInMenus).
-    bind(PadInput::Triangle, key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_ESCAPE));
+    bind(PadInput::Triangle, key(SDL_SCANCODE_TAB));
     bind(PadInput::L1, key(SDL_SCANCODE_Q));
     bind(PadInput::R1, key(SDL_SCANCODE_E), PadBinding::mouse(SDL_BUTTON_RIGHT));
     bind(PadInput::L2, key(SDL_SCANCODE_1));
     bind(PadInput::R2, key(SDL_SCANCODE_2));
     bind(PadInput::L3, key(SDL_SCANCODE_C));
     bind(PadInput::R3, key(SDL_SCANCODE_V));
-    bind(PadInput::Start, key(SDL_SCANCODE_RETURN));
+    // In the game's menus Esc goes back (setInMenus).
+    bind(PadInput::Start, key(SDL_SCANCODE_ESCAPE));
     bind(PadInput::Select, key(SDL_SCANCODE_M));
     bind(PadInput::LeftStickUp, key(SDL_SCANCODE_W));
     bind(PadInput::LeftStickDown, key(SDL_SCANCODE_S));
@@ -172,6 +174,7 @@ PadConfig PadConfig::defaults() {
     bind(PadInput::RightStickLeft, key(SDL_SCANCODE_J));
     bind(PadInput::RightStickRight, key(SDL_SCANCODE_L));
     bind(PadInput::Walk, key(SDL_SCANCODE_LCTRL));
+    bind(PadInput::FastForward, key(SDL_SCANCODE_F4));
     return config;
 }
 
@@ -430,9 +433,8 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
         const bool escape = event.key.scancode == SDL_SCANCODE_ESCAPE;
         if (escape)
             m_escSuppressed = false; // a fresh press
-        // In the game's menus Esc goes back, while it is the menu's key.
-        if (m_inMenus && escape && escOpensMenu()) {
-            m_pressed |= Circle;
+        if (const uint32_t pressed = escape && m_inMenus ? escapeInMenus() : 0u; pressed != 0u) {
+            m_pressed |= pressed;
             m_keyboardMouseAt = SDL_GetTicks();
             return;
         }
@@ -440,7 +442,10 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
             for (const auto &binding : m_config.keyboard[input])
                 if (binding.kind == PadBinding::Kind::Key && binding.code == event.key.scancode) {
                     m_pressed |= kInputs[input].mask;
-                    m_keyboardMouseAt = SDL_GetTicks();
+                    // Fast-forward is no sign of playing with the keyboard:
+                    // the button icons and the mouse stay as they are.
+                    if (static_cast<PadInput>(input) != PadInput::FastForward)
+                        m_keyboardMouseAt = SDL_GetTicks();
                 }
         return;
     }
@@ -480,7 +485,7 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
         for (size_t input = 0; input < kPadInputCount; ++input)
             for (const auto &binding : m_config.keyboard[input])
                 if (binding.kind == PadBinding::Kind::Mouse && binding.code == button)
-                    m_pressed |= kInputs[input].mask;
+                    press(static_cast<PadInput>(input), event.common.timestamp);
         return;
     }
     if (event.type == SDL_EVENT_MOUSE_WHEEL) {
@@ -504,7 +509,7 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
         for (size_t input = 0; input < kPadInputCount; ++input)
             for (const auto &binding : m_config.keyboard[input])
                 if (binding.kind == PadBinding::Kind::Wheel && binding.direction == (notches > 0 ? 1 : -1))
-                    m_pressed |= kInputs[input].mask;
+                    press(static_cast<PadInput>(input), event.common.timestamp);
         return;
     }
     if (event.type == SDL_EVENT_MOUSE_MOTION) {
@@ -537,7 +542,7 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
         for (size_t input = 0; input < kPadInputCount; ++input)
             for (const auto &binding : m_config.controller[input])
                 if (binding.kind == PadBinding::Kind::Button && binding.code == event.gbutton.button)
-                    m_pressed |= kInputs[input].mask;
+                    press(static_cast<PadInput>(input), event.common.timestamp);
         return;
     }
     if (event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
@@ -557,7 +562,7 @@ void SdlPadInput::handleEvent(const SDL_Event &event) {
                     for (const auto &binding : m_config.controller[input])
                         if (binding.kind == PadBinding::Kind::Axis && binding.code == event.gaxis.axis &&
                             binding.direction == direction)
-                            m_pressed |= kInputs[input].mask;
+                            press(static_cast<PadInput>(input), event.common.timestamp);
             was = now;
         }
     }
@@ -576,20 +581,36 @@ PadSnapshot SdlPadInput::controllerPreview() const {
     return sample(straight, nullptr, 0u, false);
 }
 
-bool SdlPadInput::escOpensMenu() const {
+bool SdlPadInput::escIsOn(PadInput input) const {
     const PadBinding escape = PadBinding::key(SDL_SCANCODE_ESCAPE);
-    for (const PadBinding &binding : m_config.keyboard[index(PadInput::Triangle)])
-        if (binding == escape)
-            return true;
-    return false;
+    const PadBindingSlots &slots = m_config.keyboard[index(input)];
+    return std::find(slots.begin(), slots.end(), escape) != slots.end();
 }
 
-void SdlPadInput::setInMenus(bool on) {
-    if (on != m_inMenus) {
+uint32_t SdlPadInput::escapeInMenus() const {
+    return escIsOn(PadInput::Triangle) ? uint32_t(Circle) : escIsOn(PadInput::Start) ? m_menuEscape : 0u;
+}
+
+void SdlPadInput::press(PadInput input, uint64_t at) {
+    m_pressed |= kInputs[index(input)].mask;
+    if (input != PadInput::FastForward)
+        return;
+    // One press may come more than once: from a controller that shows up as
+    // two (DS4Windows), from both columns bound alike, from the notches of one
+    // turn of the wheel.
+    constexpr uint64_t kSamePress = 100u * SDL_NS_PER_MS;
+    if (m_fastForwardAt == 0u || at > m_fastForwardAt + kSamePress)
+        ++m_fastForwards;
+    m_fastForwardAt = at;
+}
+
+void SdlPadInput::setInMenus(bool on, uint32_t escape) {
+    if (on != m_inMenus)
         m_mouseSuppressed = m_mouseButtons;
+    if (on != m_inMenus || escape != m_menuEscape)
         m_escSuppressed = SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_ESCAPE];
-    }
     m_inMenus = on;
+    m_menuEscape = escape;
 }
 
 PadSnapshot SdlPadInput::sample(const PadConfig &config, const bool *keys, SDL_MouseButtonFlags mouse,
@@ -603,9 +624,8 @@ PadSnapshot SdlPadInput::sample(const PadConfig &config, const bool *keys, SDL_M
     const int threshold = static_cast<int>(config.triggerThreshold * kAxisFull);
     uint32_t held = 0u;
     // In the game's menus the right click is Circle, whatever it is bound
-    // to, and so is Esc while it is the menu's key (on Triangle; a player's
-    // other use of it stays). Esc held since the menus came or went is
-    // neither, until it is let go.
+    // to, and Esc is what escapeInMenus() says. Esc held since the menus came
+    // or went, or its meaning there changed, is nothing until it is let go.
     if (menus && (mouse & SDL_BUTTON_RMASK) != 0u) {
         held |= Circle;
         mouse &= ~SDL_BUTTON_RMASK;
@@ -615,9 +635,11 @@ PadSnapshot SdlPadInput::sample(const PadConfig &config, const bool *keys, SDL_M
         mouse &= ~SDL_BUTTON_LMASK;
     }
     std::array<bool, SDL_SCANCODE_COUNT> keyCopy; // filled whole before use
-    if (keys && keys[SDL_SCANCODE_ESCAPE] && escOpensMenu() && (menus || escHeldOver)) {
-        if (menus && !escHeldOver)
-            held |= Circle;
+    const uint32_t escape = menus ? escapeInMenus() : 0u;
+    if (keys && keys[SDL_SCANCODE_ESCAPE] &&
+        (escape != 0u || (escHeldOver && (escIsOn(PadInput::Triangle) || escIsOn(PadInput::Start))))) {
+        if (!escHeldOver)
+            held |= escape;
         std::copy(keys, keys + SDL_SCANCODE_COUNT, keyCopy.begin());
         keyCopy[SDL_SCANCODE_ESCAPE] = false;
         keys = keyCopy.data();

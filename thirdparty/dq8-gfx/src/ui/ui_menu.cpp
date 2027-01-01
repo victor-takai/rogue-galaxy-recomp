@@ -18,7 +18,7 @@
 namespace dq8::ui {
 namespace {
 constexpr const char *kPageNames[] = {"Display",          "Graphics",        "Camera",
-                                      "HUD & menus",      "Gameplay",        "Battles & rewards",
+                                      "HUD",              "Gameplay",        "Balance",
                                       "Controls",         "Sound & language", "System"};
 static_assert(std::size(kPageNames) == static_cast<size_t>(SettingsPage::Count));
 
@@ -282,7 +282,7 @@ void Overlay::drawHints(float height) {
         SDL_GamepadButton first, second; // kNone for no second
         const char *key, *other;         // the keyboard's, null for no other
         const char *text;
-        bool back = false;
+        bool *opens = nullptr; // set by a click on it
     };
     std::vector<Hint> hints;
     const RowInfo &row = m_rows.selected();
@@ -304,7 +304,9 @@ void Overlay::drawHints(float height) {
             hints.push_back({SDL_GAMEPAD_BUTTON_WEST, kNone, "Del", nullptr, "Clear"});
         if (usable && !row.byDefault.empty() && !row.atDefault)
             hints.push_back({SDL_GAMEPAD_BUTTON_NORTH, kNone, "R", nullptr, pad ? "Default" : "Default (or right-click)"});
-        hints.push_back({SDL_GAMEPAD_BUTTON_EAST, kNone, "Esc", nullptr, "Back to the game", true});
+        hints.push_back({SDL_GAMEPAD_BUTTON_EAST, kNone, "Esc", nullptr, "Back to the game", &m_closeMenu});
+        // Always there: nobody finds the list of keys inside a page.
+        hints.push_back({SDL_GAMEPAD_BUTTON_LEFT_STICK, kNone, "H", nullptr, "Shortcuts", &m_shortcutsOpen});
     }
 
     ImDrawList *list = ImGui::GetWindowDrawList();
@@ -340,11 +342,11 @@ void Overlay::drawHints(float height) {
         const ImVec2 words(std::floor(x), std::floor(at.y + (height - text.y) * 0.5f));
         x += text.x;
         bool over = false;
-        if (hint.back) {
-            // The way out with the mouse.
+        if (hint.opens) {
+            // With the mouse too.
             ImGui::SetCursorScreenPos(ImVec2(begin, at.y));
-            if (ImGui::InvisibleButton("##back", ImVec2(x - begin, height)))
-                m_closeMenu = true;
+            if (ImGui::InvisibleButton(hint.text, ImVec2(x - begin, height)))
+                *hint.opens = true;
             over = ImGui::IsItemHovered();
         }
         list->AddText(words, over ? palette::kText : palette::kTextMuted, hint.text);
@@ -352,21 +354,13 @@ void Overlay::drawHints(float height) {
     }
     ImGui::PopFont();
 
-    // At the other end: the state of the game, where there is room for it.
-    std::string state = pausing() ? "Paused" : "";
-    if (!pausing()) {
-        char fps[32];
-        std::snprintf(fps, sizeof(fps), "%.0f FPS", m_fps);
-        state = fps;
-    }
-    if (m_fastForward)
-        state += "   Fast-forward " + speedLabel(m_settings.fastForwardSpeed);
-    state += "   Rogue Galaxy Recompiled " + m_host.version;
+    // At the other end, the version, where there is room for it.
+    const std::string version = "Rogue Galaxy Recompiled " + m_host.version;
     ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 0.82f);
-    const ImVec2 size = ImGui::CalcTextSize(state.c_str());
+    const ImVec2 size = ImGui::CalcTextSize(version.c_str());
     if (right - size.x > x)
         list->AddText(ImVec2(std::floor(right - size.x), std::floor(at.y + (height - size.y) * 0.5f)),
-                      withAlpha(palette::kTextMuted, 0.8f), state.c_str());
+                      withAlpha(palette::kTextMuted, 0.8f), version.c_str());
     ImGui::PopFont();
     ImGui::SetCursorScreenPos(at);
     ImGui::Dummy(ImVec2(0.0f, height));

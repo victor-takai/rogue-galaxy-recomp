@@ -22,8 +22,8 @@ constexpr double kCaptureSeconds = 6.0;
 // Function keys the menu owns; with the game's own (HostServices::
 // gameShortcuts: Rogue Galaxy's F6, the free camera), never bound: binding
 // one would fight the shortcut.
-constexpr SDL_Scancode kMenuKeys[] = {SDL_SCANCODE_F1, SDL_SCANCODE_F2,  SDL_SCANCODE_F3,
-                                      SDL_SCANCODE_F4, SDL_SCANCODE_F11, SDL_SCANCODE_F12};
+constexpr SDL_Scancode kMenuKeys[] = {SDL_SCANCODE_F1, SDL_SCANCODE_F2, SDL_SCANCODE_F3, SDL_SCANCODE_F11,
+                                      SDL_SCANCODE_F12};
 
 bool reservedKey(SDL_Scancode scancode, const std::vector<HostServices::Shortcut> &game) {
     return std::find(std::begin(kMenuKeys), std::end(kMenuKeys), scancode) != std::end(kMenuKeys) ||
@@ -32,7 +32,7 @@ bool reservedKey(SDL_Scancode scancode, const std::vector<HostServices::Shortcut
 }
 
 // The reserved keys as the binding prompt names them, runs of function keys
-// shortened: "F1 to F4, F6, F11 and F12".
+// shortened: "F1 to F3, F6, F11 and F12".
 std::string reservedKeysText(const std::vector<HostServices::Shortcut> &game) {
     std::vector<int> functions;
     std::vector<std::string> others;
@@ -334,6 +334,18 @@ void Overlay::setFastForward(bool on) {
            on ? Icon::Speed : Icon::Play, 1.5);
 }
 
+void Overlay::takePadShortcuts() {
+    if (m_backend.padInput().takeFastForwards() % 2u != 0u)
+        setFastForward(!m_fastForward);
+}
+
+std::string Overlay::fastForwardKey() const {
+    for (const gfx::PadBinding &binding : m_settings.pad.slots(gfx::PadInput::FastForward, true))
+        if (binding.bound())
+            return " (" + bindingLabel(binding, SDL_GAMEPAD_TYPE_UNKNOWN) + ")";
+    return {};
+}
+
 bool Overlay::handleEvent(const SDL_Event &event) {
     if (!m_context)
         return false;
@@ -435,6 +447,17 @@ bool Overlay::handleEvent(const SDL_Event &event) {
 bool Overlay::hotkey(const SDL_KeyboardEvent &key) {
     const bool shift = (key.mod & SDL_KMOD_SHIFT) != 0;
     const bool alt = (key.mod & SDL_KMOD_ALT) != 0;
+    // Fast-forward's keys, bound in Controls. Over the menu, where the others
+    // move and choose, a function key alone. Never Alt+F4 or Alt+Enter, which
+    // are the window's; Alt itself may be the key.
+    const bool windows = alt && (key.scancode == SDL_SCANCODE_F4 || key.scancode == SDL_SCANCODE_RETURN);
+    const gfx::PadBindingSlots &fast = m_settings.pad.slots(gfx::PadInput::FastForward, true);
+    if (!windows && canChangeSpeed() &&
+        std::find(fast.begin(), fast.end(), gfx::PadBinding::key(key.scancode)) != fast.end() &&
+        (!m_menuOpen || (key.scancode >= SDL_SCANCODE_F1 && key.scancode <= SDL_SCANCODE_F12))) {
+        setFastForward(!m_fastForward);
+        return m_menuOpen;
+    }
     switch (key.scancode) {
     case SDL_SCANCODE_F1:
         toggleMenu(false);
@@ -443,11 +466,6 @@ bool Overlay::hotkey(const SDL_KeyboardEvent &key) {
         if (!canPause())
             return false;
         setUserPaused(!m_userPaused);
-        return true;
-    case SDL_SCANCODE_F4:
-        if (!canChangeSpeed())
-            return false;
-        setFastForward(!m_fastForward);
         return true;
     case SDL_SCANCODE_F3:
         m_settings.showFps = !m_settings.showFps;
@@ -462,7 +480,7 @@ bool Overlay::hotkey(const SDL_KeyboardEvent &key) {
     case SDL_SCANCODE_RETURN:
         if (!alt)
             return false;
-        // Enter is Start in game; keep the held key from reaching it.
+        // Enter may be bound to the pad; keep the held key from reaching it.
         m_backend.padInput().suppressHeld();
         setFullscreen(!m_settings.fullscreen);
         return true;
@@ -519,7 +537,7 @@ bool Overlay::captureEvent(const SDL_Event &event) {
             return true;
         }
         if (event.type == SDL_EVENT_MOUSE_WHEEL && event.wheel.integer_y != 0) {
-            if (gfx::padButtonMask(m_capture.input) == 0u) {
+            if (gfx::padButtonMask(m_capture.input) == 0u && m_capture.input != gfx::PadInput::FastForward) {
                 notify("The wheel can only press a button", Icon::Warning);
                 return true;
             }
@@ -731,6 +749,8 @@ void Overlay::updateScale() {
         if (density > 0.0f && scale > 0.0f)
             display = scale / density;
     }
+    const float chosen = static_cast<float>(m_settings.uiScale) / 100.0f;
+    m_messageScale = std::clamp(display * chosen, 0.5f, 6.0f);
     // The menu covers the window, so it grows with it, as the game's own do:
     // laid out for 1280x720, a little smaller than in proportion past that.
     if (m_menuOpen && m_targetWidth != 0u && m_targetHeight != 0u) {
@@ -739,7 +759,7 @@ void Overlay::updateScale() {
                                    static_cast<float>(m_targetHeight) / 720.0f);
         display = std::max(display, 0.85f * fit / density);
     }
-    const float scale = std::clamp(display * static_cast<float>(m_settings.uiScale) / 100.0f, 0.5f, 6.0f);
+    const float scale = std::clamp(display * chosen, 0.5f, 6.0f);
     if (std::fabs(scale - m_appliedScale) < 0.001f)
         return;
     applyStyle(scale);
@@ -782,6 +802,11 @@ void Overlay::drawFrame() {
                              ImGui::IsKeyPressed(ImGuiKey_Escape, false);
         if (padBack || keyBack)
             backOut();
+        const bool padList = (io.ConfigFlags & ImGuiConfigFlags_NavEnableGamepad) &&
+                             ImGui::IsKeyPressed(ImGuiKey_GamepadL3, false);
+        if ((padList || (!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_H, false))) && !m_aboutOpen &&
+            !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+            m_shortcutsOpen = !m_shortcutsOpen;
     }
     collectSavedScreenshots();
     sampleFrameRate();
@@ -967,7 +992,6 @@ void Overlay::sampleFrameRate() {
     if (elapsed < 0.5)
         return;
     m_fps = static_cast<float>(static_cast<double>(renders - m_rateRenders) / elapsed);
-    m_fpsHistory[m_fpsHistoryNext++ % m_fpsHistory.size()] = m_fps;
     m_rateStart = time;
     m_rateRenders = renders;
 }
@@ -986,7 +1010,7 @@ void Overlay::drawFps() {
     m_toastTop = 0.0f;
     m_fpsLeftBottom = 0.0f;
     if (m_menuOpen) {
-        // Its bottom line says it, and the messages go under the tabs.
+        // The messages go under the tabs.
         m_toastTop = m_tabsBottom;
         return;
     }
@@ -997,45 +1021,38 @@ void Overlay::drawFps() {
     const float margin = em(0.6f);
     const bool right = m_settings.fpsCorner == Corner::TopRight || m_settings.fpsCorner == Corner::BottomRight;
     const bool bottom = m_settings.fpsCorner == Corner::BottomLeft || m_settings.fpsCorner == Corner::BottomRight;
-    ImGui::SetNextWindowPos(ImVec2(right ? max.x - margin : min.x + margin, bottom ? max.y - margin : min.y + margin),
-                            ImGuiCond_Always, ImVec2(right ? 1.0f : 0.0f, bottom ? 1.0f : 0.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(0.7f), em(0.45f)));
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
-                                   ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
-                                   ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
-                                   ImGuiWindowFlags_NoBringToFrontOnFocus;
-    if (beginWindow("##fps", nullptr, flags)) {
-        ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
-        const bool paused = pausing();
-        const ImU32 color = paused             ? palette::kTextMuted
-                            : m_fps >= 29.0f   ? palette::kGood
-                            : m_fps >= 20.0f   ? palette::kWarn
-                                               : palette::kBad;
-        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.3f);
-        if (paused)
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(color), "%s", "-");
-        else
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(color), "%.0f", m_fps);
-        ImGui::PopFont();
-        ImGui::SameLine();
-        ImGui::AlignTextToFramePadding();
-        mutedText("FPS");
-        float peak = 30.0f;
-        for (const float value : m_fpsHistory)
-            peak = std::max(peak, value);
-        ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0, 0, 0, 0));
-        ImGui::PushStyleColor(ImGuiCol_PlotLines, ImGui::ColorConvertU32ToFloat4(withAlpha(color, 0.85f)));
-        ImGui::PlotLines("##history", m_fpsHistory.data(), static_cast<int>(m_fpsHistory.size()),
-                         static_cast<int>(m_fpsHistoryNext % m_fpsHistory.size()), nullptr, 0.0f, peak * 1.1f,
-                         ImVec2(em(5.5f), em(1.2f)));
-        ImGui::PopStyleColor(2);
-        if (m_settings.fpsCorner == Corner::TopRight)
-            m_toastTop = ImGui::GetWindowPos().y + ImGui::GetWindowHeight();
-        if (m_settings.fpsCorner == Corner::TopLeft)
-            m_fpsLeftBottom = ImGui::GetWindowPos().y + ImGui::GetWindowHeight();
-    }
-    ImGui::End();
-    ImGui::PopStyleVar();
+    // The digits alone over the picture, with a dark edge to be read on any.
+    const bool paused = pausing();
+    const ImU32 color = paused           ? palette::kTextMuted
+                        : m_fps >= 29.0f ? palette::kGood
+                        : m_fps >= 20.0f ? palette::kWarn
+                                         : palette::kBad;
+    char number[16] = "-";
+    if (!paused)
+        std::snprintf(number, sizeof(number), "%.0f", m_fps);
+    ImFont *font = ImGui::GetFont();
+    const float large = std::floor(em(1.3f)), small = std::floor(em(0.85f));
+    const ImVec2 digits = font->CalcTextSizeA(large, FLT_MAX, 0.0f, number);
+    const ImVec2 unit = font->CalcTextSizeA(small, FLT_MAX, 0.0f, "FPS");
+    const float gap = em(0.3f);
+    const ImVec2 at(std::floor(right ? max.x - margin - digits.x - gap - unit.x : min.x + margin),
+                    std::floor(bottom ? max.y - margin - digits.y : min.y + margin));
+    ImDrawList *list = ImGui::GetBackgroundDrawList();
+    const float edge = std::max(1.0f, std::floor(em(0.08f)));
+    const auto edged = [&](float size, ImVec2 place, ImU32 ink, const char *text) {
+        for (const float x : {-edge, 0.0f, edge})
+            for (const float y : {-edge, 0.0f, edge})
+                if (x != 0.0f || y != 0.0f)
+                    list->AddText(font, size, ImVec2(place.x + x, place.y + y), IM_COL32(0, 0, 0, 170), text);
+        list->AddText(font, size, place, ink, text);
+    };
+    edged(large, at, color, number);
+    // On the digits' line.
+    edged(small, ImVec2(at.x + digits.x + gap, std::floor(at.y + (large - small) * 0.8f)), palette::kText, "FPS");
+    if (m_settings.fpsCorner == Corner::TopRight)
+        m_toastTop = at.y + digits.y;
+    if (m_settings.fpsCorner == Corner::TopLeft)
+        m_fpsLeftBottom = at.y + digits.y;
 }
 
 void Overlay::drawSpeedBadge() {
@@ -1095,6 +1112,12 @@ void Overlay::drawToasts() {
     m_toasts.erase(std::remove_if(m_toasts.begin(), m_toasts.end(),
                                   [&](const Toast &toast) { return time - toast.startedAt > toast.duration; }),
                    m_toasts.end());
+    if (m_toasts.empty())
+        return;
+    // As large with the menu open as without it, whose own scale is larger.
+    const ImGuiStyle menuStyle = ImGui::GetStyle();
+    applyStyle(m_messageScale);
+    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase);
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
     float y = std::max(viewport->WorkPos.y, m_toastTop) + em(0.8f);
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
@@ -1126,6 +1149,8 @@ void Overlay::drawToasts() {
         ImGui::End();
         ImGui::PopStyleVar(2);
     }
+    ImGui::GetStyle() = menuStyle;
+    ImGui::PopFont();
 }
 
 // Every icon at the sizes the menu draws them (a button's, a notice's, a

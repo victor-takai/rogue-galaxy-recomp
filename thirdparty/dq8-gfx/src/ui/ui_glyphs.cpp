@@ -522,8 +522,8 @@ const char *iconName(Icon icon) {
     // In Icon's order, one for each.
     static constexpr const char *kNames[] = {
         "display", "sound", "controls", "interface", "camera", "pause", "play",  "keyboard", "info",
-        "chart",   "close", "folder",   "link",      "speed",  "check", "warning", "reset", "disc",
-        "gear",    "copy"};
+        "chart",   "close", "folder",   "link",      "speed",  "check", "warning", "reset", "gear",
+        "copy"};
     static_assert(std::size(kNames) == kIconCount, "a name for every icon, in Icon's order");
     const int index = static_cast<int>(icon);
     return index >= 0 && index < kIconCount ? kNames[index] : "";
@@ -673,12 +673,6 @@ void drawIcon(ImDrawList *list, Icon kind, ImVec2 c, float size, ImU32 color) {
         o.stroke(list, color, t);
         break;
     }
-    case Icon::Disc:
-        list->AddCircle(c, s * 0.42f, color, 40, t);
-        list->AddCircle(c, s * 0.11f, color, 16, t);
-        list->PathArcTo(c, s * 0.27f, -2.5f, -1.4f);
-        list->PathStroke(color, t * 0.8f);
-        break;
     case Icon::Gear: {
         // A cog, filled: a ring (its hole left open, so it shows whatever is
         // behind) with eight teeth, one pointing up. (Thin spokes round a
@@ -786,6 +780,13 @@ void drawPadGlyph(ImDrawList *list, PadInput input, ImVec2 c, float size) {
         const float r = size * 0.36f;
         list->AddCircle(c, r, palette::kTextMuted, 0, stroke(size) * 0.8f);
         list->AddCircleFilled(ImVec2(c.x, c.y - r * 0.45f), r * 0.3f, palette::kTextMuted);
+        break;
+    }
+    case PadInput::FastForward: {
+        // Nor this one: two arrows, one after the other.
+        const float w = size * 0.3f, h = size * 0.28f;
+        for (const float x : {c.x - w, c.x})
+            list->AddTriangleFilled(ImVec2(x, c.y - h), ImVec2(x + w, c.y), ImVec2(x, c.y + h), palette::kTextMuted);
         break;
     }
     case PadInput::Count:

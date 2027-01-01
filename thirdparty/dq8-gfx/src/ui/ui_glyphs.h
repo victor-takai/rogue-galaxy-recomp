@@ -14,7 +14,7 @@ namespace dq8::ui {
 
 enum class Icon : uint8_t {
     Display, Sound, Controls, Interface, Camera, Pause, Play, Keyboard, Info, Chart, Close, Folder, Link,
-    Speed, Check, Warning, Reset, Disc, Gear, Copy,
+    Speed, Check, Warning, Reset, Gear, Copy,
     Count // how many there are; not an icon
 };
 

@@ -622,8 +622,6 @@ std::atomic<unsigned> g_f10Presses{0u};
 std::atomic<unsigned> g_f7Presses{0u};
 // F6 turns the free camera on or off.
 std::atomic<unsigned> g_f6Presses{0u};
-// F8 turns the typeface letters on or off.
-std::atomic<unsigned> g_f8Presses{0u};
 // The longest gap between two pump() calls since the stats line last printed
 // it. The presenter loop calls pump several times a frame, so this is not the
 // frame time (the backend's "longest frame" is) but the longest the main
@@ -660,16 +658,12 @@ bool SDLCALL countMarkKeys(void *, SDL_Event *event)
             // (ui_overlay.cpp's reservedKey).
             g_f6Presses.fetch_add(1u, std::memory_order_relaxed);
         }
-        else if (event->key.scancode == SDL_SCANCODE_F8 && !(g_menu && g_menu->capturingBinding()))
-        {
-            g_f8Presses.fetch_add(1u, std::memory_order_relaxed);
-        }
     }
     return true;
 }
 
-// A key bound to the pad before it became a shortcut (Controls took F6 and
-// F8 until then, and a saved binding stays) is left the player's: the
+// A key bound to the pad before it became a shortcut (Controls took F6
+// until then, and a saved binding stays) is left the player's: the
 // shortcut does nothing, rather than both acting at each press.
 bool boundToPad(const dq8::gfx::PadConfig &config, SDL_Scancode key)
 {
@@ -688,37 +682,6 @@ bool boundToPad(const dq8::gfx::PadConfig &config, SDL_Scancode key)
         }
     }
     return false;
-}
-
-// F8: the menu's HD text switch flipped, so F1 shows the same and
-// it is saved. At 1x, where the switch is greyed out, a toast says why and
-// it stays as it is.
-void toggleTypefaceLetters()
-{
-    if (!g_menu)
-    {
-        rg::typeface::setEnabled(!rg::typeface::enabled());
-        return;
-    }
-    if (g_menu->shownResolutionScale() <= 1u)
-    {
-        g_menu->notify("HD text shows above 1x: raise Graphics > Internal resolution for it",
-                       dq8::ui::Icon::Info);
-        return;
-    }
-    if (rg::typeface::forced())
-    {
-        g_menu->notify(rg::typeface::enabled() ? "HD text is held on by RG_TYPEFACE_LETTERS"
-                                               : "HD text is held off by RG_TYPEFACE_LETTERS",
-                       dq8::ui::Icon::Info);
-        return;
-    }
-    // Off by default, as its switch (createMenu).
-    const auto &options = g_menu->settings().gameOptions;
-    const auto found = options.find("typeface_letters");
-    const bool on = !(found != options.end() && found->second);
-    g_menu->setGameOptionValue("typeface_letters", on);
-    g_menu->notify(on ? "HD text on" : "HD text off", dq8::ui::Icon::Interface);
 }
 
 // "Walk (hold)" (Controls): the left stick at 70% of its push each way, after
@@ -891,14 +854,24 @@ bool pump(void *userData)
         {
         }
     }
-    // In the game's menus the right click and Esc (on Triangle) go back and
-    // the wheel moves up and down, or scrolls where the mouse has a pointer; in
-    // play Esc opens the menu. Before the events are read.
+    // In the game's menus the right click and Esc go back and the wheel moves
+    // up and down, or scrolls where the mouse has a pointer; in play, and where
+    // Start does something in them, Esc is Start. Before the events are read.
     const bool inMenus = g_runtime != nullptr && rg::mousecamera::inGameMenu(g_runtime->memory().getRDRAM());
     // With the keyboard's page off (Controls) the clicks are nothing to the game.
     const bool pointer = inMenus && backend->padInput().config().keyboardEnabled &&
                          rg::menucursor::inMenu(g_runtime->memory().getRDRAM());
-    backend->padInput().setInMenus(inMenus);
+    {
+        using dq8::gfx::PadInput;
+        using rg::mousecamera::EscapeIs;
+        const uint32_t back = dq8::gfx::padButtonMask(PadInput::Circle);
+        const uint32_t start = dq8::gfx::padButtonMask(PadInput::Start);
+        const EscapeIs escape =
+            inMenus ? rg::mousecamera::escapeIs(g_runtime->memory().getRDRAM()) : EscapeIs::Start;
+        backend->padInput().setInMenus(inMenus, escape == EscapeIs::Back   ? back
+                                                : escape == EscapeIs::Both ? back | start
+                                                                           : 0u);
+    }
     backend->padInput().setMenuPointer(pointer, pointer && rg::menucursor::takesWheel());
     if (!backend->pumpEvents())
     {
@@ -908,6 +881,10 @@ bool pump(void *userData)
     rg::priority::update((SDL_GetWindowFlags(backend->window()) & SDL_WINDOW_INPUT_FOCUS) != 0);
     {
         dq8::gfx::SdlPadInput &pad = backend->padInput();
+        if (g_menu)
+        {
+            g_menu->takePadShortcuts();
+        }
         const bool letGo =
             (g_menu && g_menu->capturesInput()) || g_hostPaused.load(std::memory_order_relaxed);
         pointInMenu(*backend, pointer && !letGo);
@@ -976,10 +953,6 @@ bool pump(void *userData)
     if (g_f6Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F6))
     {
         rg::freecamera::setEnabled(!rg::freecamera::enabled());
-    }
-    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F8))
-    {
-        toggleTypefaceLetters();
     }
     // Changes made on the game's Settings screen (its pages are there with
     // the menu alone), kept as the menu's own.
@@ -1126,11 +1099,10 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     // As texture_pack.cpp reads it, from the game's folder.
     std::error_code noFolder;
     host.texturePackFolder = std::filesystem::absolute("textures/packs", noFolder).make_preferred();
-    // The game's own keys (countMarkKeys), kept out of Controls: F6 and F8
+    // The game's own keys (countMarkKeys), kept out of Controls: F6
     // listed beside the menu's in the Shortcuts window; the diagnostics keys,
     // which act in every run, not.
     host.gameShortcuts = {{SDL_SCANCODE_F6, "Free camera"},
-                          {SDL_SCANCODE_F8, "HD text"},
                           {SDL_SCANCODE_F7, "Frame capture and state report", false},
                           {SDL_SCANCODE_F9, "A mark in the log", false},
                           {SDL_SCANCODE_F10, "Stall report", false}};
@@ -1259,7 +1231,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          true},
         {"typeface_letters", "HD text",
          "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
-         "pixels. F8 changes it too.",
+         "pixels.",
          false},
         {"menu_frames", "HD menus",
          "Above 1x, the frames, arrows and round icons of the game's menus are drawn sharp, instead of enlarged "
@@ -1388,9 +1360,10 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {Page::Gameplay, "Quality of life",
          {"skip_opening", "instant_loading_recap", "instant_text", "fast_transporter", "full_bag_to_storage",
           "stack_limit_99", "bigger_bag", "quick_combine"}},
-        {Page::Gameplay, "Shops and insects", {"shop_prices", "insects_never_escape"}},
-        {Page::Battles, "Battles", {"encounter_rate", "challenge_chance", "challenges_any_level", "action_gauge"}},
-        {Page::Battles, "Rewards", {"battle_experience", "battle_money", "item_drops", "weapon_growth"}},
+        {Page::Battles, "Battles", {"encounter_rate", "challenge_chance", "challenges_any_level"}},
+        {Page::Battles, "Cheats",
+         {"battle_experience", "battle_money", "item_drops", "weapon_growth", "action_gauge", "shop_prices",
+          "insects_never_escape"}},
         {Page::Battles, "Director's Cut", {"director_cut_balance", "director_cut_enemies", "director_cut_party_ai"}},
         {Page::Sound, "Language", {"text_language", "japanese_voices"}},
         {Page::System, "Tools", {"dev_tools"}},
@@ -1398,7 +1371,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     };
     if (!packs.keys.empty())
         host.gameSections.push_back(std::move(packs));
-    // The numbers of Battles & rewards stop on their steps alone, dragged
+    // The numbers of Balance stop on their steps alone, dragged
     // too: 0.25x for all, Weapon growth's whole steps aside. A value saved
     // off them (0.3x, from the step of before) is taken as the nearest.
     // Camera sensitivity stops on its tenths.

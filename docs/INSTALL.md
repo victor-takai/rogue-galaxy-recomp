@@ -120,7 +120,7 @@ The text stays in its language: English, or one of the
 
 `Install-Undub.bat` also reads what the Director's Cut changed in
 battles, which the US release did not get. Three options in
-F1 > Battles & rewards turn it on, each part on its own
+F1 > Balance turn it on, each part on its own
 ([DIRECTORS-CUT.md](DIRECTORS-CUT.md)). The voices can stay English.
 
 ## European texts (optional)

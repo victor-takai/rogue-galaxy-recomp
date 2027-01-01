@@ -124,7 +124,7 @@ the table: a page, the section's title and its options in order. An option
 in no section does not show, and the log says so at start.
 
 ```cpp
-{Page::Battles, "Rewards", {"battle_experience", "battle_money", "item_drops", "weapon_growth"}},
+{Page::Battles, "Battles", {"encounter_rate", "challenge_chance", "challenges_any_level"}},
 ```
 
 **What it calls.** One line in `applyGameOption` (switches) or

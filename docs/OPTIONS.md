@@ -15,6 +15,7 @@ window the panel goes under the options.
 | Turn it on or off, or list its values | A (✕) | Enter, or click |
 | Back to its default | Y (△) | R, or the right click |
 | Back to the game | B (○) | Esc or F1 |
+| The list of every shortcut | Press the left stick | H |
 
 The menu names the buttons as the controller does, and the bottom of the
 window says which ones work on the selected option. The last line of each page,
@@ -35,14 +36,13 @@ Keys that work without the menu:
 |---|---|
 | F2 | Pause |
 | F3 | Frame-rate counter |
-| F4 | Fast-forward |
+| F4 | Fast-forward (the key can be changed in Controls) |
 | F6 | Free camera |
-| F8 | HD text |
 | F11 or Alt+Enter | Fullscreen |
 | F12 | Take screenshot |
 | Shift+F12 | Screenshot with the menu |
 
-A binding of F6 or F8 made in Controls before they became keys here
+A binding of F6 made in Controls before it became a key here
 stays, and the key does nothing else until that binding is cleared. F7,
 F9 and F10 cannot be bound in Controls: they are kept for diagnostics
 ([DEVELOPMENT.md](DEVELOPMENT.md)).
@@ -69,7 +69,7 @@ F9 and F10 cannot be bound in Controls: they are kept for diagnostics
 | Native renderer | On by default. Draws the game with the PC's renderer instead of imitating the PS2's graphics chip, which is faster in heavy scenes. The picture is nearly the same: thin edges fall a little differently. With it on, the picture never has the PS2 blur. A graphics card that cannot run it gets the imitated chip, and the menu says so. Takes effect at the next start. |
 | Draw distance | 1.0x to 4.0x the game's, from the next map loaded. |
 | PS2 blur | On by default. The PS2's line blending, which steadied the picture on a television and only blurs it on a monitor. Always off with Native renderer. |
-| HD text | Above 1x, the game's Latin letters drawn sharp from free typefaces made to look like them (the dialogue's, menus' and names' from Rogue Letters, Rogue Letters Menu and Rogue Letters Names, drawn for this project after the console's letters; the digits from Rogue Letters Digits, drawn after the console's; the members' names in the menus from Rogue Letters Party and Rogue Letters Hooded, drawn after the console's; words of the menus' pictures from TeX Gyre Heros and fonts made from it and from TeX Gyre Termes), in their own places and widths, instead of enlarged as blocks: the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers and the words of their pictures (Items, Save, the battle's results); and the battle's team command panels (the tactic's picture at the top of the screen), drawn from shapes measured on the console's. With the text in French, German, Spanish or Italian too, accents included. Off by default; F8 turns them on or off. |
+| HD text | Above 1x, the game's Latin letters drawn sharp from free typefaces made to look like them (the dialogue's, menus' and names' from Rogue Letters, Rogue Letters Menu and Rogue Letters Names, drawn for this project after the console's letters; the digits from Rogue Letters Digits, drawn after the console's; the members' names in the menus from Rogue Letters Party and Rogue Letters Hooded, drawn after the console's; words of the menus' pictures from TeX Gyre Heros and fonts made from it and from TeX Gyre Termes), in their own places and widths, instead of enlarged as blocks: the dialogue's, the menus' and the names', and the menus' grey letters with a dark edge, their numbers and the words of their pictures (Items, Save, the battle's results); and the battle's team command panels (the tactic's picture at the top of the screen), drawn from shapes measured on the console's. With the text in French, German, Spanish or Italian too, accents included. Off by default. |
 | HD menus | Above 1x, the plain shapes of the game's menus are drawn sharp instead of enlarged as blocks: the main menu's ring and list, the frames, panels, boxes, tabs, bars and arrows of its screens, the Factory's, the shop's, the Revelation Flow's board, the battle's panels, gauges and suggestions, the battle's end with its money bag, the menus' round icons, the Load and Save screens' clock and transporter, and the Insectron's frames, bands, bars, discs, signs and icons. The backgrounds, the items and the characters' faces stay as the game draws them, and a texture pack's picture of a piece goes before its drawing. Off by default. |
 | Texture packs | A switch for each pack found, and their folder to put more in ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)). |
 
@@ -87,7 +87,7 @@ F9 and F10 cannot be bound in Controls: they are kept for diagnostics
 | Mouse sensitivity | 0.25x to 4.0x; at 1.0x an inch at 1,600 dpi turns about 100 degrees. |
 | Invert mouse up and down | Off by default. Moving the mouse up looks down. |
 
-## HUD & menus
+## HUD
 
 | Option | |
 |---|---|
@@ -111,10 +111,8 @@ F9 and F10 cannot be bound in Controls: they are kept for diagnostics
 | Item limit 99 | Every item that stacks can be carried up to 99 in the bag; the game holds some (healing items, boosts) to 20, 30 or 50. |
 | Seventh bag page | The bag holds 280 items instead of 240; the transporter's storage keeps its 320. A save made with it loads without it too, the seventh page's items kept out of sight until it is back on. From the next start. |
 | Quick combine | A weapon's commands in the item menu get one more, Combine: Toady opens with that weapon already given to it, and asks for the second. Shown with Toady in the bag; what it refuses, and when, stays the game's. |
-| Shop prices | 0.25x to 5.0x, never more than 32,767 an item. |
-| Insects never escape | Off by default. Every insect that comes to a trap is caught, where in the game one can get away and leave the trap empty. For traps set while it is on. |
 
-## Battles & rewards
+## Balance
 
 The numbers are against the game's own, 1.0x, and move by 0.25x (Weapon
 growth by 1.0x).
@@ -124,11 +122,13 @@ growth by 1.0x).
 | Encounter rate | 0.0x (no random battles) to 5.0x. |
 | Challenge chance | 0.0x (no Challenges) to 10.0x: how often a random battle comes with a Challenge. Each area has a chance of its own, from 0 to 100%; as in the game, none come before the story has shown them, nor while the party's level is above the area's (unless Challenges at any level is on). |
 | Challenges at any level | Off by default. Random battles keep coming with Challenges once the party's level is above the area's, where the game stops them. |
-| Action gauge speed | 0.25x to 5.0x. |
 | Experience from battles | 0.0x to 5.0x. |
 | Money from battles | 0.0x to 5.0x. |
 | Item drops | 0.0x to 10.0x. |
 | Weapon growth | 1.0x to 10.0x: each battle fills a weapon's gauge (15 to full), then its attributes, by 1 point, or more. |
+| Action gauge speed | 0.25x to 5.0x. |
+| Shop prices | 0.25x to 5.0x, never more than 32,767 an item. |
+| Insects never escape | Off by default. Every insect that comes to a trap is caught, where in the game one can get away and leave the trap empty. For traps set while it is on. |
 | Director's Cut balance | Off by default. Turns on the battle balance of the Japanese Director's Cut (SCPS-17013); what it changes: [DIRECTORS-CUT.md](DIRECTORS-CUT.md#balance). Needs your Japanese disc: run `Install-Undub.bat` (it serves all three Director's Cut options). Takes effect at the next start. |
 | Director's Cut enemy behavior | Off by default. Turns on the enemies' attacks and AI of the same release ([DIRECTORS-CUT.md](DIRECTORS-CUT.md#enemy-behavior)), with or without the balance. Needs the same disc. Takes effect at the next start. |
 | Director's Cut party AI | Off by default. Turns on the allies' AI of the same release ([DIRECTORS-CUT.md](DIRECTORS-CUT.md#party-ai)). Needs the same disc. Takes effect at the next start. |
@@ -145,9 +145,11 @@ PlayStation 5 one, lit by what you
 press and marking the buttons the selected line is bound to; for the
 keyboard, or with no controller, the PlayStation 2's, lit by what the game
 would read. **Walk (hold)** makes the
-keys, which always push the stick all the way, walk instead of run. In the
-game's menus, talks and scenes the right click and Esc are Circle (back) and
-the wheel the D-pad's up and down, whatever they are bound to.
+keys, which always push the stick all the way, walk instead of run. **Fast-forward** is F4, or the
+key or button you give it. In the
+game's menus, talks and scenes the right click is Circle (back) and
+the wheel the D-pad's up and down, whatever they are bound to. Esc is Start:
+it pauses the game and its scenes, and goes back in the menus and talks.
 
 ## Sound & language
 
@@ -173,7 +175,7 @@ the wheel the D-pad's up and down, whatever they are bound to.
 | Developer tools | What the developers left in the game. In the main menu: R3 shows every item (R1 + R3 as a list, Cross gives one). On the help pages and the info list, R1 + Select unlocks every entry; in the bestiary, Select fills it. R2 + Triangle on the Revelation Flow gives the items a cell needs. Triangle + R1 + R2, paused in a scene, skips it (this can break the story's order). |
 | File log | The files the game opens, as it opens them ([GAME-FILES.md](GAME-FILES.md)). |
 | Check for new versions | At each start, asks GitHub for this project's releases and says when a newer one is out (About, below, links to it). On by default. |
-| Shortcuts, About, Report a problem | The keys and buttons, the version, and the project's page of issues. |
+| About, Report a problem | The version, and the project's page of issues. |
 
 <p align="center">
   <img src="images/salgin-above.jpg" width="49%" alt="Salgin from above">

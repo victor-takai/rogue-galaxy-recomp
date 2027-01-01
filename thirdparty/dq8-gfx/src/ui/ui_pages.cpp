@@ -95,24 +95,6 @@ void centerNextWindow() {
                             ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 }
 
-// `joiner` sits between the keys: "+" for a chord, "/" for either of them.
-void shortcutRow(const char *const *keys, int count, const char *what, const char *joiner = "+") {
-    ImGui::TableNextRow();
-    ImGui::TableNextColumn();
-    for (int key = 0; key < count; ++key) {
-        if (key != 0) {
-            ImGui::SameLine(0.0f, em(0.3f));
-            ImGui::AlignTextToFramePadding();
-            mutedText("%s", joiner);
-            ImGui::SameLine(0.0f, em(0.3f));
-        }
-        keycap(keys[key]);
-    }
-    ImGui::TableNextColumn();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(what);
-}
-
 std::string conflictWith(const gfx::PadConfig &config, PadInput input, bool keyboard,
                          const gfx::PadBinding &binding) {
     if (!binding.bound())
@@ -326,7 +308,7 @@ void Overlay::drawDisplayPage() {
         case gfx::SdlGpuAspect::Auto:
             help = wide == 1   ? "Fills the window, because Widescreen is on."
                    : wide == 0 ? "4:3, because Widescreen is off."
-                   : wide == 2 ? "This screen is kept at 4:3 (HUD & menus > Menu aspect ratio)."
+                   : wide == 2 ? "This screen is kept at 4:3 (HUD > Menu aspect ratio)."
                                : "4:3, the shape the game draws for; it has no wide-screen option.";
             break;
         case gfx::SdlGpuAspect::Standard: help = "The shape a television gave the game."; break;
@@ -484,8 +466,10 @@ void Overlay::drawGameplayPage() {
     m_rows.section("Speed");
     drawGameSection("Speed");
     bool fast = m_fastForward;
-    if (m_rows.toggle({"Fast-forward (F4)", "Runs the game faster until it is turned off. Music keeps its tempo."},
-                      &fast, 0))
+    const std::string label = "Fast-forward" + fastForwardKey();
+    RowText text{label.c_str(), "Runs the game faster until it is turned off. Music keeps its tempo. Its key is in Controls."};
+    text.id = "Fast-forward";
+    if (m_rows.toggle(text, &fast, 0))
         setFastForward(fast);
     static constexpr float kSpeeds[] = {2.0f, 3.0f, 4.0f, 0.0f};
     static constexpr const char *kSpeedNames[] = {"2x", "3x", "4x", "Unlimited"};
@@ -584,8 +568,6 @@ void Overlay::drawSystemPage() {
 
     m_rows.section("Rogue Galaxy Recompiled");
     drawGameSection("Rogue Galaxy Recompiled");
-    if (m_rows.action({"Shortcuts", "The keys and the controller's buttons that work anywhere."}))
-        m_shortcutsOpen = true;
     if (m_rows.action({"About", "The version, what it runs on, and the project's page."}, m_host.version.c_str()))
         m_aboutOpen = true;
     if (m_rows.action({"Report a problem", "Opens the project's issues on GitHub, in your browser."}))
@@ -782,8 +764,7 @@ void Overlay::drawAbout() {
     const bool visible = beginWindow("##about", nullptr, kDialogFlags & ~ImGuiWindowFlags_AlwaysAutoResize);
     ImGui::PopStyleColor();
     if (visible) {
-        const IconRoom room = iconRoom(em(3.0f));
-        ImGui::SameLine(0.0f, em(0.9f));
+        const float top = ImGui::GetCursorScreenPos().y;
         ImGui::BeginGroup();
         ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.6f);
         ImGui::TextUnformatted("Rogue Galaxy Recompiled");
@@ -798,8 +779,7 @@ void Overlay::drawAbout() {
             ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(palette::kGold), "Version %s is out",
                                newer.first.c_str());
         ImGui::EndGroup();
-        drawIconBeside(room, Icon::Disc, palette::kGold);
-        if (closeButtonBeside("##close", room.pos.y, titleMiddle))
+        if (closeButtonBeside("##close", top, titleMiddle))
             m_aboutOpen = false;
         ImGui::Dummy(ImVec2(0.0f, em(0.3f)));
         ImGui::PushTextWrapPos(0.0f);
@@ -851,89 +831,104 @@ void Overlay::drawShortcuts() {
     ImGui::PopStyleColor();
     if (visible) {
         dialogHeader(Icon::Keyboard, "Shortcuts", &m_shortcutsOpen);
-        // Side by side where they fit: one under the other they are higher
-        // than a 720-line window.
-        const bool beside = ImGui::GetMainViewport()->WorkSize.x >= em(54.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(em(0.4f), em(0.12f)));
-        const auto heading = [](const char *title) {
+        // A table each for what works in the game and what works in this menu
+        // alone, a line with the key and the controller's button for the same
+        // thing, as the controller in hand names it.
+        const SDL_GamepadType type = displayedControllerType();
+        const float height = std::floor(em(1.45f));
+        using Binding = gfx::PadBinding;
+        const auto button = [](SDL_GamepadButton code) { return Binding::button(code); };
+        const auto between = [](const char *joiner) {
+            ImGui::SameLine(0.0f, em(0.3f));
+            ImGui::AlignTextToFramePadding();
+            mutedText("%s", joiner);
+            ImGui::SameLine(0.0f, em(0.3f));
+        };
+        // `joiner` sits between the keys, or the buttons: "+" for a chord, "/"
+        // for either of them.
+        const auto row = [&](const char *what, std::initializer_list<const char *> keys, const char *keyJoiner = "",
+                             std::initializer_list<Binding> buttons = {}, const char *joiner = "") {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            bool first = true;
+            for (const char *key : keys) {
+                if (!std::exchange(first, false))
+                    between(keyJoiner);
+                keycap(key);
+            }
+            ImGui::TableNextColumn();
+            first = true;
+            for (const Binding &binding : buttons) {
+                if (!std::exchange(first, false))
+                    between(joiner);
+                const ImVec2 at = ImGui::GetCursorScreenPos();
+                const float frame = ImGui::GetFrameHeight();
+                drawBindingChip(ImGui::GetWindowDrawList(), binding, type,
+                                ImVec2(at.x, std::floor(at.y + (frame - height) * 0.5f)), height);
+                ImGui::Dummy(ImVec2(bindingChipWidth(binding, type, height), frame));
+            }
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(what);
+        };
+        const auto table = [](const char *title) {
             ImGui::PushStyleColor(ImGuiCol_Text, palette::kSection);
             ImGui::TextUnformatted(title);
             ImGui::PopStyleColor();
+            if (!ImGui::BeginTable(title, 3, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX))
+                return false;
+            ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, em(8.0f));
+            ImGui::TableSetupColumn("button", ImGuiTableColumnFlags_WidthFixed, em(8.0f));
+            ImGui::TableSetupColumn("what", ImGuiTableColumnFlags_WidthFixed, em(14.0f));
+            return true;
         };
-        ImGui::BeginGroup();
-        heading("Keyboard");
-        if (ImGui::BeginTable("##keys", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)) {
-            ImGui::TableSetupColumn("keys", ImGuiTableColumnFlags_WidthFixed, em(7.5f));
-            ImGui::TableSetupColumn("what", ImGuiTableColumnFlags_WidthFixed, em(15.0f));
-            static constexpr const char *kF1[] = {"F1"}, *kF2[] = {"F2"}, *kF3[] = {"F3"}, *kF4[] = {"F4"},
-                                        *kFullscreen[] = {"F11", "Alt+Enter"}, *kF12[] = {"F12"},
-                                        *kShiftF12[] = {"Shift", "F12"}, *kEsc[] = {"Esc"},
-                                        *kPages[] = {"Q", "E"}, *kReset[] = {"R"};
-            shortcutRow(kF1, 1, "Open or close the menu");
-            if (canPause())
-                shortcutRow(kF2, 1, "Pause or resume");
-            shortcutRow(kF3, 1, "Show the frame rate");
-            if (canChangeSpeed())
-                shortcutRow(kF4, 1, "Fast-forward");
-            // The game's own keys (Rogue Galaxy: added; F6, the free camera).
-            for (const HostServices::Shortcut &shortcut : m_host.gameShortcuts) {
-                if (!shortcut.listed)
-                    continue;
-                const char *const keys[] = {SDL_GetScancodeName(shortcut.key)};
-                shortcutRow(keys, 1, shortcut.what.c_str());
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(em(0.4f), em(0.12f)));
+        if (table("In the game")) {
+            const Binding back = button(SDL_GAMEPAD_BUTTON_BACK), start = button(SDL_GAMEPAD_BUTTON_START),
+                          guide = button(SDL_GAMEPAD_BUTTON_GUIDE);
+            // On a Steam Deck the two are the only way; elsewhere Guide always
+            // is, and they are an option.
+            if (m_host.steamDeck) {
+                row("Open or close this menu", {"F1"}, "", {back, start}, "+");
+            } else {
+                row("Open or close this menu", {"F1"}, "", {guide});
+                if (m_settings.backStartOpensMenu)
+                    row("Open or close this menu", {}, "", {back, start}, "+");
             }
-            shortcutRow(kFullscreen, 2, "Fullscreen", "/");
-            shortcutRow(kF12, 1, "Take screenshot");
-            shortcutRow(kShiftF12, 2, "Screenshot with the menu");
-            shortcutRow(kPages, 2, "Previous and next page", "/");
-            shortcutRow(kReset, 1, "Back to the default");
-            shortcutRow(kEsc, 1, "Back to the game");
-            ImGui::EndTable();
-        }
-        ImGui::EndGroup();
-        if (beside)
-            ImGui::SameLine(0.0f, em(1.5f));
-        ImGui::BeginGroup();
-        heading("Controller");
-        if (ImGui::BeginTable("##pad", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)) {
-            ImGui::TableSetupColumn("keys", ImGuiTableColumnFlags_WidthFixed, em(7.5f));
-            ImGui::TableSetupColumn("what", ImGuiTableColumnFlags_WidthFixed, em(15.0f));
-            // As the controller in hand names them, as along the menu's edges.
-            const SDL_GamepadType type = displayedControllerType();
-            const float height = std::floor(em(1.45f));
-            const auto row = [&](std::initializer_list<SDL_GamepadButton> buttons, const char *joiner, const char *what) {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                bool first = true;
-                for (const SDL_GamepadButton button : buttons) {
-                    if (!std::exchange(first, false)) {
-                        ImGui::SameLine(0.0f, em(0.3f));
-                        ImGui::AlignTextToFramePadding();
-                        mutedText("%s", joiner);
-                        ImGui::SameLine(0.0f, em(0.3f));
-                    }
-                    const gfx::PadBinding binding = gfx::PadBinding::button(button);
-                    const ImVec2 at = ImGui::GetCursorScreenPos();
-                    const float frame = ImGui::GetFrameHeight();
-                    drawBindingChip(ImGui::GetWindowDrawList(), binding, type,
-                                    ImVec2(at.x, std::floor(at.y + (frame - height) * 0.5f)), height);
-                    ImGui::Dummy(ImVec2(bindingChipWidth(binding, type, height), frame));
+            if (canPause())
+                row("Pause or resume", {"F2"});
+            row("Show the frame rate", {"F3"});
+            if (canChangeSpeed())
+                for (size_t slot = 0; slot < gfx::kBindingSlots; ++slot) {
+                    const Binding &key = m_settings.pad.slots(PadInput::FastForward, true)[slot];
+                    const Binding &pad = m_settings.pad.slots(PadInput::FastForward, false)[slot];
+                    const std::string name = key.bound() ? bindingLabel(key, type) : "";
+                    if (key.bound() && pad.bound())
+                        row("Fast-forward", {name.c_str()}, "", {pad});
+                    else if (key.bound())
+                        row("Fast-forward", {name.c_str()});
+                    else if (pad.bound())
+                        row("Fast-forward", {}, "", {pad});
                 }
-                ImGui::TableNextColumn();
-                ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(what);
-            };
-            if (m_host.steamDeck || m_settings.backStartOpensMenu)
-                row({SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_START}, "+", "Open or close the menu");
-            if (!m_host.steamDeck)
-                row({SDL_GAMEPAD_BUTTON_GUIDE}, "", "Open or close the menu");
-            row({SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER}, "/", "Previous and next page");
-            row({SDL_GAMEPAD_BUTTON_EAST}, "", "Back to the game");
-            row({SDL_GAMEPAD_BUTTON_NORTH}, "", "Back to the default");
-            row({SDL_GAMEPAD_BUTTON_WEST}, "", "Clear a binding (Controls)");
+            // The game's own keys (Rogue Galaxy: added; F6, the free camera).
+            for (const HostServices::Shortcut &shortcut : m_host.gameShortcuts)
+                if (shortcut.listed)
+                    row(shortcut.what.c_str(), {SDL_GetScancodeName(shortcut.key)});
+            row("Fullscreen", {"F11", "Alt+Enter"}, "/");
+            row("Take screenshot", {"F12"});
+            row("Screenshot with the menu", {"Shift", "F12"}, "+");
             ImGui::EndTable();
         }
-        ImGui::EndGroup();
+        ImGui::Dummy(ImVec2(0.0f, em(0.4f)));
+        if (table("In this menu")) {
+            row("Previous and next page", {"Q", "E"}, "/",
+                {button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)}, "/");
+            row("Put the option back to its default", {"R"}, "", {button(SDL_GAMEPAD_BUTTON_NORTH)});
+            row("Clear a binding in Controls", {"Del"}, "", {button(SDL_GAMEPAD_BUTTON_WEST)});
+            row("Open this list", {"H"}, "", {button(SDL_GAMEPAD_BUTTON_LEFT_STICK)});
+            row("Back to the game", {"Esc"}, "", {button(SDL_GAMEPAD_BUTTON_EAST)});
+            ImGui::EndTable();
+        }
         ImGui::PopStyleVar();
     }
     ImGui::End();
