@@ -33,48 +33,51 @@ Its defaults differ where this game does: internal resolution 2x, mailbox
 presentation (vsync holds SDL's submission lock while the GS worker waits
 on it) and the line blend left as the game draws it. The host side (pause,
 speed, volume, the frame count the counter uses) is in `src/graphics.cpp`.
-The Game page lists the game's own options (`HostServices::gameOptions`,
-kept under `[game]`, in the sections `HostServices::gameSections` names):
-switches, and numbers shown as sliders (a `GameOption` whose maximum is
-above its minimum, `HostServices::setGameNumber`) between - and + buttons
-that move them by the option's step, with a Default button; one on
-`wholeSteps` slides over its steps' count, so a drag or a controller stops
-on them alone, and `GameOption::fit` takes a value read off them as the
-nearest. A number with `choices` shows as one button for each value
-instead, and one whose `format` is `kMultiplierFormat` (`ui_multiplier.h`)
-shows hundredths as a multiplier, 1.0x for 100. An option whose `page` is
-"language" or "textures" goes on the Language or Textures page instead;
-Textures has one switch for each texture pack (Rogue Galaxy: added, with
-the buttons and the multiplier). An option that does nothing as things
-stand stays on its page, greyed out, with a line under it that says what
-would make it work (`Blocked` in `ui_pages.cpp`; Rogue Galaxy: added). The
-menu's own options do this (FSR sharpness, Borders when no frame can have
-bars, the volume while muted, the counter's position while it is off), and
-so do the game's, through `HostServices::gameOptionBlocked` (the line, or
-null when it works) and `gameChoiceBlocked` (one button of an option with
-`choices`, such as a language that is not installed). A switch that
+The menu's look and layout are this project's (Rogue Galaxy: changed): one
+window over the game (`ui_menu.cpp`) with nine pages along the top, a page's
+options as full-width rows (`RowList` in `ui_rows.h`) and a panel beside
+them with the selected row's help and its default (on Controls, the
+controller too); under 50 em of width the panel goes under the rows, without
+the controller. The game's own options (`HostServices::gameOptions`,
+kept under `[game]`) show in the pages and sections `HostServices::gameSections`
+names: switches, and numbers shown as bars (a `GameOption` whose maximum is
+above its minimum, `HostServices::setGameNumber`); one on `wholeSteps` stops
+on its steps alone, and `GameOption::fit` takes a value read off them as the
+nearest. A number with `choices` shows their names, listed when chosen, and
+one whose `format` is `kMultiplierFormat` (`ui_multiplier.h`) shows
+hundredths as a multiplier, 1.0x for 100. An option that does nothing as
+things stand stays on its page, greyed out, and the panel says what would
+make it work (`RowText::blocked`): the menu's own do this, and so do the
+game's, through `HostServices::gameOptionBlocked` (the line, or null when it
+works) and `gameChoiceBlocked` (one value of an option with `choices`, such
+as a language that is not installed). A switch that
 is not `remembered` stays out of the file and shows what
 `HostServices::gameOptionState` says; `Overlay::setGameOptionValue` and
 `setGameNumberValue` take a change made outside the menu (the game's own
 Settings screen) and keep it as the menu's own. A `restart` switch changed
-since the run started says in red that it waits for the next start. The
+since the run started says that it waits for the next start. The
 game's own keys (`HostServices::gameShortcuts`: F6, the free camera, and
 F8, the typeface letters, shown in the Shortcuts window; F7, F9 and F10,
 the diagnostics keys, not) cannot
 be bound to a pad input, as the menu's own keys cannot, the binding prompt
 names them all, and `Overlay::capturingBinding` tells the host when the
-menu is waiting for a key to bind. View > File log lists what `HostServices::openedFiles`
+menu is waiting for a key to bind. System > File log lists what `HostServices::openedFiles`
 gives, newest first or one row a name, with a filter, Copy, a click to
 copy a row and Clear (`clearOpenedFiles`), and stays on screen with the
 menu closed, working the same with the mouse: its clicks and wheel do not
 reach the game (`holdsMouse`, which the host also asks before moving its
-own menus' pointer), and its filter is typed into with the menu open only; it is not in View when the
+own menus' pointer), and its filter is typed into with the menu open only; it is not in System when the
 host gives none, and the script's `files` (`files byname`) opens it
 (Rogue Galaxy: added). An icon beside text is centred on that
 text (`iconRoom`, `drawIconBeside`) and on a pixel's centre; the
 controller, keyboard, undo and check icons follow Lucide's
 (`LICENSE-lucide.txt`),
-and `RG_UI_SCRIPT`'s `icons` shows every icon for a screenshot. The window opens with its last size, place
+and `RG_UI_SCRIPT`'s `icons` shows every icon for a screenshot. The
+controllers of the Controls page (`padLookOf` picks the one for the player's)
+are pictures (`pictures/pad_*.png`,
+`ui_pad_picture.cpp`; their sources and licences in `pictures/README.md`), with
+the buttons pressed, the binding selected and the sticks' tops drawn over it
+(`drawPadDiagram`). The window opens with its last size, place
 and maximized state (`[window]` `x`, `y`, `maximized`;
 `SdlGpuWindowPlacement`). Display > Borders fills the window beside a
 picture that leaves it uncovered (`SdlGpuSides`, `sides =` under
@@ -94,15 +97,14 @@ failed, which are tried again when the display options change;
 `SdlGpuBackend::fsrState` tells the menu, which greys the sharpness out
 with the reason. The script's `filter fsr` picks it.
 
-The menu works with a controller alone (Rogue Galaxy: added). The page
-list and the page are two places: Right or A goes into the page, and Left
-at its edge or B comes back. B backs out one level at a time, and from the
-list back to the game. Y goes to the top bar, L1 and R1 turn the pages,
-the left stick moves as the D-pad does and the right stick scrolls
-(`feedGamepad`). A strip along the bottom names the controller's buttons
-for where the cursor is (`drawPadHints`). "Quit game", at the end of the
-page list, asks first. On Controls, X clears a binding and holding B
-cancels one being set. On a Steam Deck (`HostServices::steamDeck`), Back +
+The menu works with a controller alone (Rogue Galaxy: added): L1 and R1 turn
+the pages, up and down move along the rows, left and right change the
+selected one, A turns it on or off or lists its values, Y puts its default
+back and B goes back to the game; the left stick moves as the D-pad does and
+the right stick scrolls (`feedGamepad`). The bottom of the window names the
+buttons that work on the selected row, for the device used last
+(`drawHints`). "Quit the game", at the end of System, asks first. On
+Controls, X clears a binding and holding B cancels one being set. On a Steam Deck (`HostServices::steamDeck`), Back +
 Start (View + Menu) is the only way to the menu, so it cannot be turned
 off. The Shortcuts window lists these buttons, and the script's `pad`
 shows the menu as a controller player sees it.
@@ -448,7 +450,7 @@ More changes, most of them fixing results:
   than one GS call; the town at 8x showed no difference beyond noise.
 - `sdlgpu_regions.h`, `sdlgpu_backend.cpp`, `sdlgpu_textures`: the host's
   larger versions of the 2D art a UV sprite (or a triangle, half of a
-  quad) samples, for Rogue Galaxy's texture packs and Typeface letters. A
+  quad) samples, for Rogue Galaxy's texture packs and HD text. A
   whole texture's identity is no name for its glyphs: the font sheet
   declares 512x512 over rows of other data that change with the scene. The
   rectangle a primitive samples is hashed as a whole texture is

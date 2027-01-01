@@ -12,7 +12,7 @@ save, as the `disc\mc0` folder zipped, when an issue asks for it.
 ## Issues
 
 Open one with a form: bug, performance, feature or question. A bug needs the
-version (F1 > Rogue Galaxy > About) and `build\last-run.log`.
+version (F1 > System > About) and `build\last-run.log`.
 
 An issue stays open until a release ships its fix or feature. When it is
 merged, the issue gets the `in main` label and a comment; it is closed on

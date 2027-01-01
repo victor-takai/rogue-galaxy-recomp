@@ -181,14 +181,49 @@ add_custom_command(
     COMMENT "Embedding the menu font"
     VERBATIM)
 
+# The titles' letters, drawn for Rogue Galaxy after the console's own (OFL;
+# Rogue Galaxy: added).
+set(DQ8_UI_TITLE_FONT "${CMAKE_CURRENT_SOURCE_DIR}/../fonts/rogue-letters/RogueLetters-Regular.ttf")
+set(DQ8_UI_TITLE_FONT_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/generated/ui_title_font_data.cpp")
+add_custom_command(
+    OUTPUT "${DQ8_UI_TITLE_FONT_SOURCE}"
+    COMMAND "${CMAKE_COMMAND}" "-DINPUT=${DQ8_UI_TITLE_FONT}" "-DOUTPUT=${DQ8_UI_TITLE_FONT_SOURCE}"
+            -DSYMBOL=kUiTitleFontData -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Dq8EmbedBinary.cmake"
+    DEPENDS "${DQ8_UI_TITLE_FONT}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Dq8EmbedBinary.cmake"
+    ${DQ8_DEPENDS_EXPLICIT_ONLY}
+    COMMENT "Embedding the menu's title font"
+    VERBATIM)
+
+# The Controls page's controllers (Rogue Galaxy: added; pictures/README.md).
+set(DQ8_UI_PAD_SOURCES)
+foreach(DQ8_UI_PAD Ps2 Xbox Ps4 Ps5)
+    string(TOLOWER "${DQ8_UI_PAD}" DQ8_UI_PAD_NAME)
+    set(DQ8_UI_PAD_INPUT "${CMAKE_CURRENT_SOURCE_DIR}/pictures/pad_${DQ8_UI_PAD_NAME}.png")
+    set(DQ8_UI_PAD_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/generated/ui_pad_${DQ8_UI_PAD_NAME}_data.cpp")
+    add_custom_command(
+        OUTPUT "${DQ8_UI_PAD_SOURCE}"
+        COMMAND "${CMAKE_COMMAND}" "-DINPUT=${DQ8_UI_PAD_INPUT}" "-DOUTPUT=${DQ8_UI_PAD_SOURCE}"
+                "-DSYMBOL=kUiPad${DQ8_UI_PAD}Data" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Dq8EmbedBinary.cmake"
+        DEPENDS "${DQ8_UI_PAD_INPUT}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Dq8EmbedBinary.cmake"
+        ${DQ8_DEPENDS_EXPLICIT_ONLY}
+        COMMENT "Embedding the menu's controller (${DQ8_UI_PAD})"
+        VERBATIM)
+    list(APPEND DQ8_UI_PAD_SOURCES "${DQ8_UI_PAD_SOURCE}")
+endforeach()
+
 add_library(dq8_ui STATIC
     src/ui/ui_glyphs.cpp
+    src/ui/ui_menu.cpp
     src/ui/ui_overlay.cpp
+    src/ui/ui_pad_picture.cpp
     src/ui/ui_pages.cpp
+    src/ui/ui_rows.cpp
     src/ui/ui_script.cpp
     src/ui/ui_settings.cpp
     src/ui/ui_style.cpp
     src/ui/ui_widgets.cpp
     "${DQ8_UI_FONT_SOURCE}"
+    "${DQ8_UI_TITLE_FONT_SOURCE}"
+    ${DQ8_UI_PAD_SOURCES}
 )
 target_link_libraries(dq8_ui PUBLIC dq8_gfx_sdlgpu dq8_imgui)
