@@ -44,8 +44,14 @@
 - The picture in the main menu's circle no longer has a blue tone.
 - In Allies and where an item is used, the faces no longer cover the top of
   "EXP".
-- The main menu no longer freezes for a moment as it opens, and with Menus on
-  Widescreen no dark circle shows at the right edge meanwhile.
+- The main menu no longer freezes for a moment as it opens, and with Menu shape
+  on Widescreen no dark circle shows at the right edge meanwhile.
+- With Menu shape on Widescreen, the background at the sides no longer changes
+  at once as the main menu opens, nor does the view behind it jump when Field of
+  view is not the game's own.
+- A texture pack can continue the main menu's background past the game's own
+  pictures, for wide screens
+  ([docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md)).
 - "WARNING!!" and the battle's panels no longer disappear from the fades into
   and out of a battle above 1x.
 - With the European texts, the small words for a miss and for no damage in
@@ -94,7 +100,7 @@
   or off.
 - Sharp menus in F1 > Graphics: above 1x, the menus' frames,
   boxes, arrows and round icons, the battle's panels and the Insectron's
-  frames, are drawn sharp instead of enlarged as blocks.
+  frames and icons, are drawn sharp instead of enlarged as blocks.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
@@ -109,6 +115,10 @@
   boxes, which are as wide as the European game's.
 - With the European texts, a shop's Sell screen shows its own word beside
   "Shop" ("(Vendre)") instead of the end of the one for buying
+  ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
+- With the European texts, a shop's windows no longer keep English words
+  ("On Hand", "Price", "Quantity", "Total Cost"); run `Install-European.bat`
+  again (on Linux, `python3 setup.py extract-european --iso FILE`)
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
 - With the European texts, the symbols in the game's texts are the right ones:
   the Help list's small dot was a large white ball.

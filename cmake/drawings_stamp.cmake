@@ -5,7 +5,7 @@
 file(STRINGS "${LIST}" files)
 set(all "")
 foreach(file IN LISTS files)
-    if(file MATCHES "\\.(ttf|otf)$")
+    if(file MATCHES "\\.(ttf|otf|png)$")
         file(SHA256 "${file}" one)
     else()
         file(READ "${file}" text)
