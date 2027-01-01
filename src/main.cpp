@@ -65,6 +65,7 @@
 #include "shop_prices.h"
 #include "step_fixes.h"
 #include "factory_sixty.h"
+#include "title_sixty.h"
 #include "native_capture.h"
 #include "native_effects.h"
 #include "vif1_thread.h"
@@ -200,6 +201,7 @@ int run(int argc, char **argv)
     rg::timing::install(runtime);
     rg::steps::install(runtime);
     rg::factory::install(runtime);
+    rg::titlesixty::install(runtime);
     rg::libc::install(runtime);
     rg::vu0::install(runtime);
     rg::vu0native::install(runtime);

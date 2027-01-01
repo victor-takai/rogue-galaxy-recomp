@@ -12,6 +12,7 @@
 #include "runtime/ee_scheduler.h"
 #include "return_hook.h"
 #include "loading_screen.h"
+#include "title_sixty.h"
 #include "step_fixes.h"
 
 namespace rg::timing
@@ -535,7 +536,9 @@ unsigned parseStepFixes(const char *value)
                                  {"camera", StepFix::Camera},
                                  {"factory", StepFix::Factory},
                                  {"fade", StepFix::Fade},
-                                 {"target", StepFix::Target}};
+                                 {"target", StepFix::Target},
+                                 {"title", StepFix::Title},
+                                 {"loading", StepFix::Loading}};
     unsigned fixes = 0u;
     const char *p = value;
     while (*p)
@@ -554,12 +557,29 @@ unsigned parseStepFixes(const char *value)
         if (!known && length > 0u)
         {
             std::fprintf(stderr,
-                         "[rg] RG_STEP_FIXES: unknown name \"%.*s\" (clock, movie, npc, judge, gravity, event, menu, ai, texture, camera, factory, fade, target)\n",
+                         "[rg] RG_STEP_FIXES: unknown name \"%.*s\" (clock, movie, npc, judge, gravity, event, menu, ai, texture, camera, factory, fade, target, title, loading)\n",
                          static_cast<int>(length), p);
         }
         p = end ? end + 1 : p + length;
     }
     return fixes;
+}
+
+float lastFrameVblanks(const uint8_t *rdram, const R5900Context *ctx)
+{
+    uint32_t drawCtx = 0u;
+    float frameTime = 0.0f;
+    if (!g_adaptive || !readGuest(rdram, getRegU32(ctx, 28) + kDrawCtxOffGp, drawCtx) ||
+        !readGuest(rdram, drawCtx + kFrameTime, frameTime) || !std::isfinite(frameTime))
+    {
+        return 1.0f;
+    }
+    return std::clamp(frameTime, 1.0f, 2.0f);
+}
+
+bool moviePlaying()
+{
+    return g_moviePlaying;
 }
 
 bool traceEnabled()
@@ -669,9 +689,11 @@ void beforeFlip(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         return;
     }
-    // A movie or the loading screen, which count frames: they flip at the
-    // console's 30.
-    const uint8_t movie = g_moviePlaying || rg::loading::active() ? 1u : 0u;
+    // A movie flips at the console's 30, but for the title's menu, which
+    // shows each of its frames twice (title_sixty.h); and the loading screen,
+    // which counts frames, when it does not take half steps.
+    const bool loadingWhole = rg::loading::active() && !rg::loading::halfSteps();
+    const uint8_t movie = (g_moviePlaying && !rg::titlesixty::halfFrame()) || loadingWhole ? 1u : 0u;
     g_movieFlip = movie != 0u;
     uint32_t before = 0u;
     readGuest(rdram, env + kVsyncInterval, before);

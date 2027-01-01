@@ -53,7 +53,7 @@ F9 and F10 cannot be bound in Controls: they are kept for diagnostics
 |---|---|
 | Window mode | Windowed or fullscreen. |
 | Vertical sync | Fast by default, where the system offers it: no tearing, with less delay than On. Off shows each frame at once and can tear. |
-| 60 frames per second | On by default; off, the game's own 30. The movies and the loading screen stay at 30. From the next start. |
+| 60 frames per second | On by default; off, the game's own 30. The movies stay at 30. From the next start. |
 | Show the frame rate (F3) | Off by default. Frames the game draws each second, in the corner Frame rate corner picks. |
 | Widescreen | Off by default. A wider view, from 4:3 to 32:9; with Aspect ratio on Auto (the default) it fills the window. With the picture shown at 4:3 (Aspect ratio on 4:3 or Native, or a window no wider than 4:3) it does nothing, and the menu greys it out. |
 | Aspect ratio | Auto (the default) follows Widescreen: the window's shape with it on, 4:3 without. Or 4:3, 16:9, Native (square pixels) and Stretch. |
