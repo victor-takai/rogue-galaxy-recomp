@@ -7,7 +7,9 @@ changed is in [docs/README.md](docs/README.md).
 
 Never attach, commit or link a disc image, files from `disc\`, a BIOS or a
 texture pack, in an issue, a pull request or a comment. The one exception is a
-save, as the `disc\mc0` folder zipped, when an issue asks for it.
+save, as the `disc\mc0` folder zipped, when an issue asks for it. The game's own
+HD pictures are not in this repository either: the installers fetch them
+([docs/TEXTURE_PACKS.md](docs/TEXTURE_PACKS.md#the-hd-pictures)).
 
 ## Issues
 

@@ -152,8 +152,9 @@ What each step keeps:
 
 `python setup.py portable --out DIR [--saves]` copies the built Windows
 game, its DLLs, `disc/` and the borders into a folder of its own, to take
-to another machine (about 6.5 GB; `--saves` adds your memory cards, which
-then go their own way). Texture packs are not copied. On a Steam Deck,
+to another machine (about 6.8 GB; `--saves` adds your memory cards, which
+then go their own way) and the HD pictures, when they are there. Your own
+texture packs are not copied. On a Steam Deck,
 build the game there instead ([Linux and Steam Deck](#linux-and-steam-deck)).
 
 ## Linux and Steam Deck
@@ -266,7 +267,7 @@ keeps Wayland, without the overlay.
 | `Install-European.bat`, `tools/install/install-european.ps1` | The French, German, Spanish and Italian texts from your own European disc, built into `disc/EU` (`setup.py extract-european`, `tools/disc/european.py`) |
 | `install.sh`, `rogue-galaxy.sh` | Linux and the Steam Deck: the installer (in a distrobox container where there is no compiler) and the launcher ([Linux and Steam Deck](#linux-and-steam-deck)) |
 | `CHANGELOG.md` | What each release brings, and its known issues |
-| `setup.py` | `verify`, `extract`, `extract-japanese`, `extract-european`, `director-cut-balance`, `info`, `overlays`, `check`, `recompile`, `tools`, `build`, `install`, `portable` (and `make-hashes`, `maps`, `vu1-manifest`, `vu-blocks-manifest` for maintainers) |
+| `setup.py` | `verify`, `extract`, `extract-japanese`, `extract-european`, `director-cut-balance`, `info`, `overlays`, `check`, `recompile`, `tools`, `build`, `install`, `hd-art`, `portable` (and `make-hashes`, `maps`, `vu1-manifest`, `vu-blocks-manifest` for maintainers) |
 | `CMakeLists.txt`, `src/` | The game executable: `main.cpp`, the hooks, one file per feature ([HOOKS.md](HOOKS.md)), the overlay manager (`src/overlay/`), the diagnosis tools (`src/debug/`: traces, watches, profiler, stall watch, GS census, self-test) and the Windows launcher, `Rogue Galaxy.exe` (`src/launcher/`) |
 | `cmake/framework_patches.cmake` | Applies `patches/ps2recomp/` to the framework, at configure and from `setup.py tools` |
 | `debug/` | Launchers for diagnosis: `RogueGalaxy.bat` (the game in a terminal), `-profile`, `-hitches`, `-capture` and `-collect` ([DEVELOPMENT.md](DEVELOPMENT.md)) |

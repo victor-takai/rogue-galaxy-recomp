@@ -418,6 +418,12 @@ function Main {
                 if (-not $unbuilt) {
                     Write-Host ""
                     Write-Host "This folder is already at $current; nothing to update." -ForegroundColor Green
+                    # Its HD pictures, had their download failed before.
+                    $python = Join-Path $Root "toolchain\python\python.exe"
+                    if (Test-Path -LiteralPath $python) {
+                        $lock = Lock-Folder $Root
+                        if ($lock -isnot [string]) { $null = Get-HdPictures $python $Root }
+                    }
                     exit 0
                 }
                 Write-Host "  this folder's files are $current already, but the game built here is $($builtName): building it"

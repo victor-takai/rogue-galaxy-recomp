@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The game comes with HD pictures, on by default from a resolution of 2x: the
+  help and factory cards (in English), the characters' faces, the insects, the
+  item and menu icons and the main menu's background. The install downloads
+  them (about 330 MB).
 - F1 > View > File log lists the files the game opens as it runs, and
   where each came from, for people who change the game's files
   ([#9](https://github.com/victor-takai/rogue-galaxy-recomp/issues/9)).

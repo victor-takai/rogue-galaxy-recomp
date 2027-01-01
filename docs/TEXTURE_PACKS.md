@@ -3,11 +3,11 @@
 The game can draw its art from larger versions kept on the player's
 machine. Region packs redraw the 2D art (icons, window pieces, menu
 pictures, pictures of text); packs made for PCSX2 redraw the 3D (the
-scenery, the characters). This project ships no art: the pictures come from
-the player's own disc, so a pack is never part of the repository, and a
-pack made by someone else is theirs to share. Faces, portraits and painted
-icons look best as the game draws them; packs are for the pieces a pack's
-author wants to redraw.
+scenery, the characters). No picture is part of this repository. The game's
+own HD pictures (the help and factory cards, the faces, the insects, the item
+and menu icons, the main menu's background) are one file, fetched when the
+game is installed or updated ("The HD pictures", below). A pack made by
+someone else is theirs to share.
 
 ## For players
 
@@ -23,6 +23,20 @@ author wants to redraw.
 - Region packs are drawn above 1x (an internal scale of 2x or more). A
   PCSX2 pack works at 1x too.
 
+## The HD pictures
+
+- `textures\hd-art.zip`, one region pack, fetched once the game is installed
+  or updated (`tools/hd_art.py`; `config/hd-art.json` says which file goes
+  with a version, by its SHA-256). When it cannot be fetched, the game draws
+  the disc's pictures; running `Install.bat`, `Update.bat` or `install.sh`
+  again tries again. After a build by hand: `python setup.py hd-art`.
+- It is read first of all, so the player's packs win over it, and nothing in
+  `textures\packs` is ever changed.
+- Like any pack, it has a switch in F1 and shows from an internal scale of 2x.
+- The cards are in English: with a European text, the disc's own are drawn.
+- To do without it, make an empty file named `no-hd-art.txt` in `textures`:
+  no install or update fetches it then. Delete `hd-art.zip` if it is there.
+
 ## Where packs go
 
 - `textures\packs\NAME\`: one folder a pack, or `textures\packs\NAME.zip`, a
@@ -30,7 +44,7 @@ author wants to redraw.
   a folder makes it). They are read by name, and a later one wins over an
   earlier one for the same picture.
 - `textures\hd\`: what `tools\texture_pack\make-pack.bat` writes; read
-  first, so any pack in `textures\packs` wins over it.
+  right after the HD pictures, so any pack in `textures\packs` wins over it.
 - `RG_TEXTURE_PACK=DIR` reads that one folder, or zip, alone.
 
 ## Collecting what a pack can replace
