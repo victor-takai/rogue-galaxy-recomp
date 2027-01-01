@@ -25,7 +25,7 @@
 // when a frame took two vblanks, so the logic advances at the same rate over
 // however many frames the host manages. RG_TIME_SCALE=fixed makes it 0.5
 // always (slow motion below 60), 1.0 where the flip waits two vblanks.
-// Movies keep two vblanks. The game's own overlay mode (menus at 60 Hz with
+// Movies keep two vblanks, but for the title's menu over its own. The game's own overlay mode (menus at 60 Hz with
 // the scale locked) is left alone.
 //
 // Only the scene: music still advances by the measured frame time, so it
@@ -83,10 +83,16 @@ enum class StepFix : unsigned
     Factory = 1u << 10, // "factory": the Factory's steps at the console's rate, drawn between them (factory_sixty.cpp)
     Fade = 1u << 11,    // "fade": the screen's fades to and from black at the console's rate
     Target = 1u << 12,  // "target": the target cursor and the lock-on frame at the console's rate
+    Title = 1u << 13,   // "title": the title's menu drawn at 60 over its movie (title_sixty.cpp); without it, 30
+    Loading = 1u << 14, // "loading": the loading screen at 60 by half steps (loading_screen.cpp); without it, 30
 };
 bool stepFix(StepFix which);
 // Any of them.
 bool stepFixes();
+// The vblanks the last frame took, 1 to 2 (always 1 with RG_TIME_SCALE=fixed).
+float lastFrameVblanks(const uint8_t *rdram, const R5900Context *ctx);
+// A movie plays, between MoviePlayerStart and its shutdown.
+bool moviePlaying();
 // RG_TIME_TRACE is set.
 bool traceEnabled();
 

@@ -84,7 +84,7 @@ F1 > Settings > Game, in these sections:
 
 | Option | |
 |---|---|
-| 60 frames per second | On by default; off, the game's own 30. The movies and the loading screen stay at 30. From the next start. |
+| 60 frames per second | On by default; off, the game's own 30. The movies stay at 30. From the next start. |
 | Widescreen | Off by default. A wider view, from 4:3 to 32:9; with Display > Aspect ratio on Auto (the default) it fills the window. With the picture shown at 4:3 (Aspect ratio on 4:3 or Native, or a window no wider than 4:3) it does nothing, and the menu greys it out. |
 | Menus | What Widescreen does with the game's menus, messages and battle panels. Widescreen (the default): in their own shape, a menu's frame and bars and a battle's panels at the picture's edges, the rest in the middle; the title, load and story screens fill the picture too. 4:3: those screens and a menu that covers the screen are shown at 4:3, with Display > Borders beside them; what is drawn over the game, the insect cage and the Insectron are as with Widescreen. Without Widescreen, or with the picture shown at 4:3, it does nothing, and the menu greys it out. |
 | Minimap size | 0.5x to 1.0x the game's, toward its corner. |

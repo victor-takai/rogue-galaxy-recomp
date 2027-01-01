@@ -73,8 +73,8 @@ Lock/overlay users: `SceneOverlayModeOn_288340` = interval 1 + lock,
 `MainMenuModeUpdate_27d460`, `SpaceMenuModeUpdate_27d130`,
 `TransporterMenuModeUpdate_27cc20`, `EvCmdSceneOverlayModeSet_25bc80`,
 `LoadingModeUpdate_285450` (off), INSMENU.BIN (0x4E9F5C/0x4E9FA4),
-NORMAL.BIN (0x51663C/0x51A084). TITLE.BIN has its own copy
-(`title_TitleSceneOverlayModeOff_4eaa00`: interval 1 + lock; the function
+NORMAL.BIN (0x51663C/0x51A084). TITLE.BIN has its own pair
+(`title_TitleSceneOverlayModeOn_4eaa40`: interval 1 + lock, `..Off_4eaa00`: unlock + interval 2; the function
 before it, 0x4EA9E0, writes interval 2). Lock only (no interval change):
 `TreasureBoxModeUpdate`, `CharaInteractModeUpdateMaybe`,
 `TransporterWarpModeUpdate` (1 then 0); `BattleModeUpdate_280220+0x102c` and
@@ -389,14 +389,16 @@ turns them off, a comma list picks some; `src/scene_timing.h`):
 | `factory` | the Factory (game mode 16): its floor, menus and camera run on the logic frames, and what they move (the camera, the cursor, a part held or dropped, a working machine's pulse, the materials on the belts, the menus' widgets) is drawn between two of those steps on every frame; a held button repeats at the console's rate | `src/factory_sixty.cpp` |
 | `fade` | the screen's fades to and from black and the battle's dissolve: the fade's wait, level and zoom move by as much of a call's amount as the logic frames advanced on the frame (the frame's share, more when a button press runs one at once), in pace with the scripts that wait them out; a fade of one frame or less stays a cut | `src/step_fixes.cpp`, `src/scene_timing.cpp` |
 | `target` | the cursor over a target (its turn, its pulse) and the zoom of the frame around a locked enemy take the frame's share; the frame's sweep, drawn in tenths with a trail of its last three places, runs on the logic frames | `src/step_fixes.cpp` |
+| `title` | the title's menu over its movie: a step stays the console's (a movie frame, the fades, the cursor, the count to the next movie, one reading of the pads) and is shown over two frames, the menu half way on the first; a step whose first frame took two vblanks has no second | `src/title_sixty.cpp` |
+| `loading` | the loading screen: each frame keeps its share (half at full rate) of what it moved the fades, the bar, the backdrop, the recap's lines and the timer; the pad is read every two vblanks | `src/loading_screen.cpp` |
 
-Not under a name: while the loading screen is up the flip waits two
-vblanks, as for the movies (`src/loading_screen.cpp`).
+`title` and `loading` are more than fixes: without them those screens keep
+two vblanks a frame, the console's 30.
 
 | Red-tv item | our mode | status | native equivalent |
 |---|---|---|---|
 | base speed (his vsync byte + two 0x3f00) | scale 0.5 written after every update, frameTime/2 when a frame runs long (his threshold change; `RG_TIME_SCALE=fixed` holds 0.5) | covered | done (`scene_timing.cpp`) |
-| title screen | TITLE.BIN runs its own overlay mode (interval 1 + lock, 0x4EAA00); `afterUpdate` honours the lock | covered; his fix was about PCSX2 re-applying the byte over the title's own writes | none |
+| title screen | the menu runs over its movie at interval 2, unlocked (`TitleSceneOverlayModeOff`, 0x4EAA00); the Load and Options screens turn the overlay mode on (interval 1 + lock, `TitleSceneOverlayModeOn`, 0x4EAA40) and are 60 Hz by design | the menu: 30 until 2026-12-31, since then drawn at 60 | `title` in `src/title_sixty.cpp` |
 | NPC walking too far | before the fix: `NpcObjUpdate` steps per frame | fixed (`npc`); was **broken** (2x walk/turn) | hook `NpcObjTableStepMaybe_2fae50` (or `TaskStepNpc_3127d0`) to run on every other 60 Hz frame while unlocked (accumulate the scene step and call when >= 1), or hook `NpcObjUpdate` and scale the 0x47D278 factor; the game has no dt here, so skipping frames keeps its exact semantics |
 | objects thrown too far | before the fix: judge objects stepped with dt = 1.0 while launch gravity uses 0.5 | fixed (`judge`); was **broken** (2x speed, ~2x range) | hook `HandleRegistryRefStepAll_3147d0` from `TaskStepJudgeObject` and set FPR f12 = `GetTimeStep()` (scale x base) before calling the original; `ProjectileMoveStep` is already dt-correct, and the launch gravity then matches |
 | player gravity (0x3f76, 1.78) | before the fix: not handled | fixed (`gravity`); was **broken** (jumps about half height/time, falls 2x acceleration) | make the gravity added inside `CharaMoveCollideMaybe` be g*dt^2 so the un-scale yields `v += g*dt`: e.g. hook `GameSceneGetTimeStep` and return step^2 when `ra` == 0x234FD8 (the call at 0x234FD0) and, for held/thrown characters, the `GetThrowGravity` call at 0x234FB8 (ra 0x234FC0); plus the terminal clamp (0x235064 constant 0.5 -> 0.5*dt) if long falls matter. Red-tv's 0x3f76/0x20BF74 is an approximation of this |

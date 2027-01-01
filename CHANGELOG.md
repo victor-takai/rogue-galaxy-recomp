@@ -32,6 +32,7 @@
   messages, and the battle's "SKIP:" shows the key alone.
 - With a controller, the battle's "SKIP: L3 button" reads "SKIP: L3", in the
   five languages.
+- The title's menu and the loading screen move at 60 frames per second.
 - The picture in the main menu's circle no longer has a blue tone.
 - In Allies and where an item is used, the faces no longer cover the top of
   "EXP".

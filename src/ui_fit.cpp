@@ -3152,4 +3152,9 @@ bool mapForFourThree()
     return g_transMenuShown && fitting();
 }
 
+bool titleMovieShown()
+{
+    return g_titleMovie.load(std::memory_order_relaxed);
+}
+
 } // namespace rg::uifit
