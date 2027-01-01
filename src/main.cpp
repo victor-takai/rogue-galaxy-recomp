@@ -60,6 +60,7 @@
 #include "widescreen.h"
 #include "quick_scenes.h"
 #include "revelation_refresh.h"
+#include "scene_pages.h"
 #include "scene_timing.h"
 #include "settings_pages.h"
 #include "shop_prices.h"
@@ -230,6 +231,7 @@ int run(int argc, char **argv)
     // After the text language: its hook on the pack lookup renames the font
     // pages first.
     rg::typeface::install(runtime);
+    rg::scenepages::install(runtime);
     rg::filetrace::install(runtime);
     rg::mapchests::install(runtime);
     rg::freecamera::install(runtime);

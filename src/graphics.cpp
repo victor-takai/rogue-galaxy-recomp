@@ -40,6 +40,7 @@
 #include "quick_scenes.h"
 // RG_REVISION, written by the build (src/CMakeLists.txt).
 #include "rg_revision.h"
+#include "scene_pages.h"
 #include "scene_timing.h"
 #include "settings_pages.h"
 #include "shop_prices.h"
@@ -894,6 +895,7 @@ bool pump(void *userData)
     updateButtonGlyphs(*backend);
     rg::buttons::setScale(backend->activeResolutionScale());
     rg::menuframes::setScale(backend->activeResolutionScale());
+    rg::scenepages::setScale(backend->activeResolutionScale());
     // The shape the picture takes with Widescreen on, for the game's camera:
     // under Auto the window's.
     int windowWidth = 0, windowHeight = 0;

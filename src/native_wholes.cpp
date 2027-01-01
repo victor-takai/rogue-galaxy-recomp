@@ -2,6 +2,7 @@
 
 #if defined(RG_HAS_SDLGPU)
 
+#include "scene_pages.h"
 #include "texture_pack.h"
 
 #include "gfx/backends/sdlgpu/sdlgpu_regions.h"
@@ -178,7 +179,7 @@ bool nameOf(State &s, const Source &t, uint64_t read, Name &name)
 
 void sync(State &s)
 {
-    if (const uint64_t now = rg::texturePack::packsGeneration(); now != s.generation)
+    if (const uint64_t now = rg::texturePack::packsGeneration() + rg::scenepages::generation(); now != s.generation)
     {
         // A pack switched: asked again, and the old pictures let go.
         s.generation = now;
@@ -212,7 +213,7 @@ constexpr std::pair<native::PixelFormat, int> kBlocks[] = {
 
 bool wanted()
 {
-    if (rg::texturePack::anyWhole())
+    if (rg::texturePack::anyWhole() || rg::scenepages::wanted())
         return true;
     if (State &s = state(); !s.made.empty())
         sync(s); // the last such pack was switched off: its pictures let go
@@ -223,6 +224,9 @@ bool picture(const Source &t, native::Id &nextTexture, Picture &out)
 {
     State &s = state();
     sync(s);
+    // For the scenes' pages alone, only textures of their sizes are named.
+    if (!rg::texturePack::anyWhole() && !rg::scenepages::sized(t.width, t.height))
+        return false;
     const Read read{readOf(t), t.palette};
     if (const auto known = s.answers.find(read); known != s.answers.end())
     {
