@@ -103,6 +103,7 @@ struct Pack
     std::string key;  // id as a settings key: letters, digits, _ and -
     std::string name; // pack.json's, or the id
     bool enabled = true;
+    bool ours = false; // textures/hd-art.zip
     std::unordered_map<uint64_t, Entry> exact;    // by regionKey
     std::unordered_map<uint64_t, Entry> wildcard; // by regionKey, clut 0
     std::unordered_map<uint64_t, Sheet> sheets;   // by palette
@@ -533,6 +534,10 @@ void scan()
         if (std::filesystem::is_regular_file("textures/hd-art.zip", error))
         {
             loadZip("textures/hd-art.zip");
+            for (Pack &pack : g_packs)
+            {
+                pack.ours = true;
+            }
         }
         if (std::filesystem::is_directory("textures/hd", error))
         {
@@ -1222,7 +1227,7 @@ std::vector<PackInfo> packs()
     std::vector<PackInfo> list;
     for (const Pack &pack : g_packs)
     {
-        list.push_back({pack.key, pack.name, pack.regions, pack.enabled, pack.wholes});
+        list.push_back({pack.key, pack.name, pack.regions, pack.enabled, pack.wholes, pack.ours});
     }
     return list;
 }

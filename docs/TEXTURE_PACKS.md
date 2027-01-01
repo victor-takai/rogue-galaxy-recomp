@@ -18,7 +18,7 @@ someone else is theirs to share.
   PCSX2 pack sorted into folders needs its files moved up.
 - The game looks for packs when it starts: a pack added while it runs shows
   after a restart.
-- F1 > Graphics has a switch for each pack found
+- F1 > Graphics has a switch for each of these packs
   ([OPTIONS.md](OPTIONS.md)). A switch takes effect at once.
 - Region packs are drawn above 1x (an internal scale of 2x or more). A
   PCSX2 pack works at 1x too.
@@ -32,7 +32,8 @@ someone else is theirs to share.
   again tries again. After a build by hand: `python setup.py hd-art`.
 - It is read first of all, so the player's packs win over it, and nothing in
   `textures\packs` is ever changed.
-- Like any pack, it has a switch in F1 and shows from an internal scale of 2x.
+- Its switch is F1 > Graphics > HD pictures, under Letters and menus; it shows
+  from an internal scale of 2x.
 - The cards are in English: with a European text, the disc's own are drawn.
 - To do without it, make an empty file named `no-hd-art.txt` in `textures`:
   no install or update fetches it then. Delete `hd-art.zip` if it is there.

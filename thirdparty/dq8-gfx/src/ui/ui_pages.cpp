@@ -153,7 +153,7 @@ void Overlay::drawPage() {
         if (none)
             m_rows.section("Texture packs");
         if (m_rows.action({"Open the texture packs folder",
-                           "Put a pack there, a folder or a .zip, and restart the game. None are included "
+                           "Put a pack of yours there, a folder or a .zip, and restart the game "
                            "(docs\\TEXTURE_PACKS.md)."},
                           none ? "None found" : ""))
             openFolder(m_host.texturePackFolder);
