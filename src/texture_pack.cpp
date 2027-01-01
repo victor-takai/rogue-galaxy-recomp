@@ -1,5 +1,7 @@
 #include "texture_pack.h"
 
+#include "scene_pages.h"
+
 #include <algorithm>
 #include <atomic>
 #include <cctype>
@@ -1171,7 +1173,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
         const Entry *found = findEntry(*g_merged, request, key);
         if (!found)
         {
-            return dq8::gfx::kRegionNone;
+            return rg::scenepages::lookup(request, width, height, rgba);
         }
         if (const auto ready = g_ready.find(key); ready != g_ready.end())
         {

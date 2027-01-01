@@ -114,6 +114,7 @@ add_executable(roguegalaxy
     factory_sixty.cpp
     title_sixty.cpp
     stick_response.cpp
+    scene_pages.cpp
     texture_pack.cpp
     team_command.cpp
     menu_frames.cpp
@@ -163,6 +164,16 @@ add_executable(roguegalaxy
 # (words of another family than the menu font's):
 # thirdparty/fonts/tex-gyre/GUST-FONT-LICENSE.txt.
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/embed_file.cmake")
+# The scenes' pages of text, in the five languages (scene_pages.cpp); the
+# Spanish THE END is the French one.
+set(scene_pages the_end the_end_fr the_end_de the_end_it)
+foreach(page three_key_pieces letter epilogue congratulations)
+    list(APPEND scene_pages ${page} ${page}_fr ${page}_de ${page}_es ${page}_it)
+endforeach()
+foreach(page ${scene_pages})
+    rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/scene_pages/${page}.png" "${CMAKE_CURRENT_BINARY_DIR}/scene_page_${page}.cpp" rg_page_${page})
+    target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/scene_page_${page}.cpp")
+endforeach()
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/insectron_icons.png" "${CMAKE_CURRENT_BINARY_DIR}/insectron_icons.cpp" rg_insectron_icons)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp" rg_typeface_rogue_letters_regular)

@@ -1071,3 +1071,35 @@ build/venv/Scripts/python -I tools/typeface/strokes/adapt_font.py
 build/venv/Scripts/python -I tools/typeface/strokes/build_font.py --font factory
 build/venv/Scripts/python -I tools/typeface/make_table.py ... words_factory=... (the command above)
 ```
+
+## The pages of text printed on the scenes
+
+Five texts of the story are pictures on a flat model of their scene, not
+letters the game writes, so they have no rows in the table: each is a page
+drawn here once, 4 pixels a texel, kept in `src/scene_pages/` and put in the
+picture's place by `src/scene_pages.cpp`.
+
+`scene_pages.py` draws four from our fonts, each letter where the console's
+is: chapter 9's opening, chapter 10's letter, the epilogue (Rogue Letters;
+chapter 9's second and third lines are another typeface, Rogue Letters
+Names) and THE END (TeX Gyre Heros, with the D of Rogue Letters Title). The
+dialogue's I, l and straight quotes come from Heros there, as the console's
+are plain bars in these pages. Congratulations!! is a picture, as its gold is
+shaded: Gemini drew it from the console's word, and `congratulations.py`
+brings its drawing (not kept here) onto the console's place and takes out the
+grey behind it.
+
+The European text has each page in its language: the same fonts, but for
+chapter 9's, all in Rogue Letters, and Fin, Ende and Fine, from Michroma, the
+e at a size of its own. The Spanish Fin is the French picture. Félicitations !, Glückwunsch!!,
+¡Enhorabuena! and Complimenti!!! are Gemini's too.
+
+Both read the sizes and places from the player's extracted disc, with the
+European text installed (`Install-European.bat`), and put none
+of its pixels in the pages; `--sheet DIR` writes the console's page beside
+ours, which has them and never goes into git.
+
+```
+python -I tools/typeface/scene_pages.py
+python -I tools/typeface/congratulations.py DRAWING [--lang fr]
+```

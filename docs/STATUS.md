@@ -94,6 +94,14 @@ Windows, `install.sh` on Linux and the Steam Deck;
     ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107))
     and back in the menu after it, on by default since 2027-01-01 (HD
     interface, Text).
+  - The pages of text printed on the scenes (`src/scene_pages.cpp`): chapter
+    9's opening, chapter 10's letter, the epilogue, THE END and
+    Congratulations!! are pictures on flat models of the scenes, answered
+    with HD text as a texture pack's whole textures are, in the five
+    languages. Each page was seen in the game, but only the letter in its
+    own scene (its first lines); the other four were put in the letter's
+    place, in its scene. The final credits and the signs inside the scenes'
+    art stay the console's.
   - Sharp menu frames (`src/menu_frames.cpp`): above 1x, the menus' frames,
     boxes and arrows drawn by code at the internal scale, and their round
     icons traced from drawings made with Gemini, on by default since
