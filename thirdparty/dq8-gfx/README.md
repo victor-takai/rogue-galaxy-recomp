@@ -450,7 +450,7 @@ More changes, most of them fixing results:
   than one GS call; the town at 8x showed no difference beyond noise.
 - `sdlgpu_regions.h`, `sdlgpu_backend.cpp`, `sdlgpu_textures`: the host's
   larger versions of the 2D art a UV sprite (or a triangle, half of a
-  quad) samples, for Rogue Galaxy's texture packs and HD text. A
+  quad) samples, for Rogue Galaxy's texture packs and HD interface. A
   whole texture's identity is no name for its glyphs: the font sheet
   declares 512x512 over rows of other data that change with the scene. The
   rectangle a primitive samples is hashed as a whole texture is

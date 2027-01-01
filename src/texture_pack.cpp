@@ -105,6 +105,7 @@ struct Pack
     std::string key;  // id as a settings key: letters, digits, _ and -
     std::string name; // pack.json's, or the id
     bool enabled = true;
+    bool ours = false; // textures/hd-art.zip
     std::unordered_map<uint64_t, Entry> exact;    // by regionKey
     std::unordered_map<uint64_t, Entry> wildcard; // by regionKey, clut 0
     std::unordered_map<uint64_t, Sheet> sheets;   // by palette
@@ -504,8 +505,9 @@ void loadZip(const std::filesystem::path &file)
 }
 
 // The packs, once: RG_TEXTURE_PACK=DIR (or a .zip) is that one pack; else
-// textures/hd (what make-pack.bat writes) first, then the folders and zips of
-// textures/packs by name, a later one over an earlier.
+// textures/hd-art.zip (the HD pictures that come with the game,
+// tools/hd_art.py) first, then textures/hd (what make-pack.bat writes), then
+// the folders and zips of textures/packs by name, a later one over an earlier.
 void scan()
 {
     std::lock_guard<std::mutex> lock(g_mutex);
@@ -531,6 +533,14 @@ void scan()
     }
     else
     {
+        if (std::filesystem::is_regular_file("textures/hd-art.zip", error))
+        {
+            loadZip("textures/hd-art.zip");
+            for (Pack &pack : g_packs)
+            {
+                pack.ours = true;
+            }
+        }
         if (std::filesystem::is_directory("textures/hd", error))
         {
             loadFolder("textures/hd");
@@ -1219,7 +1229,7 @@ std::vector<PackInfo> packs()
     std::vector<PackInfo> list;
     for (const Pack &pack : g_packs)
     {
-        list.push_back({pack.key, pack.name, pack.regions, pack.enabled, pack.wholes});
+        list.push_back({pack.key, pack.name, pack.regions, pack.enabled, pack.wholes, pack.ours});
     }
     return list;
 }

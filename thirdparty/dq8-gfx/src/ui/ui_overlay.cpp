@@ -292,18 +292,20 @@ void Overlay::toggleMenu(bool fromController) {
         m_gamepadNavHeld = true;
 }
 
-void Overlay::notify(std::string text, Icon kind, double seconds) {
+void Overlay::notify(std::string text, Icon kind, double seconds, std::string detail) {
     if (!m_settings.notifications)
         return;
     for (Toast &toast : m_toasts)
-        if (toast.text == text) {
+        if ((toast.text == text && toast.detail == detail) || (!detail.empty() && toast.detail == detail)) {
+            toast.text = std::move(text);
+            toast.icon = kind;
             toast.startedAt = std::max(toast.startedAt, now() - 0.2);
             toast.duration = seconds;
             return;
         }
     if (m_toasts.size() >= 4u)
         m_toasts.erase(m_toasts.begin());
-    m_toasts.push_back({std::move(text), kind, now(), seconds});
+    m_toasts.push_back({std::move(text), std::move(detail), kind, now(), seconds});
 }
 
 void Overlay::beginBindingCapture(gfx::PadInput input, bool keyboard, int slot) {
@@ -375,14 +377,14 @@ bool Overlay::handleEvent(const SDL_Event &event) {
     case SDL_EVENT_GAMEPAD_ADDED: {
         const char *name = SDL_GetGamepadNameForID(event.gdevice.which);
         m_controllerNames.emplace_back(event.gdevice.which, name ? name : "Controller");
-        notify(std::string("Connected: ") + m_controllerNames.back().second, Icon::Controls);
+        notify("Controller connected", Icon::Controls, 3.0, m_controllerNames.back().second);
         break;
     }
     case SDL_EVENT_GAMEPAD_REMOVED: {
         const auto it = std::find_if(m_controllerNames.begin(), m_controllerNames.end(),
                                      [&](const auto &entry) { return entry.first == event.gdevice.which; });
         if (it != m_controllerNames.end()) {
-            notify("Disconnected: " + it->second, Icon::Warning);
+            notify("Controller disconnected", Icon::Warning, 3.0, it->second);
             m_controllerNames.erase(it);
         }
         break;
@@ -1119,7 +1121,13 @@ void Overlay::drawToasts() {
     applyStyle(m_messageScale);
     ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase);
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
-    float y = std::max(viewport->WorkPos.y, m_toastTop) + em(0.8f);
+    // At the top of the picture; over the menu, above its line of keys, where
+    // no option nor its explanation is, unless the explanation is there (a
+    // narrow window's).
+    const bool up = m_menuOpen && m_sideBeside && m_hintsTop > 0.0f;
+    float y = up ? m_hintsTop - em(0.8f) : std::max(viewport->WorkPos.y, m_toastTop) + em(0.8f);
+    const float widest = std::min(em(24.0f), viewport->WorkSize.x - em(6.0f));
+    const float rounding = em(0.6f);
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
                                    ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                                    ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings;
@@ -1130,24 +1138,48 @@ void Overlay::drawToasts() {
         const float alpha = std::clamp(std::min(age / 0.18f, remaining / 0.4f), 0.0f, 1.0f);
         const float slide = (1.0f - easeOut(std::min(age / 0.3f, 1.0f))) * em(2.5f);
         ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - em(0.8f) + slide, y),
-                                ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+                                ImGuiCond_Always, ImVec2(1.0f, up ? 1.0f : 0.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(1.0f), em(0.6f)));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em(0.9f), em(0.6f)));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, rounding);
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(em(0.6f), em(0.15f)));
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, withAlpha(palette::kPanel, 0.95f));
         char name[16];
         std::snprintf(name, sizeof(name), "##toast%zu", slot);
         if (ImGui::Begin(name, nullptr, flags)) {
             // Messages stay above the windows they may be talking about.
             ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
-            decorateWindow(alpha);
-            const IconRoom room = iconRoom(em(1.15f));
-            ImGui::SameLine(0.0f, em(0.6f));
-            ImGui::AlignTextToFramePadding();
+            ImDrawList *list = ImGui::GetWindowDrawList();
+            const ImVec2 min = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
+            list->PushClipRectFullScreen();
+            drawShadow(list, min, ImVec2(min.x + size.x, min.y + size.y), rounding, alpha);
+            list->PopClipRect();
+            const IconRoom room = iconRoom(em(1.25f));
+            ImGui::SameLine(0.0f, em(0.7f));
+            // One line alone stands at the icon's middle.
+            if (toast.detail.empty())
+                ImGui::SetCursorPosY(ImGui::GetCursorPosY() +
+                                     std::max(0.0f, (room.size - ImGui::GetTextLineHeight()) * 0.5f));
+            ImGui::BeginGroup();
+            ImGui::PushTextWrapPos(widest);
             ImGui::TextUnformatted(toast.text.c_str());
-            drawIconBeside(room, toast.icon, withAlpha(palette::kGold, alpha));
-            y += ImGui::GetWindowHeight() + em(0.5f);
+            if (!toast.detail.empty()) {
+                ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 0.88f);
+                ImGui::PushStyleColor(ImGuiCol_Text, palette::kTextMuted);
+                ImGui::TextUnformatted(toast.detail.c_str());
+                ImGui::PopStyleColor();
+                ImGui::PopFont();
+            }
+            ImGui::PopTextWrapPos();
+            ImGui::EndGroup();
+            drawIconBeside(room, toast.icon,
+                           withAlpha(toast.icon == Icon::Warning ? palette::kWarn : palette::kGold, alpha));
+            y += (ImGui::GetWindowHeight() + em(0.5f)) * (up ? -1.0f : 1.0f);
         }
         ImGui::End();
-        ImGui::PopStyleVar(2);
+        ImGui::PopStyleColor();
+        ImGui::PopStyleVar(5);
     }
     ImGui::GetStyle() = menuStyle;
     ImGui::PopFont();
@@ -1272,7 +1304,7 @@ void Overlay::collectSavedScreenshots() {
     }
     for (const auto &[ok, path] : saved) {
         if (ok)
-            notify("Screenshot saved: " + std::filesystem::path(path).filename().string(), Icon::Camera);
+            notify("Screenshot saved", Icon::Camera, 2.0);
         else
             notify("The screenshot could not be saved", Icon::Warning);
     }

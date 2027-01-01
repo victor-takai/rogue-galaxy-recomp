@@ -151,7 +151,7 @@ battle panels drawn for it were made for this project after the console's.
 - [Andika](https://software.sil.org/andika/) by SIL International (SIL Open
   Font License 1.1): the dialogue's, the menus' and the names' own
   typefaces, Rogue Letters, Rogue Letters Menu and Rogue Letters
-  Names, which the HD text option draws
+  Names, which the Text option of HD interface draws
   the game's letters from, are made from it, under the same licence
   (`thirdparty/fonts/rogue-letters`; `thirdparty/fonts/andika` is what the
   tools build them from, and is not inside the executable).

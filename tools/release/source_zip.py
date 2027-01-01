@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import json
 import re
 import stat
 import subprocess
@@ -119,6 +120,16 @@ def main() -> int:
         print("note: the working tree has changes this archive leaves out (HEAD only; --worktree takes them)")
     if args.worktree and dirty:
         revision += "-dirty"
+
+    # A release without the address would leave its players without the HD
+    # pictures (tools/hd_art.py), with nothing said.
+    name = "config/hd-art.json"
+    try:
+        pictures = (ROOT / name).read_text(encoding="utf-8") if args.worktree else git("show", f"{args.ref}:{name}").decode()
+    except (OSError, subprocess.CalledProcessError):
+        pictures = None  # a version from before them
+    if pictures is not None and not json.loads(pictures)["url"]:
+        print(f"WARNING: {name} names no address: this archive is not for a release, its players get no HD pictures")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

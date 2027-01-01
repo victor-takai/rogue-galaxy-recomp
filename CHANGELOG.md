@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The game comes with HD pictures, on by default from a resolution of 2x: the
+  help and factory cards (in English), the characters' faces, the insects, the
+  item and menu icons and the main menu's background. The install downloads
+  them (about 330 MB).
+- HD interface in F1 > Graphics turns its three parts, Text, Menus and
+  Pictures, on or off together.
+- The messages in the corner (a screenshot saved, a controller connected) are
+  smaller and shorter, and no longer cover the F1 menu's explanations.
 - The F1 menu has a new look: it fills the window, with nine pages along the
   top and the options grouped by subject. A panel beside them says what the
   selected option does. Left and right change an option, and Y, R or the
@@ -19,8 +27,8 @@
   yourself stay.
 - Fast-forward can be put on another key, or on a button of the controller, in
   F1 > Controls.
-- The F1 menu no longer has Renderer statistics, and F8 no longer turns HD
-  text on and off.
+- The F1 menu no longer has Renderer statistics, and F8 no longer turns
+  the sharp letters on and off.
 - The frame rate shows as the number alone, without its box and graph.
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
@@ -102,12 +110,13 @@
 - Camera sensitivity X and Y in F1 > Camera replace Faster camera
   rotation: how fast the stick turns the camera left and right, and up and
   down, from 0.5x to 3.0x. Who had the switch on starts at 2.0x in both.
-- HD text in F1 > Graphics: above 1x, the game's letters
-  drawn sharp from free typefaces made to look like them, instead of
-  enlarged blocks; the battle's team command panels too.
-- HD menus in F1 > Graphics: above 1x, the menus' frames,
-  boxes, arrows and round icons, the battle's panels and the Insectron's
-  frames and icons, are drawn sharp instead of enlarged as blocks.
+- Text, under HD interface in F1 > Graphics, on by default: above 1x, the
+  game's letters drawn sharp from free typefaces made to look like them,
+  instead of enlarged blocks; the battle's team command panels too. They go over a
+  texture pack's letters: turn Text off to see the pack's.
+- Menus, under HD interface in F1 > Graphics, on by default: above 1x, the
+  menus' frames, boxes, arrows and round icons, the battle's panels and the
+  Insectron's frames and icons, are drawn sharp instead of enlarged as blocks.
 - The Insectron opponent's panel, shown before a ranking fight, is wider in
   German
   ([#3](https://github.com/victor-takai/rogue-galaxy-recomp/issues/3)).
