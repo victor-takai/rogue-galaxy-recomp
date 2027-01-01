@@ -113,6 +113,7 @@ struct State
     std::vector<uint64_t> sheetsLeft; // by palette
     uint64_t sheetsBytes = 0;
     uint64_t sheetsOf = ~uint64_t(0);
+    bool sheetsDone = false;
     Counts counts;
 };
 
@@ -321,6 +322,22 @@ void traceWait(uint64_t id, bool ready, uint64_t texels, uint64_t clut, uint32_t
     g_awaited.erase(found);
 }
 
+// The picture drawn while `id`'s new one was awaited, needed no more. One the
+// renderer keeps is let go only when told.
+void dropBefore(State &s, uint64_t id)
+{
+    const auto before = s.before.find(id);
+    if (before == s.before.end())
+        return;
+    if (before->second.always)
+    {
+        native::Texture gone; // of no size: let go
+        gone.id = before->second.id;
+        native::push(std::move(gone));
+    }
+    s.before.erase(before);
+}
+
 // The picture in s.pixels, given to the renderer and kept by `id`.
 Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t factor, int reply, native::Id &nextTexture,
           bool sheet = false, bool always = false)
@@ -332,7 +349,7 @@ Made keep(State &s, uint64_t id, uint32_t width, uint32_t height, uint32_t facto
     out.sheet = sheet;
     out.always = always;
     s.made[id] = out;
-    s.before.erase(id);
+    dropBefore(s, id);
     ++s.counts.made;
     native::Texture record;
     record.id = out.id;
@@ -495,14 +512,11 @@ void follow(State &s)
     {
         if (made.sheet && packs == s.packs)
             sheets[id] = made;
-        else if (made.always)
-        {
-            native::Texture gone; // of no size: let go
-            gone.id = made.id;
-            native::push(std::move(gone));
-        }
         else
+        {
+            dropBefore(s, id);
             s.before[id] = made;
+        }
     }
     s.made = std::move(sheets);
     s.packs = packs;
@@ -633,7 +647,7 @@ bool picture(State &s, const Source &t, const Rect &region, const Rect &sampled,
         height != baseHeight * factor || s.pixels.size() != size_t(width) * height * 4u)
     {
         s.missing.insert(id);
-        s.before.erase(id);
+        dropBefore(s, id);
         return false;
     }
     // What this draw never shows is clear in the picture too, and so is the
@@ -671,7 +685,7 @@ uint64_t sheetId(uint64_t clut)
 // The sheets of the packs with few of them, one at a time from the start: the
 // first menu with portraits or items does not open without them. The renderer
 // keeps them (the oldest pictures, they would be the first it lets go).
-constexpr uint64_t kSheetsKept = 128u << 20;
+constexpr uint64_t kSheetsKept = 192u << 20;
 void sheetsAhead(State &s, native::Id &nextTexture)
 {
     if (s.sheetsOf != s.packs)
@@ -680,9 +694,22 @@ void sheetsAhead(State &s, native::Id &nextTexture)
         s.sheetsLeft = rg::texturePack::sheetsToMakeAhead();
         std::reverse(s.sheetsLeft.begin(), s.sheetsLeft.end());
         s.sheetsBytes = 0;
+        s.sheetsDone = false;
     }
     if (s.sheetsLeft.empty())
+    {
+        if (!std::exchange(s.sheetsDone, true))
+        {
+            // Those of the packs before with nothing in their place.
+            std::vector<uint64_t> old;
+            for (const auto &[id, made] : s.before)
+                if (made.always)
+                    old.push_back(id);
+            for (const uint64_t id : old)
+                dropBefore(s, id);
+        }
         return;
+    }
     const uint64_t clut = s.sheetsLeft.back(), id = sheetId(clut);
     uint32_t across = 0, down = 0, width = 0, height = 0;
     if (!s.made.contains(id) && rg::texturePack::sheetSize(clut, across, down))
@@ -694,7 +721,12 @@ void sheetsAhead(State &s, native::Id &nextTexture)
         if ((reply & ~dq8::gfx::kRegionNearest) == dq8::gfx::kRegionReady)
         {
             s.sheetsBytes += s.pixels.size();
-            keep(s, id, width, height, width / across, reply, nextTexture, true, s.sheetsBytes <= kSheetsKept);
+            if (s.sheetsBytes > kSheetsKept)
+            {
+                s.sheetsLeft.clear(); // the rest, as large or larger, when they are drawn
+                return;
+            }
+            keep(s, id, width, height, width / across, reply, nextTexture, true, true);
         }
     }
     s.sheetsLeft.pop_back();
@@ -722,7 +754,7 @@ bool sheetPicture(State &s, const Source &t, const Rect &sheet, native::Id &next
     s.awaited.erase(id);
     if ((reply & ~dq8::gfx::kRegionNearest) != dq8::gfx::kRegionReady)
     {
-        s.before.erase(id);
+        dropBefore(s, id);
         return false; // not a picture for it (its reader says so)
     }
     out = keep(s, id, width, height, width / sheet.x1, reply, nextTexture, true);

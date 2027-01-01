@@ -169,6 +169,11 @@ std::shared_ptr<const Merged> g_merged = std::make_shared<Merged>();
 std::atomic<bool> g_anyPicture{false}, g_anyWhole{false};
 std::atomic<uint64_t> g_generation{0u}; // rebuild()'s count
 std::deque<Pending> g_queue;
+// Those no draw has asked for yet (rebuild), read when nothing else waits, up
+// to kAheadAtMost decoded: a pack of large pictures would fill the memory.
+std::unordered_map<uint64_t, Pending> g_ahead;
+constexpr uint64_t kAheadAtMost = 64u << 20;
+uint64_t g_aheadBytes = 0u;
 std::unordered_set<uint64_t> g_asked;
 std::unordered_map<uint64_t, Image> g_ready;
 // The sheets last cut from or read, the latest first: the GS path asks for
@@ -664,6 +669,8 @@ void rebuild()
     g_merged = std::move(merged);
     ++g_generation;
     g_queue.clear();
+    g_ahead.clear();
+    g_aheadBytes = 0u;
     g_asked.clear();
     g_ready.clear();
     g_sheetsKept.clear();
@@ -684,7 +691,7 @@ void rebuild()
     {
         if (few.count(entry.pack) && g_asked.insert(key).second)
         {
-            g_queue.push_back(Pending{key, g_generation, entry});
+            g_ahead.emplace(key, Pending{key, g_generation, entry});
         }
     }
     g_wake.notify_all();
@@ -893,11 +900,21 @@ void reader()
     for (;;)
     {
         Pending job;
+        bool ahead = false;
         {
             std::unique_lock<std::mutex> lock(g_mutex);
-            g_wake.wait(lock, [] { return !g_queue.empty(); });
-            job = std::move(g_queue.front());
-            g_queue.pop_front();
+            g_wake.wait(lock, [] { return !g_queue.empty() || !g_ahead.empty(); });
+            ahead = g_queue.empty();
+            if (ahead)
+            {
+                job = std::move(g_ahead.begin()->second);
+                g_ahead.erase(g_ahead.begin());
+            }
+            else
+            {
+                job = std::move(g_queue.front());
+                g_queue.pop_front();
+            }
         }
         Image image;
         if (!decodePicture(job.entry, image, job.blockFormats))
@@ -922,6 +939,14 @@ void reader()
         if (job.generation != g_generation)
         {
             continue;
+        }
+        if (ahead && (g_aheadBytes += image.rgba.size()) > kAheadAtMost)
+        {
+            for (const auto &[key, left] : g_ahead)
+            {
+                g_asked.erase(key); // read when a draw asks for it
+            }
+            g_ahead.clear();
         }
         if (job.sheetWidth == 0u)
         {
@@ -1025,6 +1050,22 @@ bool inPack(const dq8::gfx::RegionRequest &request)
     return findEntry(*g_merged, request, key) != nullptr || findSheet(*g_merged, request) != nullptr;
 }
 
+// A region's picture queued to be read, unless it is, with g_mutex held: one
+// being read ahead goes before the others of those.
+void queuePicture(uint64_t key, const Entry &entry, int blockFormats = 0)
+{
+    if (const auto ahead = g_ahead.find(key); ahead != g_ahead.end())
+    {
+        g_ahead.erase(ahead);
+    }
+    else if (!g_asked.insert(key).second)
+    {
+        return;
+    }
+    g_queue.push_back(Pending{key, g_generation, entry, blockFormats});
+    g_wake.notify_one();
+}
+
 // A sheet's picture queued to be read, unless it is, with g_mutex held.
 void queueSheet(uint64_t key, const Sheet &sheet)
 {
@@ -1110,11 +1151,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
             rgba = std::move(image.rgba);
             return dq8::gfx::kRegionReady | (image.nearest ? dq8::gfx::kRegionNearest : 0) | image.blocks;
         }
-        if (g_asked.insert(key).second)
-        {
-            g_queue.push_back(Pending{key, g_generation, *found, request.blockFormats});
-            g_wake.notify_one();
-        }
+        queuePicture(key, *found, request.blockFormats);
         return dq8::gfx::kRegionPending;
     }
     if (!g_dumpDirectory.empty() && !request.ahead)
@@ -1165,11 +1202,7 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
         rgba = std::move(image.rgba);
         return image.nearest ? dq8::gfx::kRegionReady | dq8::gfx::kRegionNearest : dq8::gfx::kRegionReady;
     }
-    if (g_asked.insert(key).second)
-    {
-        g_queue.push_back(Pending{key, g_generation, *entry});
-        g_wake.notify_one();
-    }
+    queuePicture(key, *entry);
     return dq8::gfx::kRegionPending;
 }
 
@@ -1230,7 +1263,7 @@ int sheetPicture(uint64_t clut, uint32_t &width, uint32_t &height, std::vector<u
 std::vector<uint64_t> sheetsToMakeAhead()
 {
     // In the game's texels: at 4x, 64 bytes each.
-    constexpr uint64_t kPackAtMost = 1024u * 1024u, kAtMost = 2u * kPackAtMost;
+    constexpr uint64_t kPackAtMost = 1024u * 1024u, kAtMost = 3u * kPackAtMost;
     std::lock_guard<std::mutex> lock(g_mutex);
     std::unordered_map<uint32_t, uint64_t> packs; // each one's texels, by its place
     std::vector<std::pair<uint64_t, uint64_t>> sheets;
