@@ -18,7 +18,7 @@ author wants to redraw.
   PCSX2 pack sorted into folders needs its files moved up.
 - The game looks for packs when it starts: a pack added while it runs shows
   after a restart.
-- F1 > Settings > Textures has a switch for each pack found
+- F1 > Graphics has a switch for each pack found
   ([OPTIONS.md](OPTIONS.md)). A switch takes effect at once.
 - Region packs are drawn above 1x (an internal scale of 2x or more). A
   PCSX2 pack works at 1x too.
@@ -46,13 +46,13 @@ console's 0x80 is opaque, written as 255). A picture the game fixes as it
 loads is collected fixed, under a new name: the Revelation menu's "Player"
 and "Party" labels without the disc's pink dots (`src/art_fixes.h`), so a
 picture of them collected before that fix needs collecting again (or an
-alias). With the menu's Typeface letters on, the Latin letters it covers (the three fonts' glyphs, and the menus' grey
+alias). With the menu's HD text on, the Latin letters it covers (the three fonts' glyphs, and the menus' grey
 letters, numbers and the words of their pictures) are drawn from the
 typeface, over a pack's pictures of them. Above 1x the button icons of the
 game's text are drawn sharp by the game; a pack's picture of one goes
 before that drawing, and before the typeface's letters among those icons (the
 framed M and S of a weapon and the framed ?, the signs after a weapon's name). A pack's picture of a menu's frame, arrow or
-round icon goes before the drawing of Sharp menu frames.
+round icon goes before the drawing of HD menus.
 
 ## A pack's files
 
@@ -72,6 +72,21 @@ region of its own, which would want a file each. The game shows the part it
 needs of the one picture. A file of the same pack named for a region, or its
 `ignore`, wins over it there. It must not be used for a palette that other
 images share: each would be drawn with this picture.
+
+The main menu's background is a chart in four such images, and on a wide
+screen some pages show past them, where the game has nothing: the sides are
+filled with the image mirrored. A picture of one of the four may hold the
+chart going on there instead: name it 512 wide (`any_CLUT_512xH.png`), with
+the game's own W columns first, then the chart past the right side, then the
+chart past the left side, half of the remaining 512 - W columns each. It is
+used from an internal resolution of 2x.
+
+| Image | CLUT | W x H | Each side |
+| --- | --- | --- | --- |
+| Middle | `A7D9EEEFEAA25C37` | 288x256 | 112 |
+| Right | `BED462927414A57F` | 256x256 | 128 |
+| Top | `C049F7F6951D2D9B` | 288x192 | 112 |
+| Bottom | `C162C5AEB45C441D` | 288x224 | 112 |
 
 An optional `pack.json` beside them:
 

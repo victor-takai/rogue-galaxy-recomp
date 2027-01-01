@@ -21,6 +21,8 @@ enum class PadInput : uint8_t {
     // Not the pad's: held, the left stick is pushed only part of the way, a
     // walk (keys push it all the way).
     Walk,
+    // Nor this: a press turns the host's fast-forward on or off.
+    FastForward,
     Count
 };
 constexpr size_t kPadInputCount = static_cast<size_t>(PadInput::Count);
@@ -72,8 +74,9 @@ struct PadConfig {
     // `layout` in [keyboard]), the emulator-like keys (X, C, Z, V...), and a
     // file whose keys are still all those gets the new ones; 2, Esc with
     // Space on Circle, which moves to Triangle (3: Esc opens the menu and
-    // goes back in it, never jumps).
-    static constexpr int kKeyboardLayout = 3;
+    // goes back in it, never jumps); 3, Esc with Tab on Triangle and Enter on
+    // Start, which Esc takes (4).
+    static constexpr int kKeyboardLayout = 4;
     int keyboardLayout = kKeyboardLayout;
 
     static PadConfig defaults();
@@ -96,6 +99,7 @@ struct ControllerInfo {
     bool active = false; // drives the game under the current selection
     SDL_PowerState power = SDL_POWERSTATE_UNKNOWN;
     int batteryPercent = -1;
+    bool inHand = false; // of the active ones, the one the player uses (noteUse)
 };
 
 // The pad as the game last saw it.
@@ -122,6 +126,11 @@ public:
     SdlPadInput &operator=(const SdlPadInput &) = delete;
     ~SdlPadInput();
     bool initialize(std::string &error);
+    // Every event, the menu open too: which controller the player uses.
+    // Another takes over once the one in hand has been idle for a second and
+    // stays so a moment after: one device that shows up as two controllers
+    // (DS4Windows) presses both at once, and would switch back and forth.
+    void noteUse(const SDL_Event &event);
     void handleEvent(const SDL_Event &event);
     void poll(const bool *keys, bool focused);
     void read(uint32_t &held, uint32_t &pressed, uint32_t &sticks);
@@ -140,11 +149,13 @@ public:
     uint64_t controllerAt() const { return m_controllerAt; }
     // In the game's own menus (the host says when, before the events): the
     // right click is Circle, back, and the wheel D-pad up and down, whatever
-    // they are bound to; so is Esc while it is on Triangle (the menu's key).
+    // they are bound to. Esc on Triangle is Circle there too; on Start it
+    // presses `escape`, buttons of the pad's report, or with 0 what it is
+    // bound to (the game's pause is a menu Start closes).
     // Mouse buttons and Esc held when this changes count as released until
     // they are let go, so a guard held, or the Esc that opened a menu, does
     // not close it.
-    void setInMenus(bool on);
+    void setInMenus(bool on, uint32_t escape = 0u);
     // The host moves a pointer in those menus (it says so before the events):
     // the left click is Cross, whatever it is bound to, and with `wheel` the
     // wheel is the host's, not the D-pad's: takeWheel has its notches, down
@@ -156,6 +167,9 @@ public:
         m_menuPointer = on;
         m_menuWheel = wheel;
     }
+    // Presses of PadInput::FastForward since the last take, its keys aside:
+    // those are the menu's, which works with the keyboard switched off.
+    uint32_t takeFastForwards() { return std::exchange(m_fastForwards, 0u); }
     int takeWheel() { return std::exchange(m_wheel, 0); }
     // Left clicks since the start, those of the game's window.
     uint32_t leftClicks() const { return m_leftClicks; }
@@ -164,6 +178,10 @@ public:
     // The pad as the bindings read the devices now, even while the menu
     // keeps it from the game; for a live preview of the bindings.
     PadSnapshot preview() const;
+    // What is pressed on the controller itself, whatever it is bound to: each
+    // button and stick as the input it comes bound to (its lower button is
+    // Cross), the camera's inversions aside.
+    PadSnapshot controllerPreview() const;
     // Buttons held now stay released for the game until they are let go, so a
     // button that closed the menu does not reach the game as a fresh press.
     void suppressHeld();
@@ -177,10 +195,14 @@ private:
     };
     // `overrides`: with the game's menus' own meanings of the right click,
     // the wheel and Esc (the live game), or as Controls lists the bindings.
-    PadSnapshot sample(const bool *keys, SDL_MouseButtonFlags mouse, bool overrides = true) const;
-    // Whether Esc is on Triangle (the menu's key), the only use of it that
-    // goes back in the game's menus.
-    bool escOpensMenu() const;
+    PadSnapshot sample(const PadConfig &config, const bool *keys, SDL_MouseButtonFlags mouse,
+                       bool overrides = true) const;
+    // Whether Esc is on `input`: on Triangle or Start the game's menus give it
+    // a meaning of theirs, a player's other use of it stays.
+    bool escIsOn(PadInput input) const;
+    // What it presses in them now, 0 for what it is bound to.
+    uint32_t escapeInMenus() const;
+    void press(PadInput input, uint64_t at); // `at`: the event's timestamp
     void openGamepad(SDL_JoystickID id);
     void openAll();
     void clearState();
@@ -188,9 +210,12 @@ private:
     // The one that plays under ControllerSelection::One, if connected.
     const Gamepad *chosenGamepad() const;
     Gamepad *findGamepad(SDL_JoystickID id);
+    bool takenOver(uint64_t now) const { return m_nextInHand != 0 && now - m_nextAt >= 250u; }
 
     PadConfig m_config = PadConfig::defaults();
     std::vector<Gamepad> m_gamepads;
+    SDL_JoystickID m_inHand = 0, m_nextInHand = 0;  // the one used, and the one taking over
+    uint64_t m_inHandAt = 0u, m_nextAt = 0u;        // its last use; the other's first
     bool m_initialized = false;
     uint32_t m_held = 0u;
     uint32_t m_pressed = 0u;
@@ -199,6 +224,9 @@ private:
     uint32_t m_sticks = 0x80808080u;
     bool m_walking = false;
     bool m_inMenus = false;
+    uint32_t m_menuEscape = 0u;
+    uint32_t m_fastForwards = 0u;
+    uint64_t m_fastForwardAt = 0u; // the last press seen, in nanoseconds
     bool m_menuPointer = false;
     bool m_menuWheel = false;
     int m_wheel = 0;

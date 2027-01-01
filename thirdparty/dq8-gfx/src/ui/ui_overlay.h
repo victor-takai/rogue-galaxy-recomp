@@ -1,11 +1,13 @@
 // The in-game menu, drawn with Dear ImGui over the SDL GPU backend's window:
-// a menu bar (F1, or Guide / Back+Start on a controller), the settings window,
+// the menu over the whole window (F1, or Guide / Back+Start on a controller),
 // notifications and the frame-rate counter.
 #pragma once
 
 #include "gfx/backends/sdlgpu/sdlgpu_backend.h"
 #include "ui/ui_glyphs.h"
 #include "ui/ui_multiplier.h"
+#include "ui/ui_pad_picture.h"
+#include "ui/ui_rows.h"
 #include "ui/ui_settings.h"
 
 #include <SDL3/SDL_scancode.h>
@@ -14,14 +16,17 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
 #include <vector>
 
+struct ImFont;
 struct ImGuiContext;
 struct ImGuiWindow;
 
@@ -38,7 +43,7 @@ inline bool saveImage(SDL_Surface *surface, const char *path) { return SDL_SaveB
 
 // What the menu can ask of the game around it. A control whose function is
 // empty is not shown.
-// A switch of the game's own, shown on the Game page and kept in the
+// A switch of the game's own, shown in its section's page and kept in the
 // settings file's [game] section under `key`, unless not `remembered`
 // (Rogue Galaxy: added).
 struct GameOption {
@@ -47,9 +52,8 @@ struct GameOption {
     std::string help;
     bool defaultValue = false;
     // A number from minimum to maximum instead of a switch, when maximum is
-    // the larger, shown as a slider labelled by `format` (printf, its %d the
-    // value, or kMultiplierFormat), between - and + buttons that move it by
-    // `step`, and a Default button.
+    // the larger, worded by `format` (printf, its %d the value, or
+    // kMultiplierFormat) and moved by `step`.
     int minimum = 0;
     int maximum = 0;
     int defaultNumber = 0;
@@ -62,14 +66,11 @@ struct GameOption {
     // Takes effect at the next start: once it differs from what this run
     // started with, the menu says so in red.
     bool restart = false;
-    // The page it is on: empty for Game's, "language" for Language's,
-    // "textures" for Textures' (Rogue Galaxy: added).
-    std::string page;
-    // A number shown as one button a value, minimum first, instead of a
-    // slider: the names of the values (Rogue Galaxy: added).
+    // The names of a number's values, minimum first, shown instead of them
+    // (Rogue Galaxy: added).
     std::vector<std::string> choices;
     // A number whose values are minimum plus whole steps: dragged, its
-    // slider stops on them alone, and a value off them (read from the file,
+    // bar stops on them alone, and a value off them (read from the file,
     // kept from an older step) is taken as the nearest (Rogue Galaxy: added).
     bool wholeSteps = false;
     bool number() const { return maximum > minimum; }
@@ -91,7 +92,7 @@ struct GameOption {
     }
 };
 
-// A file the game opened, for View > File log (Rogue Galaxy: added).
+// A file the game opened, for System > File log (Rogue Galaxy: added).
 struct OpenedFile {
     double seconds = 0.0; // since the game started
     std::string device;   // "cddat", "cdrom"...
@@ -106,8 +107,16 @@ struct OpenedFile {
     uint64_t number = 0;  // its place among every open, which stays as others come: the row's key
 };
 
+// The menu's pages, in the order of its tabs (Rogue Galaxy: its own).
+enum class SettingsPage : uint8_t {
+    Display, Graphics, Camera, Hud, Gameplay, Battles, Controls, Sound, System,
+    Count
+};
+
 struct HostServices {
     std::string version;
+    // Where texture packs go, made and opened from Graphics; empty for none.
+    std::filesystem::path texturePackFolder;
     // The commit it was built from, beside the version in the About window
     // (Rogue Galaxy: added).
     std::string revision;
@@ -125,14 +134,21 @@ struct HostServices {
     // The game's own switches, and what turns one on or off (Rogue Galaxy:
     // added).
     std::vector<GameOption> gameOptions;
-    // The Game page's sections: a title each, before the option of its key.
-    std::vector<std::pair<std::string, std::string>> gameSections;
+    // Where the options show: a page's sections in order, with the keys of
+    // each. One in none shows nowhere (initialize() says so in the log). A
+    // section the menu has rows of its own in goes by its title.
+    struct Section {
+        SettingsPage page = SettingsPage::Gameplay;
+        std::string title;
+        std::vector<std::string> keys;
+    };
+    std::vector<Section> gameSections;
     std::function<void(const std::string &key, bool on)> setGameOption;
     std::function<void(const std::string &key, int value)> setGameNumber;
     std::function<bool(const std::string &key)> gameOptionState;
     // Why a game option does nothing now, as the one line that says what
     // would make it work (text that outlives the call), or null when it
-    // works: the menu shows the option greyed out with that line under it
+    // works: the menu shows the option greyed out, with that line beside it
     // (Rogue Galaxy: added).
     std::function<const char *(const std::string &key)> gameOptionBlocked;
     // A value of a game option's buttons (GameOption::choices) that would do
@@ -147,7 +163,7 @@ struct HostServices {
     std::function<std::pair<std::string, std::string>()> newerRelease;
     // The files the game opened, oldest first, into `files` when
     // `version` is not the current one, which it then becomes; false when
-    // nothing changed. Empty: View has no File log (Rogue Galaxy:
+    // nothing changed. Empty: System has no File log (Rogue Galaxy:
     // added). And what forgets them (its Clear).
     std::function<bool(uint64_t &version, std::vector<OpenedFile> &files)> openedFiles;
     std::function<void()> clearOpenedFiles;
@@ -165,11 +181,6 @@ struct HostServices {
     };
     std::vector<Shortcut> gameShortcuts;
 };
-
-// Game: Rogue Galaxy's own switches (added).
-// Language and Textures: the options a host puts there (GameOption::page),
-// apart from Game's (Rogue Galaxy: added).
-enum class SettingsPage : uint8_t { Display, Sound, Controls, Game, Language, Textures, Interface, Count };
 
 class Overlay final : public gfx::SdlGpuOverlay {
 public:
@@ -191,7 +202,7 @@ public:
     bool wantsFrames() override;
     bool capturesInput() const override;
     // The mouse is over a window of the menu's that takes it with the menu
-    // closed (View > File log), so the game's menus should not follow it
+    // closed (System > File log), so the game's menus should not follow it
     // (Rogue Galaxy: added). The window's thread.
     bool holdsMouse() const;
     // The cursor the host shows over the game, or null for the system's, or
@@ -216,20 +227,23 @@ public:
     void setGameNumberValue(const std::string &key, int value);
     void setMenuOpen(bool open);
     void openSettings(SettingsPage page);
-    // Opens one of the menu bar's menus at the next frame, by its label.
-    void showMenu(const char *label);
     void openAbout();
     void openShortcuts();
-    // Picks the Controls page's controller or keyboard tab.
+    // Which bindings the Controls page shows.
     void showBindings(bool keyboard);
     void notify(std::string text, Icon icon = Icon::Info, double seconds = 3.0);
     void setUserPaused(bool paused);
     void setFastForward(bool on);
+    // The key it is on, in brackets after its name; empty for none.
+    std::string fastForwardKey() const;
     // Waits for the next key or controller input and binds it.
     void beginBindingCapture(gfx::PadInput input, bool keyboard, int slot);
     // Waiting for one, so a key of the host's own is not taken for it too
     // (Rogue Galaxy: added).
     bool capturingBinding() const { return m_capture.active; }
+    // What a mouse button, the wheel or the controller bound to Fast-forward
+    // did; after the events.
+    void takePadShortcuts();
     void takeScreenshot(bool withMenu);
     std::string screenshotFolder() const;
 
@@ -254,8 +268,6 @@ private:
     // input, which Back (B, Esc) is judged by: ImGui's own handling of it
     // has already moved things by the time the frame is drawn.
     struct NavBefore {
-        ImGuiWindow *window = nullptr;
-        bool menuLayer = false;
         bool itemActive = false;
         bool popupOpen = false;
         bool modalOpen = false;
@@ -278,10 +290,9 @@ private:
     bool hotkey(const SDL_KeyboardEvent &key);
     bool gamepadShortcut(const SDL_GamepadButtonEvent &button);
     bool captureEvent(const SDL_Event &event);
-    // Back, one level at a time; `pad` when it came from the controller's B.
-    void backOut(bool pad);
+    // Back (B, Esc), one level at a time.
+    void backOut();
     void toggleMenu(bool fromController);
-    void toggleBarFocus();
     // The controllers' state for ImGui, read here instead of by its SDL
     // backend: the left stick moves the cursor as the D-pad does, and the
     // right stick scrolls.
@@ -290,29 +301,33 @@ private:
     bool padInUse() const { return m_lastInputPad; }
     // A controller button as the controller in use labels it ("B", "Circle").
     std::string padButtonName(SDL_GamepadButton button) const;
-    // The row of button hints along the settings window's bottom edge.
-    void drawPadHints(float height);
-    void drawQuitPrompt();
+    void drawPrompts();
 
     // Frame side.
     void updateScale();
     void updateNavigation();
     void drawFrame();
-    void drawMenuBar();
-    void drawStatus();
-    void drawSettingsWindow();
+    // The menu (ui_menu.cpp): the window, and its parts.
+    void drawMenu();
+    void drawTabs();
+    void drawSide(bool wide, float width, float height);
+    void drawHints(float height);
+    void turnPage(int by);
+    const char *pageName() const;
+    // The open page's rows (ui_pages.cpp), and those of the pages the menu
+    // has options of its own in.
+    void drawPage();
     void drawDisplayPage();
-    void drawSoundPage();
+    void drawGraphicsPage();
+    void drawCameraPage();
+    void drawGameplayPage();
     void drawControlsPage();
     void drawBindingTable(bool keyboard);
-    void drawGamePage();
-    void drawLanguagePage();
-    void drawTexturesPage();
-    // The host's switches whose page is `page`, in its sections.
-    void drawGameOptions(const std::string &page, const char *emptyText, const char *firstTitle);
-    // One option's switch, slider or choices.
-    void drawGameControl(const GameOption &option);
-    void drawInterfacePage();
+    void drawSoundPage();
+    void drawSystemPage();
+    void drawGameSection(const char *title);
+    void drawGameSection(const HostServices::Section &section);
+    void drawGameOption(const GameOption &option);
     void drawCapturePrompt();
     void drawAbout();
     void drawShortcuts();
@@ -351,6 +366,10 @@ private:
     bool canChangeSpeed() const { return static_cast<bool>(m_host.setSpeed); }
     std::string speedLabel(float speed) const;
     SDL_GamepadType displayedControllerType() const;
+    // The Controls page's controller: the player's own, or the PlayStation
+    // 2's for the keyboard's bindings, with none connected, and for one that
+    // has no picture.
+    PadLook displayedPad() const;
     double now() const;
 
     gfx::SdlGpuBackend &m_backend;
@@ -374,36 +393,46 @@ private:
     float m_appliedScale = 0.0f;
 
     bool m_menuOpen = false;
-    bool m_settingsOpen = false;
-    bool m_focusSettings = false;
     SettingsPage m_page = SettingsPage::Display;
     bool m_aboutOpen = false;
     bool m_shortcutsOpen = false;
     bool m_filesOpen = false;
     // RG_UI_SCRIPT's "icons": every icon on screen, for a screenshot.
     bool m_iconSheet = false;
-    std::string m_showMenu;
     bool m_windowFocused = true;
     bool m_userPaused = false;
     bool m_hostPaused = false;
     bool m_fastForward = false;
     bool m_gamepadNavHeld = false;
-    // The settings window's two halves, the page list and the page, which
-    // the cursor moves between by Right / A and Left / B (the windows
-    // themselves; ImGui keeps them for the life of the context).
-    ImGuiWindow *m_listPane = nullptr;
+    RowList m_rows;
+    // The titles of the host's sections drawn so far in this frame's page.
+    std::set<std::string> m_drawnSections;
+    // The open page's window, and whether the cursor is to be put in it.
     ImGuiWindow *m_pagePane = nullptr;
-    bool m_focusList = false;
     bool m_focusPage = false;
+    bool m_closeMenu = false;
+    ImFont *m_titleFont = nullptr;
+    PadPicture m_padPicture;
+    float m_tabsBottom = 0.0f;
+    float m_sideHeight = 0.0f;
+    // The text under the rows is longer than its room: the right stick
+    // scrolls it in place of the rows.
+    bool m_sideOverflows = false;
+    float m_sideStick = 0.0f;
+    std::string m_sideRow; // what the panel held at the last frame
     bool m_quitAsk = false;
-    bool m_cancelQuit = false;
+    bool m_restoreAsk = false;
+    bool m_bindingsAsk = false;
+    bool m_cancelPrompt = false;
     NavBefore m_navBefore;
     // The last input was a controller's, so the hints show its buttons.
     bool m_lastInputPad = false;
     // The left stick's directions as D-pad presses: left, right, up, down.
     std::array<bool, 4> m_stickHeld{};
+    // RG_UI_SCRIPT's "press": the buttons a script holds, and until when.
+    std::vector<std::pair<SDL_GamepadButton, uint64_t>> m_scriptButtons;
     bool m_keyboardBindings = false;
-    int m_selectBindings = -1;
+    bool m_bindingsPicked = false; // by the player; until then, by what is connected
     gfx::PadInput m_hoveredInput = gfx::PadInput::Count;
     Capture m_capture;
     // Whether the pointer is over the capture prompt (its buttons are not a
@@ -411,6 +440,8 @@ private:
     // must not see.
     bool m_capturePromptHovered = false;
     uint8_t m_captureMouseDown = 0u;
+    // The key a capture took: its repeats and release are not the menu's.
+    SDL_Scancode m_captureKeyDown = SDL_SCANCODE_UNKNOWN;
     uint32_t m_pendingScale = 0u;
     double m_pendingScaleSince = 0.0;
 
@@ -423,11 +454,10 @@ private:
     float m_fps = 0.0f;
     // Below the counter when they share a corner.
     float m_toastTop = 0.0f;
+    float m_messageScale = 1.0f; // of the messages, the menu open or not
     float m_fpsLeftBottom = 0.0f;
-    std::array<float, 64> m_fpsHistory{};
-    size_t m_fpsHistoryNext = 0u;
 
-    // View > File log: the host's list as last fetched, and the filter.
+    // System > File log: the host's list as last fetched, and the filter.
     std::vector<OpenedFile> m_files;
     uint64_t m_filesVersion = 0u;
     char m_filesFilter[128] = {};

@@ -78,6 +78,10 @@ bool wantsPalette(uint64_t clut);
 // a whole picture of the game's, whatever part of it is on the screen), and
 // the size of the game's own.
 bool sheetSize(uint64_t clut, uint32_t &width, uint32_t &height);
+// Whether the sheet's picture has been read and may be drawn now, for who
+// draws what only the picture has (the menus' chart past the game's own,
+// ui_fit.cpp); asked for when it has not, and kept from then on.
+bool sheetReady(uint64_t clut);
 // Whether a region of that picture may be drawn from the sheet's as a whole:
 // not when it has a file of its own or a pack ignores it, while collecting, or
 // while a maker asked before the packs wants that palette (which may change

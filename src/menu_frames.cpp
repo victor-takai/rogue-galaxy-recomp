@@ -26,6 +26,14 @@
 #include <utility>
 #include <vector>
 
+// raylib's stb_image, which the runtime links in.
+extern "C" unsigned char *stbi_load_from_memory(const unsigned char *buffer, int len, int *x, int *y,
+                                                int *channels_in_file, int desired_channels);
+extern "C" void stbi_image_free(void *retval_from_stbi_load);
+// src/insectron_icons.png (cmake/embed_file.cmake).
+extern const unsigned char rg_insectron_icons[];
+extern const size_t rg_insectron_icons_size;
+
 namespace rg::menuframes
 {
 namespace
@@ -2823,21 +2831,26 @@ struct Sign
     float from = 0.0f; // the column it starts at, with no line before
     std::optional<Shades> shades{};
     float lineFrom = 0.0f; // the column the line about it starts at
+    float ridge = 0.0f;    // the row whose shades the whole takes, column by column: the others' are blotched
+    float relief = 0.0f;   // with it, as Shades', below 0 the light from the upper right
 };
 constexpr Sign kSigns[] = {
     // Triangles: Strategy's, Battle Recorder's, Revelation's.
     {0x34CE5CD685D3311Aull, kGreenPalette, 14u, 18u, 5u,
-     {{{2.3f, 2.3f}, {11.7f, 8.6f}, {2.3f, 15.0f}, {3.0f, 12.5f}, {3.0f, 5.0f}}}},
+     {{{2.3f, 2.3f}, {11.7f, 8.6f}, {2.3f, 15.0f}, {3.0f, 12.5f}, {3.0f, 5.0f}}}, 0.0f, std::nullopt, 0.0f, 8.6f, 0.4f},
     {0xEBCEDDBF80614EB5ull, kRecorderPalette, 14u, 18u, 5u,
      {{{2.3f, 2.3f}, {11.7f, 8.6f}, {2.3f, 15.0f}, {3.0f, 12.5f}, {3.0f, 5.0f}}},
      0.0f, Shades{{2.5f, 6.0f}, {9.5f, 11.5f}, {112, 128, 136}, {56, 68, 76}}},
     {0x8EDF86492B947CD4ull, kTagPalette, 18u, 18u, 5u,
-     {{{2.3f, 2.1f}, {16.2f, 8.5f}, {2.3f, 14.9f}, {3.5f, 12.0f}, {3.5f, 5.0f}}}},
+     {{{2.3f, 2.1f}, {16.2f, 8.5f}, {2.3f, 14.9f}, {3.5f, 12.0f}, {3.5f, 5.0f}}}, 0.0f, std::nullopt, 0.0f, 8.5f, 0.4f},
     // The materials' number's.
     {0xEDEE812ECF73B64Full, kPanelPalette, 18u, 18u, 5u,
-     {{{4.0f, 2.0f}, {16.6f, 8.5f}, {4.0f, 15.0f}, {4.9f, 12.0f}, {4.9f, 5.0f}}}},
+     {{{2.3f, 2.1f}, {16.2f, 8.5f}, {2.3f, 14.9f}, {3.5f, 12.0f}, {3.5f, 5.0f}}}, 0.0f, std::nullopt, 0.0f, 8.5f, 0.4f},
     {0x896E7C56B30AE6C4ull, kPanelPalette, 18u, 18u, 5u,
-     {{{14.0f, 2.0f}, {1.4f, 8.5f}, {14.0f, 15.0f}, {13.1f, 12.0f}, {13.1f, 5.0f}}}},
+     {{{15.7f, 2.1f}, {1.8f, 8.5f}, {15.7f, 14.9f}, {14.5f, 12.0f}, {14.5f, 5.0f}}}, 0.0f, std::nullopt, 0.0f, 8.5f, -0.4f},
+    // The shop's, from an item to who can equip it.
+    {0x909DD1AB3DF8E9F9ull, kShopPalette, 18u, 18u, 5u,
+     {{{2.3f, 2.1f}, {16.2f, 8.5f}, {2.3f, 14.9f}, {3.5f, 12.0f}, {3.5f, 5.0f}}}, 0.0f, std::nullopt, 0.0f, 8.5f, 0.4f},
     // The tail of Frog Log's box: its first two columns lie on the box's
     // side, whose own dark line goes on in the tail's from the third.
     {0xB6AA33518D55DB17ull, kBrownPalette, 18u, 14u, 7u,
@@ -2861,6 +2874,15 @@ constexpr Sign kSigns[] = {
        {16.0f, 26.0f}, {12.0f, 26.0f}, {12.0f, 16.0f}, {2.0f, 16.0f}, {2.0f, 12.0f}, {12.0f, 12.0f}}}},
 };
 
+// The arrows by the name over a member's commands in battle, to the right and to the left,
+// known by their outlines (battlePieces).
+constexpr Sign kMemberArrows[] = {
+    {0u, 0u, 10u, 18u, 5u, {{{0.9f, 1.9f}, {8.6f, 8.5f}, {0.9f, 15.1f}, {2.0f, 12.0f}, {2.0f, 5.0f}}},
+     0.0f, std::nullopt, 0.0f, 8.5f, 0.4f},
+    {0u, 0u, 10u, 18u, 5u, {{{9.1f, 1.9f}, {1.4f, 8.5f}, {9.1f, 15.1f}, {8.0f, 12.0f}, {8.0f, 5.0f}}},
+     0.0f, std::nullopt, 0.0f, 8.5f, -0.4f},
+};
+
 Drawn signAt(const Sign &s, const std::vector<uint8_t> &texels, float x, float y)
 {
     if (x < s.from)
@@ -2874,18 +2896,38 @@ Drawn signAt(const Sign &s, const std::vector<uint8_t> &texels, float x, float y
         const float alpha = std::clamp((1.3f - off) / 0.6f, 0.0f, 1.0f);
         return alpha > 0.0f && x >= s.lineFrom ? Drawn{Ink{kFrameDark, alpha}} : std::nullopt;
     }
+    const auto relieved = [&](const Rgb &face, float relief) {
+        if (relief == 0.0f || off <= -1.3f)
+        {
+            return face;
+        }
+        const float lit = std::clamp((out(x - std::copysign(0.6f, relief), y - 0.6f) - off) * 5.0f, -1.0f, 1.0f);
+        const float edge = (1.0f + off / 1.3f) * std::fabs(relief * lit);
+        return mixed(face, lit > 0.0f ? Rgb{255, 255, 255} : Rgb{0, 0, 0}, edge);
+    };
     if (s.shades)
     {
         const Shades &c = *s.shades;
         const float dx = c.to.x - c.from.x, dy = c.to.y - c.from.y;
         const Rgb face = mixed(c.first, c.last, ((x - c.from.x) * dx + (y - c.from.y) * dy) / (dx * dx + dy * dy));
-        if (c.relief <= 0.0f || off <= -1.3f)
+        return relieved(face, c.relief);
+    }
+    if (s.ridge > 0.0f)
+    {
+        // Between the columns near it, those well inside the shape on that row.
+        std::array<float, 4> sum{};
+        const uint32_t row = uint32_t(s.ridge);
+        for (uint32_t tx = 0; tx < s.width; ++tx)
         {
-            return face;
+            const float middle = float(tx) + 0.5f, apart = (x - middle) / 1.1f;
+            if (out(middle, float(row) + 0.5f) <= -0.35f)
+            {
+                const uint8_t *t = &texels[(size_t(row) * s.width + tx) * 4u];
+                const float w = std::exp(-0.5f * apart * apart) + 1e-9f;
+                sum = {sum[0] + w * float(t[0]), sum[1] + w * float(t[1]), sum[2] + w * float(t[2]), sum[3] + w};
+            }
         }
-        const float lit = std::clamp((out(x - 0.6f, y - 0.6f) - off) * 5.0f, -1.0f, 1.0f);
-        const float edge = (1.0f + off / 1.3f) * c.relief * std::fabs(lit);
-        return mixed(face, lit > 0.0f ? Rgb{255, 255, 255} : Rgb{0, 0, 0}, edge);
+        return relieved({sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]}, s.relief);
     }
     return blended(texels, s.width, s.height, x, y, [&](uint32_t tx, uint32_t ty) {
         const uint8_t *t = &texels[(size_t(ty) * s.width + tx) * 4u];
@@ -5467,6 +5509,11 @@ const std::vector<BattlePiece> &battlePieces()
              {{1.0f, {{0.5f, 8.0f}, {7.9f, 0.6f}, {9.0f, 0.6f}, {9.0f, 15.4f}, {7.9f, 15.4f}}}, {0.6f, {{3.6f, 8.0f}, {8.0f, 3.6f}, {8.0f, 12.4f}}}}},
             // The money's bag, by its outline alone: moneyBag draws it.
             {BattleSheet::Bag, 31u, 31u, {{1.0f, moneyBag().front().shape}}},
+            // The arrows by the name over a member's commands, by their outlines too: kMemberArrows draws them.
+            {BattleSheet::Bag, kMemberArrows[0].width, kMemberArrows[0].height,
+             {{1.0f, {{-0.2f, 1.6f}, {1.2f, 0.6f}, {9.4f, 8.5f}, {1.2f, 16.0f}, {-0.2f, 15.0f}, {0.8f, 12.5f}, {0.8f, 4.5f}}}}},
+            {BattleSheet::Bag, kMemberArrows[1].width, kMemberArrows[1].height,
+             {{1.0f, {{10.2f, 1.6f}, {8.8f, 0.6f}, {0.6f, 8.5f}, {8.8f, 16.0f}, {10.2f, 15.0f}, {9.2f, 12.5f}, {9.2f, 4.5f}}}}},
         };
         for (BattlePiece &p : pieces)
         {
@@ -5890,6 +5937,12 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     if (index == kBattle)
     {
         const BattlePiece *piece = battlePieceOf(std::nullopt, texels.data(), width, height);
+        if (piece && piece->sheet == BattleSheet::Bag && piece->width == kMemberArrows[0].width)
+        {
+            const Sign &arrow = kMemberArrows[piece->covered[2u * width] ? 0u : 1u]; // the right one's back is at the left
+            return sampled(width, height, scale, kFrameDark, false,
+                           [&](float x, float y) { return signAt(arrow, texels, x, y); });
+        }
         if (piece && piece->sheet == BattleSheet::Bag)
         {
             return sampled(width, height, scale, moneyBag().front().colour, false, [&](float x, float y) -> Drawn {
@@ -6135,11 +6188,29 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
     };
     if (const std::optional<InsectSheet> sheet = insectSheet(request.clut))
     {
-        if (insectPieceOf(*sheet, {request.full, int(request.width), int(request.height)}))
+        // Asked at every draw until its picture is made, and the search of the
+        // icons is long: the answers are kept.
+        static thread_local std::unordered_map<uint64_t, bool> known;
+        uint64_t key = dq8::gfx::regionhash::kSeed;
+        for (const uint64_t part : {request.texels, request.clut, uint64_t(request.width) << 32u | request.height})
+        {
+            key = dq8::gfx::regionhash::step(key, part);
+        }
+        auto answer = known.find(key);
+        if (answer == known.end())
+        {
+            if (known.size() >= 4096u)
+            {
+                known.clear();
+            }
+            const bool ours = insectPieceOf(*sheet, {request.full, int(request.width), int(request.height)}).has_value();
+            answer = known.emplace(key, ours).first;
+        }
+        if (answer->second)
         {
             return int(kInsect);
         }
-        if (*sheet != InsectSheet::Trap) // the others are the Insectron's alone
+        if (*sheet != InsectSheet::Trap && *sheet != InsectSheet::Help) // the others are the Insectron's alone
         {
             return -1;
         }
@@ -6250,7 +6321,7 @@ std::unordered_map<uint64_t, std::vector<uint8_t>> g_ready;
 
 void drawer()
 {
-    curveTop(), curveFoot(); // before lookup() asks for them
+    curveTop(), curveFoot(), insectIcons(); // before lookup() asks for them
     for (;;)
     {
         Job job;

@@ -257,7 +257,7 @@ limits: a model's blend weighted past 1.0 stays at 1.0; a filtered texel's
 alpha is rounded where the console cuts it, so a glow that starts where the
 alpha leaves 0 can have its edge a few pixels off; 7b needs D32_FLOAT depth; the
 two display circuits the GS blends a line apart are one here, so the picture
-is always as F1's Sharper picture gives it. A
+is always as with F1's PS2 blur off. A
 mesh into a buffer the game never named has no target and is dropped with the
 absorbed packets (counted as a target miss in the `[native-producer]` line),
 not sent to the tripwire.

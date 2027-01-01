@@ -180,6 +180,35 @@ bool inGameMenu(const uint8_t *rdram)
     }
 }
 
+EscapeIs escapeIs(const uint8_t *rdram)
+{
+    if (rdram == nullptr)
+    {
+        return EscapeIs::Start;
+    }
+    if (readGuest<uint8_t>(rdram, kSystemMode) != 0u)
+    {
+        return EscapeIs::Both;
+    }
+    if (const int32_t pause = readGuest<int32_t>(rdram, kPauseStep); pause != 0)
+    {
+        return pause == 3 ? EscapeIs::Back : EscapeIs::Start;
+    }
+    switch (readGuest<int32_t>(rdram, kGameMode))
+    {
+    // Where the game takes no pause: it starts, loads, ends.
+    case -1:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 11:
+        return EscapeIs::Start;
+    default:
+        return EscapeIs::Back;
+    }
+}
+
 void install()
 {
     if (const char *value = std::getenv("RG_MOUSE_CAMERA"))

@@ -26,7 +26,7 @@ rem Options (see docs\DEVELOPMENT.md), for example:
 rem   set RG_SHOW_FPS=1
 rem   set RG_MUTE=1
 rem 60 fps or the game's own 30: the menu's 60 frames per second (F1,
-rem Settings > Game), from the next start. RG_FPS=30 or RG_FPS=60 set before
+rem Display), from the next start. RG_FPS=30 or RG_FPS=60 set before
 rem this file in a terminal decides for that run instead (see
 rem docs\DEVELOPMENT.md).
 rem One [gfx] line a second in build\last-run.log (the frame rate and the

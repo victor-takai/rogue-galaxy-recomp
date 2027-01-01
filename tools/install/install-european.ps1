@@ -4,8 +4,8 @@
 # French, German, Spanish, Italian) into the US game's files, in disc\EU
 # (about 80 MB a language). It uses the Python that Install.bat downloaded into
 # toolchain\, so Install.bat has to have run first: before the game is
-# installed, it runs Install.bat's install instead. Afterwards: Settings >
-# Language > Text in the game's menu (F1).
+# installed, it runs Install.bat's install instead. Afterwards: Sound &
+# language > Text language in the game's menu (F1).
 #
 #   Install-European.bat                   (or drop the European .iso onto it)
 #   Install-European.bat -Iso "D:\Rogue Galaxy (Europe).iso"
@@ -99,4 +99,4 @@ if ($code -ne 0) {
 }
 
 Write-Host ""
-Write-Host "Done. In the game, press F1 > Settings > Language and pick the text's language." -ForegroundColor Green
+Write-Host "Done. In the game, press F1 and pick the text's language in Sound & language." -ForegroundColor Green

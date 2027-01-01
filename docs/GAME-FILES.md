@@ -8,7 +8,7 @@ files hold text, fonts and voices, see [dialogue.md](dialogue.md), sections
 
 ## Seeing what the game opens
 
-**F1 > View > File log** lists every file the game opens, newest first:
+**F1 > System > File log** lists every file the game opens, newest first:
 the seconds since the game started, the name as the game asked for it, the
 size in bytes, the file it came from and the sector it starts at in that
 file, who asked, and how many times the game has opened that name so far. A
