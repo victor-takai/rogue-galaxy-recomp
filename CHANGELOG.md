@@ -6,6 +6,8 @@
   where each came from, for people who change the game's files
   ([#9](https://github.com/victor-takai/rogue-galaxy-recomp/issues/9)).
 - F1 > View no longer has Renderer statistics.
+- The Revelation Flow scrolls smoothly: the board and the cursor move and stop
+  together, where the board jolted at each cell and pulled the cursor back.
 - With Widescreen, the game's menus are no longer stretched: they are fitted
   to the wide screen, the title, load and story screens too, or shown in 4:3
   with Display > Borders beside them (Menus in F1 > Settings > Game).
