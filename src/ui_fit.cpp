@@ -508,14 +508,28 @@ struct Glide
     float place[2];  // where the game has it
     float target[2]; // where the game takes it
     float past[2];   // that, from the whole pixel the game draws it on
-    float under[2];  // from that one to the whole pixel before the place
     bool live, done; // drawn in the last frame; worked out in this one
 };
-Glide g_glides[] = {{kBoardGround, 0.2f, {}, {}, {}, {}, {}, false, false},
-                    {kBoardCursor, 0.35f, {}, {}, {}, {}, {}, false, false},
-                    {kBoardName, 0.35f, {}, {}, {}, {}, {}, false, false},
-                    {kBoardItemArrow, 0.35f, {}, {}, {}, {}, {}, false, false}};
+Glide g_glides[] = {{kBoardGround, 0.2f, {}, {}, {}, {}, false, false},
+                    {kBoardCursor, 0.35f, {}, {}, {}, {}, false, false},
+                    {kBoardName, 0.35f, {}, {}, {}, {}, false, false},
+                    {kBoardItemArrow, 0.35f, {}, {}, {}, {}, false, false}};
 int32_t g_boardShift[2] = {}; // the board's pieces', in 12.4
+// The name's label, while the group draws it. The game puts it on the board, but
+// holds it inside the screen: there it stays as the board moves. Its pieces are
+// narrowed from its own left side.
+struct Label
+{
+    bool open;
+    bool held[2];   // by the screen's side, by axis
+    int32_t under[2]; // to where it goes from where the game draws it, in 12.4
+    int32_t from;   // its left side, as the game draws it
+};
+Label g_label = {};
+// The board's pieces, while the group draws them: to as far from the ground as
+// ever, in 12.4. The game adds their place, 4 pixels in, to the board's float
+// and cuts the sum: near 0 they fell a pixel behind the ground.
+int32_t g_piecesUnder[2] = {};
 
 // The background sheets this frame has drawn, where the game put them.
 struct Sheet
@@ -735,9 +749,16 @@ int32_t squeeze(int32_t x, float scale, int32_t centre = kFrameCentre)
     x += (x & 15) == 15 ? 1 : 0;
     const auto onPixel = [](float at) { return static_cast<int32_t>(std::lround(at / 16.0f)) * 16; };
     const auto narrowed = [&](int32_t at) { return static_cast<float>(centre) + (at - centre) * scale; };
+    if (g_onBoard && centre == kFrameCentre && g_label.open)
+    {
+        const int32_t left = g_label.from + g_label.under[0];
+        const int32_t at = g_label.held[0] ? onPixel(narrowed(left))
+                                           : onPixel(narrowed(g_boardLeft)) + onPixel((left - g_boardLeft) * scale);
+        return at + onPixel((x - g_label.from) * scale);
+    }
     if (g_onBoard && centre == kFrameCentre)
     {
-        return onPixel(narrowed(g_boardLeft)) + onPixel((x - g_boardLeft) * scale);
+        return onPixel(narrowed(g_boardLeft)) + onPixel((x + g_piecesUnder[0] - g_boardLeft) * scale);
     }
     return onPixel(narrowed(x));
 }
@@ -2903,6 +2924,90 @@ void joinItemsFrame(uint8_t *rdram)
     }
 }
 
+// The widget `id` of a list, or 0.
+uint32_t widgetOf(uint8_t *rdram, uint32_t list, uint16_t id)
+{
+    uint32_t node = word(rdram, list);
+    for (int guard = 0; node != 0u && guard < 4096; ++guard)
+    {
+        const uint32_t widget = word(rdram, node);
+        if (widget == 0u || half(rdram, widget + kWidgetId) == id)
+        {
+            return widget;
+        }
+        node = word(rdram, node + 8u);
+    }
+    return 0u;
+}
+
+// Whether the group draws a widget that stays on a cell of the board.
+bool onCell(uint8_t *rdram)
+{
+    return g_widget != 0u && g_list == kMainMenuList &&
+           std::find(std::begin(kOnCell), std::end(kOnCell), half(rdram, g_widget + kWidgetId)) != std::end(kOnCell);
+}
+
+// The name's label as RevelationBoardDrawItemBalloonMaybe (0x349920) puts it:
+// at `place` on the board, never left of 42 on the screen, past 518 on the right
+// or above 30.
+Label labelOf(uint8_t *rdram, uint32_t widget)
+{
+    constexpr uint32_t kPlace = 0x14u, kPieces = 0x20u, kPieceWidth = 0x04u, kPieceSize = 0x20u;
+    Label label = {};
+    const uint32_t ground = widgetOf(rdram, kMainMenuList, kBoardGround);
+    if (ground == 0u)
+    {
+        return label;
+    }
+    int32_t wide = 0;
+    for (uint32_t i = 0; i < 5u; ++i)
+    {
+        wide += static_cast<int16_t>(half(rdram, word(rdram, widget + kPieces) + i * kPieceSize + kPieceWidth));
+    }
+    label.open = true;
+    for (uint32_t axis = 0; axis < 2u; ++axis)
+    {
+        float board = 0.0f, place = 0.0f;
+        load(rdram, ground + kPlace + axis * 4u, board);
+        load(rdram, widget + kPlace + axis * 4u, place);
+        const int32_t shown = static_cast<int32_t>(place) + static_cast<int32_t>(board);
+        label.held[axis] = axis == 0u ? shown == 42 || shown == 518 - wide : shown == 30;
+        // The ground's child: drawn from the whole pixel before, not the one nearer 0.
+        label.under[axis] = static_cast<int32_t>(std::trunc(board) - std::floor(board)) * 16;
+        if (axis == 0u)
+        {
+            label.from = g_boardLeft + static_cast<int32_t>(place) * 16 - label.under[0];
+        }
+    }
+    return label;
+}
+
+// g_piecesUnder, from the widget whose drawing they are (RevelationBoardDrawCb).
+void findPieces(uint8_t *rdram)
+{
+    constexpr uint32_t kPlace = 0x14u, kDraw = 0x2Cu, kBoardDrawCb = 0x00349830u;
+    const uint32_t ground = widgetOf(rdram, kMainMenuList, kBoardGround);
+    uint32_t pieces = 0u, node = word(rdram, kMainMenuList);
+    for (int guard = 0; node != 0u && pieces == 0u && guard < 4096; ++guard)
+    {
+        const uint32_t widget = word(rdram, node);
+        pieces = widget != 0u && word(rdram, widget + kDraw) == kBoardDrawCb ? widget : 0u;
+        node = word(rdram, node + 8u);
+    }
+    if (ground == 0u || pieces == 0u || half(rdram, pieces + kWidgetParent) != kBoardGround)
+    {
+        return;
+    }
+    for (uint32_t axis = 0; axis < 2u; ++axis)
+    {
+        float board = 0.0f, place = 0.0f;
+        load(rdram, ground + kPlace + axis * 4u, board);
+        load(rdram, pieces + kPlace + axis * 4u, place);
+        g_piecesUnder[axis] =
+            static_cast<int32_t>(std::trunc(place) + std::trunc(board) - std::trunc(std::trunc(place) + board)) * 16;
+    }
+}
+
 // The glide of the widget the group draws, or none.
 Glide *glideOf(uint8_t *rdram)
 {
@@ -2919,6 +3024,7 @@ Glide *glideOf(uint8_t *rdram)
         {
             continue;
         }
+        const Label label = id == kBoardName && !g.done ? labelOf(rdram, g_widget) : Label{};
         for (uint32_t axis = 0; !g.done && axis < 2u; ++axis)
         {
             float place = 0.0f, target = 0.0f;
@@ -2944,7 +3050,9 @@ Glide *glideOf(uint8_t *rdram)
             // The target can be a new one by now: the last one tells it too.
             const bool skipped = std::fabs(place - target) < 0.01f || std::fabs(place - g.target[axis]) < 0.01f;
             const float before = g.at[axis] - (skipped ? place : g.place[axis]);
-            const float behind = g.live && std::fabs(before) < kJump ? before * (1.0f - g.ease) : 0.0f;
+            // The name bobs up and down only.
+            const bool still = id == kBoardName && (axis == 0u || label.held[axis]);
+            const float behind = g.live && !still && std::fabs(before) < kJump ? before * (1.0f - g.ease) : 0.0f;
             const float at = place + (std::fabs(behind) < kThere ? 0.0f : behind);
             g.at[axis] = at;
             g.place[axis] = place;
@@ -2954,7 +3062,6 @@ Glide *glideOf(uint8_t *rdram)
             {
                 g.past[axis] = at + ground.at[axis] - std::trunc(drawn);
             }
-            g.under[axis] = std::trunc(place) - std::floor(place);
         }
         g.done = true;
         return &g;
@@ -2974,6 +3081,14 @@ void moveBy(uint8_t *rdram, const Vertex &v, const int32_t (&shift)[2])
     }
 }
 
+// A move down that leaves no piece 1 to 3 sixteenths above a pixel: there the
+// renderer takes it for a copy of a letter (typeface_letters.cpp).
+int32_t unmarked(int32_t down)
+{
+    const int32_t part = down & 15;
+    return part == 13 ? down - 1 : part > 13 ? down + 16 - part : down;
+}
+
 // The group moved by what its glide has past the whole pixel, on a pixel of the
 // internal scale. `from` is its first vertex's x before it was narrowed by
 // `scale`.
@@ -2985,7 +3100,8 @@ void glide(uint8_t *rdram, const Glide &g, int32_t from, float scale)
         return;
     }
     const float exact = static_cast<float>(g_centre) + (from - g_centre + g.past[0] * 16.0f) * scale;
-    const int32_t shift[2] = {onInternalPixel(exact - static_cast<float>(x)), onInternalPixel(g.past[1] * 16.0f)};
+    const int32_t shift[2] = {onInternalPixel(exact - static_cast<float>(x)),
+                              unmarked(onInternalPixel(g.past[1] * 16.0f))};
     for (const Vertex &v : g_vertices)
     {
         moveBy(rdram, v, shift);
@@ -3022,9 +3138,12 @@ void closeGroup(uint8_t *rdram)
         alignFrames(rdram);
     }
     const bool grounds = inside(kRevelationBoardDraw, g_owner) && rg::menuframes::drawsGrounds();
-    const uint32_t menuWidget = g_widget != 0u && g_list == kMainMenuList ? half(rdram, g_widget + kWidgetId) : 0u;
-    const bool ofBoard = inside(kRevelationBoardDraw, g_owner) ||
-                         std::find(std::begin(kOnCell), std::end(kOnCell), menuWidget) != std::end(kOnCell);
+    const bool ofBoard = inside(kRevelationBoardDraw, g_owner) || onCell(rdram);
+    g_label = ofBoard && g_widget != 0u && half(rdram, g_widget + kWidgetId) == kBoardName ? labelOf(rdram, g_widget) : Label{};
+    if (inside(kRevelationBoardDraw, g_owner))
+    {
+        findPieces(rdram);
+    }
     g_onBoard = g_onBoard || (g_boardLeft != 0 && ofBoard);
     const Glide *const gliding = glideOf(rdram);
     int32_t from = 0;
@@ -3092,18 +3211,20 @@ void closeGroup(uint8_t *rdram)
     }
     else if (ofBoard && (gliding || g_boardShift[0] != 0 || g_boardShift[1] != 0))
     {
-        int32_t shift[2] = {g_boardShift[0], g_boardShift[1]};
+        int32_t shift[2] = {g_label.held[0] ? 0 : g_boardShift[0], g_label.held[1] ? 0 : g_boardShift[1]};
         if (gliding)
         {
             shift[0] += onInternalPixel(gliding->past[0] * 16.0f * narrowed);
             shift[1] += onInternalPixel(gliding->past[1] * 16.0f);
         }
-        if (menuWidget == kBoardName)
-        {
-            // The ground's child: on the whole pixel before, not the one nearer 0.
-            shift[0] += onInternalPixel(g_glides[0].under[0] * 16.0f * narrowed);
-            shift[1] += onInternalPixel(g_glides[0].under[1] * 16.0f);
-        }
+        // Narrowed, both are already where they go across (squeeze).
+        shift[0] += narrowed < 0.999f && g_onBoard && g_centre == kFrameCentre ? 0 : g_label.under[0] + g_piecesUnder[0];
+        shift[1] += g_label.under[1] + g_piecesUnder[1];
+        // The Typeface letters' border copies are known by their part of a pixel
+        // (typeface_letters.cpp): the label moves whole ones up and down.
+        shift[1] = g_label.open && rg::typeface::enabled()
+                       ? static_cast<int32_t>(std::lround(static_cast<float>(shift[1]) / 16.0f)) * 16
+                       : unmarked(shift[1]);
         for (const Vertex &v : g_vertices)
         {
             moveBy(rdram, v, shift);
@@ -3123,6 +3244,8 @@ void closeGroup(uint8_t *rdram)
     g_uncut = false;
     g_sky = false;
     g_onBoard = false;
+    g_label = {};
+    g_piecesUnder[0] = g_piecesUnder[1] = 0;
     g_capture = false;
     g_pendingTex = 0u;
     g_pendingTexKind = Tex::None;
@@ -3157,8 +3280,8 @@ void beginPrim(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
                 rg::widescreen::enabled() && rg::widescreen::shownWide() && half(rdram, g_widget + kWidgetId) == kFieldPicture;
     // Only the groups to fit or to align keep their vertices, unless traced.
     g_record = g_trace || g_picture || g_fit != Fit::None ||
-               (inside(kRevelationBoardDraw, g_owner) &&
-                (rg::menuframes::showing() || g_boardShift[0] != 0 || g_boardShift[1] != 0)) ||
+               (inside(kRevelationBoardDraw, g_owner) && rg::menuframes::showing()) ||
+               ((g_boardShift[0] != 0 || g_boardShift[1] != 0) && (inside(kRevelationBoardDraw, g_owner) || onCell(rdram))) ||
                glideOf(rdram) || (g_widget != 0u && ((!g_textGroup && rg::menuframes::showing()) || rg::typeface::enabled()));
     g_beginOriginal(rdram, ctx, runtime);
 }
@@ -3191,22 +3314,6 @@ void fontDrawTextGradient(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime
 {
     noteFontCaller(ctx);
     g_fontGradientOriginal(rdram, ctx, runtime);
-}
-
-// The widget `id` of a list, or 0.
-uint32_t widgetOf(uint8_t *rdram, uint32_t list, uint16_t id)
-{
-    uint32_t node = word(rdram, list);
-    for (int guard = 0; node != 0u && guard < 4096; ++guard)
-    {
-        const uint32_t widget = word(rdram, node);
-        if (widget == 0u || half(rdram, widget + kWidgetId) == id)
-        {
-            return widget;
-        }
-        node = word(rdram, node + 8u);
-    }
-    return 0u;
 }
 
 // NameTableFindByName(0x159FB0) for a widget's texture, any of that name.
@@ -3336,7 +3443,7 @@ void drawOpening(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 // The Revelation Flow's scroll. Each frame the game takes the board a fifth of
 // the way to its target and the cursor a quarter, on the screen: the board
 // jolted at each cell, and near a side the cursor ran ahead and was taken back
-// by the board when the key was let go. Here both follow their targets like
+// by the board when the key was let go. With the keys, here both follow their targets like
 // one critically damped spring, the cursor from cell to cell on the board, so
 // they speed up, slow down and stop together, where the game stops them.
 struct Follower
@@ -3382,7 +3489,7 @@ bool cursorOnCell(uint8_t *rdram, const float (&board)[2])
     return grid != 0u;
 }
 
-// Both widgets put where they go this frame, and their targets there too, so
+// With the keys, both widgets put where they go this frame, and their targets there too, so
 // that the game's own update leaves them (restoreTargets after it).
 bool moveBoard(uint8_t *rdram)
 {
@@ -3406,18 +3513,26 @@ bool moveBoard(uint8_t *rdram)
             }
         }
     }
-    const bool onCell = cursorOnCell(rdram, place[0]);
+    // With the stick or the mouse the target runs ahead of the board, as far as
+    // the board is to go fast: the game's own step.
+    if (!cursorOnCell(rdram, place[0]))
+    {
+        for (Follower(&axes)[2] : g_followers)
+        {
+            axes[0].speed = axes[1].speed = 0.0f;
+        }
+        return false;
+    }
     for (uint32_t axis = 0; axis < 2u; ++axis)
     {
         Follower &board = g_followers[0][axis];
         Follower &cursor = g_followers[1][axis];
         const float from = place[0][axis];
-        float speed = cursor.speed - (onCell ? board.speed : 0.0f);
+        float speed = cursor.speed - board.speed;
         board.last = follow(from, board.target, board.speed);
         // The game has the cursor's target from the board's whole pixel.
-        cursor.last = onCell ? board.last + follow(place[1][axis] - from, cursor.target - std::trunc(from), speed)
-                             : follow(place[1][axis], cursor.target, speed);
-        cursor.speed = speed + (onCell ? board.speed : 0.0f);
+        cursor.last = board.last + follow(place[1][axis] - from, cursor.target - std::trunc(from), speed);
+        cursor.speed = speed + board.speed;
         for (uint32_t i = 0; i < 2u; ++i)
         {
             store(rdram, g_followed[i] + kWidgetPlace + axis * 4u, g_followers[i][axis].last);
