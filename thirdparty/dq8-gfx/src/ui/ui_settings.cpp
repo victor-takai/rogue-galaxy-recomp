@@ -256,14 +256,30 @@ void parseSettings(const std::string &text, Settings &settings) {
         }
         settings.pad.keyboardLayout = 3; // a later layout's step from 3 follows
     }
+    if (settings.pad.keyboardLayout == 3) {
+        // Layout 3 had Esc with Tab on Triangle and Enter on Start; 4 has Esc
+        // on Start. Moved where the three are as 3 had them.
+        auto &triangle = settings.pad.keyboard[static_cast<size_t>(PadInput::Triangle)];
+        auto &start = settings.pad.keyboard[static_cast<size_t>(PadInput::Start)];
+        const gfx::PadBinding tab = gfx::PadBinding::key(SDL_SCANCODE_TAB);
+        const gfx::PadBinding escape = gfx::PadBinding::key(SDL_SCANCODE_ESCAPE);
+        const gfx::PadBinding enter = gfx::PadBinding::key(SDL_SCANCODE_RETURN);
+        if (triangle == gfx::PadBindingSlots{tab, escape} && start == gfx::PadBindingSlots{enter, {}}) {
+            triangle = {tab, {}};
+            start = {escape, {}};
+            std::fprintf(stderr, "[ui] keyboard: Esc moves from Triangle to Start, in Enter's place\n");
+        }
+        settings.pad.keyboardLayout = 4; // a later layout's step from 4 follows
+    }
     if (settings.pad.keyboardLayout < 2) {
         // Keys still all as the first defaults had them take today's;
-        // anyone's own keys stay (Walk, which that layout lacked, keeps its
-        // default either way).
+        // anyone's own keys stay (Walk and Fast-forward, which that layout
+        // lacked, keep their defaults either way).
         const auto first = gfx::PadConfig::firstKeyboardLayout();
         bool untouched = true;
         for (size_t input = 0; input < gfx::kPadInputCount; ++input)
-            if (static_cast<PadInput>(input) != PadInput::Walk && settings.pad.keyboard[input] != first[input])
+            if (static_cast<PadInput>(input) != PadInput::Walk &&
+                static_cast<PadInput>(input) != PadInput::FastForward && settings.pad.keyboard[input] != first[input])
                 untouched = false;
         if (untouched) {
             settings.pad.keyboard = gfx::PadConfig::defaults().keyboard;

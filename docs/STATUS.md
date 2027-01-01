@@ -92,7 +92,7 @@ Windows, `install.sh` on Linux and the Steam Deck;
     are whole pictures and stay the console's, and some words of the menus'
     pictures are still to be seen in the game. Held back from 0.4.0
     ([#107](https://github.com/victor-takai/rogue-galaxy-recomp/pull/107))
-    and back in the menu and on F8 after it, off by default.
+    and back in the menu after it, off by default.
   - Sharp menu frames (`src/menu_frames.cpp`): above 1x, the menus' frames,
     boxes and arrows drawn by code at the internal scale, and their round
     icons traced from drawings made with Gemini, off by default. The

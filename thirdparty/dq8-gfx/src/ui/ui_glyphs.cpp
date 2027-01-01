@@ -1,5 +1,6 @@
 #include "ui/ui_glyphs.h"
 
+#include "ui/ui_pad_shapes.h"
 #include "ui/ui_style.h"
 
 #include <imgui_internal.h> // ImTextCharFromUtf8
@@ -505,14 +506,24 @@ struct Outline {
         points.clear();
     }
 };
+
+const pads::Shape &padShape(PadLook look) {
+    switch (look) {
+    case PadLook::Xbox: return pads::kXbox;
+    case PadLook::PlayStation4: return pads::kPs4;
+    case PadLook::PlayStation5: return pads::kPs5;
+    case PadLook::PlayStation2: break;
+    }
+    return pads::kPs2;
+}
 } // namespace
 
 const char *iconName(Icon icon) {
     // In Icon's order, one for each.
     static constexpr const char *kNames[] = {
         "display", "sound", "controls", "interface", "camera", "pause", "play",  "keyboard", "info",
-        "chart",   "close", "folder",   "link",      "speed",  "check", "warning", "reset", "disc",
-        "gear",    "copy"};
+        "chart",   "close", "folder",   "link",      "speed",  "check", "warning", "reset", "gear",
+        "copy"};
     static_assert(std::size(kNames) == kIconCount, "a name for every icon, in Icon's order");
     const int index = static_cast<int>(icon);
     return index >= 0 && index < kIconCount ? kNames[index] : "";
@@ -662,12 +673,6 @@ void drawIcon(ImDrawList *list, Icon kind, ImVec2 c, float size, ImU32 color) {
         o.stroke(list, color, t);
         break;
     }
-    case Icon::Disc:
-        list->AddCircle(c, s * 0.42f, color, 40, t);
-        list->AddCircle(c, s * 0.11f, color, 16, t);
-        list->PathArcTo(c, s * 0.27f, -2.5f, -1.4f);
-        list->PathStroke(color, t * 0.8f);
-        break;
     case Icon::Gear: {
         // A cog, filled: a ring (its hole left open, so it shows whatever is
         // behind) with eight teeth, one pointing up. (Thin spokes round a
@@ -775,6 +780,13 @@ void drawPadGlyph(ImDrawList *list, PadInput input, ImVec2 c, float size) {
         const float r = size * 0.36f;
         list->AddCircle(c, r, palette::kTextMuted, 0, stroke(size) * 0.8f);
         list->AddCircleFilled(ImVec2(c.x, c.y - r * 0.45f), r * 0.3f, palette::kTextMuted);
+        break;
+    }
+    case PadInput::FastForward: {
+        // Nor this one: two arrows, one after the other.
+        const float w = size * 0.3f, h = size * 0.28f;
+        for (const float x : {c.x - w, c.x})
+            list->AddTriangleFilled(ImVec2(x, c.y - h), ImVec2(x + w, c.y), ImVec2(x, c.y + h), palette::kTextMuted);
         break;
     }
     case PadInput::Count:
@@ -912,116 +924,105 @@ const char *controllerFamilyName(SDL_GamepadType type) {
     return type == SDL_GAMEPAD_TYPE_XBOXONE ? "Xbox" : "Controller";
 }
 
-void drawPadDiagram(ImDrawList *list, ImVec2 min, ImVec2 size, const gfx::PadSnapshot &pad,
-                    PadInput highlight) {
-    // Laid out on a 320x200 grid, then fitted and centred.
-    const float k = std::min(size.x / 320.0f, size.y / 200.0f);
-    const ImVec2 origin(min.x + (size.x - 320.0f * k) * 0.5f, min.y + (size.y - 200.0f * k) * 0.5f);
-    const auto at = [&](float x, float y) { return ImVec2(origin.x + x * k, origin.y + y * k); };
+PadLook padLookOf(SDL_GamepadType type) {
+    // The PlayStation 3's pad has the 2's shape; Nintendo's, no picture.
+    if (type == SDL_GAMEPAD_TYPE_PS3)
+        return PadLook::PlayStation2;
+    switch (familyOf(type)) {
+    case Family::Xbox:
+    case Family::Xbox360: return PadLook::Xbox;
+    case Family::PlayStation: return PadLook::PlayStation4;
+    case Family::PlayStation5: return PadLook::PlayStation5;
+    case Family::Nintendo:
+    case Family::GameCube: break;
+    }
+    return PadLook::PlayStation2;
+}
+
+// A controller (Rogue Galaxy: a picture, lit over).
+void drawPadDiagram(ImDrawList *list, PadPicture &picture, PadLook look, ImVec2 min, ImVec2 size,
+                    const gfx::PadSnapshot &pad, uint32_t marked) {
+    // Places are the picture's own, its first 840 rows the pad; fitted into
+    // the box and centred.
+    constexpr float kRows = 840.0f;
+    const pads::Shape &shape = padShape(look);
+    const float k = std::min(size.x / PadPicture::kWidth, size.y / kRows);
+    const ImVec2 origin(min.x + (size.x - PadPicture::kWidth * k) * 0.5f, min.y + (size.y - kRows * k) * 0.5f);
+    const auto at = [&](ImVec2 p) { return ImVec2(origin.x + p.x * k, origin.y + p.y * k); };
     const auto held = [&](PadInput input) { return (pad.held & gfx::padButtonMask(input)) != 0u; };
+    const auto chosen = [&](PadInput input) { return (marked & padInputBit(input)) != 0u; };
+    picture.draw(list, look, at({0.0f, 0.0f}), at({PadPicture::kWidth, kRows}), {0.0f, 0.0f},
+                 {PadPicture::kWidth, kRows});
 
-    const ImU32 body = IM_COL32(30, 37, 70, 255);
-    const ImU32 well = IM_COL32(18, 23, 48, 255);
-    const ImU32 button = IM_COL32(52, 62, 104, 255);
-    const ImU32 lit = palette::kGold;
-    const ImU32 outline = palette::kBorder;
-    const float pulse = 0.55f + 0.45f * std::sin(static_cast<float>(ImGui::GetTime()) * 5.0f);
-    const ImU32 ring = withAlpha(palette::kGold, pulse);
+    // A part is as the picture has it, gold while pressed, and breathes in
+    // gold while its binding is the one selected.
+    const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(ImGui::GetTime()) * 5.0f);
+    const float width = std::max(1.5f, 7.0f * k);
+    const auto fill = [&](bool on) { return on ? palette::kGold : withAlpha(palette::kGold, 0.10f + 0.30f * pulse); };
 
-    // Shoulders, behind the body.
-    struct Shoulder { PadInput input; float x0, y0, x1, y1; };
-    const Shoulder shoulders[] = {{PadInput::L2, 64, 12, 112, 28}, {PadInput::L1, 60, 27, 116, 42},
-                                  {PadInput::R2, 208, 12, 256, 28}, {PadInput::R1, 204, 27, 260, 42}};
-    for (const auto &s : shoulders) {
-        const bool on = held(s.input);
-        list->AddRectFilled(at(s.x0, s.y0), at(s.x1, s.y1), on ? lit : button, 6.0f * k);
-        list->AddRect(at(s.x0, s.y0), at(s.x1, s.y1), withAlpha(outline, 0.85f), 6.0f * k, 1.5f);
-        if (k >= 0.9f)
-            label(list, at((s.x0 + s.x1) * 0.5f, (s.y0 + s.y1) * 0.5f - 1.0f), 10.0f * k,
-                  on ? well : palette::kTextMuted, gfx::padInputName(s.input));
-        if (highlight == s.input)
-            list->AddRect(at(s.x0 - 3, s.y0 - 3), at(s.x1 + 3, s.y1 + 3), ring, 8.0f * k, 2.5f);
+    for (const pads::Key &key : shape.keys) {
+        const bool on = held(key.input);
+        if (!on && !chosen(key.input))
+            continue;
+        ImVec2 points[pads::kMostPoints];
+        const int count = std::min(key.count, pads::kMostPoints);
+        for (int point = 0; point < count; ++point)
+            points[point] = at(key.points[point]);
+        list->AddConcavePolyFilled(points, count, fill(on));
+        // Dark around a pressed one: L1 and L2 touch on some.
+        list->AddPolyline(points, count, on ? palette::kInk : palette::kGold, on ? std::max(1.0f, 4.0f * k) : width,
+                          ImDrawFlags_Closed);
     }
 
-    // The body: every shape once in white a little larger, then in navy, so
-    // the union gets one clean edge like the game's windows.
-    for (int pass = 0; pass < 2; ++pass) {
-        const float grow = pass == 0 ? 2.5f : 0.0f;
-        const ImU32 fill = pass == 0 ? outline : body;
-        list->AddRectFilled(ImVec2(at(64, 38).x - grow, at(64, 38).y - grow),
-                            ImVec2(at(256, 126).x + grow, at(256, 126).y + grow), fill, 34.0f * k + grow);
-        for (const float side : {-1.0f, 1.0f}) {
-            const ImVec2 top = at(160.0f + side * 66.0f, 98.0f), bottom = at(160.0f + side * 88.0f, 176.0f);
-            list->AddLine(top, bottom, fill, 54.0f * k + grow * 2.0f);
-            list->AddCircleFilled(top, 27.0f * k + grow, fill);
-            list->AddCircleFilled(bottom, 27.0f * k + grow, fill);
-        }
+    static constexpr PadInput kShoulders[] = {PadInput::L1, PadInput::R1, PadInput::L2, PadInput::R2};
+    for (int index = 0; index < IM_ARRAYSIZE(kShoulders); ++index)
+        label(list, at(shape.shoulderNames[index]), shape.shoulderSize * k,
+              held(kShoulders[index]) ? palette::kInk : IM_COL32(176, 189, 214, 255), shape.shoulders[index]);
+
+    // What is on a face button, again over the gold.
+    static constexpr PadInput kFaces[] = {PadInput::Cross, PadInput::Circle, PadInput::Square, PadInput::Triangle};
+    static constexpr const char *kLetters[] = {"A", "B", "X", "Y"};
+    for (int index = 0; index < IM_ARRAYSIZE(kFaces); ++index) {
+        if (!held(kFaces[index]))
+            continue;
+        if (shape.letters)
+            label(list, at(shape.faces[index]), shape.faceSize * k, palette::kInk, kLetters[index]);
+        else
+            faceSymbol(list, kFaces[index], at(shape.faces[index]), shape.faceSize * k, palette::kInk);
     }
 
-    // D-pad.
-    const ImVec2 dpadCenter = at(96, 82);
-    list->AddCircleFilled(dpadCenter, 30.0f * k, well);
-    struct Arm { PadInput input; float x0, y0, x1, y1; int direction; };
-    const Arm arms[] = {{PadInput::Up, 89, 56, 103, 76, kUp}, {PadInput::Down, 89, 88, 103, 108, kDown},
-                        {PadInput::Left, 70, 75, 90, 89, kLeft}, {PadInput::Right, 102, 75, 122, 89, kRight}};
-    list->AddRectFilled(at(89, 75), at(103, 89), button);
-    for (const auto &arm : arms) {
-        const bool on = held(arm.input);
-        list->AddRectFilled(at(arm.x0, arm.y0), at(arm.x1, arm.y1), on ? lit : button, 3.0f * k);
-        arrow(list, at((arm.x0 + arm.x1) * 0.5f, (arm.y0 + arm.y1) * 0.5f), 7.0f * k, arm.direction,
-              on ? well : IM_COL32(255, 255, 255, 110));
-        if (highlight == arm.input)
-            list->AddRect(at(arm.x0 - 3, arm.y0 - 3), at(arm.x1 + 3, arm.y1 + 3), ring, 4.0f * k, 2.5f);
-    }
-
-    // Face buttons.
-    const ImVec2 faceCenter = at(224, 82);
-    list->AddCircleFilled(faceCenter, 33.0f * k, well);
-    struct Face { PadInput input; float x, y; };
-    const Face faces[] = {{PadInput::Triangle, 224, 61}, {PadInput::Circle, 245, 82},
-                          {PadInput::Cross, 224, 103}, {PadInput::Square, 203, 82}};
-    for (const auto &face : faces) {
-        const bool on = held(face.input);
-        const ImVec2 c = at(face.x, face.y);
-        list->AddCircleFilled(c, 10.5f * k, on ? faceColor(face.input) : button);
-        faceSymbol(list, face.input, c, 21.0f * k, on ? well : faceColor(face.input));
-        if (highlight == face.input)
-            list->AddCircle(c, 14.0f * k, ring, 0, 2.5f);
-    }
-
-    // Select and Start, and the analog LED between the sticks.
-    struct Small { PadInput input; float x0, y0, x1, y1; };
-    const Small smalls[] = {{PadInput::Select, 128, 68, 150, 77}, {PadInput::Start, 170, 68, 192, 77}};
-    for (const auto &small : smalls) {
-        const bool on = held(small.input);
-        list->AddRectFilled(at(small.x0, small.y0), at(small.x1, small.y1), on ? lit : button, 4.5f * k);
-        if (highlight == small.input)
-            list->AddRect(at(small.x0 - 3, small.y0 - 3), at(small.x1 + 3, small.y1 + 3), ring, 6.0f * k, 2.5f);
-    }
-    list->AddCircleFilled(at(160, 97), 3.2f * k, IM_COL32(236, 64, 64, 255));
-
-    // Sticks, each knob pushed by the stick's live position.
+    // The sticks' tops, each pushed by the stick's live position; the way the
+    // selected binding pushes it, it leans by itself.
     const auto stickByte = [&](int shift) { return (static_cast<float>((pad.sticks >> shift) & 0xFFu) - 128.0f) / 128.0f; };
-    struct Stick { float x, y, dx, dy; PadInput click, first; };
-    const Stick sticks[] = {{126, 130, stickByte(8), stickByte(0), PadInput::L3, PadInput::LeftStickUp},
-                            {194, 130, stickByte(24), stickByte(16), PadInput::R3, PadInput::RightStickUp}};
-    for (const auto &s : sticks) {
-        const ImVec2 base = at(s.x, s.y);
-        list->AddCircleFilled(base, 22.0f * k, well);
-        const ImVec2 knob(base.x + s.dx * 9.0f * k, base.y + s.dy * 9.0f * k);
-        const bool on = held(s.click);
-        list->AddCircleFilled(knob, 15.0f * k, on ? lit : button);
-        list->AddCircle(knob, 10.0f * k, on ? well : IM_COL32(255, 255, 255, 50), 0, 1.5f);
-        const bool ringed = highlight == s.click ||
-                            (highlight >= s.first && static_cast<int>(highlight) < static_cast<int>(s.first) + 4);
-        if (ringed)
-            list->AddCircle(base, 25.0f * k, ring, 0, 2.5f);
-        if (highlight >= s.first && static_cast<int>(highlight) < static_cast<int>(s.first) + 4) {
-            const int direction = static_cast<int>(highlight) - static_cast<int>(s.first);
-            const ImVec2 offsets[4] = {{0, -33}, {0, 33}, {-33, 0}, {33, 0}};
-            arrow(list, ImVec2(base.x + offsets[direction].x * k, base.y + offsets[direction].y * k), 9.0f * k,
-                  direction, ring);
-        }
+    struct Stick { ImVec2 push; PadInput click, first; };
+    const Stick sticks[] = {{{stickByte(8), stickByte(0)}, PadInput::L3, PadInput::LeftStickUp},
+                            {{stickByte(24), stickByte(16)}, PadInput::R3, PadInput::RightStickUp}};
+    constexpr float kTravel = 26.0f, kBox = 192.0f;
+    for (int index = 0; index < IM_ARRAYSIZE(sticks); ++index) {
+        const Stick &stick = sticks[index];
+        int way = 0;
+        while (way < 4 && !chosen(static_cast<PadInput>(static_cast<int>(stick.first) + way)))
+            ++way;
+        const bool pushed = way < 4;
+        static constexpr ImVec2 kWays[4] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+        ImVec2 lean(stick.push.x * kTravel, stick.push.y * kTravel);
+        if (pushed && std::fabs(stick.push.x) + std::fabs(stick.push.y) < 0.25f)
+            lean = ImVec2(kWays[way].x * kTravel * pulse, kWays[way].y * kTravel * pulse);
+        const ImVec2 top(shape.sticks[index].x + lean.x, shape.sticks[index].y + lean.y);
+        const ImVec2 box(top.x - shape.topMiddle.x, top.y - shape.topMiddle.y);
+        picture.draw(list, look, at(box), at({box.x + kBox, box.y + kBox}), {4.0f, 844.0f},
+                     {4.0f + kBox, 844.0f + kBox});
+        const bool on = held(stick.click);
+        if (!on && !pushed && !chosen(stick.click))
+            continue;
+        const ImVec2 centre = at(top);
+        const float radius = shape.topRadius * k;
+        list->AddCircleFilled(centre, radius, fill(on), 48);
+        list->AddCircle(centre, radius, palette::kGold, 48, width);
+        if (pushed)
+            arrow(list, centre, radius * 0.7f, way, on ? palette::kInk : palette::kGold);
+        else if (on)
+            list->AddCircle(centre, radius * 0.67f, palette::kInk, 40, std::max(1.0f, 3.0f * k));
     }
 }
 

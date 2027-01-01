@@ -1,6 +1,5 @@
-// The menu's look, kept from DQ8-Recompiled: near-black navy windows edged
-// in white with rounded corners, a white triangle as the cursor, and gold
-// for what is selected or switched on.
+// The menu's look: night-blue windows edged in the pale gold of the game's
+// own menus, that gold for what is selected and blue for what is switched on.
 #pragma once
 
 #include <imgui.h>
@@ -8,14 +7,23 @@
 namespace dq8::ui {
 
 namespace palette {
-inline constexpr ImU32 kWindow = IM_COL32(9, 13, 36, 232);
-inline constexpr ImU32 kWindowSolid = IM_COL32(12, 17, 46, 248);
-inline constexpr ImU32 kBorder = IM_COL32(242, 243, 252, 240);
-inline constexpr ImU32 kBorderInner = IM_COL32(255, 255, 255, 46);
-inline constexpr ImU32 kText = IM_COL32(246, 247, 255, 255);
-inline constexpr ImU32 kTextMuted = IM_COL32(158, 168, 204, 255);
-inline constexpr ImU32 kGold = IM_COL32(244, 203, 82, 255);
-inline constexpr ImU32 kGoldSoft = IM_COL32(244, 203, 82, 60);
+inline constexpr ImU32 kWindow = IM_COL32(18, 26, 42, 236);
+inline constexpr ImU32 kWindowSolid = IM_COL32(22, 31, 49, 255);
+inline constexpr ImU32 kBorder = IM_COL32(205, 178, 124, 240);
+inline constexpr ImU32 kBorderInner = IM_COL32(255, 255, 255, 18);
+inline constexpr ImU32 kText = IM_COL32(243, 238, 224, 255);
+inline constexpr ImU32 kTextMuted = IM_COL32(166, 180, 204, 255);
+inline constexpr ImU32 kGold = IM_COL32(227, 203, 152, 255);
+// Text on gold; a section's title; the alternate rows of a list; a switch
+// that is on, by itself and on gold; what covers the game behind the menu,
+// and the panel beside its list.
+inline constexpr ImU32 kInk = IM_COL32(27, 33, 48, 255);
+inline constexpr ImU32 kSection = IM_COL32(216, 189, 132, 255);
+inline constexpr ImU32 kRow = IM_COL32(255, 255, 255, 9);
+inline constexpr ImU32 kSwitchOn = IM_COL32(63, 134, 207, 255);
+inline constexpr ImU32 kSwitchOnGold = IM_COL32(47, 115, 184, 255);
+inline constexpr ImU32 kBackdrop = IM_COL32(12, 18, 30, 247);
+inline constexpr ImU32 kPanel = IM_COL32(27, 37, 57, 255);
 inline constexpr ImU32 kSky = IM_COL32(118, 160, 255, 255);
 inline constexpr ImU32 kHover = IM_COL32(110, 140, 255, 52);
 inline constexpr ImU32 kFill = IM_COL32(255, 255, 255, 16);
@@ -30,7 +38,8 @@ inline ImU32 withAlpha(ImU32 color, float alpha) {
     return (color & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
 }
 
-// Loads the embedded font into the current context's atlas.
+// Loads the embedded fonts into the current context's atlas; the first is
+// the menu's, and gives the titles', drawn after the game's own letters.
 ImFont *loadFonts();
 // Rebuilds the style at a scale: the display's own times the player's choice.
 void applyStyle(float scale);
