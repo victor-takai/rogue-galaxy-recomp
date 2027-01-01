@@ -84,11 +84,11 @@ void Overlay::runStep(const ScriptStep &step, uint64_t frame) {
     const bool on = first != "off";
     std::fprintf(stderr, "[ui] script frame %llu, %.1f s: %s %s\n", static_cast<unsigned long long>(frame),
                  now() - m_scriptStart, command.c_str(), joined(step.arguments).c_str());
-    static constexpr const char *kPages[] = {"display", "sound", "controls", "game",
-                                             "language", "textures", "interface"};
-    static constexpr SettingsPage kPageValues[] = {SettingsPage::Display, SettingsPage::Sound, SettingsPage::Controls,
-                                                   SettingsPage::Game, SettingsPage::Language, SettingsPage::Textures,
-                                                   SettingsPage::Interface};
+    static constexpr const char *kPages[] = {"display", "graphics", "camera", "hud", "gameplay",
+                                             "battles", "controls", "sound",  "system"};
+    static constexpr SettingsPage kPageValues[] = {
+        SettingsPage::Display, SettingsPage::Graphics, SettingsPage::Camera,   SettingsPage::Hud,   SettingsPage::Gameplay,
+        SettingsPage::Battles, SettingsPage::Controls, SettingsPage::Sound,    SettingsPage::System};
     static constexpr const char *kAspects[] = {"auto", "4:3", "16:9", "native", "stretch"};
     static constexpr gfx::SdlGpuAspect kAspectValues[] = {gfx::SdlGpuAspect::Auto, gfx::SdlGpuAspect::Standard,
                                                           gfx::SdlGpuAspect::Wide, gfx::SdlGpuAspect::Native,
@@ -110,8 +110,6 @@ void Overlay::runStep(const ScriptStep &step, uint64_t frame) {
         openSettings(page);
     } else if (command == "bindings") {
         showBindings(first == "keyboard");
-    } else if (command == "show") {
-        showMenu(joined(step.arguments).c_str());
     } else if (command == "about") {
         openAbout();
     } else if (command == "shortcuts") {
@@ -123,6 +121,40 @@ void Overlay::runStep(const ScriptStep &step, uint64_t frame) {
     } else if (command == "pad") {
         // The menu as a controller player sees it, hints and all.
         m_lastInputPad = on;
+    } else if (command == "press") {
+        // "press a": the menu's cursor as a controller moves it,
+        // SDL's names (dpdown, leftshoulder, a...), let go after two frames,
+        // or after the number of frames given ("press dpleft 60").
+        const SDL_GamepadButton button = SDL_GetGamepadButtonFromString(first.c_str());
+        m_lastInputPad = true;
+        const int frames = step.arguments.size() > 1 ? std::atoi(step.arguments[1].c_str()) : 2;
+        m_scriptButtons.emplace_back(button, m_presents + static_cast<uint64_t>(std::max(frames, 1)));
+    } else if (command == "mouse") {
+        // "mouse X Y [click|right|down|up]", in the window's pixels.
+        const auto number = [&](size_t at) {
+            return step.arguments.size() > at ? static_cast<float>(std::atof(step.arguments[at].c_str())) : 0.0f;
+        };
+        const std::string what = step.arguments.size() > 2 ? step.arguments[2] : "";
+        SDL_Event event{};
+        event.type = SDL_EVENT_MOUSE_MOTION;
+        event.motion.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+        event.motion.x = number(0);
+        event.motion.y = number(1);
+        SDL_PushEvent(&event);
+        const auto button = [&](bool down) {
+            SDL_Event press{};
+            press.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+            press.button.windowID = event.motion.windowID;
+            press.button.button = what == "right" ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT;
+            press.button.down = down;
+            press.button.x = event.motion.x;
+            press.button.y = event.motion.y;
+            SDL_PushEvent(&press);
+        };
+        if (what == "click" || what == "right" || what == "down")
+            button(true);
+        if (what == "click" || what == "right" || what == "up")
+            button(false);
     } else if (command == "capture") {
         for (size_t input = 0; input < gfx::kPadInputCount; ++input)
             if (first == gfx::padInputKey(static_cast<gfx::PadInput>(input)))
@@ -152,14 +184,22 @@ void Overlay::runStep(const ScriptStep &step, uint64_t frame) {
     } else if (command == "fullscreen") {
         setFullscreen(on);
     } else if (command == "key") {
-        const SDL_Scancode scancode = SDL_GetScancodeFromName(joined(step.arguments).c_str());
-        for (const bool down : {true, false}) {
+        // "key held NAME" repeats before it is let go, as a key held does.
+        std::vector<std::string> name = step.arguments;
+        const bool held = first == "held" && name.size() > 1;
+        if (held)
+            name.erase(name.begin());
+        const SDL_Scancode scancode = SDL_GetScancodeFromName(joined(name).c_str());
+        for (int part = held ? 0 : 2; part < 4; ++part) {
+            // The first press, two repeats (or the one press), the release.
+            const bool down = part < 3;
             SDL_Event event{};
             event.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
             event.key.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
             event.key.scancode = scancode;
             event.key.key = SDL_GetKeyFromScancode(scancode, SDL_KMOD_NONE, false);
             event.key.down = down;
+            event.key.repeat = held && (part == 1 || part == 2);
             SDL_PushEvent(&event);
         }
     } else if (command == "screenshot") {

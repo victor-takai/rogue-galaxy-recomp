@@ -7,11 +7,11 @@ game's own Settings screen in `src/settings_pages.cpp` (optional), and the
 docs. This page walks through them with "Instant text", the smallest option
 there is, and ends with a checklist.
 
-This page is for the Game and Language pages, the game's own options. A
-Display, Interface or Controls option belongs to the menu itself, in
+This page is for the game's own options. An option of the window, the
+picture's scaling, the sound or the controls belongs to the menu itself, in
 `thirdparty/dq8-gfx/src/ui/`: a field in `Settings` or the backend's
 options, its key in `ui_settings.cpp` (read and written in its section of
-`settings.ini`), its widget in `ui_pages.cpp`, a command in `ui_script.cpp`
+`settings.ini`), its row in `ui_pages.cpp`, a command in `ui_script.cpp`
 for scripted tests, the backend's work in
 `thirdparty/dq8-gfx/src/gfx/backends/sdlgpu/` when it changes the picture,
 and a line in `thirdparty/dq8-gfx/README.md`. FSR 1 (#49) is an example.
@@ -74,12 +74,12 @@ void setEnabled(bool on)
 **An option read once at start** (the game sets something up at boot that
 cannot change later) keeps the menu's value as "preferred" and decides in
 `install`: `g_biggerBagPreferred` and `g_biggerBag` in `src/inventory.cpp`.
-Give it `restart` in the menu (below); the menu then says in red that it
+Give it `restart` in the menu (below); the menu then says that it
 takes effect at the next start.
 
 ## 2. The F1 menu
 
-Two edits in `src/graphics.cpp`.
+Three edits in `src/graphics.cpp`.
 
 **The table.** `host.gameOptions` in `createMenu()` holds a
 `dq8::ui::GameOption` per option (`thirdparty/dq8-gfx/src/ui/ui_overlay.h`):
@@ -97,17 +97,16 @@ The fields, in order:
 |---|---|
 | `key` | The name everywhere: `applyGameOption`, the `[game]` section of `settings.ini` (`instant_text = 1`), the Settings screen's row |
 | `label` | What the menu shows |
-| `help` | The tooltip: what it does, and what it leaves alone |
+| `help` | The panel beside the options: what it does, and what it leaves alone |
 | `defaultValue` | A switch's value until the player changes it |
-| `minimum`, `maximum`, `defaultNumber`, `format`, `step` | A number instead of a switch, when `maximum` is larger than `minimum`: a slider labelled by `format`, - and + buttons that move it by `step`, and a Default button. `format` is `kTimes` for a number set against the game's own (in hundredths, 100 the game's, shown as 1.0x), otherwise printf's (`"%d degrees"`) |
+| `minimum`, `maximum`, `defaultNumber`, `format`, `step` | A number instead of a switch, when `maximum` is larger than `minimum`: a bar labelled by `format`, moved by `step`. `format` is `kTimes` for a number set against the game's own (in hundredths, 100 the game's, shown as 1.0x), otherwise printf's (`"%d degrees"`) |
 | `remembered` | `false` for a switch that is off at every start and that something besides the menu flips (the free camera, F6): the menu shows what `host.gameOptionState` says |
 | `restart` | `true` when it takes effect at the next start |
-| `page` | Empty for Game, `"language"` for Language, `"textures"` for Textures (where `createMenu` adds one switch for each pack found, after the table) |
-| `choices` | A number shown as one button a value instead of a slider: the values' names, `minimum` first (Text's languages) |
+| `choices` | A number shown by the values' names instead of a bar, `minimum` first (Text language) |
 
 One more field is set after the table, by key: `wholeSteps`, `true` for a
 number whose values are `minimum` plus whole steps (the options of Battles
-and rewards). Dragged, or moved from a controller, its slider stops on them
+& rewards). Dragged, or moved from a controller, its slider stops on them
 alone, and a value off them (in `settings.ini`, from an older step) is
 taken as the nearest: the lower on a tie, and a value above 0 never as 0,
 which turns an option off.
@@ -120,9 +119,13 @@ A number looks like this:
  false, 70, 160, 100, kTimes, 5},
 ```
 
-**Where it shows.** The Game page lists the options in the table's order.
-`host.gameSections` starts a section at a key (`{"controller_buttons",
-"Convenience"}`), so an option belongs to the section above it in the table.
+**Where it shows.** Its key goes in a section of `host.gameSections`, below
+the table: a page, the section's title and its options in order. An option
+in no section does not show, and the log says so at start.
+
+```cpp
+{Page::Battles, "Battles", {"encounter_rate", "challenge_chance", "challenges_any_level"}},
+```
 
 **What it calls.** One line in `applyGameOption` (switches) or
 `applyGameNumber` (numbers), above the table:
@@ -134,7 +137,7 @@ else if (key == "instant_text")
 
 **When it does nothing.** An option that has no effect as things stand
 (another option is off, a disc is not installed) stays visible, greyed
-out, with one line under it saying what would make it work. A case in
+out, and the panel says what would make it work. A case in
 `gameOptionBlocked`, which the menu asks each frame it draws the option
 (keep it cheap: the installed files are read through `installed()`, again
 only when a page is opened), returns that line, or null when the option
@@ -169,7 +172,7 @@ lists in `src/settings_pages.cpp` puts the option there too:
 - The label is in Title Case, short, and says "(Next Start)" for a
   `restart` option.
 - `kLocal` names it in French, German, Spanish and Italian, for the text's
-  language (Language > Text): the European release's words where it has
+  language (Text language): the European release's words where it has
   them, its accent tags (`<'e>`), and no longer than "Bag Page 7 (Next
   Start)" with the value. A row it lacks shows the English label.
 - A number's range, step, default and the way it reads (1.0x for `kTimes`)
@@ -182,7 +185,7 @@ game's own menu", among the ones in F1 alone.
 
 ## 4. The docs
 
-- [OPTIONS.md](OPTIONS.md): a row in its section's table, in the menu's
+- [OPTIONS.md](OPTIONS.md): a row in its page's table, in the menu's
   order, saying what it does and its default when that is on.
 - [DEVELOPMENT.md](DEVELOPMENT.md): the environment variable, in the
   "Player options" table, with the menu's label in brackets ("the menu's
@@ -196,7 +199,7 @@ game's own menu", among the ones in F1 alone.
 2. `src/CMakeLists.txt`: the `.cpp` in `add_executable(roguegalaxy ...)`.
 3. `src/main.cpp`: the `#include` and the `install` call after `loadELF`.
 4. `src/graphics.cpp`: the `#include`, the `GameOption` in
-   `host.gameOptions`, the line in `applyGameOption` or `applyGameNumber`,
+   `host.gameOptions`, its key in `host.gameSections`, the line in `applyGameOption` or `applyGameNumber`,
    and a case in `gameOptionBlocked` if something else can leave it doing
    nothing.
 5. `src/settings_pages.cpp` (optional): the row in its page, and its names

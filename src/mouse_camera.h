@@ -51,6 +51,12 @@ void pump(SDL_Window *window, bool letGo, bool pointer, const Use &use);
 // moves up and down; dq8::gfx::SdlPadInput::setInMenus). Read from the
 // game's memory, any thread.
 bool inGameMenu(const uint8_t *rdram);
+// What Esc is there while it is bound to Start: Start in the pause, a scene
+// (which Start pauses) and a loading screen, back in the rest. On the title both:
+// Start opens its menu and skips its movies, and is nothing in the menu, where
+// Circle leaves the Load screen.
+enum class EscapeIs : uint8_t { Start, Back, Both };
+EscapeIs escapeIs(const uint8_t *rdram);
 
 // The game thread, at a camera's update: the turn to the right and the tilt
 // up in radians the mouse made since the last take of that axis.

@@ -365,11 +365,10 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
         SDL_GamepadType type = SDL_GAMEPAD_TYPE_UNKNOWN;
         for (const dq8::gfx::ControllerInfo &controller : pad.controllers())
         {
-            if (controller.active)
+            if (controller.inHand)
             {
                 active = true;
                 type = controller.type;
-                break;
             }
         }
         const bool keyboard = pad.config().keyboardEnabled && pad.keyboardMouseAt() > pad.controllerAt();
@@ -623,8 +622,6 @@ std::atomic<unsigned> g_f10Presses{0u};
 std::atomic<unsigned> g_f7Presses{0u};
 // F6 turns the free camera on or off.
 std::atomic<unsigned> g_f6Presses{0u};
-// F8 turns the typeface letters on or off.
-std::atomic<unsigned> g_f8Presses{0u};
 // The longest gap between two pump() calls since the stats line last printed
 // it. The presenter loop calls pump several times a frame, so this is not the
 // frame time (the backend's "longest frame" is) but the longest the main
@@ -661,16 +658,12 @@ bool SDLCALL countMarkKeys(void *, SDL_Event *event)
             // (ui_overlay.cpp's reservedKey).
             g_f6Presses.fetch_add(1u, std::memory_order_relaxed);
         }
-        else if (event->key.scancode == SDL_SCANCODE_F8 && !(g_menu && g_menu->capturingBinding()))
-        {
-            g_f8Presses.fetch_add(1u, std::memory_order_relaxed);
-        }
     }
     return true;
 }
 
-// A key bound to the pad before it became a shortcut (Controls took F6 and
-// F8 until then, and a saved binding stays) is left the player's: the
+// A key bound to the pad before it became a shortcut (Controls took F6
+// until then, and a saved binding stays) is left the player's: the
 // shortcut does nothing, rather than both acting at each press.
 bool boundToPad(const dq8::gfx::PadConfig &config, SDL_Scancode key)
 {
@@ -689,37 +682,6 @@ bool boundToPad(const dq8::gfx::PadConfig &config, SDL_Scancode key)
         }
     }
     return false;
-}
-
-// F8: the menu's Typeface letters switch flipped, so F1 shows the same and
-// it is saved. At 1x, where the switch is greyed out, a toast says why and
-// it stays as it is.
-void toggleTypefaceLetters()
-{
-    if (!g_menu)
-    {
-        rg::typeface::setEnabled(!rg::typeface::enabled());
-        return;
-    }
-    if (g_menu->shownResolutionScale() <= 1u)
-    {
-        g_menu->notify("Typeface letters show above 1\xC3\x97: raise Display > Internal resolution for them",
-                       dq8::ui::Icon::Info);
-        return;
-    }
-    if (rg::typeface::forced())
-    {
-        g_menu->notify(rg::typeface::enabled() ? "Typeface letters are held on by RG_TYPEFACE_LETTERS"
-                                               : "Typeface letters are held off by RG_TYPEFACE_LETTERS",
-                       dq8::ui::Icon::Info);
-        return;
-    }
-    // Off by default, as its switch (createMenu).
-    const auto &options = g_menu->settings().gameOptions;
-    const auto found = options.find("typeface_letters");
-    const bool on = !(found != options.end() && found->second);
-    g_menu->setGameOptionValue("typeface_letters", on);
-    g_menu->notify(on ? "Typeface letters on" : "Typeface letters off", dq8::ui::Icon::Interface);
 }
 
 // "Walk (hold)" (Controls): the left stick at 70% of its push each way, after
@@ -856,7 +818,7 @@ void pointInMenu(dq8::gfx::SdlGpuBackend &backend, bool on)
     const dq8::gfx::SdlGpuRect rect = backend.displayRect();
     float x = 0.0f, y = 0.0f;
     SDL_GetMouseState(&x, &y);
-    // Not over a window of the F1 menu's left open (View > File log).
+    // Not over a window of the F1 menu's left open (System > File log).
     const bool over = on && SDL_GetMouseFocus() == window && SDL_GetKeyboardFocus() == window &&
                       !SDL_GetWindowRelativeMouseMode(window) && rect.width != 0u && rect.height != 0u &&
                       !(g_menu && g_menu->holdsMouse());
@@ -892,14 +854,24 @@ bool pump(void *userData)
         {
         }
     }
-    // In the game's menus the right click and Esc (on Triangle) go back and
-    // the wheel moves up and down, or scrolls where the mouse has a pointer; in
-    // play Esc opens the menu. Before the events are read.
+    // In the game's menus the right click and Esc go back and the wheel moves
+    // up and down, or scrolls where the mouse has a pointer; in play, and where
+    // Start does something in them, Esc is Start. Before the events are read.
     const bool inMenus = g_runtime != nullptr && rg::mousecamera::inGameMenu(g_runtime->memory().getRDRAM());
     // With the keyboard's page off (Controls) the clicks are nothing to the game.
     const bool pointer = inMenus && backend->padInput().config().keyboardEnabled &&
                          rg::menucursor::inMenu(g_runtime->memory().getRDRAM());
-    backend->padInput().setInMenus(inMenus);
+    {
+        using dq8::gfx::PadInput;
+        using rg::mousecamera::EscapeIs;
+        const uint32_t back = dq8::gfx::padButtonMask(PadInput::Circle);
+        const uint32_t start = dq8::gfx::padButtonMask(PadInput::Start);
+        const EscapeIs escape =
+            inMenus ? rg::mousecamera::escapeIs(g_runtime->memory().getRDRAM()) : EscapeIs::Start;
+        backend->padInput().setInMenus(inMenus, escape == EscapeIs::Back   ? back
+                                                : escape == EscapeIs::Both ? back | start
+                                                                           : 0u);
+    }
     backend->padInput().setMenuPointer(pointer, pointer && rg::menucursor::takesWheel());
     if (!backend->pumpEvents())
     {
@@ -909,6 +881,10 @@ bool pump(void *userData)
     rg::priority::update((SDL_GetWindowFlags(backend->window()) & SDL_WINDOW_INPUT_FOCUS) != 0);
     {
         dq8::gfx::SdlPadInput &pad = backend->padInput();
+        if (g_menu)
+        {
+            g_menu->takePadShortcuts();
+        }
         const bool letGo =
             (g_menu && g_menu->capturesInput()) || g_hostPaused.load(std::memory_order_relaxed);
         pointInMenu(*backend, pointer && !letGo);
@@ -978,10 +954,6 @@ bool pump(void *userData)
     {
         rg::freecamera::setEnabled(!rg::freecamera::enabled());
     }
-    if (g_f8Presses.exchange(0u, std::memory_order_relaxed) % 2u != 0u && !boundToPad(padConfig, SDL_SCANCODE_F8))
-    {
-        toggleTypefaceLetters();
-    }
     // Changes made on the game's Settings screen (its pages are there with
     // the menu alone), kept as the menu's own.
     for (rg::settingspages::Change change; g_menu && rg::settingspages::takeChange(change);)
@@ -1020,7 +992,7 @@ bool pump(void *userData)
         if (const rg::updates::Release newer = rg::updates::newer(); !newer.version.empty())
         {
             releaseTold = true;
-            g_menu->notify("Version " + newer.version + " is out: run Update.bat, or see F1 > Rogue Galaxy > About", dq8::ui::Icon::Info,
+            g_menu->notify("Version " + newer.version + " is out: run Update.bat, or see F1 > System > About", dq8::ui::Icon::Info,
                            10.0);
         }
     }
@@ -1124,11 +1096,13 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     host.version = RG_APP_VERSION;
     host.revision = RG_REVISION;
     host.steamDeck = onSteamDeck();
-    // The game's own keys (countMarkKeys), kept out of Controls: F6 and F8
+    // As texture_pack.cpp reads it, from the game's folder.
+    std::error_code noFolder;
+    host.texturePackFolder = std::filesystem::absolute("textures/packs", noFolder).make_preferred();
+    // The game's own keys (countMarkKeys), kept out of Controls: F6
     // listed beside the menu's in the Shortcuts window; the diagnostics keys,
     // which act in every run, not.
     host.gameShortcuts = {{SDL_SCANCODE_F6, "Free camera"},
-                          {SDL_SCANCODE_F8, "Typeface letters"},
                           {SDL_SCANCODE_F7, "Frame capture and state report", false},
                           {SDL_SCANCODE_F9, "A mark in the log", false},
                           {SDL_SCANCODE_F10, "Stall report", false}};
@@ -1201,7 +1175,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     // it is paused.
     host.completedRenders = [] { return guestFlips(); };
     host.guestFrame = [] { return ps2PadCurrentGuestFrame(); };
-    // The game's own switches, on the menu's Game page, in its sections.
+    // The game's own switches; host.gameSections, below, gives their pages.
     // Numbers against the game's own (100) show as multipliers, 1.0x.
     constexpr const char *kTimes = dq8::ui::kMultiplierFormat;
     host.gameOptions = {
@@ -1211,27 +1185,27 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {"widescreen", "Widescreen",
          "A wider view of the game, with the HUD and the movies fitted to it.",
          false},
-        {"menus", "Menus",
+        {"menus", "Menu aspect ratio",
          "With Widescreen, the game's menus: fitted to the wide picture, or 4:3 with Display > Borders beside "
          "them.",
-         false, 0, 1, 0, "", 1, true, false, "", {"Widescreen", "4:3"}},
+         false, 0, 1, 0, "", 1, true, false, {"Widescreen", "4:3"}},
         {"minimap_size", "Minimap size",
-         "Size of the corner map while exploring (1.0x is the game's).",
+         "Size of the corner map while exploring.",
          false, 50, 100, 100, kTimes, 5},
         {"compass_size", "Compass size",
-         "Size of the corner compass while exploring (1.0x is the game's).",
+         "Size of the corner compass while exploring.",
          false, 50, 100, 100, kTimes, 5},
         {"field_of_view", "Field of view",
-         "How wide the camera sees, in degrees (the game's is 52). Scenes keep their own camera.",
+         "How wide the camera sees. Scenes keep their own camera.",
          false, 40, 90, 52, "%d degrees", 2},
         {"camera_distance", "Camera distance",
-         "How far the camera stays from the party (1.0x is the game's).",
+         "How far the camera stays from the party.",
          false, 70, 160, 100, kTimes, 5},
         {"camera_sensitivity_x", "Camera sensitivity X",
-         "How fast the stick turns the camera left and right (1.0x is the game's). The mouse has its own.",
+         "How fast the stick turns the camera left and right. The mouse has its own.",
          false, 50, 300, 100, kTimes, 10},
         {"camera_sensitivity_y", "Camera sensitivity Y",
-         "How fast the stick moves the camera up and down (1.0x is the game's). The mouse has its own.",
+         "How fast the stick moves the camera up and down. The mouse has its own.",
          false, 50, 300, 100, kTimes, 10},
         {"mouse_camera", "Mouse camera",
          "The mouse turns and tilts the camera. F1, F2 or Alt+Tab frees the cursor.",
@@ -1245,7 +1219,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "The size of the mouse's pointer in the game's menus.", false,
          50, 150, 70, kTimes, 10},
         {"draw_distance", "Draw distance",
-         "How far scenery and objects are drawn (1.0x is the game's). Applies from the next map.",
+         "How far scenery and objects are drawn. Applies from the next map.",
          false, 100, 400, 100, kTimes, 25},
         {"free_camera", "Free camera (F6)",
          "Moves the camera freely while the party stands still: left stick moves, right stick turns. Start or F6 "
@@ -1255,11 +1229,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "The game shows the buttons of what you play with: an Xbox controller's, or your keyboard's keys. Off: "
          "PlayStation buttons.",
          true},
-        {"typeface_letters", "Typeface letters (F8)",
+        {"typeface_letters", "HD text",
          "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
          "pixels.",
          false},
-        {"menu_frames", "Sharp menu frames",
+        {"menu_frames", "HD menus",
          "Above 1x, the frames, arrows and round icons of the game's menus are drawn sharp, instead of enlarged "
          "pixels.",
          false},
@@ -1292,52 +1266,52 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "Adds Combine to a weapon's commands in the item menu: Toady opens with that weapon already chosen.",
          false},
         {"encounter_rate", "Encounter rate",
-         "How often random battles come (1.0x is the game's; 0.0x for none).",
+         "How often random battles come. 0.0x for none.",
          false, 0, 500, 100, kTimes, 25},
         {"challenge_chance", "Challenge chance",
-         "How often a random battle comes with a Challenge (1.0x is the game's; 0.0x for none).",
+         "How often a random battle comes with a Challenge. 0.0x for none.",
          false, 0, 1000, 100, kTimes, 25},
         {"challenges_any_level", "Challenges at any level",
          "Challenges keep coming when the party's level is above the area's.",
          false},
         {"battle_experience", "Experience from battles",
-         "Experience from won battles (1.0x is the game's).",
+         "Experience from won battles.",
          false, 0, 500, 100, kTimes, 25},
         {"battle_money", "Money from battles",
-         "Money left by defeated enemies (1.0x is the game's).",
+         "Money left by defeated enemies.",
          false, 0, 500, 100, kTimes, 25},
         {"item_drops", "Item drops",
-         "How likely enemies are to leave items (1.0x is the game's; 0.0x for none).",
+         "How likely enemies are to leave items. 0.0x for none.",
          false, 0, 1000, 100, kTimes, 25},
         {"weapon_growth", "Weapon growth",
-         "How fast weapons grow in won battles (1.0x is the game's).",
+         "How fast weapons grow in won battles.",
          false, 100, 1000, 100, kTimes, 100},
         {"shop_prices", "Shop prices",
-         "What shops ask for their items (1.0x is the game's).",
+         "What shops ask for their items.",
          false, 25, 500, 100, kTimes, 25},
         {"action_gauge", "Action gauge speed",
-         "How fast the action gauge refills in battle (1.0x is the game's).",
+         "How fast the action gauge refills in battle.",
          false, 25, 500, 100, kTimes, 25},
         {"insects_never_escape", "Insects never escape",
          "Every insect that comes to a trap is caught. For traps set while it is on.",
          false},
         {"director_cut_balance", "Director's Cut balance",
          "Battle numbers of the Japanese Director's Cut: smaller groups, more money, tougher Area Masters. Needs "
-         "your Japanese disc and a restart.",
+         "a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"director_cut_enemies", "Director's Cut enemy behavior",
-         "Enemy attacks and AI of the Japanese Director's Cut. Needs your Japanese disc and a restart.",
+         "Enemy attacks and AI of the Japanese Director's Cut. Needs a restart.",
          false, 0, 0, 0, "", 1, true, true},
         {"director_cut_party_ai", "Director's Cut party AI",
-         "Ally AI of the Japanese Director's Cut. Needs your Japanese disc and a restart.",
+         "Ally AI of the Japanese Director's Cut. Needs a restart.",
          false, 0, 0, 0, "", 1, true, true},
-        {"text_language", "Text",
-         "The game's text in a European language. Needs your European disc and a restart.",
-         false, 0, 4, 0, "", 1, true, true, "language",
+        {"text_language", "Text language",
+         "The game's text in a European language. Needs a restart.",
+         false, 0, 4, 0, "", 1, true, true,
          {"English", "Fran\xC3\xA7" "ais", "Deutsch", "Espa\xC3\xB1" "ol", "Italiano"}},
-        {"japanese_voices", "Undub (Japanese voices)",
-         "Japanese voices in scenes and movies. Needs your Japanese disc and a restart.",
-         false, 0, 0, 0, "", 1, true, true, "language"},
+        {"japanese_voices", "Japanese voices",
+         "Japanese voices in scenes and movies. Needs a restart.",
+         false, 0, 0, 0, "", 1, true, true},
         {"native_renderer", "Native renderer",
          "Draws the game with the PC's renderer instead of imitating the PS2's graphics chip. "
          "Faster in heavy scenes. Needs a restart.",
@@ -1353,9 +1327,10 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "Paused scene: Triangle + R1 + R2 skips it.",
          false},
     };
-    // One switch for each pack found, on a page of their own in the menu (F1 > Settings > Textures).
+    // One switch for each pack found, in a section of their own (F1 > Graphics).
     // A pack of 2D art alone does nothing at 1x.
     std::unordered_set<std::string> flatPacks;
+    dq8::ui::HostServices::Section packs{dq8::ui::SettingsPage::Graphics, "Texture packs", {}};
     for (const rg::texturePack::PackInfo &pack : rg::texturePack::packs())
     {
         if (pack.wholes == 0u)
@@ -1363,21 +1338,40 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         dq8::ui::GameOption option{"texture_pack_" + pack.key, "Pack: " + pack.name,
                                    "The game's art is drawn from this pack's " + std::to_string(pack.regions) +
                                        (pack.regions == 1u ? " picture" : " pictures") +
-                                       ", where it has them: 2D art above 1\xC3\x97, a PCSX2 pack's 3D at any "
+                                       ", where it has them: 2D art above 1x, a PCSX2 pack's 3D at any "
                                        "scale. Where packs share a picture, the one lower in this list wins.",
                                    pack.enabled};
-        option.page = "textures";
+        packs.keys.push_back(option.key);
         host.gameOptions.push_back(std::move(option));
     }
+    // Where each shows. Frame rate, Picture, View, Stick, Speed, Tools and the
+    // last one share their place with rows of the menu's own there (dq8-gfx's ui_pages.cpp).
+    using Page = dq8::ui::SettingsPage;
     host.gameSections = {
-        {"sixty_fps", "Camera and view"},
-        // The buttons in the game's text open it: they are no camera option.
-        {"controller_buttons", "Convenience"},
-        {"encounter_rate", "Battles and rewards"},
-        {"native_renderer", "Rendering"},
-        {"dev_tools", "Developers"},
+        {Page::Display, "Frame rate", {"sixty_fps"}},
+        {Page::Display, "Picture", {"widescreen"}},
+        {Page::Graphics, "Picture", {"native_renderer", "draw_distance"}},
+        {Page::Graphics, "Letters and menus", {"typeface_letters", "menu_frames"}},
+        {Page::Camera, "View", {"field_of_view", "camera_distance", "free_camera"}},
+        {Page::Camera, "Stick", {"camera_sensitivity_x", "camera_sensitivity_y"}},
+        {Page::Camera, "Mouse", {"mouse_camera", "mouse_sensitivity", "mouse_invert_vertical"}},
+        {Page::Hud, "Menus", {"controller_buttons", "menu_pointer_size", "menus"}},
+        {Page::Hud, "Exploring", {"minimap_size", "compass_size", "map_chests"}},
+        {Page::Gameplay, "Quality of life",
+         {"skip_opening", "instant_loading_recap", "instant_text", "fast_transporter", "full_bag_to_storage",
+          "stack_limit_99", "bigger_bag", "quick_combine"}},
+        {Page::Battles, "Battles", {"encounter_rate", "challenge_chance", "challenges_any_level"}},
+        {Page::Battles, "Cheats",
+         {"battle_experience", "battle_money", "item_drops", "weapon_growth", "action_gauge", "shop_prices",
+          "insects_never_escape"}},
+        {Page::Battles, "Director's Cut", {"director_cut_balance", "director_cut_enemies", "director_cut_party_ai"}},
+        {Page::Sound, "Language", {"text_language", "japanese_voices"}},
+        {Page::System, "Tools", {"dev_tools"}},
+        {Page::System, "Rogue Galaxy Recompiled", {"check_updates"}},
     };
-    // The numbers of Battles and rewards stop on their steps alone, dragged
+    if (!packs.keys.empty())
+        host.gameSections.push_back(std::move(packs));
+    // The numbers of Balance stop on their steps alone, dragged
     // too: 0.25x for all, Weapon growth's whole steps aside. A value saved
     // off them (0.3x, from the step of before) is taken as the nearest.
     // Camera sensitivity stops on its tenths.
@@ -1403,12 +1397,12 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     host.gameOptionState = [](const std::string &key) { return key == "free_camera" && rg::freecamera::enabled(); };
     host.setGameNumber = &applyGameNumber;
     host.gameOptionBlocked = [&backend, flatPacks = std::move(flatPacks)](const std::string &key) -> const char * {
-        // The scale as Display shows it: one picked while paused counts.
+        // The scale as Graphics shows it: one picked while paused counts.
         const uint32_t scale = g_menu ? g_menu->shownResolutionScale() : backend.activeResolutionScale();
         if (flatPacks.count(key) != 0u && scale <= 1u)
-            return "Its 2D art shows above 1\xC3\x97: raise Display > Internal resolution for this.";
+            return "Its 2D art shows above 1x: raise Graphics > Internal resolution for this.";
         if ((key == "typeface_letters" || key == "menu_frames") && scale <= 1u)
-            return "It shows above 1\xC3\x97: raise Display > Internal resolution for this.";
+            return "It shows above 1x: raise Graphics > Internal resolution for this.";
         return gameOptionBlocked(key, backend.displayOptions().aspect);
     };
     host.gameChoiceBlocked = &gameChoiceBlocked;
@@ -1419,7 +1413,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         rg::updates::Release newer = rg::updates::newer();
         return std::make_pair(std::move(newer.version), std::move(newer.url));
     };
-    // View > File log: the file trace's opens, as the menu shows them.
+    // System > File log: the file trace's opens, as the menu shows them.
     host.openedFiles = [](uint64_t &version, std::vector<dq8::ui::OpenedFile> &files) {
         static std::vector<rg::filetrace::Open> opens;
         if (!rg::filetrace::snapshot(version, opens))
