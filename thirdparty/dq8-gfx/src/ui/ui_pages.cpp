@@ -444,6 +444,8 @@ void Overlay::drawGraphicsPage() {
         m_backend.setDisplayOptions(m_settings.display);
         markDirty();
     }
+    // The host's with no title of their own, last in Picture.
+    drawGameSection("");
 }
 
 void Overlay::drawCameraPage() {

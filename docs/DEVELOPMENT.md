@@ -136,8 +136,8 @@ Most of these set an option of the F1 menu for one run, without saving it.
 | `RG_FREE_CAMERA=1` | Starts with the free camera on (the menu's "Free camera"; `src/free_camera.h`) |
 | `RG_INSTANT_TEXT=1` | Text in the message windows a page at a time (the menu's "Instant text"; `src/instant_text.h`) |
 | `RG_QUICK_COMBINE=1` | Combine among a weapon's commands in the item menu: Toady with that weapon already chosen (the menu's "Quick combine"; `src/quick_combine.h`) |
-| `RG_TYPEFACE_LETTERS=1` | The game's Latin letters drawn from the typeface above 1x; `0` off whatever the menu says (the menu's "HD text"; `src/typeface_letters.h`) |
-| `RG_MENU_FRAMES=1` | The menus' frames, boxes, arrows and round icons drawn at the internal scale above 1x; `0` off whatever the menu says (the menu's "HD menus"; `src/menu_frames.h`) |
+| `RG_TYPEFACE_LETTERS=1` | The game's Latin letters drawn from the typeface above 1x; `0` off whatever the menu says (the menu's HD interface, Text; `src/typeface_letters.h`) |
+| `RG_MENU_FRAMES=1` | The menus' frames, boxes, arrows and round icons drawn at the internal scale above 1x; `0` off whatever the menu says (the menu's HD interface, Menus; `src/menu_frames.h`) |
 | `RG_INSTANT_RECAP=1` | The loading screen's story so far appears whole at once, then Press X (the menu's "Quick loading recap") |
 | `RG_VOICE_LANG=JA` | Voices (and the movies that differ) from `disc/JA`, whatever the menu's "Japanese voices" says; any language of the game's table works for the voice token (`src/voice_language.h`). Logs `[rg] voice <path>` for each voice asked |
 | `RG_TEXT_LANG=FR` | The text in that language (FR, DE, ES, IT; EN for the game's), whatever the menu's "Text" says; needs `disc/EU/<LANG>.idx` from `setup.py extract-european` (`src/text_language.h`). Logs `[rg] text in FR`, and `[rg] in English: <path>` for a file the language has none of |

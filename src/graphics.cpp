@@ -421,8 +421,8 @@ void updateButtonGlyphs(dq8::gfx::SdlGpuBackend &backend)
     rg::buttons::setGlyphs(glyphs, labels, stickKey, startKey);
 }
 
-// F1 > Graphics > HD interface: one switch over HD text, HD menus and HD
-// pictures, each kept as the player left it while the switch is off. Empty
+// F1 > Graphics > HD interface: one switch over Text, Menus and
+// Pictures, each kept as the player left it while the switch is off. Empty
 // until the menu applies the switch, the last of its options, so nothing is
 // drawn one way and then the other at the start. The menu's thread.
 struct HdParts
@@ -1259,11 +1259,11 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
          "The game shows the buttons of what you play with: an Xbox controller's, or your keyboard's keys. Off: "
          "PlayStation buttons.",
          true},
-        {"typeface_letters", "HD text",
+        {"typeface_letters", "Text",
          "Above 1x, the game's letters are drawn sharp from fonts made to look like them, instead of enlarged "
          "pixels.",
          true},
-        {"menu_frames", "HD menus",
+        {"menu_frames", "Menus",
          "Above 1x, the frames, arrows and round icons of the game's menus are drawn sharp, instead of enlarged "
          "pixels.",
          true},
@@ -1363,7 +1363,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
     std::unordered_set<std::string> flatPacks;
     dq8::ui::HostServices::Section packs{dq8::ui::SettingsPage::Graphics, "Texture packs", {}};
     dq8::ui::HostServices::Section hd{dq8::ui::SettingsPage::Graphics,
-                                      "HD",
+                                      "", // at the end of Picture (dq8-gfx's drawGraphicsPage)
                                       {"hd_letters_menus", "typeface_letters", "menu_frames"}};
     for (const rg::texturePack::PackInfo &pack : rg::texturePack::packs())
     {
@@ -1371,7 +1371,7 @@ std::unique_ptr<dq8::ui::Overlay> createMenu(PS2Runtime &runtime, dq8::gfx::SdlG
         {
             g_hd.pack = pack.key;
             hd.keys.push_back("hd_pictures");
-            host.gameOptions.push_back({"hd_pictures", "HD pictures",
+            host.gameOptions.push_back({"hd_pictures", "Pictures",
                                         "Above 1x, the help and factory cards, the faces, the insects, the item and "
                                         "menu icons and the main menu's background are drawn from new pictures. The "
                                         "cards are in English.",

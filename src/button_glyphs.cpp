@@ -2332,7 +2332,7 @@ int drawingFor(uint64_t key, Make make, uint32_t &width, uint32_t &height, std::
     if (auto ready = g_drawReady.find(key); ready != g_drawReady.end())
     {
         // Kept: the renderer asks again whenever it lets its copies go
-        // (HD text's switch, a pack's), and the icon would show enlarged while it
+        // (the switch of HD interface's Text, a pack's), and the icon would show enlarged while it
         // was drawn anew.
         const Drawing &drawing = ready->second;
         if (drawing.rgba.empty())
