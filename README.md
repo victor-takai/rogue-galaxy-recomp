@@ -157,8 +157,8 @@ battle panels drawn for it were made for this project after the console's.
   tools build them from, and is not inside the executable).
 - [TeX Gyre Heros and Termes](https://www.gust.org.pl/projects/e-foundry/tex-gyre)
   by B. Jackowski and J. M. Nowacki (GUST Font License), a free Helvetica
-  and a free Times: words of the menus' pictures are drawn from Heros, and
-  Rogue Letters Column, Factory, Labels, Level, Press, Recorder and Story are made from
+  and a free Times: words of the menus' pictures are drawn from Heros, and most
+  of the Rogue Letters fonts for the menus' and the battle's words are made from
   their letters
   (`thirdparty/fonts/tex-gyre`, `thirdparty/fonts/rogue-letters`).
 - [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney

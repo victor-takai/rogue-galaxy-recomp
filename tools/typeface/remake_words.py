@@ -8,7 +8,7 @@ twelve minutes of make_table.py. Run it after changing a face's file;
 anything else (a font row's typeface, a word added to or taken from
 pieces.WORDS, another argument) needs make_table.py. So does a face file
 that font rows or other faces draw with too (RogueLetters-Regular.ttf,
-RogueLettersMenu-Regular.ttf, the two TeX Gyre Heros): its glyph numbers
+RogueLettersMenu-Regular.ttf, Big Digits, the two TeX Gyre Heros): its glyph numbers
 move under them as well. This refuses such a face, unless --force says the
 file did not change (only the words' rows in pieces.WORDS did).
 

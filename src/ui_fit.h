@@ -91,4 +91,7 @@ float shownX(float x, float left, uint32_t list, uint32_t id);
 // The other way, for what is narrowed about the centre.
 float frameX(float x);
 
+// The movie on screen is the title's own, the menu's backdrop (title02).
+bool titleMovieShown();
+
 } // namespace rg::uifit
