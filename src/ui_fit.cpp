@@ -17,6 +17,7 @@
 
 #include "loading_screen.h"
 #include "menu_frames.h"
+#include "native_regions.h"
 #include "overlay/overlay_manager.h"
 #include "ps2_runtime.h"
 #include "runtime/ps2_memory.h"
@@ -873,6 +874,15 @@ void narrowSides(uint8_t *rdram, const Vertex &a, const Vertex &b, int32_t xa, i
     }
     writeX(rdram, a, na);
     writeX(rdram, b, nb);
+    uint32_t ta = 0u, tb = 0u, pa = 0u, pb = 0u;
+    if (a.texKind == Tex::UV && b.texKind == Tex::UV && load(rdram, a.tex, ta) && load(rdram, b.tex, tb) &&
+        load(rdram, a.address, pa) && load(rdram, b.address, pb))
+    {
+        const auto at = [](uint32_t pair, int shift, uint32_t mask) { return static_cast<int32_t>((pair >> shift) & mask); };
+        rg::nativeregions::narrowed(xa, xb,
+                                    {nb - na, at(pb, 16, 0xFFFFu) - at(pa, 16, 0xFFFFu), at(ta, 0, 0x3FFFu),
+                                     at(tb, 0, 0x3FFFu), at(ta, 16, 0x3FFFu), at(tb, 16, 0x3FFFu)});
+    }
 }
 
 void narrowWhole(uint8_t *rdram, const Vertex &a, const Vertex &b, float scale, int32_t centre)

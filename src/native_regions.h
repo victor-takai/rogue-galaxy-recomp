@@ -58,6 +58,17 @@ void askAgain();
 bool draw(dq8::gfx::native::MeshDraw &draw, const Source &source, uint32_t scale, bool frame, float offsetY,
           dq8::gfx::native::Id &nextTexture);
 
+// A sprite made narrower for a wide screen (ui_fit.cpp), which the game drew
+// from `left` to `right`; all in sixteenths, from its first corner to its
+// second. From a sheet's picture it keeps the columns it showed: with fewer
+// pixels than texels the GS would skip the last. Any thread.
+struct Narrowed
+{
+    int32_t width = 0, height = 0; // as it is drawn now
+    int32_t u0 = 0, u1 = 0, v0 = 0, v1 = 0;
+};
+void narrowed(int32_t left, int32_t right, const Narrowed &sprite);
+
 // A 2D draw that draw() was not asked about came.
 void other();
 

@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <deque>
 #include <memory>
+#include <mutex>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -221,28 +222,74 @@ bool texelRect(const std::vector<native::Vertex> &v, const Primitive &p, const S
     return !region.empty() && region.x1 <= t.width && region.y1 <= t.height;
 }
 
+// The texels the GS samples along a sprite's side from p0 to p1, t0 to t1 of
+// the texture, at the pixels it covers.
+bool sampledAlong(double p0, double p1, double t0, double t1, uint32_t &first, uint32_t &end)
+{
+    if (p0 == p1)
+        return false;
+    const double start = std::ceil(std::min(p0, p1)), last = std::ceil(std::max(p0, p1)) - 1.0;
+    if (start > last)
+        return false;
+    const auto texel = [&](double pixel) {
+        return std::floor(t0 + (t1 - t0) * (pixel - p0) / (p1 - p0) + 1.0 / 256.0);
+    };
+    const double lo = std::min(texel(start), texel(last)), hi = std::max(texel(start), texel(last));
+    if (lo < 0.0)
+        return false;
+    first = static_cast<uint32_t>(lo);
+    end = static_cast<uint32_t>(hi) + 1u;
+    return true;
+}
+
 // The texels the GS samples for a sprite at the pixels it covers, whatever
 // the scissor (spriteSampledTexels in sdlgpu_backend.cpp).
 bool sampledTexels(const Primitive &p, Rect &sampled)
 {
-    const auto axis = [](double p0, double p1, double t0, double t1, uint32_t &first, uint32_t &end) {
-        if (p0 == p1)
-            return false;
-        const double start = std::ceil(std::min(p0, p1)), last = std::ceil(std::max(p0, p1)) - 1.0;
-        if (start > last)
-            return false;
-        const auto texel = [&](double pixel) {
-            return std::floor(t0 + (t1 - t0) * (pixel - p0) / (p1 - p0) + 1.0 / 256.0);
-        };
-        const double lo = std::min(texel(start), texel(last)), hi = std::max(texel(start), texel(last));
-        if (lo < 0.0)
-            return false;
-        first = static_cast<uint32_t>(lo);
-        end = static_cast<uint32_t>(hi) + 1u;
-        return true;
-    };
-    return axis(p.a.position[0], p.b.position[0], p.a.uv[0], p.b.uv[0], sampled.x0, sampled.x1) &&
-           axis(p.a.position[1], p.b.position[1], p.a.uv[1], p.b.uv[1], sampled.y0, sampled.y1);
+    return sampledAlong(p.a.position[0], p.b.position[0], p.a.uv[0], p.b.uv[0], sampled.x0, sampled.x1) &&
+           sampledAlong(p.a.position[1], p.b.position[1], p.a.uv[1], p.b.uv[1], sampled.y0, sampled.y1);
+}
+
+// The columns narrowed() noted, by the sprite's size and texture coordinates:
+// wherever a menu then moves it. What is on the screen is noted again every
+// frame; when kMostNarrowed are held they become the ones before, still looked
+// in, so none is lost between its note and its draw.
+struct Columns
+{
+    uint32_t first = 0, end = 0;
+};
+constexpr size_t kMostNarrowed = 4096u;
+std::mutex g_narrowedMutex;
+std::unordered_map<uint64_t, Columns> g_narrowed, g_narrowedBefore;
+
+uint64_t narrowedKey(const Narrowed &n)
+{
+    namespace hash = dq8::gfx::regionhash;
+    uint64_t h = hash::kSeed;
+    for (const int32_t value : {n.width, n.height, n.u0, n.u1, n.v0, n.v1})
+        h = hash::step(h, static_cast<uint32_t>(value));
+    return h;
+}
+
+bool columnsOf(const Primitive &p, Columns &columns)
+{
+    const auto fixed = [](float value) { return static_cast<int32_t>(std::lround(value * 16.0f)); };
+    Narrowed n;
+    n.width = fixed(p.b.position[0]) - fixed(p.a.position[0]);
+    n.height = fixed(p.b.position[1]) - fixed(p.a.position[1]);
+    n.u0 = fixed(p.a.uv[0]);
+    n.u1 = fixed(p.b.uv[0]);
+    n.v0 = fixed(p.a.uv[1]);
+    n.v1 = fixed(p.b.uv[1]);
+    const uint64_t key = narrowedKey(n);
+    std::lock_guard lock(g_narrowedMutex);
+    for (const auto *notes : {&g_narrowed, &g_narrowedBefore})
+        if (const auto known = notes->find(key); known != notes->end())
+        {
+            columns = known->second;
+            return true;
+        }
+    return false;
 }
 
 // The palette as the GS backend hashes it (GsTextureCache::hashClutWindow):
@@ -891,6 +938,21 @@ bool available()
     return rg::texturePack::installed();
 }
 
+void narrowed(int32_t left, int32_t right, const Narrowed &n)
+{
+    Columns columns;
+    if (!available() || std::abs(n.width) >= std::abs(n.u1 - n.u0) ||
+        !sampledAlong(left / 16.0, right / 16.0, n.u0 / 16.0, n.u1 / 16.0, columns.first, columns.end))
+        return;
+    std::lock_guard lock(g_narrowedMutex);
+    if (g_narrowed.size() >= kMostNarrowed)
+    {
+        g_narrowedBefore = std::move(g_narrowed);
+        g_narrowed.clear();
+    }
+    g_narrowed[narrowedKey(n)] = columns;
+}
+
 void tick(uint32_t scale, native::Id &nextTexture, bool boot)
 {
     if (scale < 2u || !available())
@@ -934,6 +996,7 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
             const bool overBlack = s.borderBefore == 1 && part.region == s.borderGlyph;
             const Rect sheet = p.sprite ? sheetOf(s, source) : Rect{};
             const Rect &r = part.region;
+            Columns columns;
             // The menus' chart goes on in the sheet's picture past what the
             // game's texture holds (ui_fit.cpp): there are no texels to name
             // the region by there.
@@ -951,6 +1014,15 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
             // One repeated side by side: as above, whatever its size.
             else if (!sheet.empty() && r.x1 <= sheet.x1 && r.y1 <= sheet.y1 && rg::texturePack::repeated(clutHashOf(s, source)))
                 sampled = r;
+            // An icon narrowed for a wide screen has fewer pixels than texels:
+            // it ends where it did before, or its right edge was missing. Not
+            // one that goes on past its texture.
+            else if (!sheet.empty() && p.sprite && sampled.x1 <= r.x1 && columnsOf(p, columns) &&
+                     columns.first >= r.x0 && columns.end <= r.x1)
+            {
+                sampled.x0 = columns.first;
+                sampled.x1 = columns.end;
+            }
             part.sheet = !sheet.empty() && (held || (r.x1 <= sheet.x1 && r.y1 <= sheet.y1)) &&
                          sampled.x0 >= r.x0 && sampled.y0 >= r.y0 && sampled.x1 <= std::min(r.x1, sheet.x1) &&
                          sampled.y1 <= std::min(r.y1, sheet.y1) &&
