@@ -626,7 +626,7 @@ void accentBytesInA1(uint8_t *rdram, R5900Context *ctx)
 // wide letter falls (the E, the accent of the i: cut flat on the right).
 // UiLayoutStringGlyphs writes a record a character: {s16 x, pad, w, h, u, v, w, h},
 // 0x20 bytes, an x of -1 past the last.
-struct MenuPairs
+struct LetterPairs
 {
     uint8_t letter;
     const uint8_t *closer;
@@ -638,19 +638,29 @@ constexpr uint32_t kUiGlyphWidth = 0x4u;
 constexpr uint32_t kUiGlyphTexels = 0xCu;
 constexpr size_t kLongestMenuText = 128;
 
-bool closerPair(uint8_t left, uint8_t right)
+template <size_t N>
+bool pairIn(const LetterPairs (&pairs)[N], uint32_t left, uint32_t right)
 {
-    // (The European menu font's letters stand elsewhere in their cells.)
-    const MenuPairs *pair = g_active ? std::begin(kMenuEurPairs) : std::begin(kMenuPairs);
-    const MenuPairs *const end = g_active ? std::end(kMenuEurPairs) : std::end(kMenuPairs);
-    for (; pair != end; ++pair)
+    for (const LetterPairs &pair : pairs)
     {
-        if (pair->letter == left)
+        if (pair.letter == left)
         {
-            return std::find(pair->closer, pair->closer + pair->count, right) != pair->closer + pair->count;
+            return std::find(pair.closer, pair.closer + pair.count, right) != pair.closer + pair.count;
         }
     }
     return false;
+}
+
+// (At 1x the letters are the console's, and so are their places.)
+bool closerLetters()
+{
+    return rg::typeface::enabled() && rg::menuframes::scale() > 1u;
+}
+
+bool closerPair(uint8_t left, uint8_t right)
+{
+    // (The European fonts' letters stand elsewhere in their cells.)
+    return g_active ? pairIn(kMenuEurPairs, left, right) : pairIn(kMenuPairs, left, right);
 }
 
 void closeMenuLetters(uint8_t *rdram, uint32_t out, const std::vector<uint8_t> &text, bool centred)
@@ -690,8 +700,7 @@ void uiLayoutStringGlyphs(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime
     const uint32_t out = getRegU32(ctx, 4), from = getRegU32(ctx, 5);
     const bool centred = static_cast<int16_t>(getRegU32(ctx, 6)) == 1;
     std::vector<uint8_t> text;
-    // (At 1x the letters are the console's, and so are their places.)
-    bool letters = rg::typeface::enabled() && rg::menuframes::scale() > 1u && out != 0 && from != 0;
+    bool letters = closerLetters() && out != 0 && from != 0;
     while (letters)
     {
         const uint8_t c = rdram[(from + static_cast<uint32_t>(text.size())) & 0x1FFFFFFFu];
@@ -834,16 +843,154 @@ void returnAccentWidth(uint8_t *rdram, R5900Context *ctx, uint32_t code)
     ctx->pc = getRegU32(ctx, 31);
 }
 
+// The same wide gaps in the other texts ("des tructor", "Calis to"): the items' and
+// effects' names (the system font) and the messages. They are laid out a letter at a
+// time by the letter's width alone, so the width of the first of a pair is answered a
+// pixel less, both where a text is measured and where it is placed. The letter after it
+// is found by who asks: each caller holds its place in the text in a register or on its
+// stack. The names' font keeps its places (menu_pairs.py).
+enum class Follows : uint8_t
+{
+    Letter, // the register has this letter's place
+    Code,   // the register has the next code's place (the coded messages)
+};
+struct TextPlace
+{
+    uint32_t back; // the return address of the call for a width
+    Follows follows;
+    uint8_t reg, plus;   // the place: a register, and one more added to it (0: none)
+    uint16_t at, length; // on the stack, added to it: an offset, the tag's length (0: none)
+};
+constexpr uint32_t kFontGetCharCellSize = 0x0026F310u; // (style, w *, h *, code)
+constexpr TextPlace kCellPlaces[] = {
+    {0x0026C7D4u, Follows::Letter, 17, 0, 0x10Cu, 0},      // FontDrawTextGradient
+    {0x0026CA58u, Follows::Letter, 17, 0, 0x10Cu, 0x1A0u}, // its tags
+    {0x0026D074u, Follows::Letter, 30, 0, 0, 0},           // FontDrawText
+    {0x0026D250u, Follows::Letter, 30, 0, 0, 0xECu},
+    {0x0026D9ECu, Follows::Letter, 18, 0, 0, 0}, // FontMeasureWordWidth
+    {0x0026D980u, Follows::Letter, 18, 0, 0, 0x78u},
+    {0x0026DC34u, Follows::Letter, 19, 16, 0, 0}, // FontMeasureString
+    {0x0026DB80u, Follows::Letter, 19, 16, 0, 0xC0u},
+};
+constexpr TextPlace kWidthPlaces[] = {
+    {0x002733C0u, Follows::Letter, 29, 0, 0x568u, 0}, // MesWinMeasureText (its text at sp + 0x220)
+    {0x00273220u, Follows::Letter, 29, 0, 0x568u, 0x548u},
+    {0x002755A4u, Follows::Letter, 16, 0, 0x98u, 0}, // MesWinLayoutText
+    {0x00275490u, Follows::Letter, 16, 0, 0x98u, 0x78u},
+    {0x00277468u, Follows::Letter, 17, 0, 0, 0}, // FontMeasureStringWidth
+    {0x002739B4u, Follows::Code, 20, 0, 0, 0},   // MesWinMeasureMsg
+    {0x0027417Cu, Follows::Code, 19, 0, 0, 0},   // MesWinLayoutMsg
+    {0x0027438Cu, Follows::Code, 19, 0, 0, 0},   // TextCalcGapWidth
+    {0x002748B4u, Follows::Code, 20, 0, 0, 0},   // MesItemNameMeasureWidth
+    {0x00274C08u, Follows::Code, 20, 0, 0, 0},   // MesWinLayoutItemName
+};
+constexpr uint32_t kMeasuredTextReturn = 0x00273000u, kMeasuredTextEnd = 0x00273470u;
+constexpr uint32_t kMeasuredText = 0x220u;
+constexpr uint32_t kFontCharacters = 0x0044E850u; // {character, its three widths}, by code
+PS2Runtime::RecompiledFunction g_originalCellSize = nullptr;
+
+// The code of the letter at an address of a text, or 0.
+uint32_t letterCodeAt(const uint8_t *rdram, uint32_t address)
+{
+    const char *text = reinterpret_cast<const char *>(rdram + (address & 0x1FFFFFFFu));
+    size_t length = 0;
+    if (const int tag = g_active ? accentTagAt(text, &length) : -1; tag >= 0)
+    {
+        return kAccentFirstCode + static_cast<uint32_t>(tag);
+    }
+    const uint8_t *row = rdram + kFontCharacters;
+    for (uint32_t code = 1; *text > 0x20 && code < kSymbolWidthFirst; ++code)
+    {
+        if (row[4u * code] == static_cast<uint8_t>(*text))
+        {
+            return code;
+        }
+    }
+    return 0;
+}
+
+// Whether the letter whose width is asked for stands a pixel closer to the next one.
+template <size_t N>
+bool closerToNext(const uint8_t *rdram, R5900Context *ctx, const TextPlace (&places)[N], uint32_t code)
+{
+    const uint32_t style = getRegU32(ctx, 4);
+    const int type = fontType(rdram, style);
+    const uint32_t back = getRegU32(ctx, 31);
+    // (Fixed pitch, the style's byte at +2: each letter stands in its own column.)
+    if (code >= kAccentFirstCode + kAccentCount || (type != 1 && type != 2) || rdram[(style + 2u) & 0x1FFFFFFFu] == 1u ||
+        !closerLetters())
+    {
+        return false;
+    }
+    const TextPlace *place = std::find_if(places, places + N, [&](const TextPlace &p) { return p.back == back; });
+    if (place == places + N)
+    {
+        return false;
+    }
+    const uint32_t stack = getRegU32(ctx, 29);
+    uint32_t at = getRegU32(ctx, place->reg) + (place->plus ? getRegU32(ctx, place->plus) : 0u);
+    uint32_t next = 0;
+    if (place->follows == Follows::Code)
+    {
+        uint16_t value = 0;
+        std::memcpy(&value, rdram + (at & 0x1FFFFFFFu), sizeof(value));
+        next = value;
+    }
+    else
+    {
+        at += place->at ? readWord(rdram, stack + place->at) : 0u;
+        at += back >= kMeasuredTextReturn && back < kMeasuredTextEnd ? kMeasuredText : 0u;
+        at += place->length ? readWord(rdram, stack + place->length) : 1u;
+        next = letterCodeAt(rdram, at);
+    }
+    if (g_active)
+    {
+        return type == 2 ? pairIn(kSystemEurPairs, code, next) : pairIn(kNormalEurPairs, code, next);
+    }
+    return type == 2 ? pairIn(kSystemPairs, code, next) : pairIn(kNormalPairs, code, next);
+}
+
+void closerWidth(uint8_t *, R5900Context *ctx, PS2Runtime *, uint32_t)
+{
+    setReturnU32(ctx, getRegU32(ctx, 2) - 1u);
+}
+
 // FontGetCharWidth (font, code).
 void fontGetCharWidth(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     const uint32_t code = getRegU32(ctx, 5) & 0xFFFFu;
+    const bool closer = closerToNext(rdram, ctx, kWidthPlaces, code);
     if (g_active && accentCode(code))
     {
         returnAccentWidth(rdram, ctx, code);
+        if (closer)
+        {
+            closerWidth(rdram, ctx, runtime, 0u);
+        }
+        return;
+    }
+    if (closer)
+    {
+        rg::hooks::callThen(g_originalCharWidth, rdram, ctx, runtime, &closerWidth, 0u);
         return;
     }
     g_originalCharWidth(rdram, ctx, runtime);
+}
+
+// FontGetCharCellSize writes the letter's width with the style's spacing to w.
+void closerCell(uint8_t *rdram, R5900Context *, PS2Runtime *, uint32_t width)
+{
+    writeWord(rdram, width, readWord(rdram, width) - 1u);
+}
+
+void fontGetCharCellSize(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    if (closerToNext(rdram, ctx, kCellPlaces, getRegU32(ctx, 7) & 0xFFFFu))
+    {
+        rg::hooks::callThen(g_originalCellSize, rdram, ctx, runtime, &closerCell, getRegU32(ctx, 5));
+        return;
+    }
+    g_originalCellSize(rdram, ctx, runtime);
 }
 
 // FontGetGlyphWidth (font, code): the accent codes sit in the part of the code space the US
@@ -2956,6 +3103,10 @@ void install(PS2Runtime &runtime)
         !rg::timing::hookFunction(runtime, kFontGetGlyphWidth, &fontGetGlyphWidth, g_originalGlyphWidth))
     {
         std::fprintf(stderr, "[rg] the accents keep the width of a full-width letter\n");
+    }
+    if (!rg::timing::hookFunction(runtime, kFontGetCharCellSize, &fontGetCharCellSize, g_originalCellSize))
+    {
+        std::fprintf(stderr, "[rg] the items' names keep their wide gaps\n");
     }
     if (!rg::timing::hookFunction(runtime, kFontGetLineHeight, &fontGetLineHeight, g_originalLineHeight) ||
         !rg::timing::hookFunction(runtime, kFontGetGlyphRect, &fontGetGlyphRect, g_originalGlyphRect))
