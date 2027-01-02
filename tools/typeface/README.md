@@ -284,7 +284,7 @@ word is added.
   two texels or more away being kept as the game draws it (the story
   screen's "Press" and its button). A word inside a frame of its own piece, a
   clear texel from it (the Factory's "OPERATING", marked "boxed"), is redrawn
-  with the frame kept, however near. A word printed on a button's fill (the
+  with the frame kept, however near, and its shadow ends at the frame. A word printed on a button's fill (the
   framed Player, marked "button" in the list) is redrawn with the fill put
   back under it, each row from the fill left of the word to the fill right
   of it. A word printed on a band of colour across its box (the items'
