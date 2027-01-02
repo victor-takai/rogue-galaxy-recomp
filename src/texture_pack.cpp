@@ -1220,10 +1220,12 @@ int lookup(const dq8::gfx::RegionRequest &request, uint32_t &width, uint32_t &he
         const int reply = fromSheet(*sheet, request.clut, request.x, request.y, request.width, request.height, width,
                                     height, rgba);
         // Whole, where what is drawn beside it goes on from its last texel (the
-        // menus' chart): on a wide screen the ones the draw skips there are its
-        // ends, and cleared they were black lines between the pieces.
+        // menus' chart, the Revelation Flow's parchment): on a wide screen the
+        // ones the draw skips there are its ends, and cleared they were black
+        // lines between the pieces.
         const bool whole = (reply & dq8::gfx::kRegionReady) == dq8::gfx::kRegionReady &&
-                           g_sheetsLasting.contains(sheetKey(request.clut, sheet->width, sheet->height));
+                           (repeated(request.clut) ||
+                            g_sheetsLasting.contains(sheetKey(request.clut, sheet->width, sheet->height)));
         return whole ? reply | dq8::gfx::kRegionUnmasked : reply;
     }
     const Entry *entry = findEntry(*g_merged, request, key);
@@ -1273,6 +1275,11 @@ bool sheetSize(uint64_t clut, uint32_t &width, uint32_t &height)
     width = found->second.width;
     height = found->second.height;
     return true;
+}
+
+bool repeated(uint64_t clut)
+{
+    return clut == 0x2D5439ADCA95916Dull; // the Revelation Flow's parchment
 }
 
 bool sheetAnswers(uint64_t texels, uint64_t clut, uint32_t x, uint32_t y, uint32_t width, uint32_t height)

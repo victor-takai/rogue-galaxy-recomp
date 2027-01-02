@@ -6,6 +6,8 @@
   help and factory cards (in English), the characters' faces, the insects, the
   item and menu icons and the main menu's background. The install downloads
   them (about 330 MB).
+- The wood of the menus' frames and the blue of their panels have a fine grain
+  instead of the PS2's pixels.
 - HD interface in F1 > Graphics turns its three parts, Text, Menus and
   Pictures, on or off together.
 - The messages in the corner (a screenshot saved, a controller connected) are

@@ -941,6 +941,9 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
                 sampled.x0 = r.x0;
                 sampled.x1 = r.x1;
             }
+            // One repeated side by side: as above, whatever its size.
+            else if (!sheet.empty() && r.x1 <= sheet.x1 && r.y1 <= sheet.y1 && rg::texturePack::repeated(clutHashOf(s, source)))
+                sampled = r;
             part.sheet = !sheet.empty() && (held || (r.x1 <= sheet.x1 && r.y1 <= sheet.y1)) &&
                          sampled.x0 >= r.x0 && sampled.y0 >= r.y0 && sampled.x1 <= std::min(r.x1, sheet.x1) &&
                          sampled.y1 <= std::min(r.y1, sheet.y1) &&

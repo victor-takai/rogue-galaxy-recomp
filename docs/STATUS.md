@@ -107,7 +107,9 @@ Windows, `install.sh` on Linux and the Steam Deck;
     icons traced from drawings made with Gemini, on by default since
     2027-01-01 (HD interface, Menus). The
     Insectron's icons are Gemini's drawings themselves, 12 pixels a texel
-    (`src/insectron_icons.png`): flat shapes lost their shading.
+    (`src/insectron_icons.png`): flat shapes lost their shading. The wood and the panels' blue are
+    the game's colours, blended, under a fine grain taken from Gemini's
+    drawings (`src/wood_grain.png`, `src/board_grain.png`, 6 pixels a texel).
     Backgrounds, items, the characters' faces and the insects' portraits
     stay the game's without the HD pictures (TEXTURE_PACKS.md). In 4:3 the line under a medal of the Revelation Flow's
     board is half a texel off the medal's.

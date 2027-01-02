@@ -33,6 +33,11 @@ extern "C" void stbi_image_free(void *retval_from_stbi_load);
 // src/insectron_icons.png (cmake/embed_file.cmake).
 extern const unsigned char rg_insectron_icons[];
 extern const size_t rg_insectron_icons_size;
+// src/wood_grain.png and src/board_grain.png.
+extern const unsigned char rg_wood_grain[];
+extern const size_t rg_wood_grain_size;
+extern const unsigned char rg_board_grain[];
+extern const size_t rg_board_grain_size;
 
 namespace rg::menuframes
 {
@@ -479,59 +484,225 @@ Drawn smallAt(const Small &s, float x, float y, bool european)
     return cornerAt(s, m, x, y);
 }
 
-// The wood's grain: the piece's own brown texels, blended over the pixels
-// between them; the texels of other bands are left out.
+// A place between two of a row's or a column's values.
+struct Between
+{
+    uint32_t from, to;
+    float part; // of the second
+};
+
+// What the console's texels are too few to hold of a surface: a grey picture
+// of our own, tiling, kFineAcross of its pixels to a texel, that a colour is
+// multiplied by (128: as it is).
+class Fine
+{
+public:
+    Fine(const unsigned char *file, size_t size)
+    {
+        int width = 0, height = 0, channels = 0;
+        if (unsigned char *grey = stbi_load_from_memory(file, int(size), &width, &height, &channels, 1))
+        {
+            m_grey.assign(grey, grey + size_t(width) * size_t(height));
+            m_width = width;
+            m_height = height;
+            stbi_image_free(grey);
+        }
+    }
+    float at(float x, float y) const
+    {
+        if (m_grey.empty())
+        {
+            return 1.0f;
+        }
+        const Between column = between(x, m_width), row = between(y, m_height);
+        const uint8_t *a = &m_grey[size_t(row.from) * size_t(m_width)], *b = &m_grey[size_t(row.to) * size_t(m_width)];
+        const auto level = [&](const uint8_t *from) {
+            return float(from[column.from]) * (1.0f - column.part) + float(from[column.to]) * column.part;
+        };
+        return (level(a) * (1.0f - row.part) + level(b) * row.part) / 128.0f;
+    }
+    // at() in two steps, for a whole picture: a row of values, and where in it
+    // each column is.
+    Between column(float x) const { return m_grey.empty() ? Between{} : between(x, m_width); }
+    void row(float y, std::vector<float> &to) const
+    {
+        to.assign(size_t(std::max(m_width, 1)), 1.0f);
+        if (m_grey.empty())
+        {
+            return;
+        }
+        const Between row = between(y, m_height);
+        const uint8_t *a = &m_grey[size_t(row.from) * size_t(m_width)], *b = &m_grey[size_t(row.to) * size_t(m_width)];
+        for (size_t x = 0; x < to.size(); ++x)
+        {
+            to[x] = (float(a[x]) * (1.0f - row.part) + float(b[x]) * row.part) / 128.0f;
+        }
+    }
+
+private:
+    static constexpr float kFineAcross = 6.0f;
+    static Between between(float at, int size)
+    {
+        at = at * kFineAcross - 0.5f;
+        const float low = std::floor(at);
+        const int from = (int(low) % size + size) % size;
+        return {uint32_t(from), uint32_t(from + 1 < size ? from + 1 : 0), at - low};
+    }
+    std::vector<uint8_t> m_grey;
+    int m_width = 0, m_height = 0;
+};
+const Fine &woodGrain()
+{
+    static const Fine fine(rg_wood_grain, rg_wood_grain_size);
+    return fine;
+}
+const Fine &boardGrain()
+{
+    static const Fine fine(rg_board_grain, rg_board_grain_size);
+    return fine;
+}
+
+// A piece's texels blended wide enough for none of them to show: once for the
+// piece, at the texels' middles, and between those at each sample. `take` says
+// which of them count.
+class Smooth
+{
+public:
+    using Sum = std::array<float, 5>; // the colour and the alpha by the weight, the weight
+    template <typename Take>
+    Smooth(const uint8_t *texels, uint32_t width, uint32_t height, float along, float across, const Take &take)
+        : m_width(int(width)), m_height(int(height)), m_sums(size_t(width) * height)
+    {
+        std::vector<Sum> taken(m_sums.size());
+        for (size_t i = 0; i < taken.size(); ++i)
+        {
+            const uint8_t *t = &texels[i * 4u];
+            if (take(t))
+            {
+                taken[i] = {float(t[0]), float(t[1]), float(t[2]), float(t[3]), 1.0f};
+            }
+        }
+        std::vector<Sum> rows(taken.size());
+        blend(taken, rows, along, 1, 0);
+        blend(rows, m_sums, across, 0, 1);
+    }
+    Sum at(float x, float y) const
+    {
+        const Between column = between(x, m_width), row = between(y, m_height);
+        const Sum &a = of(column.from, row.from), &b = of(column.to, row.from), &c = of(column.from, row.to), &d = of(column.to, row.to);
+        Sum sum;
+        for (size_t k = 0; k < sum.size(); ++k)
+        {
+            sum[k] = (a[k] * (1.0f - column.part) + b[k] * column.part) * (1.0f - row.part) +
+                     (c[k] * (1.0f - column.part) + d[k] * column.part) * row.part;
+        }
+        return sum;
+    }
+    // at() in two steps, as Fine's.
+    Between column(float x) const { return between(x, m_width); }
+    void row(float y, std::vector<Sum> &to) const
+    {
+        const Between row = between(y, m_height);
+        to.resize(size_t(m_width));
+        for (uint32_t x = 0; x < uint32_t(m_width); ++x)
+        {
+            for (size_t k = 0; k < to[x].size(); ++k)
+            {
+                to[x][k] = of(x, row.from)[k] * (1.0f - row.part) + of(x, row.to)[k] * row.part;
+            }
+        }
+    }
+
+private:
+    static Between between(float at, int size)
+    {
+        at = std::clamp(at - 0.5f, 0.0f, float(size - 1));
+        const int from = int(at);
+        return {uint32_t(from), uint32_t(std::min(from + 1, size - 1)), at - float(from)};
+    }
+    const Sum &of(uint32_t x, uint32_t y) const { return m_sums[size_t(y) * size_t(m_width) + size_t(x)]; }
+    void blend(const std::vector<Sum> &from, std::vector<Sum> &to, float wide, int stepX, int stepY) const
+    {
+        constexpr int kReach = 3;
+        float weights[kReach + 1];
+        for (int i = 0; i <= kReach; ++i)
+        {
+            weights[i] = std::exp(-0.5f * float(i * i) / (wide * wide));
+        }
+        for (int y = 0; y < m_height; ++y)
+        {
+            for (int x = 0; x < m_width; ++x)
+            {
+                Sum &sum = to[size_t(y) * size_t(m_width) + size_t(x)];
+                for (int i = -kReach; i <= kReach; ++i)
+                {
+                    const int tx = x + i * stepX, ty = y + i * stepY;
+                    if (tx < 0 || ty < 0 || tx >= m_width || ty >= m_height)
+                    {
+                        continue;
+                    }
+                    const Sum &one = from[size_t(ty) * size_t(m_width) + size_t(tx)];
+                    for (size_t k = 0; k < sum.size(); ++k)
+                    {
+                        sum[k] += weights[std::abs(i)] * one[k];
+                    }
+                }
+            }
+        }
+    }
+    int m_width, m_height;
+    std::vector<Sum> m_sums;
+};
+
+// The fine grain of a piece of wood `wide` texels across. The next piece's is
+// not this one's going on: it fades out before the sides, where a step would
+// show.
+float woodFine(float x, float y, float wide)
+{
+    constexpr float kFade = 4.0f;
+    return 1.0f + (woodGrain().at(x, y) - 1.0f) * std::clamp(std::min(x, wide - x) / kFade, 0.0f, 1.0f);
+}
+
+// The wood: the piece's own brown texels, blended longer along the grain; the
+// texels of other bands are left out.
 class Grain
 {
 public:
     // `darkest`: the red under which a brown is a line's shade, not the wood.
     Grain(const std::vector<uint8_t> &texels, uint32_t width, uint32_t height, int darkest = 66, bool olive = false)
-        : m_texels(texels), m_width(int(width)), m_height(int(height)), m_darkest(darkest), m_olive(olive)
+        : m_wide(float(width)), m_mean(olive ? kOlive : kWood),
+          m_wood(texels.data(), width, height, 1.3f, 0.8f, [&](const uint8_t *t) {
+              // Brown: red well over blue, and not the gold.
+              return t[3] >= 0x70u && (olive ? isOlive(t) : t[0] >= darkest && isBrown(t));
+          })
     {
+    }
+    // The same with the fine grain, for grained().
+    Grain fine() const
+    {
+        Grain with = *this;
+        with.m_fine = true;
+        return with;
     }
     Rgb at(float x, float y) const
     {
-        x -= 0.5f;
-        y -= 0.5f;
-        const int left = int(std::floor(x)), top = int(std::floor(y));
-        Rgb sum{0, 0, 0};
-        float weight = 0.0f;
-        for (int j = 0; j < 2; ++j)
-        {
-            for (int i = 0; i < 2; ++i)
-            {
-                const int tx = left + i, ty = top + j;
-                if (tx < 0 || ty < 0 || tx >= m_width || ty >= m_height)
-                {
-                    continue;
-                }
-                const uint8_t *t = &m_texels[(size_t(ty) * m_width + tx) * 4u];
-                // Brown: red well over blue, and not the gold.
-                if (t[3] < 0x70u || (m_olive ? !isOlive(t) : t[0] < m_darkest || !isBrown(t)))
-                {
-                    continue;
-                }
-                const float w = (i ? x - left : left + 1 - x) * (j ? y - top : top + 1 - y);
-                for (size_t c = 0; c < 3u; ++c)
-                {
-                    sum[c] += w * t[c];
-                }
-                weight += w;
-            }
-        }
+        const Smooth::Sum wood = m_wood.at(x, y);
         // Few brown texels about: the mean makes up the rest.
-        const float rest = std::max(0.0f, 1.0f - weight);
+        const float rest = std::max(0.0f, 1.0f - wood[4]);
+        const float fine = m_fine ? woodFine(x, y, m_wide) : 1.0f;
+        Rgb colour;
         for (size_t c = 0; c < 3u; ++c)
         {
-            sum[c] = (sum[c] + rest * (m_olive ? kOlive : kWood)[c]) / (weight + rest);
+            colour[c] = std::min((wood[c] + rest * m_mean[c]) / (wood[4] + rest) * fine, 255.0f);
         }
-        return sum;
+        return colour;
     }
 
 private:
-    const std::vector<uint8_t> &m_texels;
-    int m_width, m_height, m_darkest;
-    bool m_olive;
+    float m_wide;
+    bool m_fine = false;
+    Rgb m_mean;
+    Smooth m_wood;
 };
 
 // The wooden edge down the menu's left side: a gold line between dark ones,
@@ -4392,21 +4563,43 @@ struct Ground
     uint32_t width;
     bool left, right;
 };
+constexpr uint64_t kWholeGround = 0xDA9F93B1B38625C2ull; // 64 wide
 constexpr Ground kGrounds[] = {
+    {kWholeGround, 64u, false, false},
     {0x511EA0C588EA5523ull, 63u, true, false},
     {0xADB56C9977140786ull, 63u, false, true},
     {0xFE463D584B70DA4Bull, 62u, true, true},
 };
 constexpr uint32_t kGroundHigh = 64u;
-constexpr uint64_t kWholeGround = 0xDA9F93B1B38625C2ull; // 64 wide
-const Ground *groundOf(uint64_t texels, uint32_t width, uint32_t height)
+// The tiles of the menus' blue and grey panels, which have no bend, by their
+// first texels: the game cuts a row's last one to the width that is left.
+constexpr Ground kPanelGround{0u, 64u, false, false};
+constexpr uint64_t kPanelGrounds[] = {0x0E3147E4E1F28E05ull, 0x5AA3CA8F4A52DFB7ull, 0x409D1284519843A9ull};
+bool isPanelGround(const uint8_t *rgba, uint32_t width, uint32_t height)
+{
+    constexpr uint32_t kWide = 8u, kHigh = 16u;
+    if (width < kWide || width > kPanelGround.width || height != kGroundHigh)
+    {
+        return false;
+    }
+    uint64_t key = 1469598103934665603ull;
+    for (uint32_t y = 0; y < kHigh; ++y)
+    {
+        for (uint32_t x = 0; x < kWide; ++x)
+        {
+            key = (key ^ rgba[(size_t(y) * width + x) * 4u]) * 1099511628211ull;
+        }
+    }
+    return std::find(std::begin(kPanelGrounds), std::end(kPanelGrounds), key) != std::end(kPanelGrounds);
+}
+const Ground *groundOf(uint64_t texels, const uint8_t *rgba, uint32_t width, uint32_t height)
 {
     const auto it = std::find_if(std::begin(kGrounds), std::end(kGrounds), [&](const Ground &g) {
         return g.texels == texels && g.width == width && height == kGroundHigh;
     });
-    return it == std::end(kGrounds) ? nullptr : &*it;
+    return it != std::end(kGrounds) ? it : isPanelGround(rgba, width, height) ? &kPanelGround : nullptr;
 }
-Drawn groundAt(const Ground &ground, const std::vector<uint8_t> &texels, float x, float y)
+Drawn groundAt(const Ground &ground, const Smooth &mottling, float x, float y, bool grain)
 {
     constexpr float kWide = 44.0f, kHigh = 48.0f, kMiddle = 1.5f, kRound = 1.5f;
     const float u = x * kWide / float(ground.width), v = y * kHigh / float(kGroundHigh);
@@ -4416,8 +4609,12 @@ Drawn groundAt(const Ground &ground, const std::vector<uint8_t> &texels, float x
     {
         return std::nullopt;
     }
-    const uint8_t *t = &texels[(size_t(y) * ground.width + size_t(x)) * 4u];
-    return Ink{{float(t[0]), float(t[1]), float(t[2])}, std::min(float(t[3]) / 128.0f, 1.0f)};
+    // The console's mottling without its texels' edges, and the fine grain.
+    const Smooth::Sum sum = mottling.at(x, y);
+    const float fine = (grain ? boardGrain().at(x, y) : 1.0f) / sum[4];
+    // (Rounded: an even ground's alpha stays one value, which sampled() needs.)
+    return Ink{{std::min(sum[0] * fine, 255.0f), std::min(sum[1] * fine, 255.0f), std::min(sum[2] * fine, 255.0f)},
+               std::min(std::round(sum[3] / sum[4]) / 128.0f, 1.0f)};
 }
 
 // Which pieces of the board are drawn.
@@ -4434,8 +4631,7 @@ bool isBoard(const dq8::gfx::RegionRequest &request)
     return (sized(kArrowLong, kArrowWide) || sized(kArrowWide, kArrowTall)) ? among(kBoardArrows)
            : among(kBalloons) || request.texels == kRise || request.texels == kMedal || request.texels == kOval ||
                  request.texels == kLitPlace || request.texels == kPicked || request.texels == kMark || request.texels == kSword ||
-                 request.texels == kRays || request.texels == kBulb ||
-                 groundOf(request.texels, request.width, request.height);
+                 request.texels == kRays || request.texels == kBulb;
 }
 
 Drawn boardAt(uint64_t piece, const Tile *tile, const std::vector<uint8_t> &texels, uint32_t width, uint32_t height, float x, float y,
@@ -4470,10 +4666,6 @@ Drawn boardAt(uint64_t piece, const Tile *tile, const std::vector<uint8_t> &texe
     if (piece == kMark || piece == kSword)
     {
         return piece == kMark ? markAt(x, y) : swordAt(x, y);
-    }
-    if (const Ground *ground = groundOf(piece, width, height))
-    {
-        return groundAt(*ground, texels, x, y);
     }
     return piece == kRise ? riseAt(x, y) : piece == kMedal ? medalAt(x, y, medalColumn) : piece == kOval ? boardOvalAt(x, y)
                                                                                             : placeAt(piece, texels, width, height, x, y);
@@ -4599,6 +4791,82 @@ std::vector<uint8_t> sampled(uint32_t texelsWide, uint32_t texelsHigh, uint32_t 
                 to[i] = uint8_t(std::lround(sum[3] > 0.0f ? sum[i] / sum[3] : outside[i]));
             }
             to[3] = uint8_t(std::lround(128.0f * sum[3] / float(samplesWide * samplesWide)));
+        }
+    }
+    return rgba;
+}
+
+// sampled(), and over it the fine grain of what `at` draws with it when its last
+// argument is true: once for each of the picture's pixels, since the grain in
+// every sample took several times as long (no block was of one colour).
+template <typename At>
+std::vector<uint8_t> grained(uint32_t texelsWide, uint32_t texelsHigh, uint32_t scale, const Rgb &outside, bool centred,
+                             const At &at, uint32_t larger = 0u)
+{
+    std::vector<uint8_t> rgba = sampled(texelsWide, texelsHigh, scale, outside, centred,
+                                        [&](float x, float y) { return at(x, y, false); }, larger);
+    larger = larger ? larger : pictureScale(scale);
+    const uint32_t width = texelsWide * larger, height = texelsHigh * larger;
+    // The middle of the screen's pixel a picture's pixel holds.
+    const auto middle = [&](uint32_t pixel, uint32_t texels) {
+        const float x = (float(pixel) + 0.5f) / float(larger) + (centred ? 0.0f : 0.5f / float(scale));
+        return std::min(x, float(texels) - 0.01f);
+    };
+    for (uint32_t py = 0; py < height; ++py)
+    {
+        for (uint32_t px = 0; px < width; ++px)
+        {
+            uint8_t *to = &rgba[(size_t(py) * width + px) * 4u];
+            const float x = middle(px, texelsWide), y = middle(py, texelsHigh);
+            const Drawn plain = to[3] ? Drawn(at(x, y, false)) : Drawn{}, fine = plain ? Drawn(at(x, y, true)) : Drawn{};
+            for (size_t c = 0; c < 3u && fine; ++c)
+            {
+                to[c] = uint8_t(std::lround(std::clamp(float(to[c]) + fine->rgb[c] - plain->rgb[c], 0.0f, 255.0f)));
+            }
+        }
+    }
+    return rgba;
+}
+
+// A ground with no bend, which holds no line to draw sample by sample: quick
+// enough to be made as it is asked for.
+bool plainGround(const Ground &ground)
+{
+    return !ground.left && !ground.right;
+}
+std::vector<uint8_t> groundPicture(const uint8_t *texels, uint32_t texelsWide, uint32_t texelsHigh, uint32_t scale)
+{
+    const Smooth mottling(texels, texelsWide, texelsHigh, 1.0f, 1.0f, [](const uint8_t *) { return true; });
+    const uint32_t larger = pictureScale(scale), width = texelsWide * larger, height = texelsHigh * larger;
+    // The middle of the screen's pixel, as in grained().
+    const auto middle = [&](uint32_t pixel) { return (float(pixel) + 0.5f) / float(larger) + 0.5f / float(scale); };
+    // groundAt's colours, a row at a time: what a column blends is the same in
+    // every row.
+    std::vector<Between> across(width), grainAcross(width);
+    for (uint32_t px = 0; px < width; ++px)
+    {
+        across[px] = mottling.column(middle(px));
+        grainAcross[px] = boardGrain().column(middle(px));
+    }
+    std::vector<Smooth::Sum> row;
+    std::vector<float> grain;
+    std::vector<uint8_t> rgba(size_t(width) * height * 4u);
+    uint8_t *to = rgba.data();
+    for (uint32_t py = 0; py < height; ++py)
+    {
+        mottling.row(middle(py), row);
+        boardGrain().row(middle(py), grain);
+        for (uint32_t px = 0; px < width; ++px, to += 4)
+        {
+            const Between &m = across[px], &g = grainAcross[px];
+            const Smooth::Sum &a = row[m.from], &b = row[m.to];
+            const auto blend = [&](size_t k) { return a[k] + (b[k] - a[k]) * m.part; };
+            const float weight = 1.0f / blend(4u), fine = (grain[g.from] + (grain[g.to] - grain[g.from]) * g.part) * weight;
+            for (size_t c = 0; c < 3u; ++c)
+            {
+                to[c] = uint8_t(std::min(blend(c) * fine, 255.0f) + 0.5f);
+            }
+            to[3] = uint8_t(std::min(blend(3u) * weight, 128.0f) + 0.5f);
         }
     }
     return rgba;
@@ -5801,7 +6069,8 @@ std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8
     const std::optional<RingTone> ring =
         silver.kind == Silver::Turn ? std::optional<RingTone>(std::in_place, texels, silver.width, silver.height)
                                     : std::nullopt;
-    return sampled(silver.width, silver.height, scale, kFrameDark, false, [&](float x, float y) -> Drawn {
+    const bool wooden = silver.palette == kBoardPalette || silver.palette == kFactoryPalette;
+    return grained(silver.width, silver.height, scale, kFrameDark, false, [&](float x, float y, bool grained) -> Drawn {
         // The game's texels are those of the drawing before its stretch.
         x = std::min(x * stretch, float(silver.width) - 0.01f);
         const std::optional<Rgb> at = part(x, y);
@@ -5818,6 +6087,15 @@ std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8
         Rgb colour = texel ? *texel : guided.at(*at, x, y);
         joinTones(silver, *at, x, y, colour);
         evenLine(silver, *at, x, y, colour);
+        if (grained && wooden && *at == kPlate)
+        {
+            const uint8_t t[] = {uint8_t(colour[0]), uint8_t(colour[1]), uint8_t(colour[2])};
+            const float fine = isBrown(t) || isOlive(t) ? woodFine(x, y, float(silver.width)) : 1.0f; // not the word's texels
+            for (float &c : colour)
+            {
+                c *= fine;
+            }
+        }
         return colour;
     }, larger);
 }
@@ -5875,12 +6153,15 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         {
             olive = olive || (texels[i + 3u] >= 0x70u && isOlive(&texels[i]));
         }
-        const Grain grain(texels, width, height, 66, olive);
-        return sampled(width, height, scale, kFrameDark, false, [&](float x, float y) -> Drawn {
+        const Grain grain(texels, width, height, 66, olive), fine = grain.fine();
+        // The chosen tab's middle is a narrow piece stretched under its name,
+        // which would smear the grain: its ends (Turn::Tab) go without too.
+        const bool stretched = width < 16u;
+        return grained(width, height, scale, kFrameDark, false, [&](float x, float y, bool grained) -> Drawn {
             const uint8_t *t = &texels[(size_t(y) * width + size_t(x)) * 4u];
             const bool wood = olive ? isOlive(t) : t[0] >= 66u && isBrown(t);
             return t[3] < 0x40u ? Drawn{}
-                   : wood       ? Drawn{grain.at(x, y)}
+                   : wood       ? Drawn{(grained && !stretched ? fine : grain).at(x, y)}
                                 : Drawn{Rgb{float(t[0]), float(t[1]), float(t[2])}};
         });
     }
@@ -5926,6 +6207,16 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     {
         return sampled(width, height, scale, kFrameDark, false,
                        [&](float x, float y) { return okLightAt(texels, width, height, x, y); });
+    }
+    if (const Ground *ground = index == kBoard ? groundOf(texelsHash, texels.data(), width, height) : nullptr)
+    {
+        if (plainGround(*ground))
+        {
+            return groundPicture(texels.data(), width, height, scale);
+        }
+        const Smooth mottling(texels.data(), width, height, 1.0f, 1.0f, [](const uint8_t *) { return true; });
+        return grained(width, height, scale, kFrameDark, false,
+                       [&](float x, float y, bool fine) { return groundAt(*ground, mottling, x, y, fine); });
     }
     if (index == kBoard)
     {
@@ -6076,9 +6367,9 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     if (index >= kFirstPanelCorner)
     {
         const PanelCorner &corner = kPanelCorners[index - kFirstPanelCorner];
-        const Grain grain(texels, corner.width, corner.height, 66, corner.olive);
-        return sampled(corner.width, corner.height, scale, kFrameDark, false,
-                       [&](float x, float y) { return panelCornerAt(corner, grain, texels, x, y); });
+        const Grain grain(texels, corner.width, corner.height, 66, corner.olive), fine = grain.fine();
+        return grained(corner.width, corner.height, scale, kFrameDark, false,
+                       [&](float x, float y, bool grained) { return panelCornerAt(corner, grained && corner.turn != Turn::Tab ? fine : grain, texels, x, y); });
     }
     if (index >= kFirstHole)
     {
@@ -6089,9 +6380,9 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     if (index >= kFirstCorner)
     {
         const Corner &corner = kCorners[index - kFirstCorner];
-        const Grain grain(texels, corner.width, corner.height, 78);
-        return sampled(corner.width, corner.height, scale, kFrameDark, false,
-                       [&](float x, float y) { return cornerPieceAt(corner, grain.at(x, y), x, y, stretch); });
+        const Grain grain(texels, corner.width, corner.height, 78), fine = grain.fine();
+        return grained(corner.width, corner.height, scale, kFrameDark, false,
+                       [&](float x, float y, bool grained) { return cornerPieceAt(corner, (grained ? fine : grain).at(x, y), x, y, stretch); });
     }
     if (index >= kFirstArrow)
     {
@@ -6102,9 +6393,9 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     if (index >= kFirstEdge)
     {
         const Edge &edge = kEdges[index - kFirstEdge];
-        const Grain grain(texels, edge.width, edge.height, edge.icon ? 84 : 72);
-        return sampled(edge.width, edge.height, scale, kFrameDark, false,
-                       [&](float x, float y) { return edgeAt(edge, grain.at(x, y), x, y); });
+        const Grain grain(texels, edge.width, edge.height, edge.icon ? 84 : 72), fine = grain.fine();
+        return grained(edge.width, edge.height, scale, kFrameDark, false,
+                       [&](float x, float y, bool grained) { return edgeAt(edge, (grained ? fine : grain).at(x, y), x, y); });
     }
     if (index >= kFirstSmall)
     {
@@ -6134,18 +6425,18 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         });
     }
     const Piece &piece = kPieces[index];
-    const Grain grain(texels, piece.width, piece.height);
+    const Grain grain(texels, piece.width, piece.height), fine = grain.fine();
     // A bar ends in the golds, everything else in its outline. Half of the
     // pieces are mirrored: their pixels lie about the texels.
     const bool bar = piece.bar.normalX != 0.0f || piece.bar.normalY != 0.0f;
-    return sampled(piece.width, piece.height, scale, bar ? kGold : kDark, true, [&](float x, float y) -> Drawn {
+    return grained(piece.width, piece.height, scale, bar ? kGold : kDark, true, [&](float x, float y, bool grained) -> Drawn {
         switch (ringAt(piece, x, y))
         {
         case Paint::Dark: return kDark;
         case Paint::Shade: return kShade;
         case Paint::Gold: return kGold;
         case Paint::Light: return kLight;
-        case Paint::Wood: return grain.at(x, y);
+        case Paint::Wood: return (grained ? fine : grain).at(x, y);
         case Paint::Clear: break;
         }
         return std::nullopt;
@@ -6247,6 +6538,10 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
         sheet && battlePieceOf(sheet, request.full, request.width, request.height))
     {
         return int(kBattle);
+    }
+    if (at < 0 && groundOf(request.texels, request.full, request.width, request.height))
+    {
+        return int(kBoard);
     }
     if (request.clut == kBoardPalette && at < 0)
     {
@@ -6416,12 +6711,30 @@ int lookup(const dq8::gfx::RegionRequest &asked, uint32_t &width, uint32_t &heig
     }
     width = request.width * pictureScale(request.scale);
     height = request.height * pictureScale(request.scale);
-    std::lock_guard lock(g_mutex);
+    std::unique_lock lock(g_mutex);
     auto ready = g_ready.find(key);
     if (rg::pictureCache::Picture kept; ready == g_ready.end() &&
         rg::pictureCache::find(rg::pictureCache::Maker::Frames, key, kept) && kept.width == width && kept.height == height)
     {
         ready = g_ready.emplace(key, std::move(kept.bytes)).first;
+    }
+    // A panel's ground is not waited for: it was a hole in the panel, and the
+    // game cuts its last tile to a new width at each step of its opening.
+    if (const Ground *ground = ready == g_ready.end() && size_t(drawing) == kBoard
+                                   ? groundOf(request.texels, request.full, request.width, request.height)
+                                   : nullptr;
+        ground && plainGround(*ground))
+    {
+        lock.unlock();
+        const auto begun = std::chrono::steady_clock::now();
+        std::vector<uint8_t> made = groundPicture(request.full, request.width, request.height, request.scale);
+        if (g_trace)
+        {
+            std::fprintf(stderr, "[frames] ground %ux%u drawn at %ux in %.1f ms\n", request.width, request.height, request.scale,
+                         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
+        }
+        lock.lock();
+        ready = g_ready.insert_or_assign(key, std::move(made)).first;
     }
     if (ready != g_ready.end())
     {

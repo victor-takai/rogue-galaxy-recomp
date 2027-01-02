@@ -175,6 +175,8 @@ foreach(page ${scene_pages})
     target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/scene_page_${page}.cpp")
 endforeach()
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/insectron_icons.png" "${CMAKE_CURRENT_BINARY_DIR}/insectron_icons.cpp" rg_insectron_icons)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/wood_grain.png" "${CMAKE_CURRENT_BINARY_DIR}/wood_grain.cpp" rg_wood_grain)
+rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/board_grain.png" "${CMAKE_CURRENT_BINARY_DIR}/board_grain.cpp" rg_board_grain)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLetters-Regular.ttf"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_regular.cpp" rg_typeface_rogue_letters_regular)
 rg_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/RogueLettersMenu-Regular.ttf"
@@ -338,14 +340,16 @@ target_sources(roguegalaxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_l
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_sell_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_damage_regular.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/typeface_rogue_letters_versus_regular.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/insectron_icons.cpp")
+    "${CMAKE_CURRENT_BINARY_DIR}/insectron_icons.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/wood_grain.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/board_grain.cpp")
 target_include_directories(roguegalaxy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/drawings")
 # What the pictures kept between runs are drawn from (picture_cache.h).
 file(GLOB rg_drawn_from CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/rogue-letters/*.[ot]tf"
     "${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/fonts/tex-gyre/*.[ot]tf")
 list(SORT rg_drawn_from)
-foreach(source menu_frames.cpp factory_icons.inc factory_languages.inc insectron_frames.inc insectron_icons.png picture_cache.cpp typeface_letters.cpp typeface_table.inc)
+foreach(source menu_frames.cpp factory_icons.inc factory_languages.inc insectron_frames.inc insectron_icons.png wood_grain.png board_grain.png picture_cache.cpp typeface_letters.cpp typeface_table.inc)
     list(APPEND rg_drawn_from "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
 endforeach()
 # (By a file: together the paths can pass the 8191 characters of a line of cmd.)
