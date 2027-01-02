@@ -142,6 +142,8 @@ extern const unsigned char rg_typeface_rogue_letters_abilities_regular[];
 extern const size_t rg_typeface_rogue_letters_abilities_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_challenge_regular[];
 extern const size_t rg_typeface_rogue_letters_challenge_regular_size;
+extern const unsigned char rg_typeface_rogue_letters_registered_regular[];
+extern const size_t rg_typeface_rogue_letters_registered_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_press_start_regular[];
 extern const size_t rg_typeface_rogue_letters_press_start_regular_size;
 extern const unsigned char rg_typeface_rogue_letters_flow_regular[];
@@ -941,6 +943,10 @@ Typeface g_typefaces[] = {
     // word's letters traced from Gemini's drawing of the console's.
     {"RogueLettersPressStart-Regular.otf", rg_typeface_rogue_letters_press_start_regular,
      &rg_typeface_rogue_letters_press_start_regular_size},
+    // The registered mark of the memory card's messages: Rogue Letters
+    // Digits' R inside the ring of Andika's.
+    {"RogueLettersRegistered-Regular.ttf", rg_typeface_rogue_letters_registered_regular,
+     &rg_typeface_rogue_letters_registered_regular_size},
     // The Revelation screen's "Revelation Flow": TeX Gyre Heros Bold's, the
     // word's letters traced from Gemini's drawing of the console's.
     {"RogueLettersFlow-Regular.otf", rg_typeface_rogue_letters_flow_regular,
@@ -6036,7 +6042,7 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
             refreshPictures();
         }
     }
-    if (coloured && kPieceFonts[piece->set] == &kRegisteredFont)
+    if (coloured && (kPieceFonts[piece->set] == &kRegisteredFont || kPieceFonts[piece->set] == &kRegisteredbigFont))
     {
         // The registered sign is one flat colour: its strokes are a texel
         // wide, so a row's lightest texel is a blend with the edge wherever
@@ -6059,6 +6065,11 @@ int lookupPiece(const dq8::gfx::RegionRequest &request, uint64_t clut, uint32_t 
                 std::memcpy(colours.rows[y], colours.rows[lightest], 3u);
             }
         }
+        // Its edge is the text's beside it, black and opaque (the same dark
+        // on the console): the mean of its dark texels, blended with strokes
+        // a texel wide, came out dark grey and faint (the user, 2027-01-02).
+        std::fill(std::begin(colours.edge), std::end(colours.edge), uint8_t(0));
+        colours.edgeAlpha = 0x80u;
     }
     if (coloured && kPieceFonts[piece->set] == &kBattlebigFont)
     {

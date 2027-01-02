@@ -191,6 +191,13 @@ for _set, _held in {
         "battle": (9.3057, 16.4528, 12.75, 1, 0.1244), "battlesmall": (6.5964, 12.2181, 10.75, 1, 0.1404),
         "result": (10.1428, 16.4553, 14.75, 1, 0.1479), "resultgold": (9.6136, 15.9208, 15.0, 0, 0.1208)}.items():
     HELD_SETS[_set] = (DIGITS, *_held)
+# The registered marks (registered_font.py): their rings on the console's, a
+# step thicker and 1.2 pixels wider than the gap leaves them, picked by the
+# user from the game's screen (2027-01-02).
+REGISTERED = "RogueLettersRegistered-Regular.ttf"
+REGISTERED_WIDEN = 12
+HELD_SETS["registered"] = (REGISTERED, 17.5248, 20.4784, 15.85, 1, 0.0)
+HELD_SETS["registeredbig"] = (REGISTERED, 20.4456, 23.4039, 18.83, 1, 0.0)
 
 
 def blurred_error(img, o) -> float:
@@ -355,7 +362,7 @@ def table_for(font, spec, glyphs, work: Path, target=None, placed=""):
             "bolder": BOLDER.get(font) if rogue else None,
             "over_black": OVER_BLACK.get(font) if rogue else None,
             # Tenths of a console pixel drawn wider than the gap's width (DIGITS_WIDEN).
-            "widen": DIGITS_WIDEN.get(font) if digits else None,
+            "widen": DIGITS_WIDEN.get(font) if digits else REGISTERED_WIDEN if path.name == REGISTERED else None,
             # A step of the fit's growth is a pixel of the evenly scaled render:
             # sigma eighths of a cell pixel down, sigma * k across.
             "pen_x": p.sigma * fit_k, "pen_y": p.sigma,

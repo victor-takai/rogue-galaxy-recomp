@@ -31,7 +31,7 @@ python -I tools/typeface/make_table.py \
     damage=thirdparty/fonts/rogue-letters/RogueLettersDamage-Regular.otf \
     result=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
     resultgold=thirdparty/fonts/rogue-letters/RogueLettersDigits-Regular.ttf \
-    registered=thirdparty/fonts/tex-gyre/texgyreheros-bold.otf \
+    registered=thirdparty/fonts/rogue-letters/RogueLettersRegistered-Regular.ttf \
     words_menu=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
     words=thirdparty/fonts/andika/Andika-Bold.ttf+alt \
     words_title=thirdparty/fonts/rogue-letters/RogueLettersTitle-Regular.otf \
@@ -50,6 +50,7 @@ python -I tools/typeface/make_table.py \
     words_mainmenu=thirdparty/fonts/rogue-letters/RogueLettersMainMenu-Regular.otf \
     words_insect=thirdparty/fonts/rogue-letters/RogueLettersInsect-Regular.otf \
     battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
+    registeredbig=thirdparty/fonts/rogue-letters/RogueLettersRegistered-Regular.ttf \
     words_battlebig=thirdparty/fonts/rogue-letters/RogueLettersBigDigits-Regular.otf \
     words_warning=thirdparty/fonts/rogue-letters/RogueLettersWarning-Regular.otf \
     words_attack=thirdparty/fonts/rogue-letters/RogueLettersAttack-Regular.otf \
@@ -247,7 +248,11 @@ word is added.
   as the console's (`draw()` in `src/typeface_letters.cpp`); after a battle
   `result` and `resultgold`), and the registered mark of the memory card's
   messages (`registered`, a special character of the text drawn from
-  `gaiji2.img`, the buttons' picture, the European text's own copy too).
+  `gaiji2.img`, the buttons' picture, the European text's own copy too;
+  `registeredbig`, the larger one the game takes where the message is in the
+  dialogue's letters). Their font is Rogue Letters Digits' R
+  inside the ring of Andika's (`strokes/registered_font.py`): the console's R has a
+  straight leg.
   The menus' own font (`menu`: item commands,
   Allies, shops) is drawn the same way, a letter at a time from
   `menu_font_EN.img`, each its width (from `menu_font_setting_EN.txt`)

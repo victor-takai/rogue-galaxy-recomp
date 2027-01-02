@@ -30,6 +30,10 @@ made for this project after the console's (`tools/typeface/strokes`):
   console's, the drawing not kept here
   (`digits_font.py`, `letters_digits.json`); SIL Open Font License, the
   original and its licence in `../michroma`.
+- `RogueLettersRegistered-Regular.ttf` (the registered mark of the memory
+  card's messages, in its two sizes): Rogue Letters Digits with its R inside
+  the ring of Andika's mark (`registered_font.py`); SIL Open Font License,
+  `OFL.txt`.
 - `RogueLettersFactory-Regular.ttf` (the Factory's title): TeX Gyre Heros
   Bold's letters, moved a little toward the console's.
 - `RogueLettersStory-Regular.otf` (the briefing screen's "Story"): TeX Gyre
