@@ -1336,10 +1336,10 @@ std::optional<Rgb> silverPart(const Silver &s, float x, float y, bool &own)
     }
     if (s.kind == Silver::Title && s.palette == kBoardPalette)
     {
-        // The word reaches over the band's climb: its texels there are the
-        // game's own, for the typeface to go over.
+        // The word reaches over the band's climb, and in Spanish over its left
+        // end: its texels there are the game's own, for the typeface to go over.
         const std::optional<Rgb> part = boardTitle(x, y);
-        own = x >= 22.0f && (x < 158.0f || (x < 170.0f && y < 31.0f && part == kPlate));
+        own = (x >= 22.0f && x < 158.0f) || (x >= 17.0f && x < 170.0f && y < 31.0f && part == kPlate);
         return part;
     }
     if (s.kind == Silver::Title || s.kind == Silver::Level)
@@ -6425,21 +6425,22 @@ std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8
     }, larger);
 }
 
-// The Factory's and the shop's titles stand on a band, and the console's soft
+// The Factory's, the shop's and the board's titles stand on a band, and the console's soft
 // shadow of the word is printed on it, a stain about the letters drawn anew:
 // each row of the band behind the word takes its colour from the columns at the
 // word's right, where it is as level and holds no letter. False for another title.
 bool cleanBand(const Silver &s, std::vector<uint8_t> &texels)
 {
     const bool shop = s.palette == kShopPalette;
-    if (s.kind != Silver::Title || (shop ? s.hole > 0.0f : s.palette != kFactoryPalette))
+    const bool board = s.palette == kBoardPalette; // only what hangs below the word, a "g" or a "j"
+    if (s.kind != Silver::Title || (shop ? s.hole > 0.0f : !board && s.palette != kFactoryPalette))
     {
         return false;
     }
     constexpr uint32_t kFirstRow = 31u, kLightRow = 33u, kLastRow = 43u;
     constexpr Rgb kDark{56, 37, 26};
-    const uint32_t from = shop ? 100u : 158u, to = shop ? 111u : 166u;
-    for (uint32_t y = kFirstRow; y < std::min(kLastRow, s.height); ++y)
+    const uint32_t from = shop ? 100u : board ? 146u : 158u, to = shop ? 111u : board ? 154u : 166u;
+    for (uint32_t y = board ? kLightRow - 1u : kFirstRow; y < std::min(kLastRow, s.height); ++y)
     {
         uint8_t *row = &texels[size_t(y) * s.width * 4u];
         uint32_t sum[3] = {};
@@ -6450,13 +6451,14 @@ bool cleanBand(const Silver &s, std::vector<uint8_t> &texels)
                 sum[c] += row[x * 4u + c];
             }
         }
-        for (uint32_t x = shop ? 44u : 51u; x < from; ++x)
+        for (uint32_t x = shop ? 44u : board ? 24u : 51u; x < from; ++x)
         {
             bool own = false;
             const std::optional<Rgb> part = silverPart(s, float(x) + 0.5f, float(y) + 0.5f, own);
             // The level edge's dark line, its light and the body; the lines
             // in other rows are the slanted end's.
-            const bool level = part && (y < kLightRow ? part == kDark : part == kGold || (y == kLightRow && part == kLight));
+            const bool level = part && (board ? part == kLight || part == kGold || part == kShade
+                                        : y < kLightRow ? part == kDark : part == kGold || (y == kLightRow && part == kLight));
             for (size_t c = 0; c < 3u && level; ++c)
             {
                 row[x * 4u + c] = uint8_t(sum[c] / (to - from));
@@ -6783,16 +6785,15 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
     });
 }
 
-// The Factory's and the shop's art is the same in every language, its palettes and the numbers
-// of its colours are not.
+// The Factory's, the shop's and the Revelation Flow's art is the same in every language,
+// its palettes and the numbers of its colours are not.
 struct Twin
 {
     uint64_t english, others[4];
 };
 #include "factory_languages.inc"
 
-// The language a palette of the Factory's or the shop's is of, 1 to 4, `clut` then the
-// English one; or 0.
+// The language a palette of theirs is of, 1 to 4, `clut` then the English one; or 0.
 int toEnglish(uint64_t &clut)
 {
     for (const Twin &t : kFactoryPalettes)
@@ -6804,6 +6805,14 @@ int toEnglish(uint64_t &clut)
         }
     }
     return 0;
+}
+
+// An English palette or piece in the language, 0 English (rg::textlanguage::language()'s order).
+template <size_t N>
+uint64_t inLanguage(const Twin (&table)[N], uint64_t english, int language)
+{
+    const auto t = std::find_if(std::begin(table), std::end(table), [&](const Twin &d) { return d.english == english; });
+    return language > 0 && t != std::end(table) ? t->others[language - 1] : english;
 }
 
 // Which drawing a region is, or -1.
@@ -7472,13 +7481,14 @@ bool showing()
 
 bool drawsGrounds()
 {
-    if (!showing() || rg::textlanguage::language() != 0)
+    if (!showing())
     {
         return false;
     }
+    const int language = rg::textlanguage::language();
     dq8::gfx::RegionRequest whole;
-    whole.texels = kWholeGround;
-    whole.clut = kBoardPalette;
+    whole.texels = inLanguage(kFactoryTwins, kWholeGround, language);
+    whole.clut = inLanguage(kFactoryPalettes, kBoardPalette, language);
     whole.width = whole.height = kGroundHigh;
     whole.scale = g_scale.load(std::memory_order_relaxed);
     return !rg::texturePack::hasPicture(whole);
