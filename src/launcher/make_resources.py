@@ -1,7 +1,7 @@
 """Writes an executable's resources, its icon and manifest, as a .res file.
 
-    python make_resources.py ICON.ico MANIFEST.manifest OUT.res   (the launcher)
-    python make_resources.py MANIFEST.manifest OUT.res            (the game: no icon)
+    python make_resources.py ICON.ico MANIFEST.manifest OUT.res   (the launcher, the game)
+    python make_resources.py MANIFEST.manifest OUT.res            (no icon)
 
 The linker (lld) takes a .res as it is. It is written here rather than by the
 toolchain's resource compiler, windres: on the machine this was made on, the

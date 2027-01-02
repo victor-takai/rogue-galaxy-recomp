@@ -377,7 +377,8 @@ if(WIN32)
     target_link_libraries(roguegalaxy PRIVATE winhttp)
     # Its manifest makes UTF-8 its code page (roguegalaxy.manifest says why),
     # in a .res file that launcher/make_resources.py writes, as the
-    # launcher's below. Python is required: without the manifest the game
+    # launcher's below, with the launcher's icon: SDL gives the window the
+    # executable's first one. Python is required: without the manifest the game
     # stops at boot in a folder named in letters the system's code page
     # lacks, which Install.bat no longer turns away.
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -391,11 +392,20 @@ if(WIN32)
     if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.27)
         set(rg_depends_explicit_only DEPENDS_EXPLICIT_ONLY)
     endif()
+    # The icon of both executables: the project's own, or the one in textures/,
+    # which git ignores, for an icon made from the game's art. Looked for at
+    # each build, so one added or deleted later counts.
+    set(rg_icon "${CMAKE_CURRENT_SOURCE_DIR}/launcher/rogue-galaxy.ico")
+    file(GLOB rg_own_icon CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/textures/rogue-galaxy.ico")
+    if(rg_own_icon)
+        set(rg_icon "${rg_own_icon}")
+    endif()
     set(rg_game_resources "${CMAKE_CURRENT_BINARY_DIR}/roguegalaxy_resources.res")
     add_custom_command(OUTPUT "${rg_game_resources}"
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/launcher/make_resources.py"
+                "${rg_icon}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/roguegalaxy.manifest" "${rg_game_resources}"
-        DEPENDS launcher/make_resources.py roguegalaxy.manifest
+        DEPENDS launcher/make_resources.py "${rg_icon}" roguegalaxy.manifest
         ${rg_depends_explicit_only}
         VERBATIM)
     set_source_files_properties("${rg_game_resources}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
@@ -498,9 +508,9 @@ if(WIN32)
     set(rg_launcher_resources "${CMAKE_CURRENT_BINARY_DIR}/launcher_resources.res")
     add_custom_command(OUTPUT "${rg_launcher_resources}"
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/launcher/make_resources.py"
-                "${CMAKE_CURRENT_SOURCE_DIR}/launcher/rogue-galaxy.ico"
+                "${rg_icon}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher.manifest" "${rg_launcher_resources}"
-        DEPENDS launcher/make_resources.py launcher/rogue-galaxy.ico launcher/launcher.manifest
+        DEPENDS launcher/make_resources.py "${rg_icon}" launcher/launcher.manifest
         VERBATIM)
     set_source_files_properties("${rg_launcher_resources}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
     add_executable(rg_launcher WIN32 launcher/launcher.c "${rg_launcher_resources}")
