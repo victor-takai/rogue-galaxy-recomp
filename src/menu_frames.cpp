@@ -663,6 +663,11 @@ float woodFine(float x, float y, float wide)
     return 1.0f + (woodGrain().at(x, y) - 1.0f) * std::clamp(std::min(x, wide - x) / kFade, 0.0f, 1.0f);
 }
 
+// The edge down the screen's left: its narrow strip right of the line has no
+// fine grain, which showed in bars where the strip bulges about an icon.
+constexpr uint32_t kEdgeWide = 56u;
+constexpr float kWoodWide = 50.0f;
+
 // The wood: the piece's own brown texels, blended longer along the grain; the
 // texels of other bands are left out.
 class Grain
@@ -670,7 +675,7 @@ class Grain
 public:
     // `darkest`: the red under which a brown is a line's shade, not the wood.
     Grain(const std::vector<uint8_t> &texels, uint32_t width, uint32_t height, int darkest = 66, bool olive = false)
-        : m_wide(float(width)), m_mean(olive ? kOlive : kWood),
+        : m_wide(width == kEdgeWide ? kWoodWide : float(width)), m_mean(olive ? kOlive : kWood),
           m_wood(texels.data(), width, height, 1.3f, 0.8f, [&](const uint8_t *t) {
               // Brown: red well over blue, and not the gold.
               return t[3] >= 0x70u && (olive ? isOlive(t) : t[0] >= darkest && isBrown(t));
@@ -705,6 +710,10 @@ private:
     Smooth m_wood;
 };
 
+// The curve's lower part reaches as far in at the piece's foot as the next
+// one's upper part starts at its top, to meet in a point.
+constexpr float kLower = 19.2f / 18.8f;
+
 // The wooden edge down the menu's left side: a gold line between dark ones,
 // and at each icon a hole with a gold curve and the wood's outer side bulging
 // about it. The game cuts it from its sheet at one of two columns.
@@ -714,7 +723,7 @@ struct Edge
     uint32_t width, height;
     float column; // the first texel's, from the sheet's cut
     bool icon;    // with a hole; or the plain end, a curve's upper part at its top
-    float slot = 29.0f; // the cord's right side
+    float slot = 29.0f;    // the cord's right side
 };
 constexpr Edge kEdges[] = {
     {0x5218FFFA34977433ull, 56u, 38u, 0.0f, true},
@@ -723,10 +732,6 @@ constexpr Edge kEdges[] = {
     {0x10C7861847967493ull, 56u, 72u, 0.0f, false},
 };
 
-// The curve's lower part reaches as far in at the piece's foot as the next
-// one's upper part starts at its top, to meet in a point.
-constexpr float kLower = 19.2f / 18.8f;
-
 Rgb mixed(const Rgb &a, const Rgb &b, float t)
 {
     t = std::clamp(t, 0.0f, 1.0f);
@@ -734,15 +739,20 @@ Rgb mixed(const Rgb &a, const Rgb &b, float t)
 }
 
 // The hole's rim: dark above, where the wood's edge is in shadow, lit below.
-Rgb holeRim(float dx, float dy, const Rgb &wood)
+struct Rim
 {
-    static constexpr Rgb kShadow{70, 35, 19}, kPink{131, 94, 78}, kLit{146, 130, 99};
+    Rgb shadow, pink, lit;
+};
+constexpr Rim kWoodRim{{70, 35, 19}, {131, 94, 78}, {146, 130, 99}};
+Rgb holeRim(float dx, float dy, const Rgb &wood, const Rim &rim = kWoodRim)
+{
+    const Rgb &kShadow = rim.shadow, &kPink = rim.pink, &kLit = rim.lit;
     struct Stop
     {
         float degrees;
         const Rgb *colour; // none: the wood
     };
-    static constexpr Stop kStops[] = {{-180, &kShadow}, {-75, &kShadow}, {-35, nullptr}, {0, &kPink},   {25, &kLit},
+    const Stop kStops[] = {{-180, &kShadow}, {-75, &kShadow}, {-35, nullptr}, {0, &kPink},   {25, &kLit},
                                {65, &kLit},      {90, &kPink},    {120, &kPink},  {140, nullptr}, {180, &kShadow}};
     const float degrees = std::atan2(dy, dx) * 57.29578f;
     size_t i = 1;
@@ -825,10 +835,21 @@ constexpr Corner kCorners[] = {
     {0xF17065A02BB55EC3ull, 65u, 20u, kAlongTop},
 };
 
+// The thin line from a band's cut end to the edge's first point: along the
+// curve an icon above the first would have and, from where that is as steep as
+// the cut (`steep` columns a row), straight on along it, for the two to meet
+// with no corner. From the curve's middle, how far outside the line's middle.
+constexpr float kStrokeHalf = 0.55f;
+float strokeOff(float x, float y, float steep)
+{
+    return (x * steep > y ? (x + steep * y) / std::hypot(1.0f, steep) : std::hypot(x, y)) - 21.8f;
+}
+
 Drawn cornerPieceAt(const Corner &c, const Rgb &wood, float x, float y, float stretch)
 {
     constexpr Rgb kOutline{30, 30, 30}, kUnder{62, 32, 18}, kLine{56, 37, 26}, kShadow{70, 35, 19};
     constexpr Rgb kEdgeUnder{67, 34, 18}; // edgeAt's
+    constexpr float kFar = 100.0f;
     constexpr Rgb kLightEdge{210, 195, 166}, kSideShade{143, 127, 96}, kPink{131, 94, 78}, kLit{150, 134, 104};
     x = x * stretch + c.column;
     if (x < 1.0f || y < 1.0f)
@@ -858,7 +879,9 @@ Drawn cornerPieceAt(const Corner &c, const Rgb &wood, float x, float y, float st
     }
     // The band: `in` from its lit side, `out` past its shaded one, which the
     // bar along the top and the line down the edge go on from.
-    const float cut = (x + y - (y < 40.0f ? 112.5f : 111.5f)) / 1.41421f;
+    const float squeezed = 19.2f / (float(c.height) - 55.2f); // the curve's, to reach the piece's foot
+    const float stroke = strokeOff(x - 26.75f, (y - 55.2f) * squeezed, 1.0f / squeezed);
+    const float cut = y < 40.0f ? (x + y - 112.5f) / 1.41421f : x > 30.0f ? stroke + kStrokeHalf : -kFar; // none left of the curve's middle
     const float bend = std::hypot(std::max(x - 74.0f, 0.0f), std::max(y - 40.0f, 0.0f)) - 21.0f;
     const float in = std::min({bend, cut, y - 12.0f});
     const float ox = std::max(x - 70.0f, 0.0f), oy = std::max(y - 36.0f, 0.0f), away = std::hypot(ox, oy);
@@ -867,6 +890,12 @@ Drawn cornerPieceAt(const Corner &c, const Rgb &wood, float x, float y, float st
     const bool bar = y - 14.0f < away - 31.0f;
     if (in > 0.0f && metal < 0.0f)
     {
+        // By its cut end the shade stops at the edge's line, and the light goes
+        // on into the thin one.
+        if (x < 47.05f && y > 60.0f)
+        {
+            return in < 1.0f ? mixed(kLightEdge, kGold, (y - 64.0f) / 3.0f) : kGold;
+        }
         return metal > -1.0f ? (bar ? kShade : mixed(kSideShade, kShade, turn)) : in < 1.0f ? kLightEdge : kGold;
     }
     const float out = std::min(metal, x - 47.0f);
@@ -933,12 +962,11 @@ Drawn cornerPieceAt(const Corner &c, const Rgb &wood, float x, float y, float st
     // its point at the piece's foot, a row lower in one of the two cuts.
     if (y > 65.0f && x > 30.0f)
     {
-        const float past = std::hypot(x - 26.75f, (y - 55.2f) * 19.2f / (float(c.height) - 55.2f)) - 21.8f;
-        const float line = past > 0.0f && y > 67.0f ? std::abs(x - 46.5f) : 9.0f;
-        const float near = std::min(std::abs(past), line);
+        const float line = stroke > 0.0f && y > 67.0f ? std::abs(x - 46.5f) : 9.0f;
+        const float near = std::min(std::abs(stroke), line);
         if (near < 1.5f)
         {
-            return near < 0.55f ? kGold : kLine;
+            return near < kStrokeHalf ? kGold : kLine;
         }
     }
     return wood;
@@ -971,8 +999,8 @@ constexpr Silver kSilvers[] = {
     {0x7CAF6FFB7EFC1F90ull, 64u, 20u, Silver::Top},
     {0xD10179458007649Cull, 64u, 20u, Silver::Top},
     {0x6374CD8EFD691EDFull, 65u, 20u, Silver::Top},
-    {0xABC8D1BB2F199256ull, 56u, 38u, Silver::Edge, -2.0f, 37.0f, true, kNowhere, 4.0f, 9.0f, 32.0f, 9.0f},
-    {0x7AAE5B47DB5B7BBFull, 56u, 36u, Silver::Edge, -2.0f, 37.0f, false, 18.5f, 4.0f, 9.0f, 31.0f, 50.0f},
+    {0xABC8D1BB2F199256ull, 56u, 38u, Silver::Edge, -1.0f, 37.0f, true, kNowhere, 4.0f, 9.0f, 32.0f, 9.0f},
+    {0x7AAE5B47DB5B7BBFull, 56u, 36u, Silver::Edge, -1.0f, 37.0f, false, 18.5f, 4.0f, 9.0f, 31.0f, 50.0f},
     {0xD68EFC6212EB19A7ull, 56u, 38u, Silver::Edge, -kNowhere, kNowhere * 3.0f, false, 0.0f, 5.0f, 50.0f, 33.0f, 50.0f},
     {0x0014DD780D249AF2ull, 56u, 20u, Silver::Edge, 19.0f, kNowhere, false, kNowhere, 0.0f, 0.0f, 14.0f, 9.0f},
     {0xAB2EF5A914E229AFull, 56u, 38u, Silver::Edge, -1.0f, 37.0f, true, kNowhere, 4.0f, 10.0f, 32.0f, 10.0f, kFactoryPalette},
@@ -992,8 +1020,8 @@ constexpr Silver kSilvers[] = {
     {0x8FDDB2D8CB336E0Full, 34u, 44u, Silver::Title, 146.0f, 0.0f, false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, kShopPalette},
     {0x78A2C8A1483EFFEDull, 65u, 22u, Silver::Level, 0.0f, 0.0f, false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, kShopPalette},
     {0xA998BADB7183C2D7ull, 64u, 22u, Silver::Level, 0.0f, 0.0f, false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, kShopPalette},
-    {0x3812ABE141BC3C9Dull, 56u, 96u, Silver::Rail, 0.0f, 0.0f, false, 79.5f, 0.0f, 0.0f, 92.0f, 44.0f, kShopPalette},
-    {0xA2914B0BCD107A31ull, 56u, 38u, Silver::Edge, -kNowhere, kNowhere * 3.0f, false, 0.0f, 5.0f, 44.0f, 33.0f, 44.0f, kShopPalette},
+    {0x3812ABE141BC3C9Dull, 56u, 96u, Silver::Rail, 0.0f, 0.0f, false, 79.5f, 0.0f, 0.0f, 91.0f, 51.0f, kShopPalette},
+    {0xA2914B0BCD107A31ull, 56u, 38u, Silver::Edge, -kNowhere, kNowhere * 3.0f, false, 0.0f, 5.0f, 51.0f, 33.0f, 51.0f, kShopPalette},
 };
 
 // The parts, in colours far from each other and from the gold drawing's; the
@@ -1049,7 +1077,8 @@ float cornerRib(float x, float y)
         }
         if (y > 47.0f)
         {
-            add(x - 18.0f - std::clamp((59.0f - y) * 0.17f, 0.0f, 1.2f) + std::max(0.0f, y - 71.5f) * 1.3f);
+            add(x - 18.0f - std::clamp((59.0f - y) * 0.17f, 0.0f, 1.2f));
+            add(22.0f - std::hypot(x - 25.0f, y - 94.0f)); // into the rib about the first icon, in the piece under it
         }
     }
     return in;
@@ -1151,20 +1180,21 @@ constexpr float kWordLeft = 51.0f, kWordRight = 157.0f;
 constexpr Climb kShopTop{143.77f, 33.0f, 25.84f, 175.81f, 14.0f, 10.72f}, kShopFoot{145.9f, 39.0f, 29.39f, 178.49f, 16.0f, 5.46f},
     kShopEdge{147.51f, 43.0f, 31.5f, 180.2f, 20.0f, 3.17f};
 
-// The band's left end is cut aslant, and goes on as the edge's thin line, in
-// one straight stroke, down to the point where the first icon's curve starts,
-// in the piece under the title. How far right of the stroke's middle a point
-// of the title is. The Factory's stands a little steeper.
-constexpr float kStrokeHalf = 0.55f, kStrokeFoot = 46.5f;
+// The band's left end is cut aslant, the Factory's a little steeper, and goes
+// on as the edge's thin line to the point where the first icon's own curve
+// starts, in the piece under the title.
+constexpr float kStrokeFoot = 46.0f;
 float titleStroke(float x, float y, bool shop)
 {
-    return shop ? (x + y - 84.4f) / 1.41421f : (x + 0.91f * y - 80.74f) / 1.35207f;
+    return strokeOff(x - 26.75f, y - (kStrokeFoot - 19.2f), shop ? 1.0f : 0.91f);
 }
 
 std::optional<Rgb> factoryTitle(float x, float y, bool shop)
 {
     constexpr Rgb kOutline{30, 30, 30}, kUnder{67, 34, 18}, kLine{56, 37, 26};
     constexpr float kBelow = 65.0f; // the first curve's middle
+    // The game lays the title a little left of the edge under it.
+    x += !shop && x > 24.0f && x < 56.0f ? 0.09f * std::clamp((y - 40.0f) / 4.0f, 0.0f, 1.0f) : 0.0f;
     if (x < 1.0f || y < 1.0f || (x >= 24.0f && x < (shop ? 29.0f : 28.0f)))
     {
         return std::nullopt;
@@ -1182,7 +1212,10 @@ std::optional<Rgb> factoryTitle(float x, float y, bool shop)
     const float foot = (shop ? kShopFoot : kBandFoot).under(x, y);
     if (top >= 0.0f && foot < 0.0f)
     {
-        return top < 1.0f ? kLight : foot > -1.0f ? kShade : kGold;
+        // By the cut end the shade stops at the edge's line, and the light goes
+        // on into the thin one.
+        const bool shade = foot > -1.0f && x >= 47.05f;
+        return shade && x < 56.0f ? kShade : top < 1.0f ? kLight : shade ? kShade : kGold;
     }
     if (foot >= 0.0f && x >= 47.0f)
     {
@@ -1232,6 +1265,67 @@ std::optional<Rgb> boardTitle(float x, float y)
                            : std::optional<Rgb>(kStrip);
 }
 
+// The bars across the edge, each with a light line by a dark one at both its
+// sides and, in a dark hollow, rivets lit from the upper left. They go on from a
+// piece to the next. None off them.
+constexpr Rgb kBar{150, 150, 250}, kBarLight{230, 60, 230}, kBarDark{10, 10, 160}, kHollow{10, 200, 200}, kRivetLight{131, 133, 146},
+    kRivetDark{54, 57, 66};
+// The shop's two icons in one piece.
+constexpr float kRailFirst = 21.0f, kRailSecond = 59.0f, kRailApart = 38.0f, kRailMiddle = 40.0f, kRailShort = 10.0f;
+std::optional<Rgb> barAt(const Silver &s, float x, float y, const Rgb &on)
+{
+    constexpr Rgb kUnder{67, 34, 18}; // the strip's dark side: only the bar's lines cross it
+    if (on != kPlate && on != kUnder)
+    {
+        return std::nullopt;
+    }
+    constexpr float kHalf = 5.0f; // a bar's height
+    const bool above = y < s.barTop && x < s.topRight, below = y >= s.barBottom && x < s.bottomRight;
+    // The middle of the bar: of the shop's two by its icons too.
+    const float middle = above                                       ? s.barTop - kHalf
+                         : below                                     ? s.barBottom + kHalf
+                         : s.kind == Silver::Rail && x < kRailShort ? (y < kRailMiddle ? kRailFirst : kRailSecond)
+                                                                     : kNowhere;
+    const float dy = y - middle, in = kHalf - std::abs(dy); // from the bar's side
+    if (in <= 0.0f)
+    {
+        return std::nullopt;
+    }
+    if (in < 2.0f)
+    {
+        return in < 1.0f ? kBarDark : kBarLight;
+    }
+    if (on == kUnder)
+    {
+        return std::nullopt;
+    }
+    const float column = s.palette == kSilverPalette ? 0.0f : 1.0f;
+    const bool whole = above ? s.topRight > 24.0f : below && s.bottomRight > 24.0f;
+    const float dx = !whole ? x - 6.0f - column : x < 26.0f ? x - 20.0f - column : x - 32.0f - column;
+    if (std::max(std::abs(dx), std::abs(dy)) < 2.0f)
+    {
+        const float off = offBox(dx, dy, -1.0f, -1.0f, 1.0f, 1.0f, 0.4f).distance;
+        return off < 0.0f ? mixed(kRivetLight, kRivetDark, (dx + dy + 1.2f) / 2.4f) : kHollow;
+    }
+    return x < 1.0f + column ? kBarLight : kBar;
+}
+// The rivets have their colour already, not the texels'.
+bool isRivet(const Rgb &part)
+{
+    return std::abs(part[0] - part[1]) < 4.0f && part[2] > part[0] && part[0] >= kRivetDark[0] && part[0] <= kRivetLight[0];
+}
+
+// How the thin lines and the holes' rims are toned. The console's darken down
+// each piece and start light again at the next: drawn sharp, a line in patches.
+struct LineTones
+{
+    Rgb gold, line, slot, strip, under; // the strip right of the line, and its dark side
+    Rim rim;
+    Rgb light, shade; // the title's band's, by its cut end
+};
+constexpr LineTones kSilverTones{kSilverFrame.wallMiddle, {42, 44, 56}, {104, 108, 126}, {65, 71, 95}, {50, 56, 74}, {{49, 56, 74}, {110, 113, 129}, {134, 135, 150}}, {204, 204, 219}, {108, 106, 120}},
+    kFactoryTones{{196, 174, 129}, {52, 49, 42}, {111, 106, 93}, {82, 79, 55}, {63, 58, 42}, {{53, 49, 38}, {118, 114, 103}, {142, 139, 137}}, {207, 190, 152}, {115, 103, 77}};
+
 // Which part of the silver piece a point is on; `own` on the straight bars.
 std::optional<Rgb> silverPart(const Silver &s, float x, float y, bool &own)
 {
@@ -1258,13 +1352,11 @@ std::optional<Rgb> silverPart(const Silver &s, float x, float y, bool &own)
         return factoryTitle(s.kind == Silver::Level ? x + 210.0f : x, y, shop);
     }
     const bool factory = s.palette == kFactoryPalette || s.palette == kShopPalette; // a texel to the right
-    // The rows of the title's stroke that are in the piece under it.
-    const float above = s.kind == Silver::Rail                                                     ? 44.0f
-                        : s.kind == Silver::Edge && s.hole == 19.0f && s.palette == kFactoryPalette ? 46.0f
-                                                                                                   : kNowhere;
-    if (y + above < kStrokeFoot && x > 31.0f && x < 44.5f)
+    // The last rows of the title's stroke are in the shop's piece under it.
+    constexpr float kRailAbove = 44.0f;
+    if (s.kind == Silver::Rail && y + kRailAbove < kStrokeFoot && x > 31.0f && x < 44.5f)
     {
-        const float near = std::abs(titleStroke(x, y + above, s.kind == Silver::Rail));
+        const float near = std::abs(titleStroke(x, y + kRailAbove, true));
         return near < kStrokeHalf ? kGold : near < 1.5f ? Rgb{56, 37, 26} : kPlate;
     }
     const float slot = s.palette == kFactoryPalette ? 28.0f : 29.0f;
@@ -1272,7 +1364,7 @@ std::optional<Rgb> silverPart(const Silver &s, float x, float y, bool &own)
     {
         // The shop's two icons in one piece, between the title's curve and the
         // one the plain edge starts with.
-        constexpr float kFirst = 21.0f, kSecond = 59.0f, kApart = 38.0f, kBolt = 5.0f;
+        constexpr float kFirst = kRailFirst, kSecond = kRailSecond, kApart = kRailApart;
         const float hole = y < kFirst - kApart * 0.5f    ? kFirst - kApart
                            : y < kFirst + kApart * 0.5f  ? kFirst
                            : y < kSecond + kApart * 0.5f ? kSecond
@@ -1282,8 +1374,9 @@ std::optional<Rgb> silverPart(const Silver &s, float x, float y, bool &own)
         {
             return std::nullopt;
         }
-        own = (x < 10.0f && std::min(std::abs(y - kFirst), std::abs(y - kSecond)) < kBolt) || (y >= s.barBottom && x < s.bottomRight);
-        return part->rgb != kPlate ? part->rgb
+        const std::optional<Rgb> bar = barAt(s, x, y, part->rgb);
+        return bar                 ? *bar
+               : part->rgb != kPlate ? part->rgb
                : x > 47.0f         ? kStrip
                : x > 24.0f         ? kPlate
                                    : factoryRib(x, y, kFirst, kSecond, s.frame);
@@ -1298,20 +1391,24 @@ std::optional<Rgb> silverPart(const Silver &s, float x, float y, bool &own)
         }
         x += corner.column;
         const float away = std::hypot(std::max(x - 70.0f, 0.0f), std::max(y - 36.0f, 0.0f));
-        if (std::min(away - 31.0f, y - 14.0f) > 0.0f || (y > 67.0f && x > 47.0f))
+        if (x > 47.0f && (std::min(away - 31.0f, y - 14.0f) > 0.0f || y > 67.0f))
         {
             return kStrip;
         }
         return s.kind == Silver::Turn ? ribAt(cornerRib(x - 1.0f, y)) : kPlate;
     }
-    const bool first = std::abs(y - s.hole) <= std::abs(y - s.next);
+    // The two curves meet where the lower one's starts, as far left on every piece.
+    const bool first = y < s.next - 19.0f;
     const struct Edge edge{0u, s.width, s.height, factory ? 0.0f : 1.0f, first || s.nextHole, slot};
     const Drawn part = edgeAt(edge, kPlate, x, y - (first ? s.hole : s.next) + 19.0f);
     if (!part)
     {
         return std::nullopt;
     }
-    own = (y < s.barTop && x < s.topRight) || (y >= s.barBottom && x < s.bottomRight);
+    if (const std::optional<Rgb> bar = barAt(s, x, y, part->rgb))
+    {
+        return bar;
+    }
     if (part->rgb != kPlate)
     {
         return part->rgb;
@@ -1334,14 +1431,44 @@ std::optional<Rgb> silverPart(const Silver &s, float x, float y, bool &own)
     return in > 0.0f && x > 22.0f ? kSlotSide : ribAt(in);
 }
 
+// From the middle of the nearest of an edge piece's holes, and how far outside
+// it a point is; far off on a piece without one.
+struct FromHole
+{
+    float x, y, out;
+};
+FromHole fromHole(const Silver &s, float x, float y)
+{
+    FromHole nearest{0.0f, 0.0f, kNowhere};
+    if (s.kind != Silver::Edge && s.kind != Silver::Start && s.kind != Silver::Rail)
+    {
+        return nearest;
+    }
+    const bool start = s.kind == Silver::Start;
+    const float dx = x - (s.palette == kSilverPalette ? 25.0f : 26.0f);
+    const bool rail = s.kind == Silver::Rail;
+    for (const float middle : {start ? 31.0f : rail ? kRailFirst : s.hole, rail ? kRailSecond : start || !s.nextHole ? kNowhere : s.next})
+    {
+        const float out = std::hypot(dx, y - middle) - 16.1f;
+        nearest = out < nearest.out ? FromHole{dx, y - middle, out} : nearest;
+    }
+    return nearest;
+}
+// The console's rim is wider than the one drawn: its light is not the plate's.
+bool byRim(const Silver &s, float x, float y)
+{
+    return fromHole(s, x, y).out < 2.3f;
+}
+
 // The game's texels seen through the drawing: a point's colour is the mean of
 // the texels about it that lie on its own part.
 class Guided
 {
 public:
     template <typename Part>
-    Guided(const std::vector<uint8_t> &texels, uint32_t width, uint32_t height, const Part &part)
-        : m_texels(texels), m_width(int(width)), m_height(int(height)), m_parts(size_t(width) * height),
+    Guided(const std::vector<uint8_t> &texels, uint32_t width, uint32_t height, const Part &part,
+           bool (*aside)(const Silver &, float, float) = nullptr, const Silver *silver = nullptr) // texels no ground's colour
+        : m_texels(texels), m_width(int(width)), m_height(int(height)), m_parts(size_t(width) * height), m_whole(m_parts.size()),
           m_cells(m_parts.size() * size_t(kCells * kCells))
     {
         constexpr int kAcross = 4;
@@ -1349,6 +1476,8 @@ public:
         {
             Rgb sum{0, 0, 0};
             int drawn = 0;
+            std::optional<Rgb> one;
+            bool whole = true;
             for (int s = 0; s < kAcross * kAcross; ++s)
             {
                 const std::optional<Rgb> at = part(float(i % m_width) + (float(s % kAcross) + 0.5f) / kAcross,
@@ -1358,7 +1487,10 @@ public:
                     sum[c] += (*at)[c];
                 }
                 drawn += at ? 1 : 0;
+                one = s == 0 ? at : one;
+                whole = whole && at == one;
             }
+            m_whole[size_t(i)] = whole && !(aside && aside(*silver, float(i % m_width) + 0.5f, float(i / m_width) + 0.5f));
             if (drawn * 2 >= kAcross * kAcross && m_texels[size_t(i) * 4u + 3u] >= 0x70u)
             {
                 m_parts[size_t(i)] = Rgb{sum[0] / float(drawn), sum[1] / float(drawn), sum[2] / float(drawn)};
@@ -1397,7 +1529,10 @@ private:
         // texel, takes the mean of a longer stretch, and looks further still
         // where no texel near is quite its own.
         constexpr float kOwn = 2.0f * 14.0f * 14.0f, kFar = 35.0f * 35.0f;
-        const bool ground = part == kPlate || part == kRib || part == kStrip;
+        // A ground leaves out the texels a line runs through: half light, half
+        // dark, they pass for it, and would smear the line beside itself. Not
+        // the strip, which has no whole texel where the band climbs.
+        const bool ground = part == kPlate || part == kRib || part == kStrip || part == kBar;
         const float spread = ground ? 2.0f * 0.6f * 0.6f : 2.0f * 1.1f * 1.1f;
         for (int reach = ground ? 2 : 3;; reach += 3)
         {
@@ -1408,7 +1543,7 @@ private:
                     for (int tx = std::max(int(x) - reach, 0); tx <= std::min(int(x) + reach, m_width - 1); ++tx)
                     {
                         const size_t at = size_t(ty) * size_t(m_width) + size_t(tx);
-                        if (m_parts[at])
+                        if (m_parts[at] && (!ground || part == kStrip || m_whole[at] || reach >= 9))
                         {
                             const Rgb &of = *m_parts[at];
                             const float a = of[0] - part[0], b = of[1] - part[1], c = of[2] - part[2];
@@ -1442,6 +1577,7 @@ private:
     const std::vector<uint8_t> &m_texels;
     int m_width, m_height;
     std::vector<std::optional<Rgb>> m_parts;
+    std::vector<bool> m_whole; // of one part, the whole texel
     std::vector<Cell> m_cells;
 };
 
@@ -6186,19 +6322,62 @@ void joinTones(const Silver &s, const Rgb &part, float x, float y, Rgb &colour)
     }
 }
 
-// The save menu's thin line. The console's darkens down each of the edge's
-// pieces and starts light again at the next, broken by the bars it crosses:
-// drawn sharp, a line in patches. Here it is of one tone all the way, from
-// where it leaves the corner's band.
-void evenLine(const Silver &s, const Rgb &part, float x, float y, Rgb &colour)
+// The thin lines of the save menu's, the shop's and the Factory's edge, of one tone each all
+// the way, from where they leave the corner's or the title's band; and the rims
+// of the edge's holes.
+template <typename Plate>
+void evenLine(const Silver &s, const Rgb &part, float x, float y, Rgb &colour, const Plate &plate)
 {
-    constexpr float kLeaves = 44.0f, kEven = 52.0f; // the corner's rows
-    if (s.palette != kSilverPalette || part != kGold || (s.kind != Silver::Edge && (s.kind != Silver::Turn || x >= 48.0f)))
+    const bool edge = s.kind == Silver::Edge || s.kind == Silver::Start || s.kind == Silver::Rail;
+    x += s.kind == Silver::Title ? s.hole : 0.0f;
+    if (s.palette == kBoardPalette || (!edge && s.kind != Silver::Turn && s.kind != Silver::Title))
     {
         return;
     }
-    const float t = s.kind == Silver::Edge ? 1.0f : std::clamp((y - kLeaves) / (kEven - kLeaves), 0.0f, 1.0f);
-    colour = mixed(colour, kSilverFrame.wallMiddle, t * t * (3.0f - 2.0f * t));
+    const LineTones &tones = s.palette == kFactoryPalette ? kFactoryTones : kSilverTones; // the shop's metal is the save menu's
+    if (const FromHole hole = fromHole(s, x, y);
+        hole.out >= 0.0f && hole.out < 1.0f && (s.kind == Silver::Start || std::abs(hole.x) > 3.0f))
+    {
+        colour = holeRim(hole.x, hole.y, plate(), tones.rim);
+        return;
+    }
+    if (s.kind == Silver::Turn && x < 24.0f && (part == kRibEdge || part == kRibSide))
+    {
+        // The rib's foot, as the one it runs into starts in the piece under it.
+        const float t = std::clamp((y - 66.0f) / 6.0f, 0.0f, 1.0f);
+        colour = mixed(colour, part == kRibEdge ? Rgb{82, 88, 112} : Rgb{48, 53, 69}, t);
+        return;
+    }
+    if (s.kind == Silver::Turn && y > 60.0f && x < 52.0f && part[0] >= kGold[0])
+    {
+        // The band's cut end, its light going on into the thin line.
+        const Rgb end = mixed(tones.gold, tones.light, (part[0] - kGold[0]) / 19.0f);
+        colour = mixed(colour, end, (52.0f - x) / 4.0f);
+        return;
+    }
+    if (s.kind == Silver::Title && (part == kLight || part == kShade))
+    {
+        const Rgb light = mixed(tones.light, tones.gold, (y - 36.0f) / 3.0f);
+        colour = mixed(colour, part == kLight ? light : tones.shade, std::clamp((54.0f - x) / 4.0f, 0.0f, 1.0f));
+        return;
+    }
+    constexpr Rgb kLine{56, 37, 26}, kSlot{131, 94, 78}, kUnder{67, 34, 18};
+    const bool strip = part == kStrip || part == kUnder, title = s.kind == Silver::Title;
+    const Rgb *tone = part == kGold    ? &tones.gold
+                      : part == kLine  ? &tones.line
+                      : part == kSlot  ? &tones.slot
+                      : part == kStrip ? &tones.strip
+                      : part == kUnder ? &tones.under
+                                       : nullptr;
+    if (!tone || (!edge && x >= (strip ? 53.0f : 48.0f)))
+    {
+        return;
+    }
+    // The bands' rows; the strip starts under them.
+    const float leaves = strip ? (title ? 42.0f : 68.0f) : title ? 39.0f : 44.0f, even = strip ? (title ? 46.0f : 74.0f) : title ? 41.0f : 52.0f;
+    const bool stroke = title && part == kGold && (y >= leaves || (x < 47.05f && y >= 37.0f)); // one tone from the band down
+    const float t = edge || stroke ? 1.0f : std::clamp((y - leaves) / (even - leaves), 0.0f, 1.0f);
+    colour = mixed(colour, *tone, t * t * (3.0f - 2.0f * t));
 }
 
 std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8_t> &texels, uint32_t scale, float stretch,
@@ -6211,7 +6390,7 @@ std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8
         own = own && (!worded || at == kPlate);
         return at;
     };
-    Guided guided(texels, silver.width, silver.height, part);
+    Guided guided(texels, silver.width, silver.height, part, byRim, &silver);
     const std::optional<RingTone> ring =
         silver.kind == Silver::Turn ? std::optional<RingTone>(std::in_place, texels, silver.width, silver.height)
                                     : std::nullopt;
@@ -6230,13 +6409,13 @@ std::vector<uint8_t> silverPicture(const Silver &silver, const std::vector<uint8
             return ring->at(x, y);
         }
         const std::optional<Rgb> texel = own && (silver.palette != kSilverPalette || *at != kGold) ? guided.texel(x, y) : std::nullopt;
-        Rgb colour = texel ? *texel : guided.at(*at, x, y);
+        Rgb colour = texel ? *texel : isRivet(*at) ? *at : guided.at(*at, x, y);
         joinTones(silver, *at, x, y, colour);
-        evenLine(silver, *at, x, y, colour);
+        evenLine(silver, *at, x, y, colour, [&] { return guided.at(kPlate, x, y); });
         if (grained && wooden && *at == kPlate)
         {
             const uint8_t t[] = {uint8_t(colour[0]), uint8_t(colour[1]), uint8_t(colour[2])};
-            const float fine = isBrown(t) || isOlive(t) ? woodFine(x, y, float(silver.width)) : 1.0f; // not the word's texels
+            const float fine = isBrown(t) || isOlive(t) ? woodFine(x, y, silver.width == kEdgeWide ? kWoodWide : float(silver.width)) : 1.0f; // not the word's texels
             for (float &c : colour)
             {
                 c *= fine;
