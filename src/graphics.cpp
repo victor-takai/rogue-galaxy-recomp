@@ -1612,6 +1612,7 @@ Setup::Setup(PS2Runtime &runtime)
         rg::buttons::installRenderer();
         rg::teamCommand::installRenderer();
         rg::menuframes::installRenderer();
+        rg::scenepages::installRenderer();
         rg::nativeproducer::prepareRegions();
         sdl->setSideImageLoader(&loadBorderImage);
         if (noWindow)

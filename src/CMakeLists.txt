@@ -165,8 +165,9 @@ add_executable(roguegalaxy
 # thirdparty/fonts/tex-gyre/GUST-FONT-LICENSE.txt.
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/embed_file.cmake")
 # The scenes' pages of text, in the five languages (scene_pages.cpp); the
-# Spanish THE END is the French one.
-set(scene_pages the_end the_end_fr the_end_de the_end_it)
+# Spanish THE END is the French one. Then the signs in the scenes' art.
+set(scene_pages the_end the_end_fr the_end_de the_end_it
+    emergency emergency_large newscast newscast_logo space_report system_deleted fan_card_00125 fan_card_78500)
 foreach(page three_key_pieces letter epilogue congratulations)
     list(APPEND scene_pages ${page} ${page}_fr ${page}_de ${page}_es ${page}_it)
 endforeach()
