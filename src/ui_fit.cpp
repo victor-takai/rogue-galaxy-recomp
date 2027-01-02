@@ -2762,7 +2762,9 @@ void alignFrames(uint8_t *rdram)
 // A word in the menus' own letters (Str in Allies), each a sprite cut from its
 // 14x22 cell a column or two past its ink: the r, and as narrow a cut of the l,
 // a, d and y, lost its dark edge on the right, which the next letter's covers
-// and nothing did at the word's end. The last letter takes one column more.
+// and nothing did at the word's end. The last letter takes one column more. (The
+// letters before it may have theirs already, text_language.cpp's closeMenuLetters:
+// the M and as wide ones are a column past the cell then.)
 void wholeLastLetter(uint8_t *rdram)
 {
     constexpr int32_t kCell = 14, kRows = 22, kOverlap = 3;
@@ -2789,7 +2791,7 @@ void wholeLastLetter(uint8_t *rdram)
         if (!readX(rdram, a, left) || !readX(rdram, b, right) || !readU(rdram, a, u) || !readU(rdram, b, uEnd) ||
             !readY(rdram, a, top) || !readY(rdram, b, bottom) || !load(rdram, a.tex + 2u, v) ||
             bottom - top != float(kRows) || v % (kRows * 16) != 0 || int32_t(u) % (kCell * 16) != 0 ||
-            right - left != int32_t(uEnd - u) || right - left < 4 * 16 || right - left > kCell * 16)
+            right - left != int32_t(uEnd - u) || right - left < 4 * 16 || right - left > (kCell + 1) * 16)
         {
             return;
         }

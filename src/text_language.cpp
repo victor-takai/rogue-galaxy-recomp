@@ -17,9 +17,11 @@
 
 #include "button_glyphs.h"
 #include "file_trace.h"
+#include "menu_frames.h"
 #include "overlay/overlay_manager.h"
 #include "return_hook.h"
 #include "scene_timing.h"
+#include "typeface_letters.h"
 #include "widescreen.h"
 
 namespace rg::textlanguage
@@ -617,11 +619,109 @@ void accentBytesInA1(uint8_t *rdram, R5900Context *ctx)
     ctx->r[5] = _mm_set_epi64x(0, static_cast<int64_t>(slot));
 }
 
+// With Typeface letters, the letters of a menu string a pixel closer where the
+// game's fixed step leaves a wide gap ("Us ar", "Ge tta": the smooth letters read
+// as two words), from tools/typeface/menu_pairs.py; and each letter's sprite a
+// pixel wider. A sprite shows its texels but the last column, where the edge of a
+// wide letter falls (the E, the accent of the i: cut flat on the right).
+// UiLayoutStringGlyphs writes a record a character: {s16 x, pad, w, h, u, v, w, h},
+// 0x20 bytes, an x of -1 past the last.
+struct MenuPairs
+{
+    uint8_t letter;
+    const uint8_t *closer;
+    size_t count;
+};
+#include "menu_pairs.inc"
+constexpr uint32_t kUiGlyphBytes = 0x20u;
+constexpr uint32_t kUiGlyphWidth = 0x4u;
+constexpr uint32_t kUiGlyphTexels = 0xCu;
+constexpr size_t kLongestMenuText = 128;
+
+bool closerPair(uint8_t left, uint8_t right)
+{
+    // (The European menu font's letters stand elsewhere in their cells.)
+    const MenuPairs *pair = g_active ? std::begin(kMenuEurPairs) : std::begin(kMenuPairs);
+    const MenuPairs *const end = g_active ? std::end(kMenuEurPairs) : std::end(kMenuPairs);
+    for (; pair != end; ++pair)
+    {
+        if (pair->letter == left)
+        {
+            return std::find(pair->closer, pair->closer + pair->count, right) != pair->closer + pair->count;
+        }
+    }
+    return false;
+}
+
+void closeMenuLetters(uint8_t *rdram, uint32_t out, const std::vector<uint8_t> &text, bool centred)
+{
+    const auto add = [&](size_t n, uint32_t field, int by) {
+        uint8_t *at = rdram + ((out + static_cast<uint32_t>(n) * kUiGlyphBytes + field) & 0x1FFFFFFFu);
+        int16_t value = 0;
+        std::memcpy(&value, at, sizeof(value));
+        value = static_cast<int16_t>(value + by);
+        // (An x of -1 ends the records: the game steps over it too.)
+        value = field == 0u && value == -1 ? int16_t(0) : value;
+        std::memcpy(at, &value, sizeof(value));
+    };
+    int closed = 0;
+    for (size_t n = 1; n < text.size(); ++n)
+    {
+        closed += closerPair(text[n - 1], text[n]) ? 1 : 0;
+    }
+    int shift = centred ? closed / 2 : 0;
+    for (size_t n = 0; n < text.size(); ++n)
+    {
+        shift -= n > 0 && closerPair(text[n - 1], text[n]) ? 1 : 0;
+        add(n, 0u, shift);
+        if (n + 1 < text.size())
+        {
+            // (The last letter's is ui_fit.cpp's, wholeLastLetter.)
+            add(n, kUiGlyphWidth, 1);
+            add(n, kUiGlyphTexels, 1);
+        }
+    }
+}
+
 void uiLayoutStringGlyphs(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
 {
     centrePartyLabel(ctx);
     accentBytesInA1(rdram, ctx);
-    g_originalUiLayout(rdram, ctx, runtime);
+    const uint32_t out = getRegU32(ctx, 4), from = getRegU32(ctx, 5);
+    const bool centred = static_cast<int16_t>(getRegU32(ctx, 6)) == 1;
+    std::vector<uint8_t> text;
+    // (At 1x the letters are the console's, and so are their places.)
+    bool letters = rg::typeface::enabled() && rg::menuframes::scale() > 1u && out != 0 && from != 0;
+    while (letters)
+    {
+        const uint8_t c = rdram[(from + static_cast<uint32_t>(text.size())) & 0x1FFFFFFFu];
+        if (c == 0)
+        {
+            break;
+        }
+        // A byte past ASCII is an accent in the European text, half a Japanese
+        // letter otherwise: those strings stay as they are.
+        letters = text.size() < kLongestMenuText &&
+                  (c < 0x80u || (g_active && c >= kAccentFirstByte && c < kAccentFirstByte + kAccentCount));
+        text.push_back(c);
+    }
+    if (!letters || text.empty())
+    {
+        g_originalUiLayout(rdram, ctx, runtime);
+        return;
+    }
+    // Run to its end here: Toady's row calls this from host code (quick_combine.cpp),
+    // where callThen has no return to wait for.
+    R5900Context local = *ctx;
+    if (!rg::hooks::runToEnd(g_originalUiLayout, kUiLayoutStringGlyphs, rdram, local, runtime))
+    {
+        std::fprintf(stderr, "[rg] a menu string stopped at 0x%08X\n", local.pc);
+    }
+    else
+    {
+        closeMenuLetters(rdram, out, text, centred);
+    }
+    ctx->pc = getRegU32(ctx, 31);
 }
 
 // The place names (and the Insectron's "4. Partie") are drawn by CaptionPanelSetText

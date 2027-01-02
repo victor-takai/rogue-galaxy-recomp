@@ -407,6 +407,21 @@ path.
 In the game, `RG_TYPEFACE_SHEET=DIR` writes each font's glyphs, the
 console's beside the typeface's, as the pages are read (docs/DEVELOPMENT.md).
 
+`src/menu_pairs.inc`, which `menu_pairs.py` writes, lists the pairs of menu
+letters set a pixel closer with Typeface letters on. The game sets each letter
+of the menus' own font its cell's width less two after the one before, and the
+smooth letters read as two words ("Us ar", "Ge tta"). Run it again after a
+change to `RogueLettersMenu-Regular.ttf` or to its rows in the table:
+
+```bash
+python -I tools/typeface/menu_pairs.py
+```
+
+Its two limits were fitted to the pieces the game drew (pairs closer than they
+should be touch: "di" with an accent, "rt"). `src/text_language.cpp`
+(`closeMenuLetters`) moves the letters, and shows the last column of each, where
+the edge of a wide one was cut.
+
 ## The battle's team command panels
 
 The tactic's picture at the top of the screen in battle (four 64x22
