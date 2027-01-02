@@ -123,8 +123,9 @@
   instead of enlarged blocks; the battle's team command panels too. They go over a
   texture pack's letters: turn Text off to see the pack's.
 - Menus, under HD interface in F1 > Graphics, on by default: above 1x, the
-  menus' frames, boxes, arrows and round icons, the battle's panels and the
-  Insectron's frames and icons, are drawn sharp instead of enlarged as blocks.
+  menus' frames, boxes, arrows and round icons, the battle's panels and
+  command boxes, and the Insectron's frames and icons, are drawn sharp instead
+  of enlarged as blocks.
 - With "Native renderer" on, the menus, the letters and the help cards no
   longer show the game's own art for a moment before the sharp one: it is
   made ahead. The first time after an install, or after a change of the

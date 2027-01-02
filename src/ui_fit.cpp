@@ -2182,6 +2182,25 @@ struct WindowLine
 };
 std::vector<WindowLine> g_windowLines;
 
+// A piece of the frame of a battle's command box: a side, a corner, the bar
+// between two or the ground under them, and where the game put the box's two sides.
+struct CommandPiece
+{
+    enum class Kind
+    {
+        LeftSide,
+        RightSide,
+        LeftCorner,
+        Bar,
+        RightCorner,
+        Ground
+    };
+    size_t at; // its first vertex
+    int32_t left, right; // the sides' lefts, in the game's pixels
+    Kind kind;
+};
+std::vector<CommandPiece> g_commandPieces;
+
 // Narrowed, each x goes to a whole pixel by itself, which moves a side
 // against its foot, and leaves it short of the line of the next panel, drawn
 // under it (the members' cards in Allies). The side gets its whole width, on
@@ -2216,6 +2235,50 @@ void joinSides(uint8_t *rdram, float scale)
         {
             writeX(rdram, g_vertices[box.light], (left + from) / 2);
             writeX(rdram, g_vertices[box.light + 1u], (to + right) / 2);
+        }
+    }
+}
+
+// The game draws the corners and the bars a pixel left of the sides they
+// continue (alignFrames finds them): they go to the sides. Narrowed, each side
+// goes where the lines between the commands and the chosen one's light end, the
+// left one 7 of its 8 columns before them and the right one 2, or the rounding
+// of each (squeeze) leaves the scene showing between them.
+void joinCommandBox(uint8_t *rdram, float scale)
+{
+    using Kind = CommandPiece::Kind;
+    // Not on whole pixels: a side and its corner would round apart at 2x.
+    const auto across = [&](float pixels) { return static_cast<int32_t>(std::lround(pixels * 16.0f * scale)); };
+    const auto at = [&](int32_t pixel) { return scale < 0.999f ? squeeze(pixel * 16, scale, g_centre) : pixel * 16; };
+    for (const CommandPiece &piece : g_commandPieces)
+    {
+        const int32_t left = at(piece.left + 7) - across(7.0f), right = at(piece.right + 2) - across(2.0f);
+        const int32_t barFrom = left + across(11.0f), barTo = right - across(4.0f);
+        const auto place = [&](int32_t from, int32_t to) {
+            writeX(rdram, g_vertices[piece.at], from);
+            writeX(rdram, g_vertices[piece.at + 1u], to);
+        };
+        switch (piece.kind)
+        {
+        case Kind::LeftSide:
+            place(left, left + across(8.0f));
+            break;
+        case Kind::RightSide:
+            place(right, right + across(8.0f));
+            break;
+        case Kind::LeftCorner:
+            place(left + across(1.0f), barFrom);
+            break;
+        case Kind::Bar:
+            place(barFrom, barTo);
+            break;
+        case Kind::RightCorner:
+            place(barTo, right + across(8.0f));
+            break;
+        case Kind::Ground:
+            // Under the side, clear of the corner's outer bend.
+            writeX(rdram, g_vertices[piece.at], left + across(5.0f));
+            break;
         }
     }
 }
@@ -2521,6 +2584,48 @@ void alignFrames(uint8_t *rdram)
             any([&](const Piece &p) { return p.at > ground.at && p.u == 70 && p.uEnd == 86 && p.left == ground.left - 6; }))
         {
             writeX(rdram, g_vertices[ground.at], (ground.left - 2) * 16);
+        }
+    }
+    // The frame of a battle's command box, by its sides.
+    const auto sideAt = [&](int32_t u) {
+        return std::find_if(pieces.begin(), pieces.end(), [&](const Piece &p) {
+            return p.u == u && p.uEnd == u + 8 && p.right - p.left == 8;
+        });
+    };
+    const auto leftSide = sideAt(67), rightSide = sideAt(100);
+    if (!ofMenu && leftSide != pieces.end() && rightSide != pieces.end())
+    {
+        using Kind = CommandPiece::Kind;
+        const int32_t left = leftSide->left, right = rightSide->left;
+        const struct
+        {
+            int32_t u, uEnd, left, right;
+            Kind kind;
+        } parts[] = {
+            {67, 75, left, left + 8, Kind::LeftSide},         {100, 108, right, right + 8, Kind::RightSide},
+            {68, 78, left, left + 10, Kind::LeftCorner},      {80, 88, left + 10, right - 5, Kind::Bar},
+            {96, 108, right - 5, right + 7, Kind::RightCorner}, {126, 130, left + 3, right + 2, Kind::Ground},
+        };
+        const auto find = [&](const auto &part) {
+            return [&](const Piece &p) {
+                return p.u == part.u && p.uEnd == part.uEnd && p.left == part.left && p.right == part.right;
+            };
+        };
+        // A whole one: each part is there, and none past the 4:3 frame's edge,
+        // where it is cut (fitSprite) as the box slides in.
+        if (left * 16 >= kFrameLeft && (right + 8) * 16 <= kFrameRight &&
+            std::all_of(std::begin(parts), std::end(parts), [&](const auto &part) { return any(find(part)); }))
+        {
+            for (const Piece &p : pieces)
+            {
+                for (const auto &part : parts)
+                {
+                    if (find(part)(p))
+                    {
+                        g_commandPieces.push_back({p.at, left, right, part.kind});
+                    }
+                }
+            }
         }
     }
     // A lit tab's left side, and its foot.
@@ -3242,6 +3347,7 @@ void closeGroup(uint8_t *rdram)
         }
     }
     joinWindowLines(rdram);
+    joinCommandBox(rdram, narrowed);
     joinItemsFrame(rdram);
     if (gliding && !ofBoard)
     {
@@ -3277,6 +3383,7 @@ void closeGroup(uint8_t *rdram)
     g_panelSides.clear();
     g_boxLights.clear();
     g_windowLines.clear();
+    g_commandPieces.clear();
     g_scissors.clear();
     g_runStart = 0u;
     g_uncut = false;

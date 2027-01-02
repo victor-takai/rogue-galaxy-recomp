@@ -1885,9 +1885,15 @@ Rgb goldOf(float red)
                           : mixed(kGold, kLight, (red - kGold[0]) / (kLight[0] - kGold[0]));
 }
 
+// The same bend in another metal: its middle, and the texel along each side.
+struct BendTones
+{
+    Rgb middle, barLight, barShade, wallLight, wallShade;
+};
+
 // A bend at a point of its corner turned to the upper right; nothing off it.
-// `past`: the point lies outside it, not within.
-Drawn bendAt(const Bend &b, const PanelCorner &c, float x, float y, bool &past)
+// `past`: the point lies outside it, not within. In gold without `tones`.
+Drawn bendAt(const Bend &b, const PanelCorner &c, float x, float y, bool &past, const BendTones *tones = nullptr)
 {
     const float dx = std::max(x - b.centreX, 0.0f), dy = std::max(b.centreY - y, 0.0f);
     const float radius = std::hypot(dx, dy);
@@ -1906,9 +1912,74 @@ Drawn bendAt(const Bend &b, const PanelCorner &c, float x, float y, bool &past)
     // A texel along each side is lit from above and the left.
     const auto rim = [&](bool out) {
         const bool lit = c.bottom != out, litSide = c.left == out;
+        if (tones)
+        {
+            return mixed(litSide ? tones->wallLight : tones->wallShade, lit ? tones->barLight : tones->barShade, up);
+        }
         return goldOf(up * (lit ? 210.0f : 114.0f) + (1.0f - up) * (litSide ? 201.0f : 143.0f));
     };
-    return radius > outer - 1.0f ? rim(true) : radius < inner + 1.0f ? rim(false) : kGold;
+    return radius > outer - 1.0f ? rim(true) : radius < inner + 1.0f ? rim(false) : tones ? tones->middle : kGold;
+}
+
+// The silver boxes of a battle's commands: the small box's bend, its left
+// pieces cut two columns short, and the straight parts, their own texels (see
+// Metal). In every language's palette, each a shade apart, so known by their
+// shape; `texels` is not a corner's.
+constexpr size_t kCommandSlack = 6u; // the texels of a bend that may differ
+constexpr BendTones kCommandSilver{{191, 190, 209}, {207, 206, 219}, {122, 121, 130}, {207, 206, 219}, {129, 129, 133}};
+constexpr PanelCorner kCommandCorners[] = {
+    {0u, 12u, 8u, Turn::Box, false, false},       {0u, 12u, 8u, Turn::Box, false, true},
+    {0u, 10u, 8u, Turn::Box, true, false, -2.0f}, {0u, 10u, 8u, Turn::Box, true, true, -2.0f},
+    {0u, 8u, 8u, Turn::Box, true, false, -2.0f},  {0u, 8u, 8u, Turn::Box, true, true, -2.0f},
+};
+Drawn commandCornerAt(const PanelCorner &c, float x, float y)
+{
+    bool past = false;
+    return bendAt(kBox, c, (c.left ? float(c.width) - x : x) - c.shift, c.bottom ? float(c.height) - y : y, past, &kCommandSilver);
+}
+const PanelCorner *commandCornerOf(const uint8_t *texels, uint32_t width, uint32_t height)
+{
+    for (const PanelCorner &c : kCommandCorners)
+    {
+        if (c.width != width || c.height != height)
+        {
+            continue;
+        }
+        size_t off = 0;
+        for (size_t i = 0; i < size_t(width) * height; ++i)
+        {
+            const uint8_t *t = &texels[i * 4u];
+            const Drawn ours = commandCornerAt(c, float(i % width) + 0.5f, float(i / width) + 0.5f);
+            const bool drawn = t[3] >= 0x40u;
+            off += drawn != ours.has_value() || (drawn && (t[0] >= 80u) != (ours->rgb[0] >= 80.0f));
+        }
+        if (off <= kCommandSlack)
+        {
+            return &c;
+        }
+    }
+    return nullptr;
+}
+// Rows all alike or columns all alike, silver between dark lines.
+bool isCommandStraight(const uint8_t *texels, uint32_t width, uint32_t height)
+{
+    if (width > 8u || height > 8u)
+    {
+        return false;
+    }
+    bool rows = true, columns = true, dark = false, metal = false;
+    for (uint32_t y = 0; y < height; ++y)
+    {
+        for (uint32_t x = 0; x < width; ++x)
+        {
+            const uint8_t *t = &texels[(size_t(y) * width + x) * 4u];
+            rows = rows && std::equal(t, t + 4, &texels[size_t(x) * 4u]);
+            columns = columns && std::equal(t, t + 4, &texels[size_t(y) * width * 4u]);
+            dark = dark || (t[3] >= 0x40u && t[0] <= 32u && t[1] <= 32u && t[2] <= 32u);
+            metal = metal || (t[3] >= 0x40u && t[0] >= 180u && t[1] >= 180u && t[2] >= 180u);
+        }
+    }
+    return rows != columns && dark && metal;
 }
 
 Drawn tabAt(const PanelCorner &c, const Rgb &wood, float x, float y)
@@ -6213,7 +6284,9 @@ constexpr size_t kFirstSmall = std::size(kPieces), kFirstEdge = kFirstSmall + st
                  kScrollBar = kBattle + 1u, // scrollBarOf
                  kGauge = kScrollBar + 1u,  // gaugeOf
                  kInsect = kGauge + 1u,     // insectPieceOf
-                 kFirstRowEnd = kInsect + 1u,
+                 kCommandCorner = kInsect + 1u,          // commandCornerOf
+                 kCommandStraight = kCommandCorner + 1u, // isCommandStraight
+                 kFirstRowEnd = kCommandStraight + 1u,
                  kFirstRoundSign = kFirstRowEnd + std::size(kRowEnds),
                  kFirstFilePiece = kFirstRoundSign + std::size(kRoundSigns);
 static_assert(kFirstFilePiece + std::size(kFilePieces) <= 1u << 24u); // the key's three bytes
@@ -6449,6 +6522,21 @@ std::vector<uint8_t> draw(size_t index, uint32_t scale, float stretch, uint32_t 
         const std::optional<InsectSheet> sheet = insectSheet(clut);
         const std::optional<InsectPiece> piece = sheet ? insectPieceOf(*sheet, art) : std::nullopt;
         return piece ? insectPicture(*piece, texels, width, height, scale) : std::vector<uint8_t>{};
+    }
+    if (index == kCommandCorner)
+    {
+        const PanelCorner *corner = commandCornerOf(texels.data(), width, height);
+        return sampled(width, height, scale, kFrameDark, false, [&](float x, float y) {
+            return corner ? commandCornerAt(*corner, x, y) : std::nullopt;
+        });
+    }
+    if (index == kCommandStraight)
+    {
+        return sampled(width, height, scale, kFrameDark, false, [&](float x, float y) {
+            const uint32_t tx = std::min(uint32_t(x), width - 1u), ty = std::min(uint32_t(y), height - 1u);
+            const uint8_t *t = &texels[(size_t(ty) * width + tx) * 4u];
+            return t[3] < 0x40u ? Drawn{} : Drawn{Rgb{float(t[0]), float(t[1]), float(t[2])}};
+        });
     }
     if (index == kOkBox)
     {
@@ -6786,10 +6874,20 @@ int drawingOf(const dq8::gfx::RegionRequest &request)
     {
         return int(kPlan);
     }
-    if (const std::optional<BattleSheet> sheet = battleSheet(request.clut);
-        sheet && battlePieceOf(sheet, request.full, request.width, request.height))
+    if (const std::optional<BattleSheet> sheet = battleSheet(request.clut))
     {
-        return int(kBattle);
+        if (battlePieceOf(sheet, request.full, request.width, request.height))
+        {
+            return int(kBattle);
+        }
+        if (*sheet == BattleSheet::Bag && commandCornerOf(request.full, request.width, request.height))
+        {
+            return int(kCommandCorner);
+        }
+        if (*sheet == BattleSheet::Bag && isCommandStraight(request.full, request.width, request.height))
+        {
+            return int(kCommandStraight);
+        }
     }
     if (at < 0 && groundOf(request.texels, request.full, request.width, request.height))
     {
