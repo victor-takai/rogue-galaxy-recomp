@@ -69,6 +69,10 @@ std::vector<PackInfo> packs();
 
 void setPackEnabled(const std::string &key, bool on);
 
+// Whether the sheet with that palette is one the game draws again and again
+// side by side: its picture is shown whole, or a gap is left between two.
+bool repeated(uint64_t clut);
+
 // The same makers and packs for the native pipeline, whose sprites the
 // backend does not draw (src/native_regions.cpp): whether install() has run,
 // whether any wants the regions drawn with a palette (its hash), and the
