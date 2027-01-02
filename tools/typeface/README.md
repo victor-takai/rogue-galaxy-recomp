@@ -422,6 +422,16 @@ should be touch: "di" with an accent, "rt"). `src/text_language.cpp`
 (`closeMenuLetters`) moves the letters, and shows the last column of each, where
 the edge of a wide one was cut.
 
+The same table has the pairs of two more fonts, in English and in the European
+pages: the items' and effects' names (`system`: "Calis to", "Uncons cious") and
+the messages (`normal`: "des tructive", "F ederation"), each with its own limits
+(`PAGE_FONTS`). Run the tool again after a change to `RogueLetters-Regular.ttf`
+or to their rows too. There the game adds up the letters' widths, so
+`src/text_language.cpp` (`closerToNext`) answers the width of a pair's first
+letter a pixel less, where a text is measured and where it is placed. The names'
+font is left as the game sets it: its letters stand evenly, and the same rule
+crowded them.
+
 ## The battle's team command panels
 
 The tactic's picture at the top of the screen in battle (four 64x22
