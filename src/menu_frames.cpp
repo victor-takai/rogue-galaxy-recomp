@@ -4874,7 +4874,7 @@ std::vector<uint8_t> groundPicture(const uint8_t *texels, uint32_t texelsWide, u
 
 // The Factory's production plan: its boxes with a thin line, the steps' round
 // numbers with the lines and the arrow between them, the materials' rows, the
-// gold oval, and the frame of the item made.
+// gold oval, the frame of the item made, and the green one about OPERATING.
 constexpr uint64_t kPlanPalette = 0xF4316CA59C88B748ull, kPlanBoxPalette = 0x71E92346695A617Eull;
 struct PlanPiece
 {
@@ -4890,6 +4890,7 @@ struct PlanPiece
         Oval,
         Item,
         Icon,
+        Running, // the frame about OPERATING, its light from the upper left
     } kind;
     float left = -kOn, top = 1.0f, right = kOn, bottom = kOn, round = 1.5f;
     bool word = false; // a word in it, Typeface letters' to draw over this
@@ -4923,6 +4924,7 @@ constexpr PlanPiece kPlanPieces[] = {
     {0xF302749559CEF8EBull, kPlanPalette, 8u, 8u, PlanPiece::Bend, -kOn, -kOn, 6.0f, 6.0f},
     {0xC046002FA31FC8A9ull, kPlanPalette, 20u, 14u, PlanPiece::Arrow},
     {0xCE9A48AD7F21A2D7ull, kPlanPalette, 110u, 38u, PlanPiece::Oval, 8.0f, 1.0f, 102.0f, 37.0f, 0.0f, true},
+    {0x8DBD925800A7CB76ull, kPlanPalette, 234u, 46u, PlanPiece::Running, 1.0f, 1.0f, 157.0f, 44.0f, 4.5f, true},
     {0xFB939E13D67D6231ull, kMaterialPalette, 50u, 56u, PlanPiece::Item, 1.0f, 1.0f, 49.0f, 55.0f, 3.5f},
 };
 const PlanPiece *planPiece(uint64_t texels, uint64_t palette, uint32_t width, uint32_t height)
@@ -5054,6 +5056,77 @@ std::vector<uint8_t> planPicture(const PlanPiece &p, const std::vector<uint8_t> 
             return out(x, y) > 0.0f ? Drawn{} : blended(texels, p.width, p.height, x, y, [&](uint32_t tx, uint32_t ty) {
                 return tx >= 5u && tx < p.width - 5u && ty >= 5u && ty < p.height - 5u;
             });
+        });
+    }
+    if (p.kind == PlanPiece::Running)
+    {
+        // Between two dark lines, three lines along the top and the foot, two
+        // down each side, those fading from row to row: the palette's steps smooth.
+        constexpr uint32_t kFirst = 7u, kLast = 37u; // the sides' rows clear of the corners
+        constexpr float kFade = 4.0f;
+        constexpr float kGreen = 3.0f, kGreenIn = 2.0f, kClearIn = 1.5f; // the corners', fitted to the console's
+        const auto at = [&](uint32_t x, uint32_t y) {
+            const uint8_t *t = &texels[(size_t(y) * p.width + x) * 4u];
+            return Rgb{float(t[0]), float(t[1]), float(t[2])};
+        };
+        const uint32_t leftAt = uint32_t(p.left), rightAt = uint32_t(p.right) - 1u, topAt = uint32_t(p.top),
+                       footAt = uint32_t(p.bottom) - 1u, middle = (leftAt + rightAt) / 2u;
+        const Rgb dark = at(middle, topAt);
+        // From the outside in: the top's lines, the foot's.
+        const std::array<std::array<Rgb, 3>, 2> bars{{{at(middle, topAt + 1u), at(middle, topAt + 2u), at(middle, topAt + 3u)},
+                                                      {at(middle, footAt - 1u), at(middle, footAt - 2u), at(middle, footAt - 3u)}}};
+        const auto side = [&](uint32_t x, float y) {
+            Rgb sum{0, 0, 0};
+            float weight = 0.0f;
+            y = std::clamp(y, float(kFirst) + 0.5f, float(kLast) + 0.5f);
+            for (uint32_t ty = kFirst; ty <= kLast; ++ty)
+            {
+                const float w = std::max(kFade - std::abs(float(ty) + 0.5f - y), 0.0f);
+                const Rgb of = at(x, ty);
+                for (size_t c = 0; c < 3u; ++c)
+                {
+                    sum[c] += w * of[c];
+                }
+                weight += w;
+            }
+            return Rgb{sum[0] / weight, sum[1] / weight, sum[2] / weight};
+        };
+        // In from the nearer side and the nearer end; past a round corner, above 0.
+        const auto past = [](float a, float b, float round) {
+            const float dx = std::max(round - a, 0.0f), dy = std::max(round - b, 0.0f);
+            return dx > 0.0f && dy > 0.0f ? std::hypot(dx, dy) - round : -std::min(a, b);
+        };
+        return picture([&](float x, float y) -> Drawn {
+            const bool left = x - p.left < p.right - x, top = y - p.top < p.bottom - y;
+            const float a = left ? x - p.left : p.right - x, b = top ? y - p.top : p.bottom - y;
+            if (past(a, b, p.round) > 0.0f)
+            {
+                return std::nullopt;
+            }
+            const float outer = -past(a - 1.0f, b - 1.0f, kGreen); // in from the green's outer edge
+            const float inner = past(a - 3.0f, b - 4.0f, kGreenIn);      // and out from its inner one
+            if (outer < 0.0f)
+            {
+                return dark;
+            }
+            if (inner <= 0.0f)
+            {
+                if (past(a - 4.0f, b - 5.0f, kClearIn) > 0.0f)
+                {
+                    return dark;
+                }
+                // Under Typeface letters' word, nothing: the console's shadow
+                // has a column past the word's box.
+                const uint8_t *t = &texels[(size_t(y) * p.width + size_t(x)) * 4u];
+                return t[3] && !larger ? Drawn{Ink{Rgb{float(t[0]), float(t[1]), float(t[2])}, std::min(float(t[3]) / 127.0f, 1.0f)}} : std::nullopt;
+            }
+            // How far across it, and how much of the bar there is to a side's turn.
+            const float across = std::min(outer / (outer + inner), 0.999f);
+            const float dx = std::max(kGreen + 1.0f - a, 0.0f), dy = std::max(kGreen + 2.0f - b, 0.0f);
+            const float up = dx > 0.0f || dy > 0.0f ? dy * dy / (dx * dx + dy * dy) : a < b ? 0.0f : 1.0f;
+            const Rgb bar = bars[top ? 0u : 1u][size_t(across * 3.0f)];
+            const uint32_t column = across < 0.5f ? 1u : 2u;
+            return mixed(side(left ? leftAt + column : rightAt - column, y), bar, up);
         });
     }
     if (p.kind == PlanPiece::Fill)

@@ -3597,6 +3597,21 @@ void drawer()
                         std::memcpy(over, under, 4u);
                         continue;
                     }
+                    // A word's shadow ends at the frame about it (FUNZIONANTE's
+                    // last E reached over it), two texels from its box. In the
+                    // one between, what is solid is left of the console's word.
+                    const bool framed = job.word->boxed && job.word->shadowStrength > 0.0f;
+                    if (framed && tx + 1u >= job.offsetX && tx <= uint32_t(job.offsetX) + job.word->width &&
+                        ty + 1u >= job.offsetY && ty <= boxEnd &&
+                        job.console[(size_t(ty) * job.regionWidth + tx) * 4u + 3u] >= 0x70u)
+                    {
+                        continue;
+                    }
+                    if (framed && under[3] >= 0x70u)
+                    {
+                        std::memcpy(over, under, 4u);
+                        continue;
+                    }
                     const uint8_t underAlpha =
                         ty >= boxEnd && ty < ruleRow ? ruleShadow[size_t(ty - boxEnd) * columns + tx] : under[3];
                     const float a = over[3] / 128.0f, b = underAlpha / 128.0f * (1.0f - a), sum = a + b;
