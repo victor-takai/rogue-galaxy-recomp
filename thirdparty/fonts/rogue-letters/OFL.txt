@@ -4,7 +4,8 @@ Copyright (c) 2026, the Rogue Galaxy Recompiled contributors
 (Rogue Letters, Rogue Letters Menu and Rogue Letters Names, made from Andika).
 Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
 Copyright (c) 2026, the Rogue Galaxy Recompiled contributors
-(Rogue Letters Digits, made from Michroma).
+(Rogue Letters Digits, made from Michroma, and Rogue Letters Registered, made
+from it and from Andika).
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

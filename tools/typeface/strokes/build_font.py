@@ -246,7 +246,8 @@ def main():
         add_tilde(tt)
     tt.save(str(out))
     # The licence goes with the fonts: Andika's, with our lines added (Rogue
-    # Letters Digits', digits_font.py's, is the same licence: its lines too).
+    # Letters Digits', digits_font.py's, and Rogue Letters Registered's,
+    # registered_font.py's, are the same licence: their lines too).
     ofl = (ROOT / "thirdparty/fonts/andika/OFL.txt").read_text(encoding="utf-8")
     head = ("Copyright (c) 2004-2022 SIL International  (http://www.sil.org/)\n"
             "with Reserved Font Names \"Andika\" and \"SIL\".\n")
@@ -254,7 +255,8 @@ def main():
     ofl = (head + f"Copyright (c) 2026, {OURS}\n(Rogue Letters, Rogue Letters Menu and "
            "Rogue Letters Names, made from Andika).\n"
            "Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)\n"
-           f"Copyright (c) 2026, {OURS}\n(Rogue Letters Digits, made from Michroma).\n" + ofl[len(head):])
+           f"Copyright (c) 2026, {OURS}\n(Rogue Letters Digits, made from Michroma, and "
+           "Rogue Letters Registered, made\nfrom it and from Andika).\n" + ofl[len(head):])
     (args.dest / "OFL.txt").write_text(ofl, encoding="utf-8", newline="\n")
     check = TTFont(str(out))
     print(out, out.stat().st_size, "bytes,", len(check.getGlyphOrder()), "glyphs,",

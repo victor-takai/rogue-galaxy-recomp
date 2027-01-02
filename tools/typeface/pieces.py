@@ -147,6 +147,10 @@ SETS = {
     # circle, large.
     "battlebig": SetSpec("menu\\rc\\menu_static_img_en.pac", "battle_menu_fix_b_EN.img", 4, 0, 228, 24, 24, 28,
                          "0123456789", italic=True),
+    # The registered mark where the message is in the dialogue's letters (the
+    # Insectron battle's, about a Memory Card's Insectors): the larger of the
+    # two (FontFindGaijiMetric takes the smaller for the system font alone).
+    "registeredbig": SetSpec("meswin\\fontset_main_en.pak", "gaiji2.img", 0, 0, 234, 16, 16, 22, "Ⓡ", ref="Ⓡ"),
 }
 
 
