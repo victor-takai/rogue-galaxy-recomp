@@ -55,8 +55,8 @@ void setCornerStretch(bool shadow, float stretch);
 void setMedalColumn(float column);
 
 // Whether the Revelation Flow's grounds have their drawings, which come with a
-// column of texels left out (src/ui_fit.cpp): not in the European sheets, which
-// are other texels, nor over a pack's own picture of the whole ground.
+// column of texels left out (src/ui_fit.cpp): not over a pack's own picture of
+// the whole ground.
 bool drawsGrounds();
 
 } // namespace rg::menuframes
