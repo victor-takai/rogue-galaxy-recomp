@@ -109,6 +109,7 @@ it touches on down. From the repository root:
 | What changed | Run |
 |---|---|
 | `src/`, `CMakeLists.txt`, `thirdparty/dq8-gfx`, `thirdparty/imgui`, `thirdparty/fonts` | `cmake --build build/game` |
+| `textures/rogue-galaxy.ico`, an icon of your own for both executables (Windows) | `cmake --build build/game` |
 | `config/SCUS_974.90/` (function maps, recompiler configs, `vu1-programs.txt`, `vu-blocks.txt`), `tools/mwo3/`, `tools/funcmap/` | `python setup.py recompile`, then `python setup.py build` |
 | `patches/ps2recomp/`, or the commit `thirdparty/PS2Recomp` is pinned to | `python setup.py tools`, then `recompile`, then `build` |
 | A new version of a git checkout (`git pull`), or in doubt | `python setup.py install` (on Windows, `Install.bat`) |

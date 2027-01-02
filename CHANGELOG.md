@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The open game shows its icon on the window and the taskbar.
 - The game comes with HD pictures, on by default from a resolution of 2x: the
   help and factory cards (in English), the characters' faces, the insects, the
   item and menu icons and the main menu's background. The install downloads
