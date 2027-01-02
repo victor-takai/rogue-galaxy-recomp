@@ -579,7 +579,12 @@ SDL_GPUTexture *GsTextureCache::wholeReplacement(const GSDrawState &state, uint3
     request.height = key.height;
     request.blockFormats = blockFormats();
     uint32_t width = 0u, height = 0u;
-    const int reply = m_regionLookup(request, width, height, m_regionPixels);
+    int reply = m_regionLookup(request, width, height, m_regionPixels);
+    if (reply == kRegionTexels) {
+        expand(key, {0u, 0u, key.width, key.height});
+        request.rgba = m_staging.data();
+        reply = m_regionLookup(request, width, height, m_regionPixels);
+    }
     const int answer = reply & ~(kRegionNearest | kRegionBlocks);
     if (answer == kRegionPending)
         return nullptr;

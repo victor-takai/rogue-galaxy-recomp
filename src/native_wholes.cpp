@@ -84,7 +84,7 @@ struct State
     uint64_t madeBytes = 0;
     std::unordered_set<Name, NameHash> missing;
     std::unordered_set<Name, NameHash> dumped;
-    std::vector<uint8_t> bytes, pixels;
+    std::vector<uint8_t> bytes, pixels, original;
     Counts counts;
 };
 
@@ -177,6 +177,20 @@ bool nameOf(State &s, const Source &t, uint64_t read, Name &name)
     return true;
 }
 
+// The texture's own picture, for a name (so its texels are held whole).
+void expand(const Source &t, std::vector<uint8_t> &rgba)
+{
+    const uint32_t last = t.entries - 1u;
+    rgba.resize(size_t(t.width) * t.height * 4u);
+    uint8_t *to = rgba.data();
+    for (uint32_t y = 0; y < t.height; ++y)
+    {
+        const uint8_t *row = t.indices + size_t(y) * t.heldWidth;
+        for (uint32_t x = 0; x < t.width; ++x, to += 4)
+            std::copy_n(t.colors + size_t(std::min<uint32_t>(row[x], last)) * 4u, 4u, to);
+    }
+}
+
 void sync(State &s)
 {
     if (const uint64_t now = rg::texturePack::packsGeneration() + rg::scenepages::generation(); now != s.generation)
@@ -261,7 +275,13 @@ bool picture(const Source &t, native::Id &nextTexture, Picture &out)
         if (sampled & (1u << uint32_t(format)))
             request.blockFormats |= flag;
     uint32_t width = 0, height = 0;
-    const int reply = rg::texturePack::lookupRegion(request, width, height, s.pixels);
+    int reply = rg::texturePack::lookupRegion(request, width, height, s.pixels);
+    if (reply == dq8::gfx::kRegionTexels)
+    {
+        expand(t, s.original);
+        request.rgba = s.original.data();
+        reply = rg::texturePack::lookupRegion(request, width, height, s.pixels);
+    }
     const int kept = reply & dq8::gfx::kRegionBlocks;
     const int answer = reply & ~(dq8::gfx::kRegionNearest | dq8::gfx::kRegionBlocks);
     if (answer == dq8::gfx::kRegionPending)

@@ -100,8 +100,17 @@ Windows, `install.sh` on Linux and the Steam Deck;
     with HD text as a texture pack's whole textures are, in the five
     languages. Each page was seen in the game, but only the letter in its
     own scene (its first lines); the other four were put in the letter's
-    place, in its scene. The final credits and the signs inside the scenes'
-    art stay the console's.
+    place, in its scene. The final credits are a movie and stay so.
+  - The signs inside the scenes' art (the same file): chapter 4's EMERGENCY
+    and chapter 15's SYSTEM DELETED are pages like those; the fan club's two
+    cards and chapter 5's newscast are the disc's art with our words put over
+    it as it loads, the art's own pixels only enlarged. The first card
+    (No. 00125) is a sprite, not a texture of a model, so it goes by the way
+    of the menus' pictures. Seen in their own scenes: EMERGENCY, the first
+    card and SYSTEM DELETED. Not seen: the second card (No. 78500) and the
+    newscast filling the screen, as their scenes stop when a test opens them.
+    The newscast floating in the air is a blurred picture of the game's
+    (`ev05_001_np_c12.chr`) and stays so.
   - Sharp menu frames (`src/menu_frames.cpp`): above 1x, the menus' frames,
     boxes and arrows drawn by code at the internal scale, and their round
     icons traced from drawings made with Gemini, on by default since

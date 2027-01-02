@@ -53,7 +53,8 @@ struct RegionRequest {
     // A whole texture, not a region (3D art, a pack made for PCSX2): `texels`
     // is the hash PCSX2 names it by (XXH3-64 of its GS blocks), `clut` the
     // hash of its palette as PCSX2 makes it, `width` and `height` are the
-    // texture's size, and no pixels are given.
+    // texture's size, and `rgba` is given only to an asking again after
+    // kRegionTexels (`full` never is).
     bool whole = false;
     // For a whole texture, the block formats the GPU samples itself
     // (kRegionBc1 and the others, or'd): the host may answer with its
@@ -69,6 +70,8 @@ constexpr uint32_t kRegionBorderMargin = 2u;
 constexpr int kRegionNone = 0;
 constexpr int kRegionPending = 1;
 constexpr int kRegionReady = 2;
+// For a whole texture asked about without its pixels: ask again with them.
+constexpr int kRegionTexels = 3;
 // Or'd onto kRegionReady: draw the picture from its own texels, not filtered
 // across them (a pack of pixel art made at a whole multiple of the original).
 constexpr int kRegionNearest = 4;

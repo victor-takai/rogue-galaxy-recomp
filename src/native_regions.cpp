@@ -1,6 +1,7 @@
 #include "native_regions.h"
 
 #include "picture_cache.h"
+#include "scene_pages.h"
 #include "texture_pack.h"
 
 #include "gfx/backends/sdlgpu/sdlgpu_region_hash.h"
@@ -924,6 +925,12 @@ bool draw(native::MeshDraw &draw, const Source &source, uint32_t scale, bool fra
             Rect sampled;
             if (!p.sprite || !sampledTexels(p, sampled))
                 sampled = part.region;
+            if (part.region.y1 == source.heldHeight + 1u && rg::scenepages::spritePalette(clutHashOf(s, source)))
+            {
+                // The row the game never uploads under the fan club's card.
+                part.region.y1 = source.heldHeight;
+                sampled.y1 = std::min(sampled.y1, part.region.y1);
+            }
             const bool overBlack = s.borderBefore == 1 && part.region == s.borderGlyph;
             const Rect sheet = p.sprite ? sheetOf(s, source) : Rect{};
             const Rect &r = part.region;

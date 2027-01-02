@@ -1103,3 +1103,28 @@ ours, which has them and never goes into git.
 python -I tools/typeface/scene_pages.py
 python -I tools/typeface/congratulations.py DRAWING [--lang fr]
 ```
+
+### The signs in the scenes' art
+
+`scene_signs.py` draws the signs that are part of a picture, which are
+English in every language: EMERGENCY, SYSTEM DELETED, the newscast's words
+and the fan club's two cards. Gemini drew the words from the console's, and
+`--trace` takes their outlines into `strokes/letters_signs.json`, each letter
+at its place in the console's picture, with the few colours and sizes measured
+there (the newscast's white edge; the cards' bevel: its shine, its shade and
+how soft they are).
+
+The newscast's red frame and its blue plate (a box, a curve, a slit and the
+colours across it, measured on SPACE-REPORT's picture, where it is twice as
+large) are drawn here too. Its stars and its globe stay the disc's.
+
+The newscast and the cards are art with words in it, and the art cannot be
+kept here: such a page is twice as high, its lower half telling where the page
+goes over the disc's picture (white). The game puts the two together. In the
+cards the page covers the words' boxes with the plain metal around them; the
+rest of the card is the disc's.
+
+```
+python -I tools/typeface/scene_signs.py
+python -I tools/typeface/scene_signs.py --trace DRAWINGS
+```
